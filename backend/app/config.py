@@ -32,6 +32,15 @@ class Settings(BaseSettings):
     jwt_secret: str = "argus-total-change-me-in-prod-0123456789abcdef"
     jwt_expire_minutes: int = 60 * 24 * 14     # durata token: 14 giorni
 
+    # Console unica degli utenti (utenti.nabugroup.it): chiave di servizio condivisa,
+    # SOLO via env CONSOLE_KEY (>= 32 caratteri). Vuota = console disattivata.
+    console_key: str = ""
+    # Utente admin per conto del quale la console agisce (vuoto = il primo owner).
+    console_acts_as: str = ""
+    # Indirizzo pubblico del frontend, per costruire i link d'invito.
+    frontend_url: str = "https://argus-total.nabugroup.it"
+    invite_hours: int = 72
+
     # CORS: origini del frontend autorizzate (CSV). "*" per aprire tutto in dev.
     cors_origins: str = "*"
 

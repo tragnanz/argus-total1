@@ -454,11 +454,13 @@ class AdminUserOut(BaseModel):
     credits_remaining: int | None = None
     created_at: dt.datetime | None = None
     workspace: str | None = None          # nome dello spazio separato (demo), se l'utente non è nell'organizzazione
+    pending: bool = False                 # invitato, non ha ancora scelto la password
+    invite_url: str | None = None         # solo alla creazione o a un nuovo invito
 
 
 class AdminUserCreate(BaseModel):
     email: str
-    password: str
+    password: str | None = None           # vuota = invito: l'utente sceglie la password dal link
     full_name: str | None = None
     credits: int | None = None
     separate: bool = False                # spazio separato: non vede clienti e progetti dell'organizzazione

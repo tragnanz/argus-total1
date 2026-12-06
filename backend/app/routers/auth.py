@@ -7,9 +7,11 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Client, Organization, User
+from pydantic import BaseModel
+
 from ..schemas import LoginIn, MeOut, RegisterIn, TokenOut
-from ..security import (create_token, credits_remaining, get_current_user,
-                        hash_password, is_admin, verify_password)
+from ..security import (create_token, credits_remaining, decode_invite_token,
+                        get_current_user, hash_password, is_admin, verify_password)
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -53,6 +55,8 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
 def login(body: LoginIn, db: Session = Depends(get_db)):
     email = (body.email or "").strip().lower()
     user = db.scalar(select(User).where(func.lower(User.email) == email))
+    if user is not None and not user.password_hash:
+        raise HTTPException(403, "Accesso non ancora attivato: usa il link d'invito che hai ricevuto.")
     if user is None or not verify_password(body.password or "", user.password_hash):
         raise HTTPException(401, "Email o password non corretti.")
     if not user.is_active:
@@ -63,3 +67,38 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
 @router.get("/me", response_model=MeOut)
 def me(user: User = Depends(get_current_user)):
     return _me(user)
+
+
+class ActivateIn(BaseModel):
+    token: str
+    password: str
+
+
+def _invited(db: Session, token: str) -> User:
+    uid = decode_invite_token(token or "")
+    user = db.get(User, uid) if uid else None
+    if user is None:
+        raise HTTPException(400, "Link d'invito non valido o scaduto: chiedine uno nuovo all'amministratore.")
+    if user.password_hash:
+        raise HTTPException(409, "Accesso già attivato: entra con la tua password.")
+    return user
+
+
+@router.get("/invite")
+def invite_info(token: str, db: Session = Depends(get_db)):
+    """Dati minimi per la pagina di attivazione, prima di scegliere la password."""
+    user = _invited(db, token)
+    return {"email": user.email, "full_name": user.full_name}
+
+
+@router.post("/activate", response_model=TokenOut)
+def activate(body: ActivateIn, db: Session = Depends(get_db)):
+    """L'invitato sceglie la propria password ed entra. Il link vale una volta sola."""
+    user = _invited(db, body.token)
+    if len(body.password or "") < 8:
+        raise HTTPException(400, "La password deve avere almeno 8 caratteri.")
+    if not user.is_active:
+        raise HTTPException(403, "Utente disattivato: contatta l'amministratore.")
+    user.password_hash = hash_password(body.password)
+    db.commit()
+    return TokenOut(access_token=create_token(user.id))

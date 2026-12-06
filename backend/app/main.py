@@ -18,13 +18,14 @@ from .schemas import HealthOut
 from .security import decode_token
 
 # Revisione backend: allineala alla REV del frontend a ogni versione.
-REV = "0.6.317"
+REV = "0.6.318"
 
 app = FastAPI(title=settings.app_name, version=REV)
 
 # Percorsi pubblici (nessun login): health, registrazione/login e i link di sola
 # lettura per i clienti. Tutto il resto di /api richiede un token valido.
-_PUBLIC_PATHS = {"/api/health", "/api/auth/register", "/api/auth/login"}
+_PUBLIC_PATHS = {"/api/health", "/api/auth/register", "/api/auth/login",
+                 "/api/auth/invite", "/api/auth/activate"}
 
 
 @app.middleware("http")
@@ -32,6 +33,9 @@ async def require_login(request: Request, call_next):
     path = request.url.path
     if (request.method == "OPTIONS" or not path.startswith("/api/")
             or path in _PUBLIC_PATHS or path.startswith("/api/share/")):
+        return await call_next(request)
+    # console unica degli utenti: la chiave la verifica get_admin_user (solo /api/admin/)
+    if path.startswith("/api/admin/") and request.headers.get("x-console-key"):
         return await call_next(request)
     auth_h = request.headers.get("authorization", "")
     token = auth_h[7:] if auth_h[:7].lower() == "bearer " else ""

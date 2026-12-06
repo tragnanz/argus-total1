@@ -9,7 +9,7 @@ from ..db import get_db
 from ..models import Organization, User
 from ..schemas import AdminUserCreate, AdminUserOut, AdminUserPatch
 from ..security import (ADMIN_ROLES, credits_remaining, get_admin_user,
-                        hash_password)
+                        hash_password, invite_url)
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -18,7 +18,8 @@ def _out(u: User, ws: str | None = None) -> AdminUserOut:
     return AdminUserOut(
         id=u.id, email=u.email, full_name=u.full_name, role=u.role,
         is_active=bool(u.is_active), credits=u.credits, credits_used=u.credits_used or 0,
-        credits_remaining=credits_remaining(u), created_at=u.created_at, workspace=ws)
+        credits_remaining=credits_remaining(u), created_at=u.created_at, workspace=ws,
+        pending=not u.password_hash)
 
 
 def _child_orgs(db: Session, admin: User) -> dict[int, str]:
@@ -48,7 +49,7 @@ def create_user(body: AdminUserCreate, admin: User = Depends(get_admin_user), db
     email = (body.email or "").strip().lower()
     if not email or "@" not in email:
         raise HTTPException(400, "Email non valida.")
-    if len(body.password or "") < 8:
+    if body.password and len(body.password) < 8:
         raise HTTPException(400, "La password deve avere almeno 8 caratteri.")
     exists = db.scalar(select(func.count()).select_from(User).where(func.lower(User.email) == email))
     if exists:
@@ -60,10 +61,25 @@ def create_user(body: AdminUserCreate, admin: User = Depends(get_admin_user), db
         db.add(org); db.flush(); org_id = org.id
     u = User(
         organization_id=org_id, email=email,
-        password_hash=hash_password(body.password), full_name=(body.full_name or None),
+        password_hash=(hash_password(body.password) if body.password else ""),
+        full_name=(body.full_name or None),
         role="member", is_active=1, credits=body.credits, credits_used=0)
     db.add(u); db.commit(); db.refresh(u)
-    return _out(u, ws)
+    out = _out(u, ws)
+    if not body.password:
+        out.invite_url = invite_url(u.id)
+    return out
+
+
+@router.post("/users/{user_id}/invite", response_model=AdminUserOut)
+def new_invite(user_id: int, admin: User = Depends(get_admin_user), db: Session = Depends(get_db)):
+    """Nuovo link d'invito per chi non ha ancora scelto la password."""
+    u = _target(db, admin, user_id)
+    if u.password_hash:
+        raise HTTPException(409, "Utente già attivato: per un nuovo accesso imposta una password.")
+    out = _out(u, _child_orgs(db, admin).get(u.organization_id))
+    out.invite_url = invite_url(u.id)
+    return out
 
 
 @router.patch("/users/{user_id}", response_model=AdminUserOut)

@@ -24,7 +24,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.317";
+const REV = "v0.6.318";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1269,7 +1269,8 @@ export default function Page() {
   async function createMember() {
     setUsersMsg("");
     try {
-      await api.adminCreateUser({ email: nuEmail.trim(), password: nuPass, full_name: nuName.trim() || undefined, credits: nuCredits, separate: nuSeparate });
+      const u = await api.adminCreateUser({ email: nuEmail.trim(), password: nuPass || undefined, full_name: nuName.trim() || undefined, credits: nuCredits, separate: nuSeparate });
+      if (u.invite_url) setUsersMsg(`${t("Link d'invito (vale 72 ore)")}: ${u.invite_url}`);
       setNuEmail(""); setNuName(""); setNuPass(""); setNuSeparate(false);
       setAdminUsers(await api.adminListUsers()); refreshUsage();
     } catch (e) { setUsersMsg(e instanceof Error ? e.message : String(e)); }

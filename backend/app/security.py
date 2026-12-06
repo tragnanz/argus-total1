@@ -8,12 +8,13 @@
 from __future__ import annotations
 
 import datetime as dt
+import hmac
 
 import bcrypt
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .config import settings
@@ -70,7 +71,49 @@ def get_current_user(
     return user
 
 
-def get_admin_user(user: User = Depends(get_current_user)) -> User:
+def create_invite_token(user_id: int) -> str:
+    """Link d'invito: vale una volta sola (dopo l'attivazione l'utente ha una password)."""
+    now = dt.datetime.now(dt.timezone.utc)
+    payload = {"sub": f"invite:{user_id}", "iat": now, "exp": now + dt.timedelta(hours=settings.invite_hours)}
+    return jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
+
+
+def decode_invite_token(token: str) -> int | None:
+    try:
+        sub = str(jwt.decode(token, settings.jwt_secret, algorithms=["HS256"]).get("sub", ""))
+        return int(sub.split(":", 1)[1]) if sub.startswith("invite:") else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def invite_url(user_id: int) -> str:
+    return f"{settings.frontend_url.rstrip('/')}/attiva?t={create_invite_token(user_id)}"
+
+
+def _console_user(request: Request, db: Session) -> User | None:
+    """La console unica degli utenti entra con la chiave di servizio (header X-Console-Key)
+    e agisce come l'admin configurato. Senza chiave configurata la porta resta chiusa."""
+    key = request.headers.get("x-console-key")
+    if not key:
+        return None
+    conf = settings.console_key or ""
+    if len(conf) < 32 or not hmac.compare_digest(key.encode(), conf.encode()):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Chiave della console non valida")
+    who = (settings.console_acts_as or "").strip().lower()
+    q = select(User).where(func.lower(User.email) == who) if who else \
+        select(User).where(User.role == "owner").order_by(User.id)
+    user = db.scalars(q).first()
+    if user is None or user.role not in ADMIN_ROLES or not user.is_active:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Console: utente admin di riferimento non trovato")
+    return user
+
+
+def get_admin_user(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
+                   db: Session = Depends(get_db)) -> User:
+    console = _console_user(request, db)
+    if console is not None:
+        return console
+    user = get_current_user(creds, db)
     if user.role not in ADMIN_ROLES:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Riservato agli amministratori")
     return user
