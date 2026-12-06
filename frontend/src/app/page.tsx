@@ -24,7 +24,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.320";
+const REV = "v0.6.321";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -408,6 +408,7 @@ type Snapshot = {
   cn?: unknown[]; wc?: unknown[]; sy?: Record<string, unknown>; fo?: Record<string, unknown>;
   cr?: { base: string[]; fields: Record<string, string[]> };
   fp?: Record<string, unknown>;      // progettazione dei campi (coltura, sesto, filari)
+  fr?: Record<string, unknown>;      // antibrina
 };
 
 // ---- KMZ (KML zippato) lato client per l'export delle geometrie ----
@@ -1576,7 +1577,7 @@ export default function Page() {
     .filter((k): k is string => typeof k === "string" && CROP_LIST.some((c) => c.key === k)).filter((k, i, a) => a.indexOf(k) === i);
   // Pagina Impianti: sistema irriguo scelto. Per ora è implementato il pivot;
   // gli altri sono predisposti e restano vuoti finché non arrivano.
-  const [irrigSys, setIrrigSys] = useState<"pivot" | "lineari" | "rotoloni" | "goccia">("pivot");
+  const [irrigSys, setIrrigSys] = useState<"pivot" | "lineari" | "rotoloni" | "goccia" | "antibrina">("pivot");
   const [mm24, setMm24] = useState(8);               // fabbisogno lordo (mm/24h)
   const [rainMm, setRainMm] = useState(0);           // piovosità utile (mm/24h)
   const [effPct, setEffPct] = useState(85);          // efficienza dell'impianto (%)
@@ -3260,6 +3261,11 @@ export default function Page() {
         const f = fields.find((x) => sysKey(x) === k); const aid = f ? savedMap.get(f.id) : undefined;
         return [aid != null ? `a${aid}` : k, d];
       })));
+      // e l'antibrina
+      setFrostDesigns((ds) => Object.fromEntries(Object.entries(ds).map(([k, d]) => {
+        const f = fields.find((x) => sysKey(x) === k); const aid = f ? savedMap.get(f.id) : undefined;
+        return [aid != null ? `a${aid}` : k, d];
+      })));
       setSysDesigns((ds) => {
         const out: typeof ds = {};
         for (const [k, d] of Object.entries(ds)) {
@@ -3379,6 +3385,11 @@ export default function Page() {
       // campi (chiave a<id area>) seguono il loro campo.
       // anche la progettazione dei campi segue il suo campo
       setFieldPlans((ds) => Object.fromEntries(Object.entries(ds).map(([k, d]) => {
+        const f = fields.find((x) => sysKey(x) === k); const aid = f ? fieldToArea.get(f.id) : undefined;
+        return [aid != null ? `a${aid}` : k, d];
+      })));
+      // e l'antibrina
+      setFrostDesigns((ds) => Object.fromEntries(Object.entries(ds).map(([k, d]) => {
         const f = fields.find((x) => sysKey(x) === k); const aid = f ? fieldToArea.get(f.id) : undefined;
         return [aid != null ? `a${aid}` : k, d];
       })));
@@ -6600,6 +6611,16 @@ export default function Page() {
       const Rw = planRows(f, pl);
       R.push({ cat: tx("Campi"), item: `${f.name} · ${tx(cropOf(pl.crop).label)} · ${tx("sesto")} ${fx(pl.rowSp)} × ${fx(pl.plantSp)} m`, qty: Rw.plants, unit: tx("piante"), note: `${fx(Rw.rows.length)} ${tx("Filari").toLowerCase()} · ${fx(Math.round(Rw.rowLen / 100) / 10)} km · ${fx(Rw.plantedHa, { maximumFractionDigits: 1 })} ha` });
     }
+    // Antibrina (rete dedicata)
+    if (!phase) for (const [k, fp] of Object.entries(frostDesigns)) {
+      const f = fieldOfKey(k); if (!f) continue;
+      const r = calcFrost(f, fp), cF = `${tx("Antibrina")} · ${f.name}`;
+      R.push({ cat: cF, item: tx(fp.kind === "sopra" ? "Irrigatori antibrina sovrachioma" : "Microirrigatori antibrina sottochioma"), qty: r.nSpr, unit: tx("n."), note: `${fx(Math.round(r.qSpr))} l/h · ${fx(r.sp)} m · ${fx(r.rate, { maximumFractionDigits: 1 })} mm/h` });
+      R.push({ cat: cF, item: tx("Ali antibrina PE Ø{d}", { d: r.latMm }), qty: Math.round(r.lineLen), unit: "m", note: `${fx(r.nLines)} ${tx("linee")}` });
+      R.push({ cat: cF, item: tx("Collettore di testata DN {d}", { d: r.dnMain }), qty: r.mainLen, unit: "m" });
+      R.push({ cat: cF, item: tx("Pompa antibrina"), qty: 1, unit: tx("n."), note: `${fx(Math.round(r.qLs))} l/s · ${fx(Math.round(r.head))} m · ${fx(r.kW, { maximumFractionDigits: 1 })} kW` });
+      R.push({ cat: cF, item: tx("Volume per notte"), qty: Math.round(r.m3Night), unit: "m³", note: `${fx(fp.hours)} h · ${fx(Math.round(r.m3Season))} m³ ${tx("per stagione")}` });
+    }
     // Lineari, rotoloni e goccia salvati sui campi
     for (const [k, d] of Object.entries(sysDesigns)) {
       const f = fieldOfKey(k); if (!f) continue;
@@ -9676,6 +9697,13 @@ export default function Page() {
   // L'impianto (goccia, pivot, …) legge i filari da qui.
   type FieldPlan = { crop: string; rowSp: number; plantSp: number; headland: number; az: number | null };
   const [fieldPlans, setFieldPlans] = useState<Record<string, FieldPlan>>({});   // chiave: come sysDesigns
+  // ---- ANTIBRINA ----
+  // Rete a sé, accanto a quella irrigua: lavora su tutta la superficie insieme e per tutta la notte,
+  // quindi non si somma alle portate dell'irrigazione. sopra = aspersione sovrachioma, sotto = sottochioma.
+  type FrostP = { kind: "sopra" | "sotto"; tmin: number; windy: boolean; sprSp: number; every: number; lineSp: number; hours: number; nights: number };
+  const FROST_DEF: FrostP = { kind: "sopra", tmin: -3.3, windy: false, sprSp: 15, every: 6, lineSp: 15, hours: 10, nights: 5 };
+  const [frostP, setFrostP] = useState<FrostP>(FROST_DEF);
+  const [frostDesigns, setFrostDesigns] = useState<Record<string, FrostP>>({});
   // piano del campo: il suo, altrimenti (progetti 0.6.319) quello scritto nella goccia salvata
   const planOf = (f: Field): FieldPlan | null => {
     const k = sysKey(f), fp = fieldPlans[k];
@@ -9825,6 +9853,45 @@ export default function Page() {
       rate, hSec, nSec, auto, latM, emitters: latM / Math.max(0.05, p.emSp), qLs,
       hoursUsed: hSec * nSec, ok: hSec * nSec <= hd + 1e-6, qLat, hfLat, nSubSec, qSub, dnSub, hfSub, dnMain, pEm, head };
   }
+  // Intensità di protezione (mm/h). Sovrachioma: FAO, Frost Protection (Snyder & de Melo-Abreu 2005),
+  // tab. 7.7–7.8 (vite, rotazione 60 s; vento 0–0,5 e 0,9–1,4 m/s), interpolata sulla minima.
+  // Sottochioma: 2–3 mm/h (stessa fonte), di più con le minime più basse.
+  function frostRate(kind: FrostP["kind"], tmin: number, windy: boolean) {
+    if (kind === "sotto") return tmin > -2 ? 2 : tmin > -3.3 ? 2.5 : 3;
+    const T = [-1.7, -3.3, -5.0], R = windy ? [3.0, 3.8, 5.1] : [2.5, 3.3, 4.3];
+    if (tmin >= T[0]) return R[0];
+    for (let i = 0; i + 1 < T.length; i++) if (tmin >= T[i + 1]) return R[i] + ((tmin - T[i]) / (T[i + 1] - T[i])) * (R[i + 1] - R[i]);
+    return R[2] + ((tmin - T[2]) / (T[1] - T[2])) * (R[1] - R[2]);           // oltre −5 °C: prolungata (fuori tabella)
+  }
+  function calcFrost(f: Field, p: FrostP) {
+    const pl = planOf(f);
+    const rate = frostRate(p.kind, p.tmin, p.windy);                            // mm/h
+    // linee: sui filari del campo (una ogni «every»), altrimenti a passo lineSp
+    const every = Math.max(1, Math.round(p.every));
+    const L = pl ? planRows(f, pl) : dripLayout(ringOf(f), { latMax: 1e6, nSectors: 1, az: null, rowSp: Math.max(2, p.lineSp), headland: 0 });
+    const lineSp = pl ? pl.rowSp * every : Math.max(2, p.lineSp);
+    const lines = pl ? L.rows.filter((_, i) => i % every === Math.floor(every / 2) % every) : L.rows;
+    const lineLen = lines.reduce((a, r) => a + r.len, 0);
+    const sp = Math.max(0.5, p.sprSp);
+    const nSpr = lines.reduce((a, r) => a + Math.floor(r.len / sp) + 1, 0);
+    const areaM2 = lineLen * lineSp;                                            // superficie protetta
+    const qSpr = rate * sp * lineSp;                                            // l/h per erogatore
+    const qLs = (rate * areaM2) / 3600;                                         // tutta la superficie insieme
+    // ala: alimentata da un capo, lunghezza massima; tubo PE il più piccolo con v ≤ 1,5 m/s
+    const maxLen = lines.reduce((a, r) => Math.max(a, r.len), 0);
+    const qLat = ((Math.floor(maxLen / sp) + 1) * qSpr) / 3600;
+    const PE = [25, 32, 40, 50, 63, 75, 90, 110];
+    const latMm = PE.find((d) => (qLat / 1000) / (Math.PI * ((d * 0.82) / 1000) ** 2 / 4) <= 1.5) ?? PE[PE.length - 1];
+    const hfLat = hwLoss(qLat, (latMm * 0.82) / 1000, maxLen, 140, 0.36);
+    const mainLen = Math.round(lines.length * lineSp);                         // collettore lungo la testata
+    const dnMain = dnFor(qLs), hfMain = hwLoss(qLs, DN_ID(dnMain), mainLen, 140, 0.36);
+    const pBar = p.kind === "sopra" ? 3.5 : 2;                                 // pressione all'erogatore
+    const head = pBar * 10.2 + hfLat + hfMain + 5;                              // + filtri e valvole 5 m
+    const kW = (9.81 * (qLs / 1000) * head) / 0.7;                              // potenza assorbita, rendimento 0,7
+    const m3Night = qLs * 3.6 * p.hours;
+    return { pl, rate, lines, nLines: lines.length, lineLen, lineSp, sp, nSpr, areaHa: areaM2 / 10000, qSpr, qLs, latMm, hfLat, mainLen, dnMain, hfMain, pBar, head, kW,
+      m3Night, m3Season: m3Night * Math.max(1, p.nights), every };
+  }
   // Disegno: progetti salvati di tutti i campi + anteprima del campo attivo.
   function sysDrawItems(): { polys: { ring: number[][]; color: string; label?: string; dashed?: boolean }[]; lines: { coords: number[][]; parts?: number[][][]; color: string; dashed?: boolean; weight?: number; opacity?: number }[] } {
     const polys: { ring: number[][]; color: string; label?: string; dashed?: boolean }[] = [];
@@ -9849,8 +9916,12 @@ export default function Page() {
     // filari dei campi progettati (pagina Campi), sotto all'impianto
     for (const f of fields) { if (f.hidden) continue; const pl = planOf(f); if (!pl) continue;
       const R = planRows(f, pl); if (R.rows.length) lines.push({ coords: [], parts: R.rows.map((row) => row.ll), color: "#5b4214", weight: 1, opacity: 0.45 }); }
-    for (const [k, d] of Object.entries(sysDesigns)) { const f = fieldOfKey(k); if (f && !(active && f.id === active.id && tab === "impianti" && irrigSys !== "pivot")) add(f, d, false); }
-    if (active && tab === "impianti" && irrigSys !== "pivot") {
+    // antibrina: linee degli erogatori (azzurro tratteggiato)
+    const frostLines = (f: Field, p: FrostP) => { const r = calcFrost(f, p); if (r.lines.length) lines.push({ coords: [], parts: r.lines.map((x) => x.ll), color: "#0ea5e9", weight: r.lineSp < 6 ? 1 : 2, dashed: r.lineSp >= 6, opacity: r.lineSp < 6 ? 0.55 : 0.9 }); };   // linee fitte: tratto pieno (il tratteggio fa moiré)
+    for (const [k, p] of Object.entries(frostDesigns)) { const f = fieldOfKey(k); if (f && !f.hidden && !(active && f.id === active.id && tab === "impianti" && irrigSys === "antibrina")) frostLines(f, p); }
+    if (active && tab === "impianti" && irrigSys === "antibrina") frostLines(active, frostP);
+    for (const [k, d] of Object.entries(sysDesigns)) { const f = fieldOfKey(k); if (f && !(active && f.id === active.id && tab === "impianti" && irrigSys !== "pivot" && irrigSys !== "antibrina")) add(f, d, false); }
+    if (active && tab === "impianti" && irrigSys !== "pivot" && irrigSys !== "antibrina") {
       add(active, { sys: irrigSys, p: irrigSys === "lineari" ? linP : irrigSys === "rotoloni" ? rotP : dripP }, !sysDesigns[sysKey(active)] || sysDesigns[sysKey(active)].sys !== irrigSys);
     }
     return { polys, lines };
@@ -9860,7 +9931,7 @@ export default function Page() {
     const it = sysDrawItems();
     m.setDesign?.(it.polys.length || it.lines.length ? it : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sysDesigns, fieldPlans, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang]);
+  }, [sysDesigns, fieldPlans, frostDesigns, frostP, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang]);
   // Apre i parametri salvati quando si passa a un campo che ne ha.
   useEffect(() => {
     if (!active) return;
@@ -9869,6 +9940,15 @@ export default function Page() {
     if (d.sys === "lineari") setLinP(d.p as LinP); else if (d.sys === "rotoloni") setRotP(d.p as RotP); else setDripP(d.p as DripP);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
+  // Antibrina: parametri salvati del campo, altrimenti linee ogni ~15 m sui suoi filari
+  useEffect(() => {
+    if (!active) return;
+    const d = frostDesigns[sysKey(active)];
+    if (d) { setFrostP(d); return; }
+    const pl = planOf(active);
+    setFrostP((p) => ({ ...p, every: pl ? (p.kind === "sopra" ? Math.max(1, Math.round(15 / pl.rowSp)) : 1) : p.every, sprSp: p.kind === "sotto" && pl ? Math.max(3, pl.plantSp) : p.sprSp }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, fieldPlans]);
   // Campo con filari e senza goccia salvata: ali e gocciolatori partono dai valori tipici della coltura.
   useEffect(() => {
     if (!active || sysDesigns[sysKey(active)]) return;
@@ -9945,6 +10025,66 @@ export default function Page() {
               <td className="text-right tabular-nums">{R ? fmt(R.plants) : "–"}</td></tr>))}</tbody></table>
       )}
     </>);
+  }
+  // Pagina Impianti → Antibrina: rete dedicata, tutta la superficie insieme per tutta la notte.
+  function renderFrost() {
+    if (!active) return <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>;
+    const key = sysKey(active), saved = frostDesigns[key];
+    const r = calcFrost(active, frostP);
+    const n1 = (x: number) => fmt(x, { maximumFractionDigits: 1 });
+    const set = (q: Partial<FrostP>) => setFrostP({ ...frostP, ...q });
+    const setKind = (kind: FrostP["kind"]) => {
+      const pl = planOf(active);
+      if (kind === "sopra") set({ kind, every: pl ? Math.max(1, Math.round(15 / pl.rowSp)) : 1, sprSp: 15, lineSp: 15 });
+      else set({ kind, every: pl ? (frostP.tmin > -2 ? 2 : 1) : 1, sprSp: pl ? Math.max(3, pl.plantSp) : 4, lineSp: pl ? pl.rowSp : 5 });
+    };
+    const numIn = (label: string, v: number, f: (x: number) => void, step: number, min: number, max: number, attr?: string) => (
+      <label className="text-[11px] text-sage-dark">{label}
+        <NumInput type="number" min={min} max={max} step={step} value={v} {...(attr ? { [attr]: "" } : {})}
+          onChange={(e) => { const x = Number(e.target.value); if (Number.isFinite(x)) f(Math.max(min, Math.min(max, x))); }} className="field-input mt-0.5 py-1 text-sm" /></label>);
+    const rows: [string, string][] = [
+      [t("Intensità di protezione"), `${n1(r.rate)} mm/h`],
+      [t("Superficie protetta"), `${n1(r.areaHa)} ha`],
+      [t("Linee di erogatori"), `${fmt(r.nLines)} · ${n1(r.lineLen / 1000)} km · ${t("ogni")} ${n1(r.lineSp)} m`],
+      [t("Erogatori"), `${fmt(r.nSpr)} · ${fmt(Math.round(r.qSpr))} l/h ${t("ciascuno")}`],
+      [t("Portata (tutta la superficie insieme)"), `${fmt(Math.round(r.qLs))} l/s · ${fmt(Math.round(r.qLs * 3.6))} m³/h`],
+      [t("Volume per notte"), `${fmt(Math.round(r.m3Night))} m³ (${fmt(frostP.hours)} h)`],
+      [t("Volume per stagione"), `${fmt(Math.round(r.m3Season))} m³ (${fmt(frostP.nights)} ${t("notti")})`],
+      [t("Ala"), `PE Ø${r.latMm} · ${t("perdite")} ${n1(r.hfLat)} m`],
+      [t("Collettore di testata"), `DN ${r.dnMain} · ${fmt(r.mainLen)} m · ${t("perdite")} ${n1(r.hfMain)} m`],
+      [t("Prevalenza all'ingresso del campo"), `${fmt(Math.round(r.head))} m (${t("erogatori")} ${n1(r.pBar)} bar)`],
+      [t("Potenza della pompa antibrina"), `${n1(r.kW)} kW`],
+    ];
+    return (
+      <div className="space-y-2">
+        <p className="text-[11px] text-sage-dark">{t("Campo")}: <b className="text-brand-darker">{active.name}</b>{r.pl ? <> · {t(cropOf(r.pl.crop).label)} {fmt(r.pl.rowSp)} × {fmt(r.pl.plantSp)} m</> : null}</p>
+        <div className="flex gap-1">
+          {([["sopra", "Sovrachioma"], ["sotto", "Sottochioma"]] as const).map(([k, lab]) => (
+            <button key={k} type="button" onClick={() => setKind(k)} data-frost-kind={k}
+              className={"flex-1 basis-0 text-[11px] font-medium rounded-lg py-1 transition " + (frostP.kind === k ? "bg-brand text-white" : "bg-panel text-sage-dark hover:bg-brand-mint/20")}>{t(lab)}</button>))}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {numIn(t("Temperatura minima di progetto (°C)"), frostP.tmin, (x) => set({ tmin: x }), 0.5, -8, 0, "data-frost-tmin")}
+          <label className="text-[11px] text-sage-dark">{t("Vento durante la gelata")}
+            <select className="field-input mt-0.5 py-1 text-sm" value={frostP.windy ? "1" : "0"} onChange={(e) => set({ windy: e.target.value === "1" })}>
+              <option value="0">{t("Calmo (0–0,5 m/s)")}</option><option value="1">{t("Brezza (0,9–1,4 m/s)")}</option></select></label>
+          {r.pl ? numIn(t("Una linea ogni N filari"), frostP.every, (x) => set({ every: Math.round(x) }), 1, 1, 20)
+            : numIn(t("Distanza tra le linee (m)"), frostP.lineSp, (x) => set({ lineSp: x }), 0.5, 2, 30)}
+          {numIn(t("Distanza tra gli erogatori (m)"), frostP.sprSp, (x) => set({ sprSp: x }), 0.5, 0.5, 30)}
+          {numIn(t("Ore di funzionamento per notte"), frostP.hours, (x) => set({ hours: x }), 1, 1, 16)}
+          {numIn(t("Notti di gelata per stagione"), frostP.nights, (x) => set({ nights: Math.round(x) }), 1, 1, 60)}
+        </div>
+        <table className="w-full text-[11px] bg-panel rounded-lg" data-frost-box><tbody>
+          {rows.map((x, i) => <tr key={i}><td className="text-sage-dark px-2 py-0.5">{x[0]}</td><td className="text-right text-brand-darker font-semibold px-2 py-0.5 tabular-nums">{x[1]}</td></tr>)}
+        </tbody></table>
+        {frostP.tmin < -5 && frostP.kind === "sopra" && <p className="text-[11px] text-rust">{t("Sotto −5 °C l'aspersione è fuori dalle tabelle FAO: l'intensità è estrapolata e la protezione non è garantita.")}</p>}
+        <p className="text-[10px] text-sage-dark leading-snug">{t("L'antibrina bagna tutta la superficie insieme, senza turni, dall'inizio della gelata fino a quando il ghiaccio si scioglie: ha rete, pompa e spesso vasca dedicate e non si somma alle portate dell'irrigazione. Intensità da FAO, Frost Protection (2005), tab. 7.7–7.8 per la sovrachioma; 2–3 mm/h per la sottochioma.")}</p>
+        <div className="flex gap-2">
+          <button className="btn-primary flex-1 basis-0" onClick={() => setFrostDesigns((d) => ({ ...d, [key]: frostP }))}>{saved ? t("Aggiorna sul campo") : t("Salva sul campo")}</button>
+          {saved && <button className="btn-ghost flex-1 basis-0" onClick={() => setFrostDesigns((d) => { const n = { ...d }; delete n[key]; return n; })}>{t("Togli dal campo")}</button>}
+        </div>
+      </div>
+    );
   }
   function renderSystems() {
     if (!active) return <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>;
@@ -10151,7 +10291,7 @@ export default function Page() {
   }
   useEffect(() => {
     const curr: Snapshot = { f: fields, a: activeIdRef.current, pv: pivots, pl: pivotLines, rd: roads, g: guided,
-      cn: canals, wc: watercourses, sy: sysDesigns, fo: fonteState(), cr: { base: farmCrops, fields: fieldCrops }, fp: fieldPlans };
+      cn: canals, wc: watercourses, sy: sysDesigns, fo: fonteState(), cr: { base: farmCrops, fields: fieldCrops }, fp: fieldPlans, fr: frostDesigns };
     curSnap.current = curr;
     if (histPaused.current || !prevSnap.current) { prevSnap.current = curr; return; }
     if (applyingHist.current) { applyingHist.current = false; prevSnap.current = curr; return; }
@@ -10165,7 +10305,7 @@ export default function Page() {
     prevSnap.current = curr;
     syncHistUi();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields, pivots, pivotLines, roads, guided, canals, watercourses, sysDesigns, fieldPlans, histSig]);
+  }, [fields, pivots, pivotLines, roads, guided, canals, watercourses, sysDesigns, fieldPlans, frostDesigns, histSig]);
   useEffect(() => { histBaseline(500); /* all'avvio */ // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   function applySnap(s: Snapshot) {
@@ -10176,6 +10316,7 @@ export default function Page() {
     if (s.wc) { setWatercourses(s.wc as WaterL[]); renderWater(s.wc as WaterL[]); }
     if (s.sy) setSysDesigns(s.sy as Record<string, SysDesign>);
     if (s.fp) setFieldPlans(s.fp as Record<string, FieldPlan>);
+    if (s.fr) setFrostDesigns(s.fr as Record<string, FrostP>);
     if (s.fo && JSON.stringify(s.fo) !== JSON.stringify(fonteState())) applyFonte(s.fo);
     if (s.cr) { setFarmCrops(s.cr.base); setFieldCrops(s.cr.fields); }
     setPivotSel({ mode: "none", idx: -1 });
@@ -10261,6 +10402,8 @@ export default function Page() {
     setSysDesigns(sy && typeof sy === "object" ? sy : {});
     const fpl = (st as { field_plans?: Record<string, FieldPlan> }).field_plans;
     setFieldPlans(fpl && typeof fpl === "object" ? Object.fromEntries(Object.entries(fpl).filter(([, v]) => v && TREE[v.crop])) : {});
+    const frs = (st as { frost?: Record<string, FrostP> }).frost;
+    setFrostDesigns(frs && typeof frs === "object" ? Object.fromEntries(Object.entries(frs).filter(([, v]) => v && (v.kind === "sopra" || v.kind === "sotto")).map(([k, v]) => [k, { ...FROST_DEF, ...v }])) : {});
     projSaved.current = "";   // il primo salvataggio allinea le chiavi mancanti
     histBaseline(1200);       // impostazioni di progetto caricate: punto di partenza della cronologia
     projLoaded.current = projectId;
@@ -10272,6 +10415,7 @@ export default function Page() {
       crops: { base: farmCrops, fields: fieldCrops }, solar_pv: solarCfg, canal_design: { lin: canalLin, q: canalQ, fb: canalFb }, cu_model: cuModel, fert, ndvi, drain: { on: drainOn, c: drainC, s: drainS, b: drainB, prof: drainProf }, soil_sat: soilSat, irr_prog: { root: rootDepth, p: rawP, v100 },
       systems: Object.fromEntries(Object.entries(sysDesigns).filter(([k]) => k.startsWith("a"))),
       field_plans: Object.fromEntries(Object.entries(fieldPlans).filter(([k]) => k.startsWith("a"))),
+      frost: Object.fromEntries(Object.entries(frostDesigns).filter(([k]) => k.startsWith("a"))),
       power: { pts: powerPts, lvMax, gates: roadGates } };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
@@ -10284,7 +10428,7 @@ export default function Page() {
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife]);
+    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);
@@ -13909,7 +14053,7 @@ export default function Page() {
             {/* Sistemi irrigui: pagine interne del widget. Oggi solo il pivot ha
                 contenuti, gli altri sono segnaposto dichiarati. */}
             <div className="flex gap-1 mb-3">
-              {([["pivot", "Pivot"], ["lineari", "Lineari"], ["rotoloni", "Rotoloni"], ["goccia", "Goccia"]] as const).map(([k, lab]) => (
+              {([["pivot", "Pivot"], ["lineari", "Lineari"], ["rotoloni", "Rotoloni"], ["goccia", "Goccia"], ["antibrina", "Antibrina"]] as const).map(([k, lab]) => (
                 <button key={k} onClick={() => setIrrigSys(k)}
                   className={"flex-1 basis-0 text-[12px] font-medium rounded-lg py-1.5 transition " +
                     (irrigSys === k ? "bg-brand text-white" : "bg-panel text-sage-dark hover:bg-brand-mint/20")}>
@@ -13918,7 +14062,7 @@ export default function Page() {
               ))}
             </div>
 
-            {irrigSys !== "pivot" ? (
+            {irrigSys === "antibrina" ? renderFrost() : irrigSys !== "pivot" ? (
               renderSystems()
             ) : (<>
 

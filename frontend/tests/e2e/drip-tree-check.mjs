@@ -57,6 +57,30 @@ try {
   ok(/5,4 mm/.test(row("Fabbisogno di punta")), `Goccia: fabbisogno ${row("Fabbisogno di punta")} (ET₀ 7 × Kc 0,7 / 0,9 = 5,4)`);
   ok(!(await page.locator("[data-drip-crop]").count()), "Goccia: nessuna scelta di coltura o sesto nell'impianto");
   await page.screenshot({ path: path.join(SH, "drip_vite.png") });
+  // 2b · antibrina sullo stesso vigneto: sovrachioma, minima −3,3 °C, calmo → 3,3 mm/h (FAO tab. 7.7)
+  await page.locator("button", { hasText: /^Antibrina$/ }).first().click(); await page.waitForTimeout(1500);
+  const fbox = async () => { const tx = await page.locator("[data-frost-box]").innerText(); return (l) => { const m = tx.split("\n").find((x) => x.startsWith(l)); return m ? m.slice(l.length).trim() : ""; }; };
+  let fr = await fbox();
+  console.log("  Antibrina sovrachioma → " + ["Intensità di protezione", "Superficie protetta", "Linee di erogatori", "Erogatori", "Portata (tutta la superficie insieme)", "Volume per notte", "Collettore di testata", "Prevalenza all'ingresso del campo", "Potenza della pompa antibrina"].map((l) => `${l}: ${fr(l)}`).join(" · "));
+  ok(/^3,3 mm\/h/.test(fr("Intensità di protezione")), `Antibrina: intensità ${fr("Intensità di protezione")} (atteso 3,3)`);
+  ok(/ogni 15 m/.test(fr("Linee di erogatori")), `Antibrina: una linea ogni 6 filari = 15 m (${fr("Linee di erogatori")})`);
+  ok(/743 l\/h|742 l\/h/.test(fr("Erogatori")), `Antibrina: irrigatore da 3,3 × 15 × 15 ≈ 743 l/h (${fr("Erogatori")})`);
+  const qF = num(fr("Portata (tutta la superficie insieme)").split("l/s")[0]);
+  ok(qF > 165 && qF < 185, `Antibrina: portata ≈ 3,3 mm/h × 19 ha = 175 l/s (${qF} l/s), tutta insieme`);
+  const rows2 = await page.evaluate(() => [...document.querySelectorAll(".leaflet-overlay-pane path")].filter((p) => p.getAttribute("stroke") === "#0ea5e9").reduce((a, p) => a + (p.getAttribute("d") || "").split("M").length - 1, 0));
+  ok(rows2 >= 24 && rows2 <= 28, `Antibrina: linee disegnate sulla mappa ${rows2} (atteso ≈ 26)`);
+  // con brezza la stessa minima chiede 3,8 mm/h (FAO tab. 7.8)
+  await page.locator("[data-frost-box]").locator("xpath=ancestor::div[contains(@class,'space-y-2')][1]").locator("select").first().selectOption("1"); await page.waitForTimeout(1200);
+  fr = await fbox();
+  ok(/^3,8 mm\/h/.test(fr("Intensità di protezione")), `Antibrina con brezza: ${fr("Intensità di protezione")} (atteso 3,8)`);
+  // sottochioma: 2–3 mm/h, una linea per filare, microirrigatori ogni 3 m
+  await page.locator('[data-frost-kind="sotto"]').click(); await page.waitForTimeout(1500);
+  fr = await fbox();
+  console.log("  Antibrina sottochioma → " + ["Intensità di protezione", "Linee di erogatori", "Erogatori", "Portata (tutta la superficie insieme)"].map((l) => `${l}: ${fr(l)}`).join(" · "));
+  ok(/^3 mm\/h/.test(fr("Intensità di protezione")) && /ogni 2,5 m/.test(fr("Linee di erogatori")), `Antibrina sottochioma: ${fr("Intensità di protezione")} · ${fr("Linee di erogatori")}`);
+  await page.locator("button", { hasText: /Salva sul campo|Aggiorna sul campo/ }).first().click(); await page.waitForTimeout(1200);
+  await page.screenshot({ path: path.join(SH, "frost.png") });
+  await page.locator("button", { hasText: /^Goccia$/ }).first().click(); await page.waitForTimeout(800);
   // 3 · cambio coltura in Campi: olivo superintensivo 4 × 1,5 → 1.667 piante/ha, la goccia segue
   await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(600);
   await page.locator("[data-field-crop]").selectOption("olivo_sint"); await page.waitForTimeout(2000);
@@ -75,6 +99,11 @@ try {
   if (!(await page.locator("[data-field-crop]").isVisible().catch(() => false))) { await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(800); }
   const box3 = await page.locator("[data-plan-box]").innerText().catch(() => "");
   ok(/1\.667\/ha/.test(box3), `Dopo il ricaricamento il campo è ancora olivo superintensivo (${box3.split("\n").find((l) => l.startsWith("Piante")) ?? "nessun piano"})`);
+  if (!(await page.locator("[data-frost-box]").isVisible().catch(() => false))) { await page.locator('button[title="Impianti"]').first().click(); await page.waitForTimeout(800); }
+  await page.locator("button", { hasText: /^Antibrina$/ }).first().click(); await page.waitForTimeout(1500);
+  const frAfter = await page.locator("[data-frost-box]").innerText().catch(() => "");
+  ok(/Togli dal campo/.test(await page.locator("[data-frost-box]").locator("xpath=ancestor::div[contains(@class,'space-y-2')][1]").innerText().catch(() => "")) && /3 mm\/h/.test(frAfter), "Antibrina salvata sul campo e ritrovata dopo il ricaricamento");
+  await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(600);
   // 4 · seminativo: niente filari, la goccia torna generica
   if (!(await page.locator("[data-field-crop]").isVisible().catch(() => false))) { await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(600); }
   await page.locator("[data-field-crop]").selectOption("mais"); await page.waitForTimeout(2000);
