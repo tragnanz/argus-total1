@@ -18,7 +18,7 @@ POWER_URL = "https://power.larc.nasa.gov/api/temporal/climatology/point"
 # T2M_MAX/T2M_MIN della climatologia POWER sono gli ESTREMI del mese sul periodo, non le
 # medie delle massime e minime giornaliere che servono a FAO-56: si ricavano da T2M
 # (media) e T2M_RANGE (escursione giornaliera media). Gli estremi restano come dato in più.
-PARAMS = "T2M,T2M_RANGE,T2M_MAX,T2M_MIN,RH2M,WS2M,ALLSKY_SFC_SW_DWN,PRECTOTCORR"
+PARAMS = "T2M,T2M_RANGE,T2M_MAX,T2M_MIN,RH2M,WS2M,WD2M,ALLSKY_SFC_SW_DWN,PRECTOTCORR"
 MONTH_KEYS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
               "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -58,6 +58,8 @@ def fetch_power(lat: float, lon: float, timeout: float = 25.0) -> dict:
         "tmin_abs": _months(p["T2M_MIN"]),
         "rh": _months(p["RH2M"]),
         "wind": _months(p["WS2M"]),
+        # direzione di provenienza del vento a 2 m (° da nord), media del mese: serve all'effetto bordo dei pivot
+        "wdir": _months(p["WD2M"]) if "WD2M" in p else None,
         "rs": rs,
         "rain": rain,
         "source": "NASA POWER",

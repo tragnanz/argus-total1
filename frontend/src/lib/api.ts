@@ -566,7 +566,7 @@ export async function relazione(doc: Record<string, unknown>, bbox: number[] | n
   return res.blob();
 }
 // Dati meteorologici mensili del sito (NASA POWER) con ET₀ FAO-56 Penman-Monteith
-export type SiteClimate = { tmax: number[]; tmin: number[]; rh: number[]; wind: number[]; rs: number[]; eto_day: number[]; eto_month_mm: number[];
+export type SiteClimate = { tmax: number[]; tmin: number[]; rh: number[]; wind: number[]; wdir?: number[] | null; rs: number[]; eto_day: number[]; eto_month_mm: number[];
   rain_month_mm: number[]; eto_year_mm: number; rain_year_mm: number; deficit_year_mm: number; aridity_index: number | null; source: string; elev: number };
 export async function siteClimate(lat: number, lon: number): Promise<SiteClimate> {
   const tok = getToken();
@@ -576,6 +576,10 @@ export async function siteClimate(lat: number, lon: number): Promise<SiteClimate
 }
 // NDVI per pivot (Sentinel-2): media, uniformità, zone deboli, anelli dal centro alla punta
 export type PivotNdvi = { i: number; ok: boolean; mean?: number; cv?: number; weak_pct?: number; p10?: number; p90?: number; rings?: (number | null)[]; valid_pct: number };
+// Copertura verde fuori dal bordo dei pivot (36 settori da 10°, quota con NDVI ≥ 0,4): effetto bordo
+export type EdgeCoverOut = { date: string; cloud: number | null; res_m: number; pivots: { i: number; sectors: (number | null)[] }[]; source: string };
+export const pivotEdgeCover = (pivots: { lat: number; lng: number; r: number }[]) =>
+  req<EdgeCoverOut>("/api/project/pivot-edge", { method: "POST", body: JSON.stringify({ pivots }) });
 export type NdviOut = { date: string; cloud: number | null; res_m: number; pivots: PivotNdvi[]; source: string };
 export const pivotNdvi = (pivots: { lat: number; lng: number; r: number; deg?: number; az?: number }[]) =>
   req<NdviOut>("/api/project/pivot-ndvi", { method: "POST", body: JSON.stringify({ pivots }) });

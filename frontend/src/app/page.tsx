@@ -8,6 +8,7 @@ import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import { joinTouchingWater } from "@/lib/waterjoin";
 import { shortestPipes, mergeIntakes } from "@/lib/ewpipes";
+import { pivotEdge, maxUpliftFromAridity, arcLatLng, compass8, type EdgeResult } from "@/lib/edge";
 import { designPower, type PowerNet, type Level as PwLevel } from "@/lib/power";
 import { useI18n, LANGS, type Lang, translateError, translatorFor } from "@/lib/i18n";
 import { parseFieldsFromFile, parseLinesFromFile } from "@/lib/importGeo";
@@ -24,7 +25,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.322";
+const REV = "v0.6.323";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -4490,7 +4491,7 @@ export default function Page() {
   }
   // Simulazione delle tre disposizioni sul campo attivo (libera, a quadrato, a triangolo): pivot e ettari
   // irrigati per ognuna, con gli stessi parametri del tasto «Inserisci». Si rifà quando cambiano campo o parametri.
-  type LaySim = { k: "free" | "square" | "staggered"; n: number; ha: number } | { k: "free" | "square" | "staggered"; err: string };
+  type LaySim = { k: "free" | "square" | "staggered"; n: number; ha: number; expKm?: number } | { k: "free" | "square" | "staggered"; err: string };
   const [laySim, setLaySim] = useState<{ key: string; rows: LaySim[]; busy: boolean } | null>(null);
   const laySimLive = useRef("");
   const simF = active ?? fields.find((f) => !f.hidden && f.parentId == null) ?? null;   // campo attivo, o il primo
@@ -4508,7 +4509,9 @@ export default function Page() {
           const p: LayoutParams = { ...paramsFrom({ ...st, layoutCfg: k === "free" ? st.layoutCfg : k }), radius_m: pivotR, gap_m: safetyM, roads: obstacleLines(), clear_road_m: pivClearRoad, min_pivot_pct: minPivotPct, fill_full: fillFull, free_layout: k === "free" };
           const r = await api.fetchLayout(geom, p);
           const { pivots: np } = pivotsFromFC(r.geojson, pivotR);
-          rows.push({ k, n: np.length, ha: np.reduce((a, x) => a + pvAreaM2(x) / 10000, 0) });
+          // bordo esposto controvento della disposizione (solo geometria fra i pivot e vento del sito)
+          const expKm = np.reduce((a, x, i) => a + pivotEdge(x, { others: np.filter((_, j) => j !== i), irrigated: [], windFrom: edgeClim.windFrom, windSpeed: edgeClim.windSpeed, maxUplift: edgeMaxU }).arcLenM, 0) / 1000;
+          rows.push({ k, n: np.length, ha: np.reduce((a, x) => a + pvAreaM2(x) / 10000, 0), expKm });
         } catch (e) { rows.push({ k, err: e instanceof Error ? e.message : String(e) }); }
         setLaySim((cur) => (cur && cur.key === key ? { ...cur, rows: [...rows] } : cur));
       }
@@ -5193,10 +5196,38 @@ export default function Page() {
   // tubazione esistente, che resta com'è. Non si deforma la linea esistente
   // facendola passare per il pivot.
   // Portata di UN pivot: 1 mm su 1 m² = 1 litro, quindi basta l'area del cerchio.
-  const pivotFlow = (pv: { r: number; q?: number }) => {
+  const [sysDesigns, setSysDesigns] = useState<Record<string, SysDesign>>({});   // chiave: a<area salvata> o f<campo>
+  const sysKey = (f: Field) => (f.savedId != null ? `a${f.savedId}` : `f${f.id}`);
+  // ---- EFFETTO BORDO (oasi) dei pivot ----
+  // Clima del sito (vento del mese di punta, aridità) dalle impostazioni del progetto, letto qui direttamente.
+  const [edgeOn, setEdgeOn] = useState(true);            // applica la maggiorazione alla portata dei pivot
+  const [edgeShow, setEdgeShow] = useState(true);        // archi esposti sulla mappa (pagina Impianti)
+  const [windbreak, setWindbreak] = useState(false);     // fascia frangivento sui tratti esposti controvento
+  const [edgeSat, setEdgeSat] = useState<{ date: string; by: Record<string, (number | null)[]> } | null>(null);
+  const pvKey = (p: { lat: number; lng: number }) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
+  const siteClimNow = (projects.find((x) => x.id === projectId)?.settings as { site_climate?: { data: api.SiteClimate } } | undefined)?.site_climate?.data ?? null;
+  const edgeClim = useMemo(() => {
+    const d = siteClimNow; if (!d?.eto_day?.length) return { peak: -1, windFrom: null as number | null, windSpeed: null as number | null, ai: null as number | null };
+    const peak = d.eto_day.indexOf(Math.max(...d.eto_day));
+    return { peak, windFrom: d.wdir?.[peak] ?? null, windSpeed: d.wind?.[peak] ?? null, ai: d.aridity_index ?? null };
+  }, [siteClimNow]);
+  const edgeMaxU = maxUpliftFromAridity(edgeClim.ai);
+  const edgeMap = useMemo(() => {
+    const m = new Map<string, EdgeResult>();
+    const irrigated = fields.filter((f) => !f.hidden && sysDesigns[sysKey(f)]).map((f) => f.geom.coordinates[0] as number[][]);
+    pivots.forEach((p, i) => {
+      m.set(pvKey(p), pivotEdge(p, { others: pivots.filter((_, j) => j !== i), irrigated, sat: edgeSat?.by[pvKey(p)] ?? null,
+        windFrom: edgeClim.windFrom, windSpeed: edgeClim.windSpeed, maxUplift: edgeMaxU }));
+    });
+    return m;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pivots, fields, sysDesigns, edgeSat, edgeClim, edgeMaxU]);
+  const edgeOf = (pv: { lat?: number; lng?: number }) => (pv.lat != null && pv.lng != null ? edgeMap.get(pvKey(pv as { lat: number; lng: number })) ?? null : null);
+  const pivotFlow = (pv: { r: number; q?: number; lat?: number; lng?: number; deg?: number }) => {
     if (pv.q && pv.q > 0) return pv.q;                       // valore imposto a mano
     const area = pvAreaM2(pv);                      // m²
-    return (area * mmDes) / (Math.max(1, hoursDay) * 3600);  // l/s (fabbisogno lordo di progetto)
+    const up = edgeOn ? (edgeOf(pv)?.flowUplift ?? 0) : 0;   // bordo esposto all'aria secca (effetto oasi)
+    return ((area * mmDes) / (Math.max(1, hoursDay) * 3600)) * (1 + up);  // l/s (fabbisogno lordo di progetto)
   };
   // ---- Intensità all'ESTREMITÀ del pivot -----------------------------------
   // È lì che si decide il ruscellamento: l'ultima torre percorre 2πR a ogni
@@ -6611,6 +6642,11 @@ export default function Page() {
       const Rw = planRows(f, pl);
       R.push({ cat: tx("Campi"), item: `${f.name} · ${tx(cropOf(pl.crop).label)} · ${tx("sesto")} ${fx(pl.rowSp)} × ${fx(pl.plantSp)} m`, qty: Rw.plants, unit: tx("piante"), note: `${fx(Rw.rows.length)} ${tx("Filari").toLowerCase()} · ${fx(Math.round(Rw.rowLen / 100) / 10)} km · ${fx(Rw.plantedHa, { maximumFractionDigits: 1 })} ha` });
     }
+    // Frangivento sui bordi dei pivot esposti controvento (effetto bordo)
+    if (!phase && windbreak) {
+      const L = pivots.reduce((a, p) => a + (edgeOf(p)?.arcLenM ?? 0), 0);
+      if (L > 0) R.push({ cat: tx("Effetto bordo"), item: tx("Fascia frangivento sui bordi esposti controvento"), qty: Math.round(L), unit: "m", note: `${fx(L * 10 / 10000, { maximumFractionDigits: 1 })} ha · ${tx("larghezza")} 10 m` });
+    }
     // Antibrina (rete dedicata)
     if (!phase) for (const [k, fp] of Object.entries(frostDesigns)) {
       const f = fieldOfKey(k); if (!f) continue;
@@ -6920,7 +6956,8 @@ export default function Page() {
   async function siteClimateCached(): Promise<api.SiteClimate | null> {
     const c = siteCenter(); if (!c || !projectId) return null;
     const sc = projSettings().site_climate;
-    if (sc?.key === climKey(c) && sc.data?.eto_month_mm?.length === 12 && sc.data?.tmax?.length === 12) return sc.data;
+    // «wdir» (direzione del vento) c'è dalla 0.6.323: i dati salvati prima si riscaricano una volta
+    if (sc?.key === climKey(c) && sc.data?.eto_month_mm?.length === 12 && sc.data?.tmax?.length === 12 && "wdir" in sc.data) return sc.data;
     try {
       const d = await api.siteClimate(c[0], c[1]);
       if (d?.eto_month_mm?.length !== 12 || d?.tmax?.length !== 12) return null;
@@ -9690,8 +9727,6 @@ export default function Page() {
   const [linP, setLinP] = useState<LinP>(LIN_DEF);
   const [rotP, setRotP] = useState<RotP>(ROT_DEF);
   const [dripP, setDripP] = useState<DripP>(DRIP_DEF);
-  const [sysDesigns, setSysDesigns] = useState<Record<string, SysDesign>>({});   // chiave: a<area salvata> o f<campo>
-  const sysKey = (f: Field) => (f.savedId != null ? `a${f.savedId}` : `f${f.id}`);
   // ---- PROGETTAZIONE DEI CAMPI ----
   // Separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna.
   // L'impianto (goccia, pivot, …) legge i filari da qui.
@@ -9919,6 +9954,15 @@ export default function Page() {
     // filari dei campi progettati (pagina Campi), sotto all'impianto
     for (const f of fields) { if (f.hidden) continue; const pl = planOf(f); if (!pl) continue;
       const R = planRows(f, pl); if (R.rows.length) lines.push({ coords: [], parts: R.rows.map((row) => row.ll), color: "#5b4214", weight: 1, opacity: 0.45 }); }
+    // effetto bordo: archi esposti controvento (arancio) e frangivento proposto (verde tratteggiato)
+    if ((edgeShow && tab === "impianti" && irrigSys === "pivot") || windbreak) for (const p of pivots) {
+      const e = edgeOf(p); if (!e || !e.arcs.length) continue;
+      const rr = p.r + (p.gun ?? 0);
+      for (const [f, tt] of e.arcs) {
+        if (edgeShow && tab === "impianti" && irrigSys === "pivot") lines.push({ coords: arcLatLng(p, rr + 6, f, tt).map(([la, ln]) => [ln, la]), color: "#f97316", weight: 4, opacity: 0.9 });
+        if (windbreak) lines.push({ coords: arcLatLng(p, rr + 15, f, tt).map(([la, ln]) => [ln, la]), color: "#15803d", weight: 3, dashed: true });
+      }
+    }
     // antibrina: linee degli erogatori (azzurro tratteggiato)
     const frostLines = (f: Field, p: FrostP) => { const r = calcFrost(f, p); if (r.lines.length) lines.push({ coords: [], parts: r.lines.map((x) => x.ll), color: "#0ea5e9", weight: r.lineSp < 6 ? 1 : 2, dashed: r.lineSp >= 6, opacity: r.lineSp < 6 ? 0.55 : 0.9 }); };   // linee fitte: tratto pieno (il tratteggio fa moiré)
     for (const [k, p] of Object.entries(frostDesigns)) { const f = fieldOfKey(k); if (f && !f.hidden && !(active && f.id === active.id && tab === "impianti" && irrigSys === "antibrina")) frostLines(f, p); }
@@ -9934,7 +9978,7 @@ export default function Page() {
     const it = sysDrawItems();
     m.setDesign?.(it.polys.length || it.lines.length ? it : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sysDesigns, fieldPlans, frostDesigns, frostP, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang]);
+  }, [sysDesigns, fieldPlans, frostDesigns, frostP, edgeMap, edgeShow, windbreak, pivots, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang]);
   // Apre i parametri salvati quando si passa a un campo che ne ha.
   useEffect(() => {
     if (!active) return;
@@ -10087,6 +10131,73 @@ export default function Page() {
           <button className="btn-primary flex-1 basis-0" onClick={() => setFrostDesigns((d) => ({ ...d, [key]: frostP }))}>{saved ? t("Aggiorna sul campo") : t("Salva sul campo")}</button>
           {saved && <button className="btn-ghost flex-1 basis-0" onClick={() => setFrostDesigns((d) => { const n = { ...d }; delete n[key]; return n; })}>{t("Togli dal campo")}</button>}
         </div>
+      </div>
+    );
+  }
+  // Pagina Impianti → Pivot: effetto bordo («oasi»). Per ogni pivot: quanto bordo dà su terreno secco
+  // controvento, portata maggiorata, settore da rallentare, ruscellamento nel settore lento, cannone nel vento.
+  async function edgeFromSatellite() {
+    if (!pivots.length) return;
+    setBusy("edge"); setMsg("");
+    try {
+      const r = await api.pivotEdgeCover(pivots.map((p) => ({ lat: p.lat, lng: p.lng, r: p.r + (p.gun ?? 0) })));
+      const by: Record<string, (number | null)[]> = {};
+      r.pivots.forEach((x) => { const p = pivots[x.i]; if (p) by[pvKey(p)] = x.sectors; });
+      setEdgeSat({ date: r.date, by });
+      setMsg(t("Bordi verificati sulla scena Sentinel-2 del {d} ✓", { d: r.date }));
+    } catch (e) { showErr(e); } finally { setBusy(""); }
+  }
+  function renderPivotEdge() {
+    if (!pivots.length) return null;
+    const n0 = (x: number) => fmt(Math.round(x)), n1 = (x: number) => fmt(x, { maximumFractionDigits: 1 });
+    const wf = edgeClim.windFrom, ws = edgeClim.windSpeed;
+    const arcTxt = (a: [number, number][]) => a.map(([f, tt]) => `${n0(((f % 360) + 360) % 360)}°–${n0(tt % 360 === 0 ? 360 : tt % 360)}°`).join(", ");
+    const rows = pivots.map((p, i) => {
+      const e = edgeOf(p); if (!e) return null;
+      const base = pvAreaM2(p) * mmDes / (Math.max(1, hoursDay) * 3600);
+      // settore lento: stessa intensità, dose (e tempo di bagnatura) più alti di (1 + U): ruscella?
+      const k = 1 + e.sectorUplift, rr = p.r + (p.gun ?? 0);
+      const runE = Math.max(0, depthPass() * k * (1 - tolF) - (infiltration * wetHours(rr) * k + surfStore));
+      const run0 = runoffMm(rr);
+      const gunWind = (p.gun ?? 0) > 0 && (ws ?? 0) >= 3;
+      return { p, i, e, base, runE, run0, gunWind };
+    }).filter((x): x is NonNullable<typeof x> => !!x);
+    const exposedN = rows.filter((r) => r.e.flowUplift > 0.005).length;
+    const extraLs = rows.reduce((a, r) => a + r.base * r.e.flowUplift, 0);
+    const wbM = rows.reduce((a, r) => a + r.e.arcLenM, 0);
+    return (
+      <div className="mt-3 rounded-lg border border-orange-300/70 bg-orange-50/40 p-2 text-[11px]" data-edge-box>
+        <div className="font-semibold text-brand-darker mb-1">{t("Effetto bordo (oasi)")}</div>
+        <p className="text-sage-dark leading-snug mb-1.5">{t("Ai bordi che danno su terreno secco, soprattutto controvento, l'aria asciutta fa consumare più acqua (fino a circa +20 % in clima arido). Il pivot dà la stessa dose su tutto il giro: per non lasciare secco il bordo esposto si rallenta in quel settore e si aumenta la portata.")}</p>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 mb-1.5 tabular-nums" data-edge-clim>
+          <span className="text-sage-dark">{t("Vento del mese di punta")}</span>
+          <b className="text-right text-brand-darker">{wf != null ? `${t("da")} ${t(`vento ${compass8(wf)}`).replace(/^vento /, "")} (${n0(wf)}°) · ${n1(ws ?? 0)} m/s` : t("non disponibile")}</b>
+          <span className="text-sage-dark">{t("Maggiorazione massima al bordo")}</span>
+          <b className="text-right text-brand-darker">+{n0(edgeMaxU * 100)} % {edgeClim.ai != null ? `(${t("indice di aridità")} ${fmt(edgeClim.ai, { maximumFractionDigits: 2 })})` : ""}</b>
+          <span className="text-sage-dark">{t("Pivot con bordo esposto")}</span>
+          <b className="text-right text-brand-darker">{exposedN} / {rows.length} · +{n1(extraLs)} l/s</b>
+        </div>
+        <label className="flex items-center gap-2 text-sage-dark"><input type="checkbox" checked={edgeOn} onChange={(e) => setEdgeOn(e.target.checked)} data-edge-on />{t("Aggiungi la maggiorazione alla portata dei pivot (rete, pompe, computo)")}</label>
+        <label className="flex items-center gap-2 text-sage-dark"><input type="checkbox" checked={edgeShow} onChange={(e) => setEdgeShow(e.target.checked)} />{t("Mostra i bordi esposti sulla mappa (arancio)")}</label>
+        <label className="flex items-center gap-2 text-sage-dark"><input type="checkbox" checked={windbreak} onChange={(e) => setWindbreak(e.target.checked)} data-windbreak />{t("Frangivento sui bordi esposti controvento")}: {fmt(Math.round(wbM))} m · {n1(wbM * 10 / 10000)} ha</label>
+        <div className="flex items-center gap-2 mt-1">
+          <button className="btn-ghost text-[11px] py-1" disabled={busy === "edge"} onClick={edgeFromSatellite} data-edge-sat>{busy === "edge" ? "…" : t("Verifica i bordi col satellite")}</button>
+          <span className="text-sage-dark text-[10px] leading-tight">{edgeSat ? t("Sentinel-2 del {d}: i bordi con coltura verde oltre il pivot contano come riparati.", { d: edgeSat.date }) : t("Senza satellite contano come riparati solo i bordi verso altri pivot o campi irrigati del progetto.")}</span>
+        </div>
+        <table className="w-full mt-1.5 tabular-nums" data-edge-table>
+          <thead><tr className="text-sage-dark text-left"><th className="py-0.5">Pivot</th><th className="text-right">{t("Esposto")}</th><th className="text-right">{t("Portata")}</th><th className="text-right">{t("Settore lento")}</th></tr></thead>
+          <tbody>{rows.map(({ p, i, e, base, runE, run0, gunWind }) => (
+            <tr key={i} className="border-t border-black/5 align-top" data-edge-row={i}>
+              <td className="py-0.5">{p.label ?? `#${i + 1}`}</td>
+              <td className="text-right">{n0(e.expFrac * 100)} %</td>
+              <td className="text-right">{e.flowUplift > 0.005 ? `+${n1(e.flowUplift * 100)} % · ${n1(base * (1 + e.flowUplift))} l/s` : "–"}</td>
+              <td className="text-right">{e.arcs.length && e.sectorUplift > 0.005 ? <>{arcTxt(e.arcs)}<br />−{n0(e.slowPct)} % {t("velocità")}</> : "–"}
+                {runE > 0.05 && run0 <= 0.05 && <div className="text-rust text-left">{t("Nel settore lento l'acqua ruscella ({m} mm a passata): irrigatori a gittata più larga, sbalzo finale o più giri al giorno.", { m: n1(runE) })}</div>}
+                {gunWind && <div className="text-rust text-left">{t("Cannone finale con vento di {v} m/s: molta acqua persa per deriva. Meglio uno sbalzo finale, o il cannone spento nel settore controvento.", { v: n1(ws ?? 0) })}</div>}
+              </td>
+            </tr>))}</tbody>
+        </table>
+        <p className="text-[10px] text-sage-dark leading-snug mt-1">{t("Stima di Argus: ET al bordo controvento fino a +20 % in clima arido (Burman, Wright e Jensen, 1975), ridotta con l'umidità del clima; settori riparati se entro 500 m c'è area irrigata. Il rallentamento si imposta nel quadro del pivot con il controllo della velocità per settori.")}</p>
       </div>
     );
   }
@@ -10406,6 +10517,8 @@ export default function Page() {
     setSysDesigns(sy && typeof sy === "object" ? sy : {});
     const fpl = (st as { field_plans?: Record<string, FieldPlan> }).field_plans;
     setFieldPlans(fpl && typeof fpl === "object" ? Object.fromEntries(Object.entries(fpl).filter(([, v]) => v && TREE[v.crop])) : {});
+    const edg = (st as { edge?: { on?: boolean; windbreak?: boolean; sat?: { date: string; by: Record<string, (number | null)[]> } | null } }).edge;
+    setEdgeOn(edg?.on ?? true); setWindbreak(!!edg?.windbreak); setEdgeSat(edg?.sat && typeof edg.sat === "object" && edg.sat.by ? edg.sat : null);
     const frs = (st as { frost?: Record<string, FrostP> }).frost;
     setFrostDesigns(frs && typeof frs === "object" ? Object.fromEntries(Object.entries(frs).filter(([, v]) => v && (v.kind === "sopra" || v.kind === "sotto")).map(([k, v]) => [k, { ...FROST_DEF, ...v }])) : {});
     projSaved.current = "";   // il primo salvataggio allinea le chiavi mancanti
@@ -10420,6 +10533,7 @@ export default function Page() {
       systems: Object.fromEntries(Object.entries(sysDesigns).filter(([k]) => k.startsWith("a"))),
       field_plans: Object.fromEntries(Object.entries(fieldPlans).filter(([k]) => k.startsWith("a"))),
       frost: Object.fromEntries(Object.entries(frostDesigns).filter(([k]) => k.startsWith("a"))),
+      edge: { on: edgeOn, windbreak, sat: edgeSat },
       power: { pts: powerPts, lvMax, gates: roadGates } };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
@@ -10432,7 +10546,7 @@ export default function Page() {
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife]);
+    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);
@@ -14123,18 +14237,20 @@ export default function Page() {
                           <tr key={k} data-lay-sim-row={k} className={"cursor-pointer " + (curK === k ? "font-semibold text-brand-darker" : "text-sage-dark")}
                             onClick={() => { if (k === "free") setFreeLayout(true); else { setFreeLayout(false); patch({ layoutCfg: k }); } }}>
                             <td className="py-0.5">{lab[k]}</td>
-                            {!r ? <td colSpan={3} className="text-right">…</td>
-                              : "err" in r ? <td colSpan={3} className="text-right text-danger">{t("non calcolata")}</td>
+                            {!r ? <td colSpan={4} className="text-right">…</td>
+                              : "err" in r ? <td colSpan={4} className="text-right text-danger">{t("non calcolata")}</td>
                               : <>
                                 <td className="text-right">{fmt(r.n)} pivot</td>
                                 <td className="text-right">{uHa(r.ha)}</td>
                                 <td className="text-right w-14">{fHa ? `${fmt((100 * r.ha) / fHa, { maximumFractionDigits: 0 })}%` : ""}{r.ha === bestHa && ok.length > 1 ? " ★" : ""}</td>
+                                <td className="text-right w-16 text-orange-700" title={t("Bordo esposto controvento: più è corto, meno pesa l'effetto oasi")} data-lay-exp>{r.expKm != null ? `${fmt(r.expKm, { maximumFractionDigits: 1 })} km` : ""}</td>
                               </>}
                           </tr>
                         );
                       })}
                     </tbody>
                   </table>
+                  <div className="text-[10px] text-orange-700 mt-0.5">{t("km in arancio: bordo esposto controvento (effetto oasi), più è corto meglio è")}</div>
                 </div>
               );
             })()}
@@ -14363,6 +14479,7 @@ export default function Page() {
                 {renderPowerSupply()}
               </div>
             )}
+            {renderPivotEdge()}
             </>)}
           </section>
 

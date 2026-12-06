@@ -519,6 +519,7 @@ def site_climate(lat: float, lon: float, user: User = Depends(get_current_user))
     out = eto_year(clim, elev, lat)
     r2 = lambda v: [round(float(x), 2) for x in v]  # noqa: E731
     out.update({"tmax": r2(clim["tmax"]), "tmin": r2(clim["tmin"]), "rh": r2(clim["rh"]), "wind": r2(clim["wind"]),
+                "wdir": r2(clim["wdir"]) if clim.get("wdir") else None,
                 "rs": r2(clim["rs"]), "elev": round(float(elev or 0), 1), "lat": lat, "lon": lon})
     return out
 
@@ -713,6 +714,20 @@ class PivotNdviIn(BaseModel):
     pivots: list[dict[str, Any]] = Field(..., min_length=1, max_length=300)
     days: int = 120
     max_cloud: float = 30.0
+
+
+@router.post("/pivot-edge")
+def pivot_edge(body: PivotNdviIn, client=Depends(get_client), user: User = Depends(get_current_user)):
+    """Copertura verde fuori dal bordo di ogni pivot (Sentinel-2): 36 settori da 10°, quota di pixel con
+    NDVI ≥ 0,4 nella fascia da 20 a 300 m oltre il raggio. Serve a dire quali bordi danno su colture
+    irrigate (riparati) e quali su terreno secco (esposti all'effetto bordo)."""
+    from analysis.pivot_ndvi import pivots_edge_cover
+    try:
+        return pivots_edge_cover(client, body.pivots, days=max(10, min(365, body.days)), max_cloud=max(5.0, min(90.0, body.max_cloud)))
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Sentinel-2 non disponibile: {str(e)[:200]}")
 
 
 @router.post("/pivot-ndvi")

@@ -12,7 +12,7 @@ async function post(p, body, tok) {
   const r = await fetch(API + p, { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(`${p} ${r.status} ${await r.text()}`); return r.json();
 }
-const EMAIL = "drip-check@argus.test", PASS = "Password123!";
+const EMAIL = process.env.ARGUS_EMAIL || "drip-check@argus.test", PASS = process.env.ARGUS_PASSWORD || "Password123!";
 const tok = (await post("/auth/login", { email: EMAIL, password: PASS }).catch(() => post("/auth/register", { email: EMAIL, password: PASS, organization_name: "Drip" }))).access_token;
 // rettangolo ~400 × 500 m vicino a Reggio Emilia (20 ha)
 const lat0 = 44.66, lng0 = 10.47, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
