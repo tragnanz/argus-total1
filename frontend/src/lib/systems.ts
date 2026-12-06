@@ -151,7 +151,21 @@ export function reelLayout(ring: LL[], o: { spacing: number; hoseLen: number; th
 
 // ---- GOCCIA ----------------------------------------------------------------
 export type DripSector = { i: number; areaHa: number; ring: LL[] };
-export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az: number | null }): { fieldHa: number; sectors: DripSector[]; submains: LL[][]; subLen: number; az: number } {
+// Filare di un vigneto/frutteto: tratto dentro il campo (al netto delle capezzagne), settore di appartenenza.
+export type DripRow = { ll: LL[]; len: number; sector: number };
+// Intervalli comuni alle verticali x-d, x, x+d (≈ poligono rientrato di d), poi accorciati di d alle estremità.
+function rowIntervals(poly: P[], x: number, d: number): [number, number][] {
+  let cur = scan(poly, x);
+  if (d > 0) for (const xx of [x - d, x + d]) {
+    const iv = scan(poly, xx), nx: [number, number][] = [];
+    for (const a of cur) for (const b of iv) { const lo = Math.max(a[0], b[0]), hi = Math.min(a[1], b[1]); if (hi > lo) nx.push([lo, hi]); }
+    cur = nx;
+  }
+  return cur.map(([a, b]) => [a + d, b - d] as [number, number]).filter(([a, b]) => b - a > 0);
+}
+// rowSp: interfila del sesto (m); headland: capezzagna lungo il bordo (m). Con rowSp i filari
+// sono generati paralleli alle ali, a passo rowSp, e assegnati ai settori.
+export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az: number | null; rowSp?: number; headland?: number }): { fieldHa: number; sectors: DripSector[]; submains: LL[][]; subLen: number; az: number; rows: DripRow[]; rowLen: number } {
   const f = frameOf(ring, o.az);
   const fieldM2 = areaM2(f.poly);
   // Settori: strisce di pari superficie lungo x
@@ -184,5 +198,16 @@ export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az
       submains.push([f.fromRot([iv[0], y]), f.fromRot([iv[1], y])]); subLen += iv[1] - iv[0];
     }
   }
-  return { fieldHa: fieldM2 / 10000, sectors, submains, subLen, az: f.az };
+  const rows: DripRow[] = []; let rowLen = 0;
+  if (o.rowSp && o.rowSp > 0) {
+    const hl = Math.max(0, o.headland ?? 0);
+    for (let x = xmin + hl + o.rowSp / 2; x <= xmax - hl; x += o.rowSp) {
+      let sec = 1; for (let k = 1; k < cuts.length - 1; k++) if (x > cuts[k]) sec = k + 1;
+      for (const [y0, y1] of rowIntervals(f.poly, x, hl)) {
+        if (y1 - y0 < 3) continue;
+        rows.push({ ll: [f.fromRot([x, y0]), f.fromRot([x, y1])], len: y1 - y0, sector: sec }); rowLen += y1 - y0;
+      }
+    }
+  }
+  return { fieldHa: fieldM2 / 10000, sectors, submains, subLen, az: f.az, rows, rowLen };
 }

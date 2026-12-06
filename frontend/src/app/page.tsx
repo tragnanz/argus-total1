@@ -24,7 +24,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.318";
+const REV = "v0.6.319";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -56,16 +56,57 @@ const soilOf = (k: string) => SOILS.find((x) => x.key === k) ?? SOILS[2];
 // Colture → Kc di punta. Anche qui una tabella sola: i due menu «Coltura»
 // avevano elenchi diversi e la scelta fatta in una pagina non si ritrovava
 // nell'altra.
-const CROP_LIST: { key: string; label: string; kc: number }[] = [
+// Arboree (tree): vigneti e frutteti, irrigati a goccia. Kc di metà stagione FAO-56 (tab. 12,
+// impianto adulto senza inerbimento); il nocciolo non è in tabella: 0,90 dalla letteratura (0,8–1,0).
+const CROP_LIST: { key: string; label: string; kc: number; tree?: boolean }[] = [
   { key: "canna", label: "Canna da zucchero", kc: 1.25 },
   { key: "mais", label: "Mais", kc: 1.2 },
   { key: "medica", label: "Erba medica", kc: 1.15 },
   { key: "cereali", label: "Cereali", kc: 1.15 },
   { key: "ortive", label: "Ortive", kc: 1.05 },
+  { key: "vite_vino", label: "Vite da vino (spalliera)", kc: 0.7, tree: true },
+  { key: "vite_tavola", label: "Vite da tavola (tendone)", kc: 0.85, tree: true },
+  { key: "olivo", label: "Olivo tradizionale", kc: 0.7, tree: true },
+  { key: "olivo_int", label: "Olivo intensivo", kc: 0.7, tree: true },
+  { key: "olivo_sint", label: "Olivo superintensivo", kc: 0.7, tree: true },
+  { key: "mandorlo", label: "Mandorlo", kc: 0.9, tree: true },
+  { key: "nocciolo", label: "Nocciolo", kc: 0.9, tree: true },
+  { key: "noce", label: "Noce", kc: 1.1, tree: true },
+  { key: "pistacchio", label: "Pistacchio", kc: 1.1, tree: true },
+  { key: "melo", label: "Melo", kc: 0.95, tree: true },
+  { key: "pero", label: "Pero", kc: 0.95, tree: true },
+  { key: "pesco", label: "Pesco", kc: 0.9, tree: true },
+  { key: "albicocco", label: "Albicocco", kc: 0.9, tree: true },
+  { key: "ciliegio", label: "Ciliegio", kc: 0.95, tree: true },
+  { key: "susino", label: "Susino", kc: 0.9, tree: true },
+  { key: "agrumi", label: "Agrumi", kc: 0.65, tree: true },
   { key: "altro", label: "Altro", kc: 1.1 },
 ];
 const DEFAULT_KC = 1.15;   // Kc di partenza delle impostazioni del campo (finché non si sceglie la coltura)
-const cropOf = (k: string) => CROP_LIST.find((x) => x.key === k) ?? CROP_LIST[5];
+const cropOf = (k: string) => CROP_LIST.find((x) => x.key === k) ?? CROP_LIST[CROP_LIST.length - 1];
+// Sesto d'impianto e ala gocciolante tipici delle arboree (modificabili nel progetto):
+// interfila e distanza sulla fila (m), ali per filare, passo (m) e portata (l/h) dei gocciolatori.
+type TreeSpec = { row: number; plant: number; lines: number; emSp: number; emQ: number };
+const TREE: Record<string, TreeSpec> = {
+  vite_vino: { row: 2.5, plant: 1, lines: 1, emSp: 1, emQ: 2 },
+  vite_tavola: { row: 2.5, plant: 2.5, lines: 1, emSp: 0.5, emQ: 2 },
+  olivo: { row: 6, plant: 6, lines: 1, emSp: 1, emQ: 4 },
+  olivo_int: { row: 5, plant: 4, lines: 1, emSp: 1, emQ: 2 },
+  olivo_sint: { row: 4, plant: 1.5, lines: 1, emSp: 0.75, emQ: 2 },
+  mandorlo: { row: 6, plant: 5, lines: 2, emSp: 1, emQ: 2 },
+  nocciolo: { row: 5, plant: 3, lines: 1, emSp: 0.75, emQ: 2 },
+  noce: { row: 7, plant: 6, lines: 2, emSp: 1, emQ: 2 },
+  pistacchio: { row: 7, plant: 6, lines: 2, emSp: 1, emQ: 2 },
+  melo: { row: 3.5, plant: 1, lines: 1, emSp: 0.6, emQ: 2 },
+  pero: { row: 3.5, plant: 1, lines: 1, emSp: 0.6, emQ: 2 },
+  pesco: { row: 4.5, plant: 2.5, lines: 1, emSp: 0.75, emQ: 2 },
+  albicocco: { row: 5, plant: 3, lines: 1, emSp: 0.75, emQ: 2 },
+  ciliegio: { row: 4.5, plant: 2.5, lines: 1, emSp: 0.75, emQ: 2 },
+  susino: { row: 4.5, plant: 2.5, lines: 1, emSp: 0.75, emQ: 2 },
+  agrumi: { row: 5, plant: 3, lines: 2, emSp: 0.8, emQ: 2 },
+};
+const DRIP_EFF = 0.9;      // efficienza della goccia
+const HEADLAND_M = 6;      // capezzagna di testata predefinita (m)
 const PIVOT_WET_W = 40;   // larghezza bagnata del pacchetto irriguo (m), assunzione
 
 // Schede del pannello destro, in ordine progressivo del flusso di progetto.
@@ -6565,7 +6606,8 @@ export default function Page() {
         R.push({ cat: cR, item: tx("Idranti"), qty: r.hydrants, unit: tx("n.") });
       } else {
         const p = d.p as DripP, r = calcDrip(f, p), cD = `${tx("Goccia")} · ${f.name}`;
-        R.push({ cat: cD, item: tx("Ali gocciolanti"), qty: Math.round(r.latM), unit: "m", note: `${tx("Interfila delle ali (m)")} ${fx(p.latSp)}` });
+        if (r.tree) R.push({ cat: cD, item: `${tx(cropOf(p.crop!).label)} · ${tx("sesto")} ${fx(r.rowSp)} × ${fx(r.plantSp)} m`, qty: r.plants, unit: tx("piante"), note: `${fx(Math.round(r.rowLen / 1000 * 10) / 10)} km ${tx("di filari")} · ${fx(r.plantedHa, { maximumFractionDigits: 1 })} ha` });
+        R.push({ cat: cD, item: tx("Ali gocciolanti"), qty: Math.round(r.latM), unit: "m", note: r.tree ? `${fx(r.lines)} ${tx("ali per filare")}` : `${tx("Interfila delle ali (m)")} ${fx(p.latSp)}` });
         R.push({ cat: cD, item: tx("Gocciolatori"), qty: Math.round(r.emitters), unit: tx("n."), note: `${fx(p.emQ)} l/h · ${fx(p.emSp)} m` });
         R.push({ cat: cD, item: tx("Condotte secondarie"), qty: Math.round(r.subLen), unit: "m", note: `DN ${r.dnSub}` });
         R.push({ cat: cD, item: tx("Gruppo di filtrazione e testata"), qty: 1, unit: tx("n."), note: `${fx(Math.round(r.qLs))} l/s · ${tx("Prevalenza all'ingresso del campo")} ${fx(Math.round(r.head))} m` });
@@ -9597,7 +9639,10 @@ export default function Page() {
   type SysKind = "lineari" | "rotoloni" | "goccia";
   type LinP = { maxLen: number; minTravel: number; az: number | null };
   type RotP = { throw: number; gunQ: number; spacingPct: number; hoseLen: number; depth: number; az: number | null };
-  type DripP = { latSp: number; emSp: number; emQ: number; latMax: number; sectors: number; az: number | null };
+  // crop: coltura arborea (vigneto/frutteto). Con la coltura, l'interfila delle ali viene dal sesto
+  // (rowSp / lines) e il campo è disegnato a filari, al netto della capezzagna.
+  type DripP = { latSp: number; emSp: number; emQ: number; latMax: number; sectors: number; az: number | null;
+    crop?: string; rowSp?: number; plantSp?: number; lines?: number; headland?: number };
   type SysDesign = { sys: SysKind; p: LinP | RotP | DripP; phase?: number };
   const LIN_DEF: LinP = { maxLen: 600, minTravel: 200, az: null };
   const ROT_DEF: RotP = { throw: 40, gunQ: 40, spacingPct: 70, hoseLen: 350, depth: 30, az: null };
@@ -9703,15 +9748,26 @@ export default function Page() {
       hoseMm, hfHose, pGun, hHyd, mainLen, dn, hfMain, head: hHyd + hfMain, hydrants: L.lanes, headland };
   }
   function calcDrip(f: Field, p: DripP) {
-    const rate = p.emQ / Math.max(0.01, p.latSp * p.emSp);                      // mm/h
-    const hSec = mmDes / Math.max(0.01, rate);                                  // ore per settore
+    const tree = !!(p.crop && TREE[p.crop]);
+    const lines = Math.max(1, Math.round(p.lines ?? 1)), rowSp = Math.max(0.5, p.rowSp ?? p.latSp), plantSp = Math.max(0.2, p.plantSp ?? 1);
+    const latSp = tree ? rowSp / lines : p.latSp;                               // superficie servita da 1 m di ala
+    const rate = p.emQ / Math.max(0.01, latSp * p.emSp);                        // mm/h
+    // arboree: dose lorda della coltura (ET₀ di punta × Kc − pioggia utile) / efficienza della goccia
+    const kcT = tree ? cropOf(p.crop!).kc : 0;
+    const need = tree ? Math.max(0, et0Peak * kcT - rainMm) / DRIP_EFF : mmDes;   // mm/giorno
+    const hSec = need / Math.max(0.01, rate);                                   // ore per settore
     const hd = Math.max(1, Math.min(24, hoursDay));
     const auto = Math.max(1, Math.floor(hd / Math.max(0.1, hSec)));
     const nSec = p.sectors > 0 ? p.sectors : auto;
-    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: p.az });
-    const latM = (L.fieldHa * 10000) / Math.max(0.1, p.latSp);
+    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: p.az, rowSp: tree ? rowSp : undefined, headland: tree ? (p.headland ?? HEADLAND_M) : 0 });
+    // filari: metri di filare per settore, piante sulla fila
+    const secRow = new Map<number, number>(); for (const r of L.rows) secRow.set(r.sector, (secRow.get(r.sector) ?? 0) + r.len);
+    const plants = tree ? L.rows.reduce((a, r) => a + Math.floor(r.len / plantSp) + 1, 0) : 0;
+    const plantedHa = tree ? (L.rowLen * rowSp) / 10000 : L.fieldHa;
+    const latM = tree ? L.rowLen * lines : (L.fieldHa * 10000) / Math.max(0.1, p.latSp);
     const maxSecHa = L.sectors.reduce((a, s) => Math.max(a, s.areaHa), 0);
-    const qLs = (maxSecHa * 10000 * rate) / 3600;
+    const qLs = tree ? (Math.max(0, ...secRow.values()) * lines / Math.max(0.05, p.emSp) * p.emQ) / 3600 : (maxSecHa * 10000 * rate) / 3600;
+    const lPlant = need * rowSp * plantSp;                                      // litri lordi per pianta al giorno
     // ala gocciolante Ø16 (interno 13,6 mm): perdite con F = 0,36 (uscite distribuite)
     const qLat = (p.latMax / Math.max(0.05, p.emSp)) * p.emQ / 3600;           // l/s
     const hfLat = hwLoss(qLat, 0.0136, p.latMax, 140, 0.36);
@@ -9722,13 +9778,14 @@ export default function Page() {
     const dnMain = dnFor(qLs);
     const pEm = 1.0;                                                             // bar al gocciolatore
     const head = pEm * 10.2 + hfLat + hfSub + 7;                                 // + filtri 5 m e valvola di settore 2 m
-    return { ...L, rate, hSec, nSec, auto, latM, emitters: latM / Math.max(0.05, p.emSp), qLs,
+    return { ...L, tree, kcT, need, plants, plantedHa, rowSp, plantSp, lines, lPlant, latSp,
+      rate, hSec, nSec, auto, latM, emitters: latM / Math.max(0.05, p.emSp), qLs,
       hoursUsed: hSec * nSec, ok: hSec * nSec <= hd + 1e-6, qLat, hfLat, nSubSec, qSub, dnSub, hfSub, dnMain, pEm, head };
   }
   // Disegno: progetti salvati di tutti i campi + anteprima del campo attivo.
-  function sysDrawItems(): { polys: { ring: number[][]; color: string; label?: string; dashed?: boolean }[]; lines: { coords: number[][]; color: string; dashed?: boolean; weight?: number }[] } {
+  function sysDrawItems(): { polys: { ring: number[][]; color: string; label?: string; dashed?: boolean }[]; lines: { coords: number[][]; parts?: number[][][]; color: string; dashed?: boolean; weight?: number; opacity?: number }[] } {
     const polys: { ring: number[][]; color: string; label?: string; dashed?: boolean }[] = [];
-    const lines: { coords: number[][]; color: string; dashed?: boolean; weight?: number }[] = [];
+    const lines: { coords: number[][]; parts?: number[][][]; color: string; dashed?: boolean; weight?: number; opacity?: number }[] = [];
     const add = (f: Field, d: SysDesign, preview: boolean) => {
       if (d.sys === "lineari") {
         for (const m of calcLin(f, d.p as LinP).machines) {
@@ -9743,6 +9800,7 @@ export default function Page() {
         const r = calcDrip(f, d.p as DripP);
         const pal = ["#4CAF4F", "#20aae2", "#87bf59", "#f0b429", "#a855f7", "#ef4444"];
         r.sectors.forEach((s, k) => polys.push({ ring: s.ring, color: pal[k % pal.length], label: `${t("Settore")} ${s.i} · ${fmt(s.areaHa, { maximumFractionDigits: 1 })} ha`, dashed: preview }));
+        if (r.rows.length) lines.push({ coords: [], parts: r.rows.map((row) => row.ll), color: "#5b4214", weight: 1, opacity: 0.45 });   // filari
         for (const sm of r.submains) lines.push({ coords: sm, color: "#1d4ed8", weight: 2 });
       }
     };
@@ -9766,6 +9824,15 @@ export default function Page() {
     if (d.sys === "lineari") setLinP(d.p as LinP); else if (d.sys === "rotoloni") setRotP(d.p as RotP); else setDripP(d.p as DripP);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
+  // Campo senza goccia salvata ma con una coltura arborea: la goccia parte dal suo sesto.
+  useEffect(() => {
+    if (!active || sysDesigns[sysKey(active)]) return;
+    const k = (fieldCrops[cropFKey(active)] ?? []).find((x) => TREE[x]);
+    if (!k || dripP.crop === k) return;
+    const sp = TREE[k];
+    setDripP((p) => ({ ...p, crop: k, rowSp: sp.row, plantSp: sp.plant, lines: sp.lines, emSp: sp.emSp, emQ: sp.emQ, headland: p.headland ?? HEADLAND_M }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, fieldCrops]);
   function renderSystems() {
     if (!active) return <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>;
     const sys = irrigSys as SysKind;
@@ -9842,9 +9909,30 @@ export default function Page() {
       </>);
     } else {
       const r = calcDrip(active, dripP);
+      const tr = r.tree;
+      const pickCrop = (k: string) => {
+        const sp = TREE[k];
+        if (!sp) { setDripP({ ...dripP, crop: undefined }); return; }
+        setDripP({ ...dripP, crop: k, rowSp: sp.row, plantSp: sp.plant, lines: sp.lines, emSp: sp.emSp, emQ: sp.emQ, headland: dripP.headland ?? HEADLAND_M, latMax: Math.max(dripP.latMax, 100) });
+        setFieldCrops((fc) => ({ ...fc, [cropFKey(active)]: [k] }));        // la coltura del campo segue il vigneto/frutteto
+      };
       body = (<>
+        <label className="text-[11px] text-sage-dark block">{t("Coltura")}
+          <select className="field-input mt-0.5 py-1 text-sm" value={dripP.crop ?? ""} onChange={(e) => pickCrop(e.target.value)} data-drip-crop>
+            <option value="">{t("Generica (ali a passo fisso)")}</option>
+            <optgroup label={t("Vigneti e frutteti")}>
+              {CROP_LIST.filter((c) => c.tree).map((c) => <option key={c.key} value={c.key}>{t(c.label)} · Kc {fmt(c.kc, { maximumFractionDigits: 2 })}</option>)}
+            </optgroup>
+          </select></label>
         <div className="grid grid-cols-2 gap-2">
-          {num(t("Interfila delle ali (m)"), dripP.latSp, (x) => setDripP({ ...dripP, latSp: x }), 0.1, 0.2, 10)}
+          {tr ? (<>
+            {num(t("Interfila del sesto (m)"), r.rowSp, (x) => setDripP({ ...dripP, rowSp: x }), 0.1, 0.8, 15)}
+            {num(t("Distanza sulla fila (m)"), r.plantSp, (x) => setDripP({ ...dripP, plantSp: x }), 0.1, 0.2, 15)}
+            <label className="text-[11px] text-sage-dark">{t("Ali per filare")}
+              <select className="field-input mt-0.5 py-1 text-sm" value={r.lines} onChange={(e) => setDripP({ ...dripP, lines: Number(e.target.value) })}>
+                {[1, 2].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+            {num(t("Capezzagna (m)"), dripP.headland ?? HEADLAND_M, (x) => setDripP({ ...dripP, headland: x }), 1, 0, 30)}
+          </>) : num(t("Interfila delle ali (m)"), dripP.latSp, (x) => setDripP({ ...dripP, latSp: x }), 0.1, 0.2, 10)}
           {num(t("Distanza tra gocciolatori (m)"), dripP.emSp, (x) => setDripP({ ...dripP, emSp: x }), 0.05, 0.1, 2)}
           {num(t("Portata del gocciolatore (l/h)"), dripP.emQ, (x) => setDripP({ ...dripP, emQ: x }), 0.1, 0.3, 8)}
           {num(t("Lunghezza massima dell'ala (m)"), dripP.latMax, (x) => setDripP({ ...dripP, latMax: x }), 10, 20, 500)}
@@ -9857,6 +9945,13 @@ export default function Page() {
         </div>
         {box([
           [t("Superficie"), `${fmt(r.fieldHa, { maximumFractionDigits: 1 })} ha`],
+          ...(tr ? [
+            [t("Superficie a filari"), `${fmt(r.plantedHa, { maximumFractionDigits: 1 })} ha`],
+            [t("Filari"), `${fmt(r.rows.length)} · ${fmt(r.rowLen / 1000, { maximumFractionDigits: 1 })} km`],
+            [t("Piante"), `${fmt(r.plants)} (${fmt(Math.round(10000 / (r.rowSp * r.plantSp)))}/ha)`],
+            [t("Fabbisogno di punta"), `${fmt(r.need, { maximumFractionDigits: 1 })} mm/${t("giorno")} · ${fmt(r.lPlant, { maximumFractionDigits: 1 })} l/${t("pianta")}`],
+            [t("Gocciolatori per pianta"), `${fmt(r.lines * r.plantSp / dripP.emSp, { maximumFractionDigits: 1 })} · ${fmt(r.lines * r.plantSp / dripP.emSp * dripP.emQ, { maximumFractionDigits: 1 })} l/h`],
+          ] as [string, string][] : []),
           [t("Intensità di erogazione"), `${fmt(r.rate, { maximumFractionDigits: 2 })} mm/h`],
           [t("Ore per settore"), `${fmt(r.hSec, { maximumFractionDigits: 1 })} h`],
           [t("Settori"), `${fmt(r.nSec)} (${fmt(r.hoursUsed, { maximumFractionDigits: 1 })} h/${t("giorno")})`],
@@ -9868,12 +9963,13 @@ export default function Page() {
           [t("Condotta di settore"), `DN ${r.dnMain}`],
           [t("Prevalenza all'ingresso del campo"), `${fmt(Math.round(r.head))} m (${t("gocciolatori")} ${fmt(r.pEm)} bar + ${t("filtri e valvola")} 7 m)`],
         ])}
+        {tr && <p className="text-[10px] text-sage-dark leading-snug">{t("Fabbisogno: ET₀ di punta {e} mm × Kc {k} della coltura, meno la pioggia utile, diviso l'efficienza della goccia (90 %). Filari paralleli alle ali, a passo d'interfila, al netto della capezzagna lungo i bordi.", { e: fmt(et0Peak, { maximumFractionDigits: 1 }), k: fmt(r.kcT, { maximumFractionDigits: 2 }) })}</p>}
         {!r.ok && <p className="text-[11px] text-rust">{t("Con {n} settori servono {h} h al giorno, più delle ore di esercizio: riduci i settori o aumenta la portata dei gocciolatori.", { n: r.nSec, h: fmt(r.hoursUsed, { maximumFractionDigits: 1 }) })}</p>}
       </>);
     }
     return (
       <div className="space-y-2">
-        <p className="text-[11px] text-sage-dark">{t("Campo")}: <b className="text-brand-darker">{active.name}</b> · {t("fabbisogno")} {fmt(mmDes, { maximumFractionDigits: 1 })} mm/{t("giorno")} · {fmt(hoursDay)} h/{t("giorno")}</p>
+        <p className="text-[11px] text-sage-dark">{t("Campo")}: <b className="text-brand-darker">{active.name}</b> · {t("fabbisogno")} {fmt(sys === "goccia" ? calcDrip(active, dripP).need : mmDes, { maximumFractionDigits: 1 })} mm/{t("giorno")} · {fmt(hoursDay)} h/{t("giorno")}</p>
         {body}
         <div className="flex gap-2">
           <button className="btn-primary flex-1 basis-0" onClick={() => setSysDesigns((d) => ({ ...d, [key]: { sys, p: sys === "lineari" ? linP : sys === "rotoloni" ? rotP : dripP } }))}>
@@ -11518,16 +11614,23 @@ export default function Page() {
   // Il dimensionamento della rete usa la più esigente, i consumi la media pesata sugli ettari.
   function cropChips(sel: string[], onToggle: (k: string) => void, dim = false) {
     return (
-      <div className="flex flex-wrap gap-1.5 mt-1.5">
-        {CROP_LIST.map((cp) => {
-          const on = sel.includes(cp.key);
-          return <button key={cp.key} type="button" onClick={() => onToggle(cp.key)} aria-pressed={on}
-            title={`Kc ${fmt(cp.kc, { maximumFractionDigits: 2 })}`}
-            className={"px-2.5 py-1 rounded-full border text-[11px] font-medium leading-none transition-colors " + (on
-              ? (dim ? "bg-brand/10 border-brand/30 text-brand-dark" : "bg-brand border-brand text-white shadow-sm")
-              : "bg-white border-black/10 text-sage-dark hover:border-brand/40 hover:text-brand-dark")}>
-            {t(cp.label)}</button>;
-        })}
+      <div className="mt-1.5 space-y-1.5">
+        {[false, true].map((tree) => (
+          <div key={String(tree)}>
+            <p className="text-[10px] uppercase tracking-wide text-sage-dark mb-1">{tree ? t("Vigneti e frutteti (goccia)") : t("Seminativi")}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {CROP_LIST.filter((cp) => !!cp.tree === tree).map((cp) => {
+                const on = sel.includes(cp.key);
+                return <button key={cp.key} type="button" onClick={() => onToggle(cp.key)} aria-pressed={on}
+                  title={`Kc ${fmt(cp.kc, { maximumFractionDigits: 2 })}`}
+                  className={"px-2.5 py-1 rounded-full border text-[11px] font-medium leading-none transition-colors " + (on
+                    ? (dim ? "bg-brand/10 border-brand/30 text-brand-dark" : "bg-brand border-brand text-white shadow-sm")
+                    : "bg-white border-black/10 text-sage-dark hover:border-brand/40 hover:text-brand-dark")}>
+                  {t(cp.label)}</button>;
+              })}
+            </div>
+          </div>
+        ))}
       </div>
     );
   }

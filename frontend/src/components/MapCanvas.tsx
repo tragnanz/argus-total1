@@ -133,7 +133,8 @@ export type MapHandle = {
     reservoir?: { center: number[]; r: number } | null; points?: { pt: number[]; label: string; tip?: string }[]; labels?: { src: string; res: string; line: string };
     onPick?: () => void; picked?: boolean } | null) => void;
   setDesign: (d: { polys: { ring: number[][]; color: string; label?: string; dashed?: boolean }[];
-    lines: { coords: number[][]; color: string; dashed?: boolean; weight?: number }[] } | null) => void;
+    // parts: più tratti in un'unica linea (es. i filari di un vigneto); opacity: trasparenza del tratto
+    lines: { coords: number[][]; parts?: number[][][]; color: string; dashed?: boolean; weight?: number; opacity?: number }[] } | null) => void;
   startMeasure: (cb: (text: string) => void) => void;
   stopMeasure: () => void;
   // Cerchi dal centro: simulazione rapida di pivot (non crea macchine, solo misura).
@@ -1199,8 +1200,8 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           g.addLayer(ly);
         }
         for (const l of d.lines) {
-          g.addLayer(L.polyline(l.coords.map((q) => [q[1], q[0]] as [number, number]),
-            { color: l.color, weight: l.weight ?? 2, dashArray: l.dashed ? "6,4" : undefined, interactive: false }));
+          const ll = l.parts ? l.parts.map((pp) => pp.map((q) => [q[1], q[0]] as [number, number])) : l.coords.map((q) => [q[1], q[0]] as [number, number]);
+          g.addLayer(L.polyline(ll, { color: l.color, weight: l.weight ?? 2, opacity: l.opacity ?? 1, dashArray: l.dashed ? "6,4" : undefined, interactive: false }));
         }
       },
       setCommentPins(pins) {
