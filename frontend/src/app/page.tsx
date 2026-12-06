@@ -24,7 +24,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.321";
+const REV = "v0.6.322";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -9697,6 +9697,9 @@ export default function Page() {
   // L'impianto (goccia, pivot, …) legge i filari da qui.
   type FieldPlan = { crop: string; rowSp: number; plantSp: number; headland: number; az: number | null };
   const [fieldPlans, setFieldPlans] = useState<Record<string, FieldPlan>>({});   // chiave: come sysDesigns
+  // impianto irriguo salvato sul campo (uno solo): pivot posati oppure lineari / rotoloni / goccia
+  const fieldIrrSys = (f: Field): "pivot" | "lineari" | "rotoloni" | "goccia" | null =>
+    pivots.some((p) => p.field === f.id) ? "pivot" : (sysDesigns[sysKey(f)]?.sys ?? null);
   // ---- ANTIBRINA ----
   // Rete a sé, accanto a quella irrigua: lavora su tutta la superficie insieme e per tutta la notte,
   // quindi non si somma alle portate dell'irrigazione. sopra = aspersione sovrachioma, sotto = sottochioma.
@@ -10058,6 +10061,7 @@ export default function Page() {
     return (
       <div className="space-y-2">
         <p className="text-[11px] text-sage-dark">{t("Campo")}: <b className="text-brand-darker">{active.name}</b>{r.pl ? <> · {t(cropOf(r.pl.crop).label)} {fmt(r.pl.rowSp)} × {fmt(r.pl.plantSp)} m</> : null}</p>
+        {!fieldIrrSys(active) && <p className="text-[10px] text-sage-dark leading-snug">{t("Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.")}</p>}
         <div className="flex gap-1">
           {([["sopra", "Sovrachioma"], ["sotto", "Sottochioma"]] as const).map(([k, lab]) => (
             <button key={k} type="button" onClick={() => setKind(k)} data-frost-kind={k}
@@ -14052,15 +14056,32 @@ export default function Page() {
 
             {/* Sistemi irrigui: pagine interne del widget. Oggi solo il pivot ha
                 contenuti, gli altri sono segnaposto dichiarati. */}
-            <div className="flex gap-1 mb-3">
-              {([["pivot", "Pivot"], ["lineari", "Lineari"], ["rotoloni", "Rotoloni"], ["goccia", "Goccia"], ["antibrina", "Antibrina"]] as const).map(([k, lab]) => (
-                <button key={k} onClick={() => setIrrigSys(k)}
-                  className={"flex-1 basis-0 text-[12px] font-medium rounded-lg py-1.5 transition " +
-                    (irrigSys === k ? "bg-brand text-white" : "bg-panel text-sage-dark hover:bg-brand-mint/20")}>
-                  {t(lab)}
-                </button>
-              ))}
-            </div>
+            {/* Impianto irriguo (uno per campo) e, a parte, la protezione antibrina che si aggiunge. */}
+            {(() => {
+              const irr = active ? fieldIrrSys(active) : null, fr = active ? frostDesigns[sysKey(active)] : null;
+              return (<>
+                <div className="flex gap-1 mb-1.5" data-irr-row>
+                  {([["pivot", "Pivot"], ["lineari", "Lineari"], ["rotoloni", "Rotoloni"], ["goccia", "Goccia"]] as const).map(([k, lab]) => (
+                    <button key={k} onClick={() => setIrrigSys(k)}
+                      className={"flex-1 basis-0 text-[12px] font-medium rounded-lg py-1.5 transition " +
+                        (irrigSys === k ? "bg-brand text-white" : "bg-panel text-sage-dark hover:bg-brand-mint/20")}>
+                      {t(lab)}{irr === k ? " ✓" : ""}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2 mb-3">
+                  <button onClick={() => setIrrigSys("antibrina")} data-frost-tab
+                    className={"shrink-0 whitespace-nowrap text-[12px] font-medium rounded-lg px-3 py-1.5 transition border " +
+                      (irrigSys === "antibrina" ? "bg-sky-600 border-sky-600 text-white" : "bg-white border-sky-300 text-sky-700 hover:bg-sky-50")}>
+                    ❄ {t("Antibrina")}{fr ? " ✓" : ""}</button>
+                  <span className="text-[10px] text-sage-dark leading-tight">{t("Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.")}</span>
+                </div>
+                {active && (irr || fr) && (
+                  <p className="text-[11px] text-sage-dark -mt-1.5 mb-2" data-field-systems>{t("Su questo campo")}: {irr ? <b className="text-brand-darker">{t(irr === "pivot" ? "Pivot" : irr === "lineari" ? "Lineari" : irr === "rotoloni" ? "Rotoloni" : "Goccia")}</b> : t("nessun impianto irriguo")}
+                    {fr ? <> + <b className="text-sky-700">{t("Antibrina")} {t(fr.kind === "sopra" ? "Sovrachioma" : "Sottochioma").toLowerCase()}</b></> : null}</p>
+                )}
+              </>);
+            })()}
 
             {irrigSys === "antibrina" ? renderFrost() : irrigSys !== "pivot" ? (
               renderSystems()

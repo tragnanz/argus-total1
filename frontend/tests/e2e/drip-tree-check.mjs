@@ -58,7 +58,7 @@ try {
   ok(!(await page.locator("[data-drip-crop]").count()), "Goccia: nessuna scelta di coltura o sesto nell'impianto");
   await page.screenshot({ path: path.join(SH, "drip_vite.png") });
   // 2b · antibrina sullo stesso vigneto: sovrachioma, minima −3,3 °C, calmo → 3,3 mm/h (FAO tab. 7.7)
-  await page.locator("button", { hasText: /^Antibrina$/ }).first().click(); await page.waitForTimeout(1500);
+  await page.locator("[data-frost-tab]").click(); await page.waitForTimeout(1500);
   const fbox = async () => { const tx = await page.locator("[data-frost-box]").innerText(); return (l) => { const m = tx.split("\n").find((x) => x.startsWith(l)); return m ? m.slice(l.length).trim() : ""; }; };
   let fr = await fbox();
   console.log("  Antibrina sovrachioma → " + ["Intensità di protezione", "Superficie protetta", "Linee di erogatori", "Erogatori", "Portata (tutta la superficie insieme)", "Volume per notte", "Collettore di testata", "Prevalenza all'ingresso del campo", "Potenza della pompa antibrina"].map((l) => `${l}: ${fr(l)}`).join(" · "));
@@ -100,9 +100,13 @@ try {
   const box3 = await page.locator("[data-plan-box]").innerText().catch(() => "");
   ok(/1\.667\/ha/.test(box3), `Dopo il ricaricamento il campo è ancora olivo superintensivo (${box3.split("\n").find((l) => l.startsWith("Piante")) ?? "nessun piano"})`);
   if (!(await page.locator("[data-frost-box]").isVisible().catch(() => false))) { await page.locator('button[title="Impianti"]').first().click(); await page.waitForTimeout(800); }
-  await page.locator("button", { hasText: /^Antibrina$/ }).first().click(); await page.waitForTimeout(1500);
+  await page.locator("[data-frost-tab]").click(); await page.waitForTimeout(1500);
   const frAfter = await page.locator("[data-frost-box]").innerText().catch(() => "");
   ok(/Togli dal campo/.test(await page.locator("[data-frost-box]").locator("xpath=ancestor::div[contains(@class,'space-y-2')][1]").innerText().catch(() => "")) && /3 mm\/h/.test(frAfter), "Antibrina salvata sul campo e ritrovata dopo il ricaricamento");
+  const sysLine = await page.locator("[data-field-systems]").innerText().catch(() => "");
+  ok(/Goccia/.test(sysLine) && /Antibrina/.test(sysLine), `Stesso campo con impianto irriguo e antibrina insieme («${sysLine.trim()}»)`);
+  const irrRow = await page.locator("[data-irr-row]").innerText();
+  ok(/Goccia ✓/.test(irrRow) && /✓/.test(await page.locator("[data-frost-tab]").innerText()), "Pulsanti: Goccia ✓ e ❄ Antibrina ✓");
   await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(600);
   // 4 · seminativo: niente filari, la goccia torna generica
   if (!(await page.locator("[data-field-crop]").isVisible().catch(() => false))) { await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(600); }

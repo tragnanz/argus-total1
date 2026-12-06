@@ -2712,6 +2712,10 @@ const EN: Dict = {
   "Sottochioma": "Under-canopy",
   "Irrigatori antibrina sovrachioma": "Over-canopy frost-protection sprinklers",
   "Microirrigatori antibrina sottochioma": "Under-canopy frost-protection microsprinklers",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "The field has no irrigation system yet: choose it above (pivot, linear, hose reel or drip); frost protection stays saved separately.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Frost protection: added to the field's irrigation system.",
+  "Su questo campo": "On this field",
+  "nessun impianto irriguo": "no irrigation system",
 };
 
 const FR: Dict = {
@@ -5386,6 +5390,10 @@ const FR: Dict = {
   "Sottochioma": "Sous frondaison",
   "Irrigatori antibrina sovrachioma": "Asperseurs antigel sur frondaison",
   "Microirrigatori antibrina sottochioma": "Micro-asperseurs antigel sous frondaison",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "Le champ n'a pas encore d'installation d'irrigation : choisissez-la ci-dessus (pivot, rampe frontale, enrouleur ou goutte-à-goutte) ; l'antigel reste enregistré à part.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Protection contre le gel : s'ajoute à l'installation d'irrigation du champ.",
+  "Su questo campo": "Sur ce champ",
+  "nessun impianto irriguo": "aucune installation d'irrigation",
 };
 
 const ES: Dict = {
@@ -8060,6 +8068,10 @@ const ES: Dict = {
   "Sottochioma": "Bajo copa",
   "Irrigatori antibrina sovrachioma": "Aspersores antihelada sobre copa",
   "Microirrigatori antibrina sottochioma": "Microaspersores antihelada bajo copa",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "El campo aún no tiene sistema de riego: elígelo arriba (pívot, lineal, enrollador o goteo); el antihelada queda guardado aparte.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Protección contra heladas: se añade al sistema de riego del campo.",
+  "Su questo campo": "En este campo",
+  "nessun impianto irriguo": "ningún sistema de riego",
 };
 
 const PT: Dict = {
@@ -10734,6 +10746,10 @@ const PT: Dict = {
   "Sottochioma": "Subcopa",
   "Irrigatori antibrina sovrachioma": "Aspersores antigeada sobrecopa",
   "Microirrigatori antibrina sottochioma": "Microaspersores antigeada subcopa",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "O campo ainda não tem sistema de rega: escolha-o acima (pivô, linear, enrolador ou gota a gota); o antigeada fica guardado à parte.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Proteção contra geadas: soma-se ao sistema de rega do campo.",
+  "Su questo campo": "Neste campo",
+  "nessun impianto irriguo": "nenhum sistema de rega",
 };
 
 const RO: Dict = {
@@ -13410,6 +13426,10 @@ const RO: Dict = {
   "Sottochioma": "Sub coroană",
   "Irrigatori antibrina sovrachioma": "Aspersoare antiîngheț deasupra coroanei",
   "Microirrigatori antibrina sottochioma": "Microaspersoare antiîngheț sub coroană",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "Câmpul nu are încă un sistem de irigare: alege-l mai sus (pivot, liniar, tambur sau picurare); antiîngheț rămâne salvat separat.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Protecție împotriva înghețului: se adaugă sistemului de irigare al câmpului.",
+  "Su questo campo": "Pe acest câmp",
+  "nessun impianto irriguo": "niciun sistem de irigare",
 };
 
 const KK: Dict = {
@@ -16086,6 +16106,10 @@ const KK: Dict = {
   "Sottochioma": "Тәж астынан",
   "Irrigatori antibrina sovrachioma": "Тәж үстіндегі үсікке қарсы шашыратқыштар",
   "Microirrigatori antibrina sottochioma": "Тәж астындағы үсікке қарсы микрошашыратқыштар",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "Алқапта әлі суару жүйесі жоқ: оны жоғарыдан таңдаңыз (пивот, сызықтық, барабан немесе тамшылату); үсікке қарсы жүйе бөлек сақталады.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Үсіктен қорғау: алқаптың суару жүйесіне қосылады.",
+  "Su questo campo": "Осы алқапта",
+  "nessun impianto irriguo": "суару жүйесі жоқ",
 };
 
 const AR: Dict = {
@@ -18760,6 +18784,10 @@ const AR: Dict = {
   "Sottochioma": "تحت الأشجار",
   "Irrigatori antibrina sovrachioma": "رشاشات مكافحة الصقيع فوق الأشجار",
   "Microirrigatori antibrina sottochioma": "رشاشات دقيقة لمكافحة الصقيع تحت الأشجار",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "الحقل ليس له نظام ري بعد: اختره في الأعلى (محوري، خطي، بكرة أو تنقيط)؛ يبقى نظام مكافحة الصقيع محفوظاً على حدة.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "الحماية من الصقيع: تضاف إلى نظام ري الحقل.",
+  "Su questo campo": "في هذا الحقل",
+  "nessun impianto irriguo": "لا يوجد نظام ري",
 };
 
 const ZH: Dict = {
@@ -21436,6 +21464,10 @@ const ZH: Dict = {
   "Sottochioma": "树冠下方",
   "Irrigatori antibrina sovrachioma": "树冠上方防霜喷头",
   "Microirrigatori antibrina sottochioma": "树冠下方防霜微喷头",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "该地块尚无灌溉系统：请在上方选择（中心支轴、平移、卷盘或滴灌）；防霜系统单独保存。",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "防霜：叠加在地块的灌溉系统之上。",
+  "Su questo campo": "此地块",
+  "nessun impianto irriguo": "无灌溉系统",
 };
 
 const HU: Dict = {
@@ -24112,6 +24144,10 @@ const HU: Dict = {
   "Sottochioma": "Lombkorona alatt",
   "Irrigatori antibrina sovrachioma": "Lombkorona feletti fagyvédelmi szórófejek",
   "Microirrigatori antibrina sottochioma": "Lombkorona alatti fagyvédelmi mikroszórók",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "A táblának még nincs öntözőrendszere: válassza ki fent (pivot, lineár, dobos vagy csepegtető); a fagyvédelem külön marad mentve.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Fagyvédelem: a tábla öntözőrendszere mellé kerül.",
+  "Su questo campo": "Ezen a táblán",
+  "nessun impianto irriguo": "nincs öntözőrendszer",
 };
 
 const ID: Dict = {
@@ -26788,6 +26824,10 @@ const ID: Dict = {
   "Sottochioma": "Bawah kanopi",
   "Irrigatori antibrina sovrachioma": "Sprinkler antibeku atas kanopi",
   "Microirrigatori antibrina sottochioma": "Mikrosprinkler antibeku bawah kanopi",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "Bidang belum memiliki sistem irigasi: pilih di atas (pivot, linear, gulungan atau tetes); sistem antibeku tetap tersimpan terpisah.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Perlindungan embun beku: ditambahkan ke sistem irigasi bidang.",
+  "Su questo campo": "Di bidang ini",
+  "nessun impianto irriguo": "tidak ada sistem irigasi",
 };
 
 const DE: Dict = {
@@ -29458,6 +29498,10 @@ const DE: Dict = {
   "Sottochioma": "Unterkronen",
   "Irrigatori antibrina sovrachioma": "Überkronen-Frostschutzregner",
   "Microirrigatori antibrina sottochioma": "Unterkronen-Frostschutz-Mikroregner",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "Das Feld hat noch keine Bewässerungsanlage: oben wählen (Pivot, Linear, Trommel oder Tropf); der Frostschutz bleibt getrennt gespeichert.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Frostschutz: kommt zur Bewässerungsanlage des Feldes hinzu.",
+  "Su questo campo": "Auf diesem Feld",
+  "nessun impianto irriguo": "keine Bewässerungsanlage",
 };
 
 const PL: Dict = {
@@ -32130,6 +32174,10 @@ const PL: Dict = {
   "Sottochioma": "Podkoronowo",
   "Irrigatori antibrina sovrachioma": "Zraszacze przeciwprzymrozkowe nadkoronowe",
   "Microirrigatori antibrina sottochioma": "Mikrozraszacze przeciwprzymrozkowe podkoronowe",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "Pole nie ma jeszcze instalacji nawadniającej: wybierz ją powyżej (pivot, liniowa, szpulowa lub kroplowa); ochrona przeciwprzymrozkowa zostaje zapisana osobno.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Ochrona przed przymrozkami: dodaje się do instalacji nawadniającej pola.",
+  "Su questo campo": "Na tym polu",
+  "nessun impianto irriguo": "brak instalacji nawadniającej",
 };
 
 const BG: Dict = {
@@ -34802,6 +34850,10 @@ const BG: Dict = {
   "Sottochioma": "Под короната",
   "Irrigatori antibrina sovrachioma": "Дъждовални апарати против измръзване над короната",
   "Microirrigatori antibrina sottochioma": "Микродъждовални апарати против измръзване под короната",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "Полето все още няма напоителна система: изберете я по-горе (пивот, линейна, барабанна или капкова); защитата от измръзване остава записана отделно.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Защита от слана: добавя се към напоителната система на полето.",
+  "Su questo campo": "На това поле",
+  "nessun impianto irriguo": "няма напоителна система",
 };
 
 const RU: Dict = {
@@ -37474,6 +37526,10 @@ const RU: Dict = {
   "Sottochioma": "Подкроновое",
   "Irrigatori antibrina sovrachioma": "Надкроновые противозаморозковые дождеватели",
   "Microirrigatori antibrina sottochioma": "Подкроновые противозаморозковые микродождеватели",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "У поля ещё нет оросительной системы: выберите её выше (пивот, линейная, барабанная или капельная); противозаморозковая защита сохраняется отдельно.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Защита от заморозков: добавляется к оросительной системе поля.",
+  "Su questo campo": "На этом поле",
+  "nessun impianto irriguo": "нет оросительной системы",
 };
 
 const AF: Dict = {
@@ -40146,6 +40202,10 @@ const AF: Dict = {
   "Sottochioma": "Onder-kroon",
   "Irrigatori antibrina sovrachioma": "Bo-kroon rypbeskermingsproeiers",
   "Microirrigatori antibrina sottochioma": "Onder-kroon rypbeskerming-mikrosproeiers",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "Die land het nog nie 'n besproeiingstelsel nie: kies dit hierbo (spilpunt, lineêr, haspel of drup); rypbeskerming bly apart gestoor.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Rypbeskerming: kom by die land se besproeiingstelsel.",
+  "Su questo campo": "Op hierdie land",
+  "nessun impianto irriguo": "geen besproeiingstelsel nie",
 };
 
 const MS: Dict = {
@@ -42818,6 +42878,10 @@ const MS: Dict = {
   "Sottochioma": "Bawah kanopi",
   "Irrigatori antibrina sovrachioma": "Pemercik anti fros atas kanopi",
   "Microirrigatori antibrina sottochioma": "Mikropemercik anti fros bawah kanopi",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "Ladang belum mempunyai sistem pengairan: pilih di atas (pivot, linear, gelendong atau titisan); anti fros kekal disimpan berasingan.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Perlindungan fros: ditambah kepada sistem pengairan ladang.",
+  "Su questo campo": "Di ladang ini",
+  "nessun impianto irriguo": "tiada sistem pengairan",
 };
 
 const VI: Dict = {
@@ -45490,6 +45554,10 @@ const VI: Dict = {
   "Sottochioma": "Dưới tán",
   "Irrigatori antibrina sovrachioma": "Béc phun chống sương giá trên tán",
   "Microirrigatori antibrina sottochioma": "Béc phun mini chống sương giá dưới tán",
+  "Il campo non ha ancora un impianto irriguo: sceglilo sopra (pivot, lineari, rotoloni o goccia), l'antibrina resta salvata a parte.": "Ruộng chưa có hệ thống tưới: chọn ở trên (pivot, tuyến tính, cuộn ống hoặc nhỏ giọt); hệ thống chống sương giá vẫn được lưu riêng.",
+  "Protezione dalle gelate: si aggiunge all'impianto irriguo del campo.": "Chống sương giá: bổ sung vào hệ thống tưới của ruộng.",
+  "Su questo campo": "Trên ruộng này",
+  "nessun impianto irriguo": "không có hệ thống tưới",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
