@@ -2666,6 +2666,17 @@ const EN: Dict = {
   "Susino": "Plum",
   "Agrumi": "Citrus",
   "Link d'invito (vale 72 ore)": "Invitation link (valid 72 hours)",
+  "Orientamento dei filari": "Row orientation",
+  "Automatico (lato lungo)": "Automatic (long side)",
+  "Lunghezza media del filare": "Average row length",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Parallel rows at row spacing, excluding the headland along the edges. The drip system that irrigates them is designed on the Systems page.",
+  "Progetta la goccia": "Design the drip system",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Arable crop: no rows. The system (pivot, linear, hose reel or drip) is designed on the Systems page.",
+  "Filari dal campo": "Rows from the field",
+  "modifica in Campi": "edit in Fields",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Field without rows: laterals at fixed spacing. For a vineyard or orchard choose crop and spacing on the Fields page.",
+  "Vai a Campi": "Go to Fields",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Field design, separate from the irrigation system: crop, planting layout, row orientation and headland. For vineyards and orchards the rows are drawn on the selected polygon; the system (drip, pivot, linear, hose reel) is then designed on the Systems page and reads the rows from here.",
 };
 
 const FR: Dict = {
@@ -5294,6 +5305,17 @@ const FR: Dict = {
   "Susino": "Prunier",
   "Agrumi": "Agrumes",
   "Link d'invito (vale 72 ore)": "Lien d'invitation (valable 72 heures)",
+  "Orientamento dei filari": "Orientation des rangs",
+  "Automatico (lato lungo)": "Automatique (côté long)",
+  "Lunghezza media del filare": "Longueur moyenne du rang",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Rangs parallèles à l'interrang, hors tournière le long des bords. Le goutte-à-goutte qui les irrigue se conçoit dans la page Installations.",
+  "Progetta la goccia": "Concevoir le goutte-à-goutte",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Grande culture : pas de rangs. L'installation (pivot, rampe frontale, enrouleur ou goutte-à-goutte) se conçoit dans la page Installations.",
+  "Filari dal campo": "Rangs du champ",
+  "modifica in Campi": "modifier dans Champs",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Champ sans rangs : rampes à écartement fixe. Pour une vigne ou un verger, choisissez culture et écartement dans la page Champs.",
+  "Vai a Campi": "Aller à Champs",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Conception du champ, séparée de l'installation d'irrigation : culture, plantation, orientation des rangs et tournière. Pour vignes et vergers, les rangs sont tracés sur le polygone sélectionné ; l'installation (goutte-à-goutte, pivot, rampe frontale, enrouleur) se conçoit ensuite dans la page Installations et lit les rangs d'ici.",
 };
 
 const ES: Dict = {
@@ -7922,6 +7944,17 @@ const ES: Dict = {
   "Susino": "Ciruelo",
   "Agrumi": "Cítricos",
   "Link d'invito (vale 72 ore)": "Enlace de invitación (válido 72 horas)",
+  "Orientamento dei filari": "Orientación de las filas",
+  "Automatico (lato lungo)": "Automático (lado largo)",
+  "Lunghezza media del filare": "Longitud media de la fila",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Filas paralelas a la separación entre filas, descontando la cabecera en los bordes. El goteo que las riega se diseña en la página Instalaciones.",
+  "Progetta la goccia": "Diseñar el goteo",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Cultivo extensivo: sin filas. El sistema (pívot, lineal, enrollador o goteo) se diseña en la página Instalaciones.",
+  "Filari dal campo": "Filas del campo",
+  "modifica in Campi": "editar en Campos",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Campo sin filas: laterales a separación fija. Para un viñedo o un frutal elija cultivo y marco en la página Campos.",
+  "Vai a Campi": "Ir a Campos",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Diseño del campo, separado del sistema de riego: cultivo, marco de plantación, orientación de las filas y cabecera. En viñedos y frutales las filas se dibujan sobre el polígono seleccionado; el sistema (goteo, pívot, lineal, enrollador) se diseña luego en la página Instalaciones y lee las filas de aquí.",
 };
 
 const PT: Dict = {
@@ -10550,6 +10583,17 @@ const PT: Dict = {
   "Susino": "Ameixeira",
   "Agrumi": "Citrinos",
   "Link d'invito (vale 72 ore)": "Link de convite (válido 72 horas)",
+  "Orientamento dei filari": "Orientação das linhas",
+  "Automatico (lato lungo)": "Automático (lado maior)",
+  "Lunghezza media del filare": "Comprimento médio da linha",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Linhas paralelas à entrelinha, descontando a cabeceira ao longo dos limites. A gota a gota que as rega projeta-se na página Instalações.",
+  "Progetta la goccia": "Projetar a gota a gota",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Cultura arvense: sem linhas. O sistema (pivô, linear, enrolador ou gota a gota) projeta-se na página Instalações.",
+  "Filari dal campo": "Linhas do campo",
+  "modifica in Campi": "editar em Campos",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Campo sem linhas: rampas a espaçamento fixo. Para uma vinha ou um pomar escolha cultura e compasso na página Campos.",
+  "Vai a Campi": "Ir para Campos",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Projeto do campo, separado do sistema de rega: cultura, compasso, orientação das linhas e cabeceira. Em vinhas e pomares as linhas desenham-se no polígono selecionado; o sistema (gota a gota, pivô, linear, enrolador) projeta-se depois na página Instalações e lê as linhas daqui.",
 };
 
 const RO: Dict = {
@@ -13180,6 +13224,17 @@ const RO: Dict = {
   "Susino": "Prun",
   "Agrumi": "Citrice",
   "Link d'invito (vale 72 ore)": "Link de invitație (valabil 72 de ore)",
+  "Orientamento dei filari": "Orientarea rândurilor",
+  "Automatico (lato lungo)": "Automat (latura lungă)",
+  "Lunghezza media del filare": "Lungimea medie a rândului",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Rânduri paralele la distanța între rânduri, fără zona de întoarcere de-a lungul marginilor. Irigarea prin picurare care le udă se proiectează în pagina Instalații.",
+  "Progetta la goccia": "Proiectează picurarea",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Cultură de câmp: fără rânduri. Sistemul (pivot, liniar, tambur sau picurare) se proiectează în pagina Instalații.",
+  "Filari dal campo": "Rânduri din câmp",
+  "modifica in Campi": "modifică în Câmpuri",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Câmp fără rânduri: linii la distanță fixă. Pentru o vie sau o livadă alege cultura și schema în pagina Câmpuri.",
+  "Vai a Campi": "Mergi la Câmpuri",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Proiectarea câmpului, separată de sistemul de irigare: cultură, schemă de plantare, orientarea rândurilor și zona de întoarcere. Pentru vii și livezi rândurile se desenează pe poligonul selectat; sistemul (picurare, pivot, liniar, tambur) se proiectează apoi în pagina Instalații și citește rândurile de aici.",
 };
 
 const KK: Dict = {
@@ -15810,6 +15865,17 @@ const KK: Dict = {
   "Susino": "Алхоры",
   "Agrumi": "Цитрустар",
   "Link d'invito (vale 72 ore)": "Шақыру сілтемесі (72 сағат жарамды)",
+  "Orientamento dei filari": "Қатарлардың бағыты",
+  "Automatico (lato lungo)": "Автоматты (ұзын жақ)",
+  "Lunghezza media del filare": "Қатардың орташа ұзындығы",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Қатарлар қатар аралығымен параллель, шеттердегі жолақты есептемегенде. Оларды суаратын тамшылату Қондырғылар бетінде жобаланады.",
+  "Progetta la goccia": "Тамшылатуды жобалау",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Егістік дақыл: қатар жоқ. Жүйе (пивот, сызықтық, барабан немесе тамшылату) Қондырғылар бетінде жобаланады.",
+  "Filari dal campo": "Алқаптағы қатарлар",
+  "modifica in Campi": "Алқаптар бетінде өзгерту",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Қатарсыз алқап: құбырлар тұрақты қашықтықта. Жүзімдік немесе бақ үшін Алқаптар бетінде дақыл мен сызбаны таңдаңыз.",
+  "Vai a Campi": "Алқаптарға өту",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Алқапты жобалау, суару жүйесінен бөлек: дақыл, отырғызу сызбасы, қатарлардың бағыты және шеткі жолақ. Жүзімдіктер мен бақтарда қатарлар таңдалған көпбұрышқа салынады; жүйе (тамшылату, пивот, сызықтық, барабан) кейін Қондырғылар бетінде жобаланып, қатарларды осы жерден алады.",
 };
 
 const AR: Dict = {
@@ -18438,6 +18504,17 @@ const AR: Dict = {
   "Susino": "برقوق",
   "Agrumi": "حمضيات",
   "Link d'invito (vale 72 ore)": "رابط الدعوة (صالح 72 ساعة)",
+  "Orientamento dei filari": "اتجاه الصفوف",
+  "Automatico (lato lungo)": "تلقائي (الضلع الطويل)",
+  "Lunghezza media del filare": "متوسط طول الصف",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "صفوف متوازية بمسافة الصفوف، باستثناء ممر الدوران على الحواف. يُصمَّم نظام التنقيط الذي يرويها في صفحة المنشآت.",
+  "Progetta la goccia": "صمّم نظام التنقيط",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "محصول حقلي: لا صفوف. يُصمَّم النظام (محوري، خطي، بكرة أو تنقيط) في صفحة المنشآت.",
+  "Filari dal campo": "صفوف الحقل",
+  "modifica in Campi": "عدّل في الحقول",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "حقل بلا صفوف: خطوط بتباعد ثابت. لكرم أو بستان اختر المحصول ومسافات الزراعة في صفحة الحقول.",
+  "Vai a Campi": "انتقل إلى الحقول",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "تصميم الحقل، منفصلاً عن نظام الري: المحصول ومسافات الزراعة واتجاه الصفوف وممر الدوران. في الكروم والبساتين تُرسم الصفوف على المضلع المحدد؛ ثم يُصمَّم النظام (تنقيط، محوري، خطي، بكرة) في صفحة المنشآت ويقرأ الصفوف من هنا.",
 };
 
 const ZH: Dict = {
@@ -21068,6 +21145,17 @@ const ZH: Dict = {
   "Susino": "李",
   "Agrumi": "柑橘",
   "Link d'invito (vale 72 ore)": "邀请链接（72 小时内有效）",
+  "Orientamento dei filari": "种植行方向",
+  "Automatico (lato lungo)": "自动（长边）",
+  "Lunghezza media del filare": "平均行长",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "种植行按行距平行布置，扣除沿边界的地头。为其供水的滴灌在“系统”页面设计。",
+  "Progetta la goccia": "设计滴灌",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "大田作物：无种植行。灌溉系统（中心支轴、平移、卷盘或滴灌）在“系统”页面设计。",
+  "Filari dal campo": "来自地块的种植行",
+  "modifica in Campi": "在“地块”中修改",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "无种植行的地块：滴灌管按固定间距布置。葡萄园或果园请在“地块”页面选择作物和株行距。",
+  "Vai a Campi": "前往“地块”",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "地块设计，与灌溉系统分开：作物、株行距、种植行方向和地头。葡萄园和果园的种植行绘制在所选多边形上；灌溉系统（滴灌、中心支轴、平移、卷盘）随后在“系统”页面设计，并从这里读取种植行。",
 };
 
 const HU: Dict = {
@@ -23698,6 +23786,17 @@ const HU: Dict = {
   "Susino": "Szilva",
   "Agrumi": "Citrusfélék",
   "Link d'invito (vale 72 ore)": "Meghívó link (72 óráig érvényes)",
+  "Orientamento dei filari": "Sorirány",
+  "Automatico (lato lungo)": "Automatikus (hosszú oldal)",
+  "Lunghezza media del filare": "Átlagos sorhossz",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Párhuzamos sorok sortávolságra, a szegélyek menti forduló nélkül. Az őket öntöző csepegtetést a Berendezések oldalon kell megtervezni.",
+  "Progetta la goccia": "Csepegtetés tervezése",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Szántóföldi kultúra: nincsenek sorok. A rendszert (pivot, lineár, dobos vagy csepegtető) a Berendezések oldalon kell megtervezni.",
+  "Filari dal campo": "Sorok a táblából",
+  "modifica in Campi": "szerkesztés a Táblák oldalon",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Tábla sorok nélkül: csövek fix távolságban. Szőlőhöz vagy gyümölcsöshöz válasszon kultúrát és térállást a Táblák oldalon.",
+  "Vai a Campi": "Ugrás a Táblákhoz",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "A tábla tervezése, az öntözőrendszertől külön: kultúra, térállás, sorirány és forduló. Szőlőknél és gyümölcsösöknél a sorok a kijelölt sokszögre rajzolódnak; a rendszert (csepegtető, pivot, lineár, dobos) ezután a Berendezések oldalon kell megtervezni, és innen olvassa a sorokat.",
 };
 
 const ID: Dict = {
@@ -26328,6 +26427,17 @@ const ID: Dict = {
   "Susino": "Plum",
   "Agrumi": "Jeruk",
   "Link d'invito (vale 72 ore)": "Tautan undangan (berlaku 72 jam)",
+  "Orientamento dei filari": "Arah baris",
+  "Automatico (lato lungo)": "Otomatis (sisi panjang)",
+  "Lunghezza media del filare": "Panjang rata-rata baris",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Baris sejajar pada jarak antarbaris, tanpa jalur tepi di sepanjang batas. Irigasi tetes yang mengairinya dirancang di halaman Instalasi.",
+  "Progetta la goccia": "Rancang irigasi tetes",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Tanaman semusim: tanpa baris. Sistem (pivot, linear, gulungan atau tetes) dirancang di halaman Instalasi.",
+  "Filari dal campo": "Baris dari bidang",
+  "modifica in Campi": "ubah di Bidang",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Lahan tanpa baris: lateral berjarak tetap. Untuk kebun anggur atau kebun buah pilih tanaman dan jarak tanam di halaman Bidang.",
+  "Vai a Campi": "Ke Bidang",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Perancangan lahan, terpisah dari sistem irigasi: tanaman, jarak tanam, arah baris dan jalur tepi. Untuk kebun anggur dan kebun buah, baris digambar pada poligon yang dipilih; sistem (tetes, pivot, linear, gulungan) kemudian dirancang di halaman Instalasi dan membaca baris dari sini.",
 };
 
 const DE: Dict = {
@@ -28952,6 +29062,17 @@ const DE: Dict = {
   "Susino": "Pflaume",
   "Agrumi": "Zitrusfrüchte",
   "Link d'invito (vale 72 ore)": "Einladungslink (72 Stunden gültig)",
+  "Orientamento dei filari": "Reihenausrichtung",
+  "Automatico (lato lungo)": "Automatisch (lange Seite)",
+  "Lunghezza media del filare": "Mittlere Reihenlänge",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Parallele Reihen im Reihenabstand, ohne das Vorgewende entlang der Ränder. Die Tropfbewässerung dafür wird auf der Seite Anlagen geplant.",
+  "Progetta la goccia": "Tropfbewässerung planen",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Ackerkultur: keine Reihen. Die Anlage (Pivot, Linear, Trommel oder Tropf) wird auf der Seite Anlagen geplant.",
+  "Filari dal campo": "Reihen aus dem Feld",
+  "modifica in Campi": "in Felder bearbeiten",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Feld ohne Reihen: Tropfrohre in festem Abstand. Für einen Weinberg oder eine Obstanlage Kultur und Pflanzabstand auf der Seite Felder wählen.",
+  "Vai a Campi": "Zu Felder",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Feldplanung, getrennt von der Bewässerungsanlage: Kultur, Pflanzabstand, Reihenausrichtung und Vorgewende. Bei Weinbergen und Obstanlagen werden die Reihen auf das gewählte Polygon gezeichnet; die Anlage (Tropf, Pivot, Linear, Trommel) wird dann auf der Seite Anlagen geplant und liest die Reihen von hier.",
 };
 
 const PL: Dict = {
@@ -31578,6 +31699,17 @@ const PL: Dict = {
   "Susino": "Śliwa",
   "Agrumi": "Cytrusy",
   "Link d'invito (vale 72 ore)": "Link z zaproszeniem (ważny 72 godziny)",
+  "Orientamento dei filari": "Kierunek rzędów",
+  "Automatico (lato lungo)": "Automatycznie (dłuższy bok)",
+  "Lunghezza media del filare": "Średnia długość rzędu",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Równoległe rzędy w rozstawie, bez uwrocia wzdłuż granic. Nawadnianie kroplowe dla nich projektuje się na stronie Instalacje.",
+  "Progetta la goccia": "Zaprojektuj nawadnianie kroplowe",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Uprawa polowa: brak rzędów. Instalację (pivot, liniowa, szpulowa lub kroplowa) projektuje się na stronie Instalacje.",
+  "Filari dal campo": "Rzędy z pola",
+  "modifica in Campi": "zmień w Polach",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Pole bez rzędów: linie w stałym rozstawie. Dla winnicy lub sadu wybierz uprawę i rozstawę na stronie Pola.",
+  "Vai a Campi": "Przejdź do Pól",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Projekt pola, oddzielny od instalacji nawadniającej: uprawa, rozstawa, kierunek rzędów i uwrocie. W winnicach i sadach rzędy rysuje się na wybranym wielokącie; instalację (kroplowa, pivot, liniowa, szpulowa) projektuje się potem na stronie Instalacje, a ona odczytuje rzędy stąd.",
 };
 
 const BG: Dict = {
@@ -34204,6 +34336,17 @@ const BG: Dict = {
   "Susino": "Слива",
   "Agrumi": "Цитруси",
   "Link d'invito (vale 72 ore)": "Връзка за покана (валидна 72 часа)",
+  "Orientamento dei filari": "Посока на редовете",
+  "Automatico (lato lungo)": "Автоматично (дългата страна)",
+  "Lunghezza media del filare": "Средна дължина на реда",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Успоредни редове през междуредието, без обръщателната ивица по краищата. Капковото напояване за тях се проектира в страницата Съоръжения.",
+  "Progetta la goccia": "Проектирай капковото напояване",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Полска култура: без редове. Системата (пивот, линейна, барабанна или капкова) се проектира в страницата Съоръжения.",
+  "Filari dal campo": "Редове от полето",
+  "modifica in Campi": "промени в Полета",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Поле без редове: линии на постоянно разстояние. За лозе или овощна градина изберете култура и схема в страницата Полета.",
+  "Vai a Campi": "Към Полета",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Проектиране на полето, отделно от напоителната система: култура, схема на засаждане, посока на редовете и обръщателна ивица. При лозя и овощни градини редовете се чертаят върху избрания полигон; системата (капкова, пивот, линейна, барабанна) се проектира след това в страницата Съоръжения и чете редовете оттук.",
 };
 
 const RU: Dict = {
@@ -36830,6 +36973,17 @@ const RU: Dict = {
   "Susino": "Слива",
   "Agrumi": "Цитрусовые",
   "Link d'invito (vale 72 ore)": "Ссылка-приглашение (действует 72 часа)",
+  "Orientamento dei filari": "Направление рядов",
+  "Automatico (lato lungo)": "Автоматически (длинная сторона)",
+  "Lunghezza media del filare": "Средняя длина ряда",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Параллельные ряды с шагом междурядья, за вычетом разворотной полосы по краям. Капельный полив для них проектируется на странице Установки.",
+  "Progetta la goccia": "Спроектировать капельный полив",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Полевая культура: рядов нет. Система (пивот, линейная, барабанная или капельная) проектируется на странице Установки.",
+  "Filari dal campo": "Ряды из поля",
+  "modifica in Campi": "изменить в Полях",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Поле без рядов: линии с постоянным шагом. Для виноградника или сада выберите культуру и схему посадки на странице Поля.",
+  "Vai a Campi": "Перейти к Полям",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Проектирование поля отдельно от оросительной системы: культура, схема посадки, направление рядов и разворотная полоса. Для виноградников и садов ряды рисуются на выбранном полигоне; система (капельная, пивот, линейная, барабанная) затем проектируется на странице Установки и берёт ряды отсюда.",
 };
 
 const AF: Dict = {
@@ -39456,6 +39610,17 @@ const AF: Dict = {
   "Susino": "Pruim",
   "Agrumi": "Sitrus",
   "Link d'invito (vale 72 ore)": "Uitnodigingskakel (geldig vir 72 uur)",
+  "Orientamento dei filari": "Ryrigting",
+  "Automatico (lato lungo)": "Outomaties (lang sy)",
+  "Lunghezza media del filare": "Gemiddelde rylengte",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Parallelle rye op ryspasiëring, sonder die wendakker langs die rande. Die drupstelsel wat hulle besproei, word op die Stelsels-blad ontwerp.",
+  "Progetta la goccia": "Ontwerp die drupstelsel",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Akkergewas: geen rye nie. Die stelsel (spilpunt, lineêr, haspel of drup) word op die Stelsels-blad ontwerp.",
+  "Filari dal campo": "Rye van die land",
+  "modifica in Campi": "wysig in Velde",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Land sonder rye: lyne op vaste spasiëring. Vir 'n wingerd of boord kies gewas en plantspasiëring op die Velde-blad.",
+  "Vai a Campi": "Gaan na Velde",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Landontwerp, apart van die besproeiingstelsel: gewas, plantspasiëring, ryrigting en wendakker. Vir wingerde en boorde word die rye op die gekose veelhoek geteken; die stelsel (drup, spilpunt, lineêr, haspel) word dan op die Stelsels-blad ontwerp en lees die rye hiervandaan.",
 };
 
 const MS: Dict = {
@@ -42082,6 +42247,17 @@ const MS: Dict = {
   "Susino": "Plum",
   "Agrumi": "Sitrus",
   "Link d'invito (vale 72 ore)": "Pautan jemputan (sah 72 jam)",
+  "Orientamento dei filari": "Arah baris",
+  "Automatico (lato lungo)": "Automatik (sisi panjang)",
+  "Lunghezza media del filare": "Panjang purata baris",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Baris selari pada jarak antara baris, tanpa lorong hujung di sepanjang sempadan. Sistem titisan yang mengairinya direka di halaman Sistem.",
+  "Progetta la goccia": "Reka sistem titisan",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Tanaman ladang: tiada baris. Sistem (pivot, linear, gelendong atau titisan) direka di halaman Sistem.",
+  "Filari dal campo": "Baris daripada ladang",
+  "modifica in Campi": "ubah di Ladang",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Ladang tanpa baris: lateral pada jarak tetap. Untuk ladang anggur atau dusun pilih tanaman dan jarak tanaman di halaman Ladang.",
+  "Vai a Campi": "Pergi ke Ladang",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Reka bentuk ladang, berasingan daripada sistem pengairan: tanaman, jarak tanaman, arah baris dan lorong hujung. Untuk ladang anggur dan dusun, baris dilukis pada poligon yang dipilih; sistem (titisan, pivot, linear, gelendong) kemudian direka di halaman Sistem dan membaca baris dari sini.",
 };
 
 const VI: Dict = {
@@ -44708,6 +44884,17 @@ const VI: Dict = {
   "Susino": "Mận",
   "Agrumi": "Cam quýt",
   "Link d'invito (vale 72 ore)": "Liên kết mời (hiệu lực 72 giờ)",
+  "Orientamento dei filari": "Hướng hàng",
+  "Automatico (lato lungo)": "Tự động (cạnh dài)",
+  "Lunghezza media del filare": "Chiều dài hàng trung bình",
+  "Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.": "Các hàng song song theo khoảng cách hàng, trừ đường đầu bờ dọc các cạnh. Hệ thống nhỏ giọt tưới cho chúng được thiết kế ở trang Thiết bị.",
+  "Progetta la goccia": "Thiết kế hệ thống nhỏ giọt",
+  "Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.": "Cây trồng ngoài đồng: không có hàng. Hệ thống (pivot, tuyến tính, cuộn ống hoặc nhỏ giọt) được thiết kế ở trang Thiết bị.",
+  "Filari dal campo": "Hàng từ ruộng",
+  "modifica in Campi": "sửa trong Cánh đồng",
+  "Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.": "Ruộng không có hàng: dây ở khoảng cách cố định. Với vườn nho hoặc vườn cây ăn quả, chọn cây trồng và khoảng cách trồng ở trang Cánh đồng.",
+  "Vai a Campi": "Đến Cánh đồng",
+  "Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.": "Thiết kế ruộng, tách khỏi hệ thống tưới: cây trồng, khoảng cách trồng, hướng hàng và đường đầu bờ. Với vườn nho và vườn cây ăn quả, các hàng được vẽ trên đa giác đã chọn; hệ thống (nhỏ giọt, pivot, tuyến tính, cuộn ống) sau đó được thiết kế ở trang Thiết bị và lấy hàng từ đây.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

@@ -32,33 +32,54 @@ try {
   await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
   await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(3000);
   await page.locator("span,div,button", { hasText: /^Vigna 1$/ }).filter({ hasNot: page.locator(".leaflet-tooltip") }).locator("visible=true").first().click().catch(() => {}); await page.waitForTimeout(800);
-  if (!(await page.locator("[data-drip-crop]").isVisible().catch(() => false))) {
-    await page.locator('button[title="Impianti"]').first().click(); await page.waitForTimeout(800);
-    await page.locator("button", { hasText: /^Goccia$/ }).first().click(); await page.waitForTimeout(800);
-  }
-  await page.locator("[data-drip-crop]").selectOption("vite_vino"); await page.waitForTimeout(2500);
-  const panel = await page.locator("[data-drip-crop]").locator("xpath=ancestor::div[contains(@class,'space-y-2')][1]").innerText();
-  const row = (lbl) => { const m = panel.split("\n").find((l) => l.startsWith(lbl)); return m ? m.slice(lbl.length).trim() : ""; };
-  console.log("  " + ["Superficie a filari", "Filari", "Piante", "Fabbisogno di punta", "Gocciolatori per pianta", "Intensità di erogazione", "Ore per settore", "Settori", "Portata del settore più grande", "Ali gocciolanti", "Prevalenza all'ingresso del campo"].map((l) => `${l}: ${row(l)}`).join("\n  "));
-  const nFil = num(row("Filari").split("·")[0]), km = num(row("Filari").split("·")[1]);
-  // atteso: (400 − 2·6)/2,5 ≈ 155 filari da ≈ 488 m = 75,6 km; 4.000 piante/ha → ≈ 75.800 piante
-  ok(nFil >= 150 && nFil <= 160, `Filari dal sesto 2,5 m: ${nFil} (atteso ≈ 155)`);
-  ok(km > 73 && km < 78, `Km di filari: ${km} (atteso ≈ 75,6)`);
-  const pl = num(row("Piante").split("(")[0]);
-  ok(pl > 72000 && pl < 80000, `Piante con sesto 2,5 × 1 m: ${pl} (atteso ≈ 76.000)`);
-  ok(/4\.000\/ha|4000\/ha/.test(row("Piante")), `Densità 4.000 piante/ha (${row("Piante")})`);
+  // 1 · progettazione del campo (pagina Campi): coltura e sesto, filari e piante
+  await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(800);
+  await page.locator("[data-field-crop]").selectOption("vite_vino"); await page.waitForTimeout(2500);
+  const box = await page.locator("[data-plan-box]").innerText();
+  const brow = (lbl) => { const m = box.split("\n").find((l) => l.startsWith(lbl)); return m ? m.slice(lbl.length).trim() : ""; };
+  console.log("  Campi → " + ["Superficie a filari", "Filari", "Lunghezza media del filare", "Piante", "Orientamento dei filari"].map((l) => `${l}: ${brow(l)}`).join(" · "));
+  const nFil = num(brow("Filari").split("·")[0]), km = num(brow("Filari").split("·")[1]);
+  ok(nFil >= 150 && nFil <= 160, `Campi: filari dal sesto 2,5 m: ${nFil} (atteso ≈ 155)`);
+  ok(km > 73 && km < 78, `Campi: km di filari ${km} (atteso ≈ 75,6)`);
+  const pl = num(brow("Piante").split("(")[0]);
+  ok(pl > 72000 && pl < 80000 && /4\.000\/ha/.test(brow("Piante")), `Campi: piante ${brow("Piante")} (atteso ≈ 76.000, 4.000/ha)`);
   const rows = await page.evaluate(() => [...document.querySelectorAll(".leaflet-overlay-pane path")].filter((p) => p.getAttribute("stroke") === "#5b4214").reduce((a, p) => a + (p.getAttribute("d") || "").split("M").length - 1, 0));
-  ok(rows >= 150, `Filari disegnati sulla mappa: ${rows}`);
+  ok(rows >= 150, `Filari disegnati sulla mappa dalla pagina Campi: ${rows}`);
+  // 2 · impianto (pagina Impianti → Goccia): legge i filari del campo
+  await page.locator('button[title="Impianti"]').first().click(); await page.waitForTimeout(800);
+  await page.locator("button", { hasText: /^Goccia$/ }).first().click(); await page.waitForTimeout(2000);
+  const planTxt = await page.locator("[data-drip-plan]").innerText().catch(() => "");
+  ok(/Vite da vino/.test(planTxt) && /2,5 × 1/.test(planTxt), `Goccia: filari dal campo («${planTxt.replace(/\s+/g, " ").trim()}»)`);
+  const panel = await page.locator("[data-drip-plan]").locator("xpath=ancestor::div[contains(@class,'space-y-2')][1]").innerText();
+  const row = (lbl) => { const m = panel.split("\n").find((l) => l.startsWith(lbl)); return m ? m.slice(lbl.length).trim() : ""; };
+  console.log("  Goccia → " + ["Piante", "Fabbisogno di punta", "Gocciolatori per pianta", "Intensità di erogazione", "Ore per settore", "Portata del settore più grande", "Ali gocciolanti"].map((l) => `${l}: ${row(l)}`).join(" · "));
+  ok(num(row("Piante").split("(")[0]) === pl, `Goccia: stesse piante del campo (${row("Piante")})`);
+  ok(/5,4 mm/.test(row("Fabbisogno di punta")), `Goccia: fabbisogno ${row("Fabbisogno di punta")} (ET₀ 7 × Kc 0,7 / 0,9 = 5,4)`);
+  ok(!(await page.locator("[data-drip-crop]").count()), "Goccia: nessuna scelta di coltura o sesto nell'impianto");
   await page.screenshot({ path: path.join(SH, "drip_vite.png") });
-  // cambio coltura: olivo superintensivo 4 × 1,5 → 1.667 piante/ha
-  await page.locator("[data-drip-crop]").selectOption("olivo_sint"); await page.waitForTimeout(2500);
-  const panel2 = await page.locator("[data-drip-crop]").locator("xpath=ancestor::div[contains(@class,'space-y-2')][1]").innerText();
-  const pl2 = panel2.split("\n").find((l) => l.startsWith("Piante")) ?? "";
-  ok(/1\.667\/ha|1667\/ha/.test(pl2), `Olivo superintensivo: ${pl2.replace("Piante", "").trim()}`);
-  // salva sul campo e controlla il computo
+  // 3 · cambio coltura in Campi: olivo superintensivo 4 × 1,5 → 1.667 piante/ha, la goccia segue
+  await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(600);
+  await page.locator("[data-field-crop]").selectOption("olivo_sint"); await page.waitForTimeout(2000);
+  const box2 = await page.locator("[data-plan-box]").innerText();
+  ok(/1\.667\/ha/.test(box2), `Campi: olivo superintensivo ${box2.split("\n").find((l) => l.startsWith("Piante")) ?? ""}`);
+  await page.locator('button[title="Impianti"]').first().click(); await page.waitForTimeout(1500);
+  const planTxt2 = await page.locator("[data-drip-plan]").innerText().catch(() => "");
+  ok(/Olivo superintensivo/.test(planTxt2) && /4 × 1,5/.test(planTxt2), `Goccia aggiornata dal campo («${planTxt2.replace(/\s+/g, " ").trim()}»)`);
   await page.locator("button", { hasText: /Salva sul campo|Aggiorna sul campo/ }).first().click(); await page.waitForTimeout(1500);
-  const comp = await page.evaluate(() => document.body.innerText.includes("Olivo superintensivo"));
-  ok(comp, "Coltura del campo aggiornata (Olivo superintensivo)");
+  // 3b · il piano del campo resta dopo il ricaricamento del progetto
+  await page.waitForTimeout(2500);
+  await page.reload(); await page.waitForTimeout(4000);
+  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }).catch(() => {}); await page.waitForTimeout(1000);
+  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }).catch(() => {}); await page.waitForTimeout(3500);
+  await page.locator("span,div,button", { hasText: /^Vigna 1$/ }).filter({ hasNot: page.locator(".leaflet-tooltip") }).locator("visible=true").first().click().catch(() => {}); await page.waitForTimeout(800);
+  if (!(await page.locator("[data-field-crop]").isVisible().catch(() => false))) { await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(800); }
+  const box3 = await page.locator("[data-plan-box]").innerText().catch(() => "");
+  ok(/1\.667\/ha/.test(box3), `Dopo il ricaricamento il campo è ancora olivo superintensivo (${box3.split("\n").find((l) => l.startsWith("Piante")) ?? "nessun piano"})`);
+  // 4 · seminativo: niente filari, la goccia torna generica
+  if (!(await page.locator("[data-field-crop]").isVisible().catch(() => false))) { await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(600); }
+  await page.locator("[data-field-crop]").selectOption("mais"); await page.waitForTimeout(2000);
+  const rows0 = await page.evaluate(() => [...document.querySelectorAll(".leaflet-overlay-pane path")].filter((p) => p.getAttribute("stroke") === "#5b4214").length);
+  ok(rows0 === 0 && !(await page.locator("[data-plan-box]").count()), `Seminativo (mais): nessun filare (${rows0})`);
   await page.locator('button[title="Esporta"]').first().click().catch(() => {}); await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(SH, "drip_export.png") });
 } catch (e) { ok(false, "ERRORE " + e.message.slice(0, 300)); await page.screenshot({ path: path.join(SH, "drip_err.png") }).catch(() => {}); }

@@ -24,7 +24,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.319";
+const REV = "v0.6.320";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -114,6 +114,7 @@ const PIVOT_WET_W = 40;   // larghezza bagnata del pacchetto irriguo (m), assunz
 const TABS: { key: string; label: string }[] = [
   { key: "analisi", label: "Analisi" },
   { key: "rilievo", label: "Rilievo" },
+  { key: "campi", label: "Campi" },
   { key: "irrigazione", label: "Irrigazione" },
   { key: "fonte", label: "Fonte d'acqua" },
   { key: "terra", label: "Terraforming" },
@@ -406,6 +407,7 @@ type Snapshot = {
   // canali, corsi d'acqua, altri sistemi, fonte d'acqua (punto, tracciato, parametri), colture
   cn?: unknown[]; wc?: unknown[]; sy?: Record<string, unknown>; fo?: Record<string, unknown>;
   cr?: { base: string[]; fields: Record<string, string[]> };
+  fp?: Record<string, unknown>;      // progettazione dei campi (coltura, sesto, filari)
 };
 
 // ---- KMZ (KML zippato) lato client per l'export delle geometrie ----
@@ -1218,8 +1220,10 @@ const IcoNavIrrigazione = () => (<svg {...navProps}><path d="M12 3s5 5.5 5 9a5 5
 const IcoNavInfo = () => (<svg {...navProps}><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg>);
 // banconota stilizzata con freccia: strumenti di finanziamento
 const IcoNavFinanza = () => (<svg {...navProps}><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></svg>);
+// filari: tre righe parallele con le piante
+const IcoNavCampi = () => (<svg {...navProps}><path d="M5 4v16M12 4v16M19 4v16" /><circle cx="5" cy="8" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="16" r="1.3" /></svg>);
 const TAB_ICONS = {
-  analisi: IcoNavAnalisi, rilievo: IcoNavRilievo, drenaggio: IcoNavDrenaggio, impianti: IcoNavImpianti, terra: IcoNavTerra,
+  campi: IcoNavCampi, analisi: IcoNavAnalisi, rilievo: IcoNavRilievo, drenaggio: IcoNavDrenaggio, impianti: IcoNavImpianti, terra: IcoNavTerra,
   fonte: IcoNavFonte, accessori: IcoNavAccessori, pompaggio: IcoNavPompaggio, solare: IcoNavSolare, strade: IcoNavStrade, irrigazione: IcoNavIrrigazione, export: IcoNavExport,
   informazioni: IcoNavInfo, finanza: IcoNavFinanza,
 };
@@ -3251,6 +3255,11 @@ export default function Page() {
       };
       await saveNode(root, null);
       setFields((fs) => fs.map((x) => savedMap.has(x.id) ? { ...x, savedId: savedMap.get(x.id) } : x));
+      // anche la progettazione dei campi segue il suo campo
+      setFieldPlans((ds) => Object.fromEntries(Object.entries(ds).map(([k, d]) => {
+        const f = fields.find((x) => sysKey(x) === k); const aid = f ? savedMap.get(f.id) : undefined;
+        return [aid != null ? `a${aid}` : k, d];
+      })));
       setSysDesigns((ds) => {
         const out: typeof ds = {};
         for (const [k, d] of Object.entries(ds)) {
@@ -3368,6 +3377,11 @@ export default function Page() {
       fieldToAreaRef.current = fieldToArea;   // per costruire la config dei link di condivisione
       // Le aree si ricreano a ogni salvataggio (id nuovi): i sistemi salvati sui
       // campi (chiave a<id area>) seguono il loro campo.
+      // anche la progettazione dei campi segue il suo campo
+      setFieldPlans((ds) => Object.fromEntries(Object.entries(ds).map(([k, d]) => {
+        const f = fields.find((x) => sysKey(x) === k); const aid = f ? fieldToArea.get(f.id) : undefined;
+        return [aid != null ? `a${aid}` : k, d];
+      })));
       setSysDesigns((ds) => {
         const out: typeof ds = {};
         for (const [k, d] of Object.entries(ds)) {
@@ -6580,6 +6594,12 @@ export default function Page() {
         R.push({ cat: cS, key: "solar", item: tx("Tara non irrigua attorno al perno (area del campo FV)"), qty: Math.round(SZ.reduce((a, z) => a + z.taraM2, 0) / 100) / 100, unit: "ha", note: SZ.map((z) => `Ø ${fx(2 * z.taraR)} m`).join(" · ") });
       }
     }
+    // Campi progettati (pagina Campi): coltura, sesto e piante, indipendenti dall'impianto
+    if (!phase) for (const f of fields) {
+      const pl = planOf(f); if (!pl) continue;
+      const Rw = planRows(f, pl);
+      R.push({ cat: tx("Campi"), item: `${f.name} · ${tx(cropOf(pl.crop).label)} · ${tx("sesto")} ${fx(pl.rowSp)} × ${fx(pl.plantSp)} m`, qty: Rw.plants, unit: tx("piante"), note: `${fx(Rw.rows.length)} ${tx("Filari").toLowerCase()} · ${fx(Math.round(Rw.rowLen / 100) / 10)} km · ${fx(Rw.plantedHa, { maximumFractionDigits: 1 })} ha` });
+    }
     // Lineari, rotoloni e goccia salvati sui campi
     for (const [k, d] of Object.entries(sysDesigns)) {
       const f = fieldOfKey(k); if (!f) continue;
@@ -6606,7 +6626,6 @@ export default function Page() {
         R.push({ cat: cR, item: tx("Idranti"), qty: r.hydrants, unit: tx("n.") });
       } else {
         const p = d.p as DripP, r = calcDrip(f, p), cD = `${tx("Goccia")} · ${f.name}`;
-        if (r.tree) R.push({ cat: cD, item: `${tx(cropOf(p.crop!).label)} · ${tx("sesto")} ${fx(r.rowSp)} × ${fx(r.plantSp)} m`, qty: r.plants, unit: tx("piante"), note: `${fx(Math.round(r.rowLen / 1000 * 10) / 10)} km ${tx("di filari")} · ${fx(r.plantedHa, { maximumFractionDigits: 1 })} ha` });
         R.push({ cat: cD, item: tx("Ali gocciolanti"), qty: Math.round(r.latM), unit: "m", note: r.tree ? `${fx(r.lines)} ${tx("ali per filare")}` : `${tx("Interfila delle ali (m)")} ${fx(p.latSp)}` });
         R.push({ cat: cD, item: tx("Gocciolatori"), qty: Math.round(r.emitters), unit: tx("n."), note: `${fx(p.emQ)} l/h · ${fx(p.emSp)} m` });
         R.push({ cat: cD, item: tx("Condotte secondarie"), qty: Math.round(r.subLen), unit: "m", note: `DN ${r.dnSub}` });
@@ -9652,6 +9671,29 @@ export default function Page() {
   const [dripP, setDripP] = useState<DripP>(DRIP_DEF);
   const [sysDesigns, setSysDesigns] = useState<Record<string, SysDesign>>({});   // chiave: a<area salvata> o f<campo>
   const sysKey = (f: Field) => (f.savedId != null ? `a${f.savedId}` : `f${f.id}`);
+  // ---- PROGETTAZIONE DEI CAMPI ----
+  // Separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna.
+  // L'impianto (goccia, pivot, …) legge i filari da qui.
+  type FieldPlan = { crop: string; rowSp: number; plantSp: number; headland: number; az: number | null };
+  const [fieldPlans, setFieldPlans] = useState<Record<string, FieldPlan>>({});   // chiave: come sysDesigns
+  // piano del campo: il suo, altrimenti (progetti 0.6.319) quello scritto nella goccia salvata
+  const planOf = (f: Field): FieldPlan | null => {
+    const k = sysKey(f), fp = fieldPlans[k];
+    if (fp && TREE[fp.crop]) return fp;
+    const d = sysDesigns[k]?.sys === "goccia" ? (sysDesigns[k].p as DripP) : null;
+    if (d?.crop && TREE[d.crop]) return { crop: d.crop, rowSp: d.rowSp ?? TREE[d.crop].row, plantSp: d.plantSp ?? TREE[d.crop].plant, headland: d.headland ?? HEADLAND_M, az: d.az };
+    return null;
+  };
+  const planDefaults = (crop: string, az: number | null = null): FieldPlan => ({ crop, rowSp: TREE[crop].row, plantSp: TREE[crop].plant, headland: HEADLAND_M, az });
+  // filari del campo (calcolo puro, in cache per campo e piano)
+  const rowsCache = useRef(new Map<string, ReturnType<typeof dripLayout>>());
+  const planRows = (f: Field, pl: FieldPlan) => {
+    const key = JSON.stringify([ringOf(f), pl.rowSp, pl.headland, pl.az]);
+    let L = rowsCache.current.get(key);
+    if (!L) { L = dripLayout(ringOf(f), { latMax: 1e6, nSectors: 1, az: pl.az, rowSp: pl.rowSp, headland: pl.headland }); if (rowsCache.current.size > 200) rowsCache.current.clear(); rowsCache.current.set(key, L); }
+    const plants = L.rows.reduce((a, r) => a + Math.floor(r.len / pl.plantSp) + 1, 0);
+    return { ...L, plants, plantedHa: (L.rowLen * pl.rowSp) / 10000 };
+  };
   // ---- FASI DI REALIZZAZIONE ----
   // Pivot e sistemi dei campi si dividono in N fasi di superficie simile,
   // nell'ordine scelto (dalla fonte d'acqua, da ovest a est, da sud a nord).
@@ -9748,18 +9790,19 @@ export default function Page() {
       hoseMm, hfHose, pGun, hHyd, mainLen, dn, hfMain, head: hHyd + hfMain, hydrants: L.lanes, headland };
   }
   function calcDrip(f: Field, p: DripP) {
-    const tree = !!(p.crop && TREE[p.crop]);
-    const lines = Math.max(1, Math.round(p.lines ?? 1)), rowSp = Math.max(0.5, p.rowSp ?? p.latSp), plantSp = Math.max(0.2, p.plantSp ?? 1);
+    // filari dalla progettazione del campo (pagina Campi)
+    const pl = planOf(f), tree = !!pl;
+    const lines = Math.max(1, Math.round(p.lines ?? 1)), rowSp = Math.max(0.5, pl ? pl.rowSp : p.latSp), plantSp = Math.max(0.2, pl ? pl.plantSp : 1);
     const latSp = tree ? rowSp / lines : p.latSp;                               // superficie servita da 1 m di ala
     const rate = p.emQ / Math.max(0.01, latSp * p.emSp);                        // mm/h
     // arboree: dose lorda della coltura (ET₀ di punta × Kc − pioggia utile) / efficienza della goccia
-    const kcT = tree ? cropOf(p.crop!).kc : 0;
+    const kcT = pl ? cropOf(pl.crop).kc : 0;
     const need = tree ? Math.max(0, et0Peak * kcT - rainMm) / DRIP_EFF : mmDes;   // mm/giorno
     const hSec = need / Math.max(0.01, rate);                                   // ore per settore
     const hd = Math.max(1, Math.min(24, hoursDay));
     const auto = Math.max(1, Math.floor(hd / Math.max(0.1, hSec)));
     const nSec = p.sectors > 0 ? p.sectors : auto;
-    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: p.az, rowSp: tree ? rowSp : undefined, headland: tree ? (p.headland ?? HEADLAND_M) : 0 });
+    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: pl ? pl.az : p.az, rowSp: pl ? rowSp : undefined, headland: pl ? pl.headland : 0 });
     // filari: metri di filare per settore, piante sulla fila
     const secRow = new Map<number, number>(); for (const r of L.rows) secRow.set(r.sector, (secRow.get(r.sector) ?? 0) + r.len);
     const plants = tree ? L.rows.reduce((a, r) => a + Math.floor(r.len / plantSp) + 1, 0) : 0;
@@ -9778,7 +9821,7 @@ export default function Page() {
     const dnMain = dnFor(qLs);
     const pEm = 1.0;                                                             // bar al gocciolatore
     const head = pEm * 10.2 + hfLat + hfSub + 7;                                 // + filtri 5 m e valvola di settore 2 m
-    return { ...L, tree, kcT, need, plants, plantedHa, rowSp, plantSp, lines, lPlant, latSp,
+    return { ...L, tree, crop: pl?.crop, kcT, need, plants, plantedHa, rowSp, plantSp, lines, lPlant, latSp,
       rate, hSec, nSec, auto, latM, emitters: latM / Math.max(0.05, p.emSp), qLs,
       hoursUsed: hSec * nSec, ok: hSec * nSec <= hd + 1e-6, qLat, hfLat, nSubSec, qSub, dnSub, hfSub, dnMain, pEm, head };
   }
@@ -9800,10 +9843,12 @@ export default function Page() {
         const r = calcDrip(f, d.p as DripP);
         const pal = ["#4CAF4F", "#20aae2", "#87bf59", "#f0b429", "#a855f7", "#ef4444"];
         r.sectors.forEach((s, k) => polys.push({ ring: s.ring, color: pal[k % pal.length], label: `${t("Settore")} ${s.i} · ${fmt(s.areaHa, { maximumFractionDigits: 1 })} ha`, dashed: preview }));
-        if (r.rows.length) lines.push({ coords: [], parts: r.rows.map((row) => row.ll), color: "#5b4214", weight: 1, opacity: 0.45 });   // filari
         for (const sm of r.submains) lines.push({ coords: sm, color: "#1d4ed8", weight: 2 });
       }
     };
+    // filari dei campi progettati (pagina Campi), sotto all'impianto
+    for (const f of fields) { if (f.hidden) continue; const pl = planOf(f); if (!pl) continue;
+      const R = planRows(f, pl); if (R.rows.length) lines.push({ coords: [], parts: R.rows.map((row) => row.ll), color: "#5b4214", weight: 1, opacity: 0.45 }); }
     for (const [k, d] of Object.entries(sysDesigns)) { const f = fieldOfKey(k); if (f && !(active && f.id === active.id && tab === "impianti" && irrigSys !== "pivot")) add(f, d, false); }
     if (active && tab === "impianti" && irrigSys !== "pivot") {
       add(active, { sys: irrigSys, p: irrigSys === "lineari" ? linP : irrigSys === "rotoloni" ? rotP : dripP }, !sysDesigns[sysKey(active)] || sysDesigns[sysKey(active)].sys !== irrigSys);
@@ -9815,7 +9860,7 @@ export default function Page() {
     const it = sysDrawItems();
     m.setDesign?.(it.polys.length || it.lines.length ? it : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sysDesigns, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang]);
+  }, [sysDesigns, fieldPlans, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang]);
   // Apre i parametri salvati quando si passa a un campo che ne ha.
   useEffect(() => {
     if (!active) return;
@@ -9824,15 +9869,83 @@ export default function Page() {
     if (d.sys === "lineari") setLinP(d.p as LinP); else if (d.sys === "rotoloni") setRotP(d.p as RotP); else setDripP(d.p as DripP);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
-  // Campo senza goccia salvata ma con una coltura arborea: la goccia parte dal suo sesto.
+  // Campo con filari e senza goccia salvata: ali e gocciolatori partono dai valori tipici della coltura.
   useEffect(() => {
     if (!active || sysDesigns[sysKey(active)]) return;
-    const k = (fieldCrops[cropFKey(active)] ?? []).find((x) => TREE[x]);
-    if (!k || dripP.crop === k) return;
-    const sp = TREE[k];
-    setDripP((p) => ({ ...p, crop: k, rowSp: sp.row, plantSp: sp.plant, lines: sp.lines, emSp: sp.emSp, emQ: sp.emQ, headland: p.headland ?? HEADLAND_M }));
+    const pl = planOf(active); if (!pl) return;
+    const sp = TREE[pl.crop];
+    setDripP((p) => ({ ...p, lines: sp.lines, emSp: sp.emSp, emQ: sp.emQ, latMax: Math.max(p.latMax, 100) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeId, fieldCrops]);
+  }, [activeId, fieldPlans]);
+  // Pagina Campi: progettazione del campo (coltura, sesto, filari), separata dall'impianto irriguo.
+  function renderFieldPlan() {
+    const n1 = (x: number) => fmt(x, { maximumFractionDigits: 1 });
+    const list = fields.filter((f) => !f.hidden);
+    const summary = list.map((f) => { const pl = planOf(f); const own = fieldCrops[cropFKey(f)] ?? [];
+      return { f, pl, crops: own.length ? own.map((k) => t(cropOf(k).label)).join(", ") : t("Come l'azienda"), R: pl ? planRows(f, pl) : null }; });
+    let body: React.ReactNode = <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>;
+    if (active) {
+      const k = sysKey(active), pl = planOf(active), own = fieldCrops[cropFKey(active)] ?? [];
+      const cur = pl?.crop ?? (own.length === 1 ? own[0] : "");
+      const setPlan = (np: FieldPlan | null) => setFieldPlans((m) => { const o = { ...m }; if (np) o[k] = np; else delete o[k]; return o; });
+      const pick = (c: string) => {
+        if (!c) { setPlan(null); setFieldCrops((m) => { const o = { ...m }; delete o[cropFKey(active)]; return o; }); return; }
+        setFieldCrops((m) => ({ ...m, [cropFKey(active)]: [c] }));
+        setPlan(TREE[c] ? (pl ? { ...pl, crop: c, rowSp: TREE[c].row, plantSp: TREE[c].plant } : planDefaults(c)) : null);
+        // la goccia salvata nella 0.6.319 portava la coltura: ora vive nel campo
+        setSysDesigns((ds) => { const d = ds[k]; if (!d || d.sys !== "goccia") return ds; const { crop: _c, rowSp: _r, plantSp: _p, headland: _h, ...rest } = d.p as DripP; return { ...ds, [k]: { ...d, p: rest as DripP } }; });
+      };
+      const numIn = (label: string, v: number, set: (x: number) => void, step: number, min: number, max: number, attr?: string) => (
+        <label className="text-[11px] text-sage-dark">{label}
+          <NumInput type="number" min={min} max={max} step={step} value={v} {...(attr ? { [attr]: "" } : {})}
+            onChange={(e) => { const x = Number(e.target.value); if (Number.isFinite(x) && x >= min) set(Math.min(max, x)); }} className="field-input mt-0.5 py-1 text-sm" /></label>);
+      const R = pl ? planRows(active, pl) : null;
+      body = (<div className="space-y-2">
+        <p className="text-[11px] text-sage-dark">{t("Campo")}: <b className="text-brand-darker">{active.name}</b></p>
+        <label className="text-[11px] text-sage-dark block">{t("Coltura")}
+          <select className="field-input mt-0.5 py-1 text-sm" value={cur} onChange={(e) => pick(e.target.value)} data-field-crop>
+            <option value="">{t("Come l'azienda")}</option>
+            <optgroup label={t("Seminativi")}>{CROP_LIST.filter((c) => !c.tree).map((c) => <option key={c.key} value={c.key}>{t(c.label)} · Kc {fmt(c.kc, { maximumFractionDigits: 2 })}</option>)}</optgroup>
+            <optgroup label={t("Vigneti e frutteti")}>{CROP_LIST.filter((c) => c.tree).map((c) => <option key={c.key} value={c.key}>{t(c.label)} · Kc {fmt(c.kc, { maximumFractionDigits: 2 })}</option>)}</optgroup>
+          </select></label>
+        {pl && R ? (<>
+          <div className="grid grid-cols-2 gap-2">
+            {numIn(t("Interfila del sesto (m)"), pl.rowSp, (x) => setPlan({ ...pl, rowSp: x }), 0.1, 0.8, 15, "data-plan-row")}
+            {numIn(t("Distanza sulla fila (m)"), pl.plantSp, (x) => setPlan({ ...pl, plantSp: x }), 0.1, 0.2, 15)}
+            {numIn(t("Capezzagna (m)"), pl.headland, (x) => setPlan({ ...pl, headland: x }), 1, 0, 30)}
+            <label className="text-[11px] text-sage-dark">{t("Orientamento dei filari")}
+              <select className="field-input mt-0.5 py-1 text-sm" value={pl.az == null ? "auto" : "man"} onChange={(e) => setPlan({ ...pl, az: e.target.value === "auto" ? null : Math.round(R.az) })}>
+                <option value="auto">{t("Automatico (lato lungo)")}</option><option value="man">{t("Azimut (°)")}</option></select></label>
+            {pl.az != null && numIn(t("Azimut (°)"), pl.az, (x) => setPlan({ ...pl, az: ((x % 180) + 180) % 180 }), 1, 0, 179)}
+          </div>
+          <table className="w-full text-[11px] bg-panel rounded-lg" data-plan-box><tbody>
+            {([
+              [t("Superficie a filari"), `${n1(R.plantedHa)} ha / ${n1(R.fieldHa)} ha`],
+              [t("Filari"), `${fmt(R.rows.length)} · ${n1(R.rowLen / 1000)} km`],
+              [t("Lunghezza media del filare"), `${fmt(Math.round(R.rowLen / Math.max(1, R.rows.length)))} m`],
+              [t("Piante"), `${fmt(R.plants)} (${fmt(Math.round(10000 / (pl.rowSp * pl.plantSp)))}/ha)`],
+              [t("Orientamento dei filari"), `${fmt(Math.round(R.az))}°`],
+            ] as [string, string][]).map((r, i) => <tr key={i}><td className="text-sage-dark px-2 py-0.5">{r[0]}</td><td className="text-right text-brand-darker font-semibold px-2 py-0.5 tabular-nums">{r[1]}</td></tr>)}
+          </tbody></table>
+          <p className="text-[10px] text-sage-dark leading-snug">{t("Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.")}{" "}
+            <button type="button" className="text-brand-dark hover:underline" onClick={() => { setIrrigSys("goccia"); goTab("impianti"); }}>{t("Progetta la goccia")}</button></p>
+        </>) : (
+          <p className="text-[10px] text-sage-dark leading-snug">{t("Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.")}</p>
+        )}
+      </div>);
+    }
+    return (<>
+      {body}
+      {summary.length > 0 && (
+        <table className="w-full text-[11px] mt-3"><thead><tr className="text-sage-dark text-left"><th className="py-1">{t("Campo")}</th><th>{t("Coltura")}</th><th className="text-right">{t("sesto")}</th><th className="text-right">{t("Piante")}</th></tr></thead>
+          <tbody>{summary.map(({ f, pl, crops, R }) => (
+            <tr key={f.id} className={"border-t border-black/5 " + (active?.id === f.id ? "font-semibold text-brand-darker" : "")}>
+              <td className="py-1">{f.name}</td><td>{pl ? t(cropOf(pl.crop).label) : crops}</td>
+              <td className="text-right tabular-nums">{pl ? `${fmt(pl.rowSp)} × ${fmt(pl.plantSp)}` : "–"}</td>
+              <td className="text-right tabular-nums">{R ? fmt(R.plants) : "–"}</td></tr>))}</tbody></table>
+      )}
+    </>);
+  }
   function renderSystems() {
     if (!active) return <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>;
     const sys = irrigSys as SysKind;
@@ -9910,29 +10023,21 @@ export default function Page() {
     } else {
       const r = calcDrip(active, dripP);
       const tr = r.tree;
-      const pickCrop = (k: string) => {
-        const sp = TREE[k];
-        if (!sp) { setDripP({ ...dripP, crop: undefined }); return; }
-        setDripP({ ...dripP, crop: k, rowSp: sp.row, plantSp: sp.plant, lines: sp.lines, emSp: sp.emSp, emQ: sp.emQ, headland: dripP.headland ?? HEADLAND_M, latMax: Math.max(dripP.latMax, 100) });
-        setFieldCrops((fc) => ({ ...fc, [cropFKey(active)]: [k] }));        // la coltura del campo segue il vigneto/frutteto
-      };
       body = (<>
-        <label className="text-[11px] text-sage-dark block">{t("Coltura")}
-          <select className="field-input mt-0.5 py-1 text-sm" value={dripP.crop ?? ""} onChange={(e) => pickCrop(e.target.value)} data-drip-crop>
-            <option value="">{t("Generica (ali a passo fisso)")}</option>
-            <optgroup label={t("Vigneti e frutteti")}>
-              {CROP_LIST.filter((c) => c.tree).map((c) => <option key={c.key} value={c.key}>{t(c.label)} · Kc {fmt(c.kc, { maximumFractionDigits: 2 })}</option>)}
-            </optgroup>
-          </select></label>
+        {tr ? (
+          <p className="text-[11px] bg-panel rounded-lg px-2.5 py-1.5 text-sage-dark" data-drip-plan>
+            {t("Filari dal campo")}: <b className="text-brand-darker">{t(cropOf(r.crop!).label)}</b> · {t("sesto")} {fmt(r.rowSp)} × {fmt(r.plantSp)} m ·{" "}
+            <button type="button" className="text-brand-dark hover:underline" onClick={() => goTab("campi")}>{t("modifica in Campi")}</button></p>
+        ) : (
+          <p className="text-[10px] text-sage-dark leading-snug">{t("Campo senza filari: ali a passo fisso. Per un vigneto o un frutteto scegli coltura e sesto nella pagina Campi.")}{" "}
+            <button type="button" className="text-brand-dark hover:underline" onClick={() => goTab("campi")}>{t("Vai a Campi")}</button></p>
+        )}
         <div className="grid grid-cols-2 gap-2">
-          {tr ? (<>
-            {num(t("Interfila del sesto (m)"), r.rowSp, (x) => setDripP({ ...dripP, rowSp: x }), 0.1, 0.8, 15)}
-            {num(t("Distanza sulla fila (m)"), r.plantSp, (x) => setDripP({ ...dripP, plantSp: x }), 0.1, 0.2, 15)}
+          {tr ? (
             <label className="text-[11px] text-sage-dark">{t("Ali per filare")}
               <select className="field-input mt-0.5 py-1 text-sm" value={r.lines} onChange={(e) => setDripP({ ...dripP, lines: Number(e.target.value) })}>
                 {[1, 2].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-            {num(t("Capezzagna (m)"), dripP.headland ?? HEADLAND_M, (x) => setDripP({ ...dripP, headland: x }), 1, 0, 30)}
-          </>) : num(t("Interfila delle ali (m)"), dripP.latSp, (x) => setDripP({ ...dripP, latSp: x }), 0.1, 0.2, 10)}
+          ) : num(t("Interfila delle ali (m)"), dripP.latSp, (x) => setDripP({ ...dripP, latSp: x }), 0.1, 0.2, 10)}
           {num(t("Distanza tra gocciolatori (m)"), dripP.emSp, (x) => setDripP({ ...dripP, emSp: x }), 0.05, 0.1, 2)}
           {num(t("Portata del gocciolatore (l/h)"), dripP.emQ, (x) => setDripP({ ...dripP, emQ: x }), 0.1, 0.3, 8)}
           {num(t("Lunghezza massima dell'ala (m)"), dripP.latMax, (x) => setDripP({ ...dripP, latMax: x }), 10, 20, 500)}
@@ -9941,7 +10046,7 @@ export default function Page() {
               <option value={0}>{t("Automatico ({n})", { n: r.auto })}</option>
               {Array.from({ length: 24 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
             </select></label>
-          {azCtl(dripP.az, (a) => setDripP({ ...dripP, az: a }))}
+          {!tr && azCtl(dripP.az, (a) => setDripP({ ...dripP, az: a }))}
         </div>
         {box([
           [t("Superficie"), `${fmt(r.fieldHa, { maximumFractionDigits: 1 })} ha`],
@@ -10046,7 +10151,7 @@ export default function Page() {
   }
   useEffect(() => {
     const curr: Snapshot = { f: fields, a: activeIdRef.current, pv: pivots, pl: pivotLines, rd: roads, g: guided,
-      cn: canals, wc: watercourses, sy: sysDesigns, fo: fonteState(), cr: { base: farmCrops, fields: fieldCrops } };
+      cn: canals, wc: watercourses, sy: sysDesigns, fo: fonteState(), cr: { base: farmCrops, fields: fieldCrops }, fp: fieldPlans };
     curSnap.current = curr;
     if (histPaused.current || !prevSnap.current) { prevSnap.current = curr; return; }
     if (applyingHist.current) { applyingHist.current = false; prevSnap.current = curr; return; }
@@ -10060,7 +10165,7 @@ export default function Page() {
     prevSnap.current = curr;
     syncHistUi();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields, pivots, pivotLines, roads, guided, canals, watercourses, sysDesigns, histSig]);
+  }, [fields, pivots, pivotLines, roads, guided, canals, watercourses, sysDesigns, fieldPlans, histSig]);
   useEffect(() => { histBaseline(500); /* all'avvio */ // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   function applySnap(s: Snapshot) {
@@ -10070,6 +10175,7 @@ export default function Page() {
     if (s.cn) { setCanals(s.cn as CanalL[]); renderCanals(s.cn as CanalL[]); }
     if (s.wc) { setWatercourses(s.wc as WaterL[]); renderWater(s.wc as WaterL[]); }
     if (s.sy) setSysDesigns(s.sy as Record<string, SysDesign>);
+    if (s.fp) setFieldPlans(s.fp as Record<string, FieldPlan>);
     if (s.fo && JSON.stringify(s.fo) !== JSON.stringify(fonteState())) applyFonte(s.fo);
     if (s.cr) { setFarmCrops(s.cr.base); setFieldCrops(s.cr.fields); }
     setPivotSel({ mode: "none", idx: -1 });
@@ -10153,6 +10259,8 @@ export default function Page() {
       setLvMax(num(pw.lvMax, 1000) || 1000); setRoadGates(Array.isArray(pw.gates) ? pw.gates.filter((g) => Array.isArray(g) && g.length >= 2) : []); }
     const sy = (st as { systems?: Record<string, SysDesign> }).systems;
     setSysDesigns(sy && typeof sy === "object" ? sy : {});
+    const fpl = (st as { field_plans?: Record<string, FieldPlan> }).field_plans;
+    setFieldPlans(fpl && typeof fpl === "object" ? Object.fromEntries(Object.entries(fpl).filter(([, v]) => v && TREE[v.crop])) : {});
     projSaved.current = "";   // il primo salvataggio allinea le chiavi mancanti
     histBaseline(1200);       // impostazioni di progetto caricate: punto di partenza della cronologia
     projLoaded.current = projectId;
@@ -10163,6 +10271,7 @@ export default function Page() {
     const payload = { pivot_brand: pivotBrand, span_vmax: spanVmax, water_rules: waterRules, pivot_slope: pivSlope, free_layout: freeLayout, fonte: fonteState(), terra: { mounds: mounds.map((m) => [m.lon, m.lat, m.d, m.man ? 1 : 0]), cfg: termCfg, meta: termMeta, track: trackRes, ground: ground.map(({ flags: _f, ...L }) => L) }, terrain: { dem: demModel, smooth: demSmooth },
       crops: { base: farmCrops, fields: fieldCrops }, solar_pv: solarCfg, canal_design: { lin: canalLin, q: canalQ, fb: canalFb }, cu_model: cuModel, fert, ndvi, drain: { on: drainOn, c: drainC, s: drainS, b: drainB, prof: drainProf }, soil_sat: soilSat, irr_prog: { root: rootDepth, p: rawP, v100 },
       systems: Object.fromEntries(Object.entries(sysDesigns).filter(([k]) => k.startsWith("a"))),
+      field_plans: Object.fromEntries(Object.entries(fieldPlans).filter(([k]) => k.startsWith("a"))),
       power: { pts: powerPts, lvMax, gates: roadGates } };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
@@ -10175,7 +10284,7 @@ export default function Page() {
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife]);
+    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);
@@ -14514,6 +14623,11 @@ export default function Page() {
             <SectionHead title={t("Stazione di pompaggio")} help={t("Dimensionamento consigliato della stazione di pompaggio in base alla potenza: numero e potenza delle pompe, scorte, potenza installata e consumo annuo di energia. Usa portate e fabbisogno della pagina Irrigazione, la prevalenza calcolata nella pagina Tubazioni e il clima del sito mese per mese.")} />
             {renderTapList()}
             {renderPumpStation()}
+          </section>
+
+          <section hidden={tab !== "campi"}>
+            <SectionHead title={t("Campi")} help={t("Progettazione del campo, separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna. Per vigneti e frutteti i filari si disegnano sul poligono selezionato; l'impianto (goccia, pivot, lineari, rotoloni) si progetta poi nella pagina Impianti e legge i filari da qui.")} />
+            {renderFieldPlan()}
           </section>
 
           <section hidden={tab !== "irrigazione"}>
