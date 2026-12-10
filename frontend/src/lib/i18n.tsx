@@ -2761,6 +2761,10 @@ const EN: Dict = {
   "Sciogli la cartella (i campi restano)": "Dissolve the folder (fields are kept)",
   "selezionati": "selected",
   "Raggruppa in cartella": "Group into folder",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "With a folder selected, satellite image, elevation and relief apply: for this analysis select a field.",
+  "Apri/chiudi la cartella": "Open/close the folder",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Select the folder: terrain analyses apply to all its fields · double-click to rename it",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "satellite image, elevation and relief apply to the whole folder; elevation statistics only inside its fields.",
 };
 
 const FR: Dict = {
@@ -5484,6 +5488,10 @@ const FR: Dict = {
   "Sciogli la cartella (i campi restano)": "Dissoudre le dossier (les champs restent)",
   "selezionati": "sélectionnés",
   "Raggruppa in cartella": "Regrouper dans un dossier",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Avec un dossier sélectionné, l'image satellite, l'altitude et le relief s'appliquent : pour cette analyse, sélectionnez un champ.",
+  "Apri/chiudi la cartella": "Ouvrir/fermer le dossier",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Sélectionner le dossier : les analyses du terrain valent pour tous ses champs · double-clic pour le renommer",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "l'image satellite, l'altitude et le relief valent pour tout le dossier ; les statistiques d'altitude seulement à l'intérieur de ses champs.",
 };
 
 const ES: Dict = {
@@ -8207,6 +8215,10 @@ const ES: Dict = {
   "Sciogli la cartella (i campi restano)": "Deshacer la carpeta (los campos se mantienen)",
   "selezionati": "seleccionados",
   "Raggruppa in cartella": "Agrupar en carpeta",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Con una carpeta seleccionada se aplican imagen satelital, cota y relieve: para este análisis selecciona un campo.",
+  "Apri/chiudi la cartella": "Abrir/cerrar la carpeta",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Selecciona la carpeta: los análisis del terreno valen para todos sus campos · doble clic para renombrarla",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "imagen satelital, cota y relieve valen para toda la carpeta; las estadísticas de cota solo dentro de sus campos.",
 };
 
 const PT: Dict = {
@@ -10930,6 +10942,10 @@ const PT: Dict = {
   "Sciogli la cartella (i campi restano)": "Desfazer a pasta (os campos mantêm-se)",
   "selezionati": "selecionados",
   "Raggruppa in cartella": "Agrupar em pasta",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Com uma pasta selecionada aplicam-se imagem de satélite, cota e relevo: para esta análise selecione um campo.",
+  "Apri/chiudi la cartella": "Abrir/fechar a pasta",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Selecione a pasta: as análises do terreno valem para todos os seus campos · duplo clique para a renomear",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "imagem de satélite, cota e relevo valem para toda a pasta; as estatísticas de cota só dentro dos seus campos.",
 };
 
 const RO: Dict = {
@@ -13655,6 +13671,10 @@ const RO: Dict = {
   "Sciogli la cartella (i campi restano)": "Desfă dosarul (câmpurile rămân)",
   "selezionati": "selectate",
   "Raggruppa in cartella": "Grupează în dosar",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Cu un dosar selectat se aplică imaginea din satelit, altitudinea și relieful: pentru această analiză selectează un câmp.",
+  "Apri/chiudi la cartella": "Deschide/închide dosarul",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Selectează dosarul: analizele terenului se aplică tuturor câmpurilor sale · dublu clic pentru a-l redenumi",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "imaginea din satelit, altitudinea și relieful se aplică întregului dosar; statisticile de altitudine doar în câmpurile sale.",
 };
 
 const KK: Dict = {
@@ -16380,6 +16400,10 @@ const KK: Dict = {
   "Sciogli la cartella (i campi restano)": "Буманы тарату (алқаптар қалады)",
   "selezionati": "таңдалды",
   "Raggruppa in cartella": "Бумаға топтау",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Бума таңдалса, спутник суреті, биіктік және бедер қолданылады: бұл талдау үшін алқапты таңдаңыз.",
+  "Apri/chiudi la cartella": "Буманы ашу/жабу",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Буманы таңдау: жер талдаулары оның барлық алқаптарына қолданылады · атын өзгерту үшін екі рет басыңыз",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "спутник суреті, биіктік және бедер бүкіл бумаға қолданылады; биіктік статистикасы тек оның алқаптарының ішінде.",
 };
 
 const AR: Dict = {
@@ -19103,6 +19127,10 @@ const AR: Dict = {
   "Sciogli la cartella (i campi restano)": "فك المجلد (تبقى الحقول)",
   "selezionati": "محددة",
   "Raggruppa in cartella": "تجميع في مجلد",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "مع تحديد مجلد تنطبق صورة القمر الصناعي والمنسوب والتضاريس: لهذا التحليل اختر حقلاً.",
+  "Apri/chiudi la cartella": "فتح/إغلاق المجلد",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "تحديد المجلد: تحليلات الأرض تنطبق على كل حقوله · انقر نقراً مزدوجاً لإعادة تسميته",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "صورة القمر الصناعي والمنسوب والتضاريس تنطبق على المجلد كله؛ إحصاءات المنسوب داخل حقوله فقط.",
 };
 
 const ZH: Dict = {
@@ -21828,6 +21856,10 @@ const ZH: Dict = {
   "Sciogli la cartella (i campi restano)": "解散文件夹（地块保留）",
   "selezionati": "已选",
   "Raggruppa in cartella": "归入文件夹",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "选中文件夹时可用卫星影像、高程和地形：此分析请选择一个地块。",
+  "Apri/chiudi la cartella": "展开/收起文件夹",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "选择文件夹：地形分析适用于其所有地块 · 双击重命名",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "卫星影像、高程和地形适用于整个文件夹；高程统计仅限其地块内。",
 };
 
 const HU: Dict = {
@@ -24553,6 +24585,10 @@ const HU: Dict = {
   "Sciogli la cartella (i campi restano)": "Mappa feloldása (a táblák megmaradnak)",
   "selezionati": "kijelölve",
   "Raggruppa in cartella": "Csoportosítás mappába",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Kijelölt mappánál a műholdkép, a magasság és a domborzat érvényes: ehhez az elemzéshez válasszon táblát.",
+  "Apri/chiudi la cartella": "Mappa nyitása/zárása",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Mappa kijelölése: a terepelemzések minden táblájára érvényesek · dupla kattintás az átnevezéshez",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "a műholdkép, a magasság és a domborzat az egész mappára érvényes; a magassági statisztikák csak a táblákon belül.",
 };
 
 const ID: Dict = {
@@ -27278,6 +27314,10 @@ const ID: Dict = {
   "Sciogli la cartella (i campi restano)": "Bubarkan folder (bidang tetap ada)",
   "selezionati": "dipilih",
   "Raggruppa in cartella": "Kelompokkan ke folder",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Dengan folder terpilih berlaku citra satelit, elevasi dan relief: untuk analisis ini pilih satu bidang.",
+  "Apri/chiudi la cartella": "Buka/tutup folder",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Pilih folder: analisis lahan berlaku untuk semua bidangnya · klik dua kali untuk mengganti nama",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "citra satelit, elevasi dan relief berlaku untuk seluruh folder; statistik elevasi hanya di dalam bidangnya.",
 };
 
 const DE: Dict = {
@@ -29997,6 +30037,10 @@ const DE: Dict = {
   "Sciogli la cartella (i campi restano)": "Ordner auflösen (Felder bleiben erhalten)",
   "selezionati": "ausgewählt",
   "Raggruppa in cartella": "In Ordner gruppieren",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Bei ausgewähltem Ordner gelten Satellitenbild, Höhe und Relief: für diese Analyse ein Feld wählen.",
+  "Apri/chiudi la cartella": "Ordner öffnen/schließen",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Ordner auswählen: Geländeanalysen gelten für alle seine Felder · Doppelklick zum Umbenennen",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "Satellitenbild, Höhe und Relief gelten für den ganzen Ordner; Höhenstatistiken nur innerhalb seiner Felder.",
 };
 
 const PL: Dict = {
@@ -32718,6 +32762,10 @@ const PL: Dict = {
   "Sciogli la cartella (i campi restano)": "Rozwiąż folder (pola zostają)",
   "selezionati": "zaznaczone",
   "Raggruppa in cartella": "Grupuj w folderze",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Przy zaznaczonym folderze działają obraz satelitarny, wysokość i rzeźba: do tej analizy wybierz pole.",
+  "Apri/chiudi la cartella": "Otwórz/zamknij folder",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Zaznacz folder: analizy terenu dotyczą wszystkich jego pól · kliknij dwukrotnie, aby zmienić nazwę",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "obraz satelitarny, wysokość i rzeźba dotyczą całego folderu; statystyki wysokości tylko w jego polach.",
 };
 
 const BG: Dict = {
@@ -35439,6 +35487,10 @@ const BG: Dict = {
   "Sciogli la cartella (i campi restano)": "Разпусни папката (полетата остават)",
   "selezionati": "избрани",
   "Raggruppa in cartella": "Групирай в папка",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "При избрана папка важат сателитното изображение, котата и релефът: за този анализ изберете поле.",
+  "Apri/chiudi la cartella": "Отвори/затвори папката",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Изберете папката: анализите на терена важат за всичките ѝ полета · двоен клик за преименуване",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "сателитното изображение, котата и релефът важат за цялата папка; статистиката на котата само вътре в полетата ѝ.",
 };
 
 const RU: Dict = {
@@ -38160,6 +38212,10 @@ const RU: Dict = {
   "Sciogli la cartella (i campi restano)": "Расформировать папку (поля сохранятся)",
   "selezionati": "выбрано",
   "Raggruppa in cartella": "Сгруппировать в папку",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "При выбранной папке доступны спутниковый снимок, высоты и рельеф: для этого анализа выберите поле.",
+  "Apri/chiudi la cartella": "Открыть/закрыть папку",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Выбрать папку: анализы рельефа относятся ко всем её полям · двойной щелчок для переименования",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "спутниковый снимок, высоты и рельеф относятся ко всей папке; статистика высот — только внутри её полей.",
 };
 
 const AF: Dict = {
@@ -40881,6 +40937,10 @@ const AF: Dict = {
   "Sciogli la cartella (i campi restano)": "Ontbind die lêergids (lande bly)",
   "selezionati": "gekies",
   "Raggruppa in cartella": "Groepeer in lêergids",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Met 'n lêergids gekies geld satellietbeeld, hoogte en reliëf: kies 'n land vir hierdie ontleding.",
+  "Apri/chiudi la cartella": "Maak lêergids oop/toe",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Kies die lêergids: terreinontledings geld vir al sy lande · dubbelklik om te hernoem",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "satellietbeeld, hoogte en reliëf geld vir die hele lêergids; hoogtestatistiek net binne sy lande.",
 };
 
 const MS: Dict = {
@@ -43602,6 +43662,10 @@ const MS: Dict = {
   "Sciogli la cartella (i campi restano)": "Bubarkan folder (ladang kekal)",
   "selezionati": "dipilih",
   "Raggruppa in cartella": "Kumpulkan dalam folder",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Dengan folder dipilih, imej satelit, ketinggian dan rupa bumi digunakan: untuk analisis ini pilih satu ladang.",
+  "Apri/chiudi la cartella": "Buka/tutup folder",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Pilih folder: analisis rupa bumi terpakai untuk semua ladangnya · klik dua kali untuk menamakan semula",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "imej satelit, ketinggian dan rupa bumi terpakai untuk seluruh folder; statistik ketinggian hanya di dalam ladangnya.",
 };
 
 const VI: Dict = {
@@ -46323,6 +46387,10 @@ const VI: Dict = {
   "Sciogli la cartella (i campi restano)": "Giải tán thư mục (giữ nguyên các ruộng)",
   "selezionati": "đã chọn",
   "Raggruppa in cartella": "Gộp vào thư mục",
+  "Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.": "Khi chọn thư mục, áp dụng ảnh vệ tinh, cao độ và địa hình: với phân tích này hãy chọn một ruộng.",
+  "Apri/chiudi la cartella": "Mở/đóng thư mục",
+  "Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla": "Chọn thư mục: phân tích địa hình áp dụng cho mọi ruộng của nó · nhấp đúp để đổi tên",
+  "immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.": "ảnh vệ tinh, cao độ và địa hình áp dụng cho cả thư mục; thống kê cao độ chỉ trong các ruộng của nó.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

@@ -25,7 +25,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.325";
+const REV = "v0.6.326";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1465,7 +1465,25 @@ export default function Page() {
   }
 
   const active = useMemo(() => fields.find((f) => f.id === activeId) ?? null, [fields, activeId]);
-  const activeGeom = active?.geom ?? null;
+  // Cartella selezionata: le analisi del terreno (quota, rilievo, satellite) lavorano sull'inviluppo convesso
+  // dei suoi campi; le statistiche della quota restano calcolate solo dentro i campi (parti).
+  const [activeFolder, setActiveFolder] = useState<string | null>(null);
+  const folderParts = useMemo(() => (activeFolder ? fields.filter((f) => f.folder === activeFolder && f.parentId == null) : []), [fields, activeFolder]);
+  const folderGeom = useMemo<Polygon | null>(() => {
+    const pts = folderParts.flatMap((f) => (f.geom.coordinates[0] as number[][]).map((q) => [q[0], q[1]]));
+    if (pts.length < 3) return null;
+    // inviluppo convesso (monotone chain) dei vertici dei campi della cartella
+    const P = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo: number[][] = [], up: number[][] = [];
+    for (const q of P) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (const q of P.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+    const hull = [...lo.slice(0, -1), ...up.slice(0, -1)];
+    return { type: "Polygon", coordinates: [[...hull, hull[0]]] } as Polygon;
+  }, [folderParts]);
+  const activeGeom = (activeFolder ? folderGeom : null) ?? active?.geom ?? null;
+  useEffect(() => { if (activeId != null) setActiveFolder(null); }, [activeId]);
+  useEffect(() => { setActiveFolder(null); }, [projectId]);
   // Somma solo i poligoni radice (i figli sono in genere sottoinsiemi: niente doppi conteggi).
   const totalHa = useMemo(() => fields.filter((f) => f.parentId == null).reduce((s, f) => s + ringAreaHa(f.geom.coordinates), 0), [fields]);
   // Impostazioni attualmente mostrate nei controlli.
@@ -2336,9 +2354,17 @@ export default function Page() {
     const nn = name.trim(); setRenamingFolder(null);
     if (!nn || nn === oldName) return;
     setFields((fs) => fs.map((f) => f.folder === oldName ? { ...f, folder: nn } : f));
+    if (activeFolder === oldName) setActiveFolder(nn);
     setClosedFolders((c) => { if (!c.has(oldName)) return c; const x = new Set(c); x.delete(oldName); x.add(nn); return x; });
   }
+  function selectFolder(name: string) {
+    const mem = fields.filter((f) => f.folder === name && f.parentId == null); if (!mem.length) return;
+    setActiveFolder(name); setActiveId(null); clearViewOverlays(); setScenes([]); setDate("");
+    setFields((fs) => { renderFields(fs, null); return fs; });
+    zoomToCoords(mem.flatMap((f) => f.geom.coordinates[0] as number[][]));
+  }
   function dissolveFolder(name: string) {
+    if (activeFolder === name) setActiveFolder(null);
     setFields((fs) => fs.map((f) => f.folder === name ? { ...f, folder: undefined } : f));
   }
   function toggleFolderHidden(name: string) {
@@ -2372,6 +2398,7 @@ export default function Page() {
     setElevNonce((n) => n + 1);
   }
   function selectField(id: number) {
+    setActiveFolder(null);
     setActiveId(id); clearViewOverlays(); setScenes([]); setDate("");
     setFields((fs) => { renderFields(fs, id); return fs; });
   }
@@ -2447,7 +2474,7 @@ export default function Page() {
   }
 
   // ---- satellite (campo attivo) ----
-  const needField = () => { setMsg(t("Seleziona o aggiungi un campo.")); };
+  const needField = () => { setMsg(activeFolder ? t("Con una cartella selezionata valgono immagine satellitare, quota e rilievo: per questa analisi seleziona un campo.") : t("Seleziona o aggiungi un campo.")); };
   async function searchScenes() {
     if (!activeGeom) return needField();
     setBusy("scenes"); setMsg("");
@@ -2472,7 +2499,7 @@ export default function Page() {
     if (!activeGeom) return needField();
     setBusy("dem"); setMsg("");
     try {
-      const d = await api.fetchDem(activeGeom);
+      const d = await api.fetchDem(activeGeom, activeFolder ? folderParts.map((f) => f.geom) : undefined);
       mapApi.current?.showOverlay("dem", d.image, d.bounds);
       const m = d.meta as { elev_min: number; elev_max: number; scale: ColorScale; mean?: number; relief?: number; near_mean?: { band_m: number; pct: number }[] };
       setDemInfo({ min: Number(m.elev_min), max: Number(m.elev_max), scale: m.scale, mean: m.mean, relief: m.relief ?? Number(m.elev_max) - Number(m.elev_min), near: m.near_mean });
@@ -2516,7 +2543,7 @@ export default function Page() {
 
   // ---- macro-aree (M6, fase 1) ----
   async function detectMacroareas() {
-    if (!activeGeom) return needField();
+    if (!activeGeom || activeFolder) return needField();   // su una cartella: solo un campo alla volta
     if (!date) { setMsg(t("Cerca e scegli prima una data.")); return; }
     setBusy("macro"); setMsg("");
     try {
@@ -3538,7 +3565,7 @@ export default function Page() {
   }
 
   async function traceCanal() {
-    if (!activeGeom) return needField();
+    if (!activeGeom || activeFolder) return needField();   // su una cartella: solo un campo alla volta
     setBusy("canal"); setMsg("");
     try {
       const cc = await api.fetchCanal(activeGeom, canalPermille, canalStart, canalEnd);
@@ -4397,7 +4424,7 @@ export default function Page() {
   }
 
   async function designGuided() {
-    if (!activeGeom) return needField();
+    if (!activeGeom || activeFolder) return needField();   // su una cartella: solo un campo alla volta
     setBusy("guided"); setMsg("");
     try {
       const g = await api.fetchGuided(activeGeom, {
@@ -13301,7 +13328,7 @@ export default function Page() {
                           onDragLeave={() => setDragOverField((d) => (d === `fo:${name}` ? null : d))}
                           onDrop={(e) => { e.preventDefault(); e.stopPropagation(); const d = dragRef.current; if (d?.kind === "field") moveToFolder(Number(d.id), name); dragRef.current = null; setDragOverField(null); }}
                           className={`rounded-lg ${dragOverField === `fo:${name}` ? "ring-2 ring-brand" : ""}`}>
-                          <div className={`flex items-center justify-between text-sm px-2 py-1 rounded-lg bg-brand/5 ${allHidden ? "opacity-50" : ""}`}>
+                          <div className={`flex items-center justify-between text-sm px-2 py-1 rounded-lg ${activeFolder === name ? "bg-brand/15 ring-1 ring-brand/40" : "bg-brand/5"} ${allHidden ? "opacity-50" : ""}`}>
                             {renamingFolder === name ? (
                               <span className="flex-1 flex items-center gap-1">📁
                                 <input autoFocus defaultValue={name} className="field-input w-44 py-0 px-1 text-sm" data-folder-name
@@ -13309,12 +13336,15 @@ export default function Page() {
                                   onKeyDown={(e) => { if (e.key === "Enter") renameFolder(name, (e.target as HTMLInputElement).value); if (e.key === "Escape") setRenamingFolder(null); }} />
                               </span>
                             ) : (
-                              <button className="flex-1 text-left truncate" title={t("Apri/chiudi la cartella · doppio clic per rinominarla")}
-                                onClick={() => setClosedFolders((c) => { const x = new Set(c); if (x.has(name)) x.delete(name); else x.add(name); return x; })}
-                                onDoubleClick={() => setRenamingFolder(name)}>
-                                <span className="text-sage-dark mr-1">{open ? "▾" : "▸"}</span>📁 <b className="text-brand-darker">{name}</b>
-                                <span className="text-sage"> · {mem.length} {t("campi")} · {uHa(ha)}</span>
-                              </button>
+                              <span className="flex-1 flex items-center min-w-0">
+                                <button className="text-sage-dark mr-1 w-4 shrink-0" title={t("Apri/chiudi la cartella")} data-folder-toggle
+                                  onClick={() => setClosedFolders((c) => { const x = new Set(c); if (x.has(name)) x.delete(name); else x.add(name); return x; })}>{open ? "▾" : "▸"}</button>
+                                <button className="flex-1 text-left truncate" title={t("Seleziona la cartella: le analisi del terreno valgono per tutti i suoi campi · doppio clic per rinominarla")} data-folder-select
+                                  onClick={() => selectFolder(name)} onDoubleClick={() => setRenamingFolder(name)}>
+                                  📁 <b className={activeFolder === name ? "text-brand" : "text-brand-darker"}>{name}</b>
+                                  <span className="text-sage"> · {mem.length} {t("campi")} · {uHa(ha)}</span>
+                                </button>
+                              </span>
                             )}
                             <span className="flex gap-1 shrink-0 items-center">
                               <button className="text-xs text-brand-mid w-4" title={allHidden ? t("Mostra sulla mappa") : t("Nascondi dalla mappa")} onClick={() => toggleFolderHidden(name)}>{allHidden ? "○" : "◉"}</button>
@@ -13718,6 +13748,11 @@ export default function Page() {
               t={t} accento="#038037" />
           </section>
 
+          {activeFolder && (
+            <p hidden={tab !== "analisi"} className="text-[11px] bg-brand/10 text-brand-darker rounded-lg px-2.5 py-1.5" data-folder-active>
+              📁 <b>{activeFolder}</b> · {folderParts.length} {t("campi")} · {uHa(folderParts.reduce((a, f) => a + ringAreaHa(f.geom.coordinates), 0))} — {t("immagine satellitare, quota e rilievo valgono per tutta la cartella; le statistiche della quota solo dentro i suoi campi.")}
+            </p>
+          )}
           <section hidden={tab !== "analisi"}>
             <h3 className="text-sm font-semibold text-brand-darker mb-2">{t("Anteprima satellitare")}</h3>
             <div className="flex gap-2 items-center">

@@ -31,22 +31,32 @@ try {
   ok(/2 selezionati/.test(await pg.locator("[data-field-selbar]").innerText()), "Barra: 2 selezionati");
   await pg.locator("[data-field-group]").click(); await pg.waitForTimeout(500);
   const f1 = pg.locator("[data-field-folder]").first();
-  const head = (await f1.innerText()).split("\n")[0];
+  const head = await f1.locator("[data-folder-select]").innerText();
   ok(/Cartella 1/.test(head) && /2 campi/.test(head), `Cartella creata senza finestre: «${head.trim()}»`);
   // rinomina con doppio clic
-  await f1.locator("button").first().dblclick(); await pg.waitForTimeout(200);
+  await f1.locator("[data-folder-select]").dblclick(); await pg.waitForTimeout(200);
   await f1.locator("[data-folder-name]").fill("Djidja Nord"); await f1.locator("[data-folder-name]").press("Enter"); await pg.waitForTimeout(400);
   ok(await pg.locator('[data-field-folder="Djidja Nord"]').count() === 1, "Rinominata con doppio clic: Djidja Nord");
   // chiudi/apri
   const fo = pg.locator('[data-field-folder="Djidja Nord"]');
-  await fo.locator("button").first().click(); await pg.waitForTimeout(300);
+  await fo.locator("[data-folder-toggle]").click(); await pg.waitForTimeout(300);
   ok((await fo.locator("li").count()) === 0, "Cartella chiusa: campi nascosti nell'elenco");
   await fo.locator('button[title="Nascondi dalla mappa"]').first().click(); await pg.waitForTimeout(300);
   ok(/opacity-50/.test(await fo.locator("div").first().getAttribute("class")), "◉ della cartella spegne tutti i suoi campi");
   await fo.locator('button[title="Mostra sulla mappa"]').first().click(); await pg.waitForTimeout(300);
-  await fo.locator("button").first().click(); await pg.waitForTimeout(300);
+  await fo.locator("[data-folder-toggle]").click(); await pg.waitForTimeout(300);
   ok((await fo.locator("li").count()) === 2, "Cartella aperta: 2 campi");
+  // selezione della cartella e quota (DEM) su tutti i suoi campi
+  await fo.locator("[data-folder-select]").click(); await pg.waitForTimeout(800);
+  if (!(await pg.locator("text=Quota (DEM)").first().isVisible().catch(() => false))) { await pg.locator('button[title="Analisi"]').first().click(); await pg.waitForTimeout(800); }
+  const fa = await pg.locator("[data-folder-active]").innerText().catch(() => "");
+  ok(/Djidja Nord/.test(fa) && /2 campi/.test(fa), `Cartella selezionata nell'Analisi: «${fa.split("—")[0].trim()}»`);
+  await pg.locator("section:has-text('Quota (DEM)') button", { hasText: /^Mostra$/ }).first().click();
+  await pg.locator("[data-dem-mean]").waitFor({ timeout: 60000 }).catch(() => {});
+  const dm = (await pg.locator("[data-dem-stats]").innerText().catch(() => "")) + " · " + (await pg.locator("[data-dem-mean]").innerText().catch(() => "")).replace(/\s+/g, " ").split("±")[0];
+  ok(/dislivello/.test(dm) && /quota media/.test(dm), `Quota della cartella: ${dm.trim()}`);
   await pg.screenshot({ path: path.join(SH, "folders.png") });
+  await pg.screenshot({ path: path.join(SH, "folder_dem.png") });
   // salvataggio e ricarica
   await pg.locator("[data-save-now]").click(); await pg.waitForTimeout(4000);
   await open();

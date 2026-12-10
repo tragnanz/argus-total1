@@ -137,6 +137,7 @@ class PreviewOut(BaseModel):
 
 class DemIn(BaseModel):
     geom: GeoPolygon
+    parts: list[GeoPolygon] | None = None   # cartella di campi: statistiche solo dentro questi poligoni
 
 
 # ---------- Idoneità del terreno ----------

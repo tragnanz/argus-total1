@@ -285,8 +285,10 @@ export const fetchPreview = (geom: Polygon, index: string, date: string, normali
   req<Preview>("/api/satellite/preview", {
     method: "POST", body: JSON.stringify({ geom, index, date, normalized }),
   });
-export const fetchDem = (geom: Polygon) =>
-  req<Preview>("/api/satellite/dem", { method: "POST", body: JSON.stringify({ geom }) });
+// parts: per una cartella di campi, i poligoni dei singoli campi (le statistiche della quota si calcolano
+// solo lì dentro, l'immagine sull'inviluppo geom)
+export const fetchDem = (geom: Polygon, parts?: Polygon[]) =>
+  req<Preview>("/api/satellite/dem", { method: "POST", body: JSON.stringify({ geom, ...(parts?.length ? { parts } : {}) }) });
 
 // ---- Idoneità ----
 export type MacroArea = { geojson: Polygon; area_ha: number; mean_score: number };

@@ -50,12 +50,19 @@ def preview_index(body: PreviewIn, client=Depends(get_client), user: User = Depe
 DEM_BANDS = (0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0)
 
 
-def dem_stats(dem: np.ndarray, geom: dict, g: dict) -> dict:
-    """Quota minima, massima, media e dislivello dei pixel dentro il poligono; per ogni fascia ±b metri
-    attorno alla media, la quota di superficie che vi ricade (%)."""
+def dem_stats(dem: np.ndarray, geom: dict, g: dict, parts: list[dict] | None = None) -> dict:
+    """Quota minima, massima, media e dislivello dei pixel dentro il poligono (o dentro l'unione delle
+    parti, per una cartella di campi); per ogni fascia ±b metri attorno alla media, la quota di superficie
+    che vi ricade (%)."""
     try:
         from analysis.waterways import _poly_mask
-        m = _poly_mask(geom, g) & np.isfinite(dem)
+        if parts:
+            m = np.zeros(dem.shape, dtype=bool)
+            for p in parts:
+                m |= _poly_mask(p, g)
+            m &= np.isfinite(dem)
+        else:
+            m = _poly_mask(geom, g) & np.isfinite(dem)
     except Exception:  # noqa: BLE001 - senza maschera si usa tutto il riquadro
         m = np.isfinite(dem)
     v = dem[m]
@@ -101,7 +108,8 @@ def preview_dem(body: DemIn, client=Depends(get_client), user: User = Depends(ge
     bounds = [[min(lats), min(lons)], [max(lats), max(lons)]]
     # statistiche dentro il poligono (non sul riquadro): quota media, dislivello e quota del terreno
     # entro una fascia attorno alla media (per spianamenti e scelta della quota di progetto)
-    stats = dem_stats(dem, geom, {"epsg": epsg, "minx": minx, "top": top, "res": res, "hp": hp, "wp": wp})
+    stats = dem_stats(dem, geom, {"epsg": epsg, "minx": minx, "top": top, "res": res, "hp": hp, "wp": wp},
+                      parts=[p.model_dump() for p in body.parts] if body.parts else None)
     meta = {
         "kind": "dem", "res_m": round(res, 1), "grid": f"{nx}×{ny}",
         "elev_min": stats.get("min", round(float(np.nanmin(dem)), 1)),
