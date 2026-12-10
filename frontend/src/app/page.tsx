@@ -25,7 +25,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.324";
+const REV = "v0.6.325";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -170,6 +170,7 @@ type Field = {
   hidden?: boolean;                    // campo spento sulla mappa
   savedId?: number;                    // id dell'area salvata nel progetto
   parentId?: number;                   // campo genitore (famiglia): poligono figlio sotto un altro
+  folder?: string;                     // cartella (solo raggruppamento nell'elenco, senza geometria): campi del livello principale
   style?: { color?: string; fillColor?: string; fillOpacity?: number };   // stile perimetro/riempimento
   level?: "area" | "campo";            // AREA = disegnata/importata dall'utente; CAMPO = generata dal sistema dopo l'analisi
   score?: number;                      // idoneità media (solo per i CAMPO generati dall'analisi)
@@ -1707,7 +1708,7 @@ export default function Page() {
   const [pipeMat, setPipeMat] = useState<"auto" | "pvc" | "pe">("auto");
   const matOf = (dn: number): "pvc" | "pe" => (pipeMat === "pe" ? "pe" : pipeMat === "pvc" ? "pvc" : dn <= 630 ? "pvc" : "pe");
   const PVC_SOCKET = 1.04;   // PVC a bicchiere maschio-femmina: la sovrapposizione dei giunti richiede il 4% in più di tubo
-  const [dragOverField, setDragOverField] = useState<number | "root" | null>(null);   // evidenzia il bersaglio del trascinamento
+  const [dragOverField, setDragOverField] = useState<number | "root" | `fo:${string}` | null>(null);   // evidenzia il bersaglio del trascinamento
   const [hiddenPivotFields, setHiddenPivotFields] = useState<Set<number>>(new Set()); // gruppi pivot (per campo) nascosti
   const [hiddenPipeFields, setHiddenPipeFields] = useState<Set<number>>(new Set());   // gruppi tubazioni (per campo) nascosti
   const editPipeRef = useRef<number | null>(null);   // indice della tubazione in modifica
@@ -2008,6 +2009,7 @@ export default function Page() {
         f.level = (f.savedId != null && styleLayer?.levels?.[f.savedId]) || "area";
         if (f.savedId != null && styleLayer?.scores?.[f.savedId] != null) f.score = styleLayer.scores[f.savedId];
         if (f.savedId != null && styleLayer?.hiddenFields?.[f.savedId]) f.hidden = true;
+        if (f.savedId != null && f.parentId == null && styleLayer?.folders?.[f.savedId]) f.folder = String(styleLayer.folders[f.savedId]);
       }
       // Ripristina i gruppi pivot nascosti (per id area → id campo front-end).
       if (styleLayer?.hiddenPivots) {
@@ -2311,9 +2313,39 @@ export default function Page() {
       while (p != null && !guard.has(p)) { if (p === childId) return; guard.add(p); p = fields.find((x) => x.id === p)?.parentId ?? null; }
     }
     setFields((fs) => {
-      const arr = fs.map((x) => x.id === childId ? { ...x, parentId: newParentId ?? undefined } : x);
+      const arr = fs.map((x) => x.id === childId ? { ...x, parentId: newParentId ?? undefined, folder: undefined } : x);
       renderFields(arr, activeId);
       return arr;
+    });
+  }
+  // ---- CARTELLE DEI CAMPI: solo raggruppamento nell'elenco (nessun poligono), per campi del livello principale
+  const [selFields, setSelFields] = useState<Set<number>>(new Set());
+  const [closedFolders, setClosedFolders] = useState<Set<string>>(new Set());
+  const [renamingFolder, setRenamingFolder] = useState<string | null>(null);
+  function groupSelectedFields() {
+    const used = new Set(fields.map((f) => f.folder).filter(Boolean) as string[]);
+    let n = 1; while (used.has(`${t("Cartella")} ${n}`)) n++;
+    const name = `${t("Cartella")} ${n}`;
+    setFields((fs) => fs.map((f) => selFields.has(f.id) ? { ...f, folder: name, parentId: undefined } : f));
+    setSelFields(new Set());
+  }
+  function moveToFolder(id: number, name: string) {
+    setFields((fs) => { const arr = fs.map((f) => f.id === id ? { ...f, folder: name, parentId: undefined } : f); renderFields(arr, activeId); return arr; });
+  }
+  function renameFolder(oldName: string, name: string) {
+    const nn = name.trim(); setRenamingFolder(null);
+    if (!nn || nn === oldName) return;
+    setFields((fs) => fs.map((f) => f.folder === oldName ? { ...f, folder: nn } : f));
+    setClosedFolders((c) => { if (!c.has(oldName)) return c; const x = new Set(c); x.delete(oldName); x.add(nn); return x; });
+  }
+  function dissolveFolder(name: string) {
+    setFields((fs) => fs.map((f) => f.folder === name ? { ...f, folder: undefined } : f));
+  }
+  function toggleFolderHidden(name: string) {
+    setFields((fs) => {
+      const allHidden = fs.filter((f) => f.folder === name).every((f) => f.hidden);
+      const arr = fs.map((f) => f.folder === name ? { ...f, hidden: !allHidden } : f);
+      renderFields(arr, activeId); return arr;
     });
   }
   // Assegna l'oggetto trascinato a un campo (fid) o lo scollega (fid=null).
@@ -3342,17 +3374,19 @@ export default function Page() {
       const hiddenFields: Record<number, boolean> = {};
       const hiddenPivots: Record<number, boolean> = {};
       const hiddenPipes: Record<number, boolean> = {};
+      const folders: Record<number, string> = {};
       for (const f of fields) {
         const aid = fieldToArea.get(f.id); if (aid == null) continue;
         if (f.style) styles[aid] = f.style;
         if (f.level) levels[aid] = f.level;
         if (f.score != null) scores[aid] = f.score;
         if (f.hidden) hiddenFields[aid] = true;
+        if (f.folder && f.parentId == null) folders[aid] = f.folder;
       }
       for (const fid of hiddenPivotFields) { const aid = fieldToArea.get(fid); if (aid != null) hiddenPivots[aid] = true; }
       for (const fid of hiddenPipeFields) { const aid = fieldToArea.get(fid); if (aid != null) hiddenPipes[aid] = true; }
-      const hasStyle = !!(Object.keys(styles).length || Object.keys(levels).length || Object.keys(scores).length || Object.keys(hiddenFields).length || Object.keys(hiddenPivots).length || Object.keys(hiddenPipes).length);
-      if (hasStyle) newLayerIds.push((await api.createLayer({ project_id: pid, kind: "styles", name: t("Stili"), data: { byArea: styles, levels, scores, hiddenFields, hiddenPivots, hiddenPipes } })).id);
+      const hasStyle = !!(Object.keys(styles).length || Object.keys(levels).length || Object.keys(scores).length || Object.keys(hiddenFields).length || Object.keys(hiddenPivots).length || Object.keys(hiddenPipes).length || Object.keys(folders).length);
+      if (hasStyle) newLayerIds.push((await api.createLayer({ project_id: pid, kind: "styles", name: t("Stili"), data: { byArea: styles, levels, scores, hiddenFields, hiddenPivots, hiddenPipes, folders } })).id);
 
       if (pivots.length) {
         const mp = pivots.map((p) => ({ ...p, field: ownerArea(p.field) ?? undefined }));
@@ -12633,6 +12667,10 @@ export default function Page() {
         onDragEnd={() => { dragRef.current = null; setDragOverField(null); }}
         className={`text-sm rounded-lg px-2 py-1 cursor-move ${dragOverField === f.id ? "ring-2 ring-brand" : f.id === activeId ? "bg-brand/10 ring-1 ring-brand/40" : "bg-panel"} ${f.hidden ? "opacity-50" : ""}`}>
         <div className="flex items-center justify-between">
+          {depth === 0 && f.parentId == null && (
+            <input type="checkbox" className="mr-1.5 shrink-0 accent-brand" title={t("Seleziona per raggruppare in una cartella")} data-field-check={f.id}
+              checked={selFields.has(f.id)} onChange={(e) => setSelFields((s0) => { const x = new Set(s0); if (e.target.checked) x.add(f.id); else x.delete(f.id); return x; })} />
+          )}
           <button className="truncate text-left flex-1" title={t("Seleziona · trascina qui gli oggetti per assegnarli")} onClick={() => selectField(f.id)}>
             {depth > 0 && <span className="text-brand-light">↳ </span>}
             <span className="text-[9px] uppercase font-semibold mr-1 px-1 py-0.5 rounded" style={{ background: (f.level === "campo" ? "#e4f4ea" : "#fdefe0"), color: (f.level === "campo" ? "#03683a" : "#b5651a") }}>{f.level === "campo" ? t("Campo") : t("Area")}</span>
@@ -13246,11 +13284,62 @@ export default function Page() {
             <input ref={fileRef} type="file" accept=".geojson,.json,.kml,.kmz" className="hidden"
               onChange={(e) => { importFile(e.target.files?.[0] ?? undefined); if (e.target) e.target.value = ""; }} />
 
-            {hasFields && (
+            {hasFields && (<>
                 <ul className="space-y-1 mt-2">
-                  {rootFields.map((f) => renderFieldNode(f, 0))}
+                  {(() => {
+                    // campi senza cartella, poi una riga per cartella con i suoi campi (ordine di comparsa)
+                    const order: string[] = [];
+                    for (const f of rootFields) if (f.folder && !order.includes(f.folder)) order.push(f.folder);
+                    const out: React.ReactNode[] = [];
+                    const renderFolder = (name: string) => {
+                      const mem = rootFields.filter((f) => f.folder === name);
+                      const open = !closedFolders.has(name), allHidden = mem.every((f) => f.hidden);
+                      const ha = mem.reduce((a, f) => a + ringAreaHa(f.geom.coordinates), 0);
+                      return (
+                        <li key={`folder-${name}`} data-field-folder={name}
+                          onDragOver={(e) => { if (dragRef.current?.kind === "field") { e.preventDefault(); e.stopPropagation(); if (dragOverField !== `fo:${name}`) setDragOverField(`fo:${name}`); } }}
+                          onDragLeave={() => setDragOverField((d) => (d === `fo:${name}` ? null : d))}
+                          onDrop={(e) => { e.preventDefault(); e.stopPropagation(); const d = dragRef.current; if (d?.kind === "field") moveToFolder(Number(d.id), name); dragRef.current = null; setDragOverField(null); }}
+                          className={`rounded-lg ${dragOverField === `fo:${name}` ? "ring-2 ring-brand" : ""}`}>
+                          <div className={`flex items-center justify-between text-sm px-2 py-1 rounded-lg bg-brand/5 ${allHidden ? "opacity-50" : ""}`}>
+                            {renamingFolder === name ? (
+                              <span className="flex-1 flex items-center gap-1">📁
+                                <input autoFocus defaultValue={name} className="field-input w-44 py-0 px-1 text-sm" data-folder-name
+                                  onBlur={(e) => renameFolder(name, e.target.value)}
+                                  onKeyDown={(e) => { if (e.key === "Enter") renameFolder(name, (e.target as HTMLInputElement).value); if (e.key === "Escape") setRenamingFolder(null); }} />
+                              </span>
+                            ) : (
+                              <button className="flex-1 text-left truncate" title={t("Apri/chiudi la cartella · doppio clic per rinominarla")}
+                                onClick={() => setClosedFolders((c) => { const x = new Set(c); if (x.has(name)) x.delete(name); else x.add(name); return x; })}
+                                onDoubleClick={() => setRenamingFolder(name)}>
+                                <span className="text-sage-dark mr-1">{open ? "▾" : "▸"}</span>📁 <b className="text-brand-darker">{name}</b>
+                                <span className="text-sage"> · {mem.length} {t("campi")} · {uHa(ha)}</span>
+                              </button>
+                            )}
+                            <span className="flex gap-1 shrink-0 items-center">
+                              <button className="text-xs text-brand-mid w-4" title={allHidden ? t("Mostra sulla mappa") : t("Nascondi dalla mappa")} onClick={() => toggleFolderHidden(name)}>{allHidden ? "○" : "◉"}</button>
+                              <button className="text-xs text-brand-mid" title={t("Esporta KMZ")} onClick={() => exportKmz(safe(name), mem.map((f) => ({ name: f.name, geom: f.geom })))}>⤓</button>
+                              <button className="text-xs text-brand-mid" title={t("Rinomina la cartella")} onClick={() => setRenamingFolder(name)}>✎</button>
+                              <button className="text-xs text-danger" title={t("Sciogli la cartella (i campi restano)")} onClick={() => dissolveFolder(name)} data-folder-dissolve>✕</button>
+                            </span>
+                          </div>
+                          {open && <ul className="mt-1 ml-2 space-y-1 border-l-2 border-brand/20 pl-2">{mem.map((f) => renderFieldNode(f, 0))}</ul>}
+                        </li>
+                      );
+                    };
+                    for (const f of rootFields) if (!f.folder) out.push(renderFieldNode(f, 0));
+                    for (const name of order) out.push(renderFolder(name));   // le cartelle dopo i campi sciolti
+                    return out;
+                  })()}
                 </ul>
-              )}
+                {selFields.size > 0 && (
+                  <div className="flex items-center gap-2 mt-1 text-[11px] text-sage-dark" data-field-selbar>
+                    <span className="flex-1">{selFields.size} {t("selezionati")}</span>
+                    <button className="btn-primary text-[11px] px-2 py-1" onClick={groupSelectedFields} data-field-group>📁 {t("Raggruppa in cartella")}</button>
+                    <button className="btn-ghost text-[11px] px-2 py-1" onClick={() => setSelFields(new Set())}>{t("Annulla")}</button>
+                  </div>
+                )}
+              </>)}
             {hasFields && (
               <div
                 onDragOver={(e) => { if (dragRef.current) { e.preventDefault(); if (dragOverField !== "root") setDragOverField("root"); } }}

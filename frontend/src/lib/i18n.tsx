@@ -2754,6 +2754,13 @@ const EN: Dict = {
   "quota media": "mean elevation",
   "del terreno entro": "of the land within",
   "dalla media": "of the mean",
+  "Cartella": "Folder",
+  "Seleziona per raggruppare in una cartella": "Select to group into a folder",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Open/close the folder · double-click to rename it",
+  "Rinomina la cartella": "Rename the folder",
+  "Sciogli la cartella (i campi restano)": "Dissolve the folder (fields are kept)",
+  "selezionati": "selected",
+  "Raggruppa in cartella": "Group into folder",
 };
 
 const FR: Dict = {
@@ -5470,6 +5477,13 @@ const FR: Dict = {
   "quota media": "altitude moyenne",
   "del terreno entro": "du terrain à",
   "dalla media": "de la moyenne",
+  "Cartella": "Dossier",
+  "Seleziona per raggruppare in una cartella": "Sélectionner pour regrouper dans un dossier",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Ouvrir/fermer le dossier · double-clic pour le renommer",
+  "Rinomina la cartella": "Renommer le dossier",
+  "Sciogli la cartella (i campi restano)": "Dissoudre le dossier (les champs restent)",
+  "selezionati": "sélectionnés",
+  "Raggruppa in cartella": "Regrouper dans un dossier",
 };
 
 const ES: Dict = {
@@ -8186,6 +8200,13 @@ const ES: Dict = {
   "quota media": "cota media",
   "del terreno entro": "del terreno a",
   "dalla media": "de la media",
+  "Cartella": "Carpeta",
+  "Seleziona per raggruppare in una cartella": "Seleccionar para agrupar en una carpeta",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Abrir/cerrar la carpeta · doble clic para renombrarla",
+  "Rinomina la cartella": "Renombrar la carpeta",
+  "Sciogli la cartella (i campi restano)": "Deshacer la carpeta (los campos se mantienen)",
+  "selezionati": "seleccionados",
+  "Raggruppa in cartella": "Agrupar en carpeta",
 };
 
 const PT: Dict = {
@@ -10902,6 +10923,13 @@ const PT: Dict = {
   "quota media": "cota média",
   "del terreno entro": "do terreno a",
   "dalla media": "da média",
+  "Cartella": "Pasta",
+  "Seleziona per raggruppare in una cartella": "Selecionar para agrupar numa pasta",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Abrir/fechar a pasta · duplo clique para a renomear",
+  "Rinomina la cartella": "Renomear a pasta",
+  "Sciogli la cartella (i campi restano)": "Desfazer a pasta (os campos mantêm-se)",
+  "selezionati": "selecionados",
+  "Raggruppa in cartella": "Agrupar em pasta",
 };
 
 const RO: Dict = {
@@ -13620,6 +13648,13 @@ const RO: Dict = {
   "quota media": "altitudine medie",
   "del terreno entro": "din teren în",
   "dalla media": "față de medie",
+  "Cartella": "Dosar",
+  "Seleziona per raggruppare in una cartella": "Selectează pentru a grupa într-un dosar",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Deschide/închide dosarul · dublu clic pentru a-l redenumi",
+  "Rinomina la cartella": "Redenumește dosarul",
+  "Sciogli la cartella (i campi restano)": "Desfă dosarul (câmpurile rămân)",
+  "selezionati": "selectate",
+  "Raggruppa in cartella": "Grupează în dosar",
 };
 
 const KK: Dict = {
@@ -16338,6 +16373,13 @@ const KK: Dict = {
   "quota media": "орташа биіктік",
   "del terreno entro": "жердің",
   "dalla media": "орташадан ауытқуы шегінде",
+  "Cartella": "Бума",
+  "Seleziona per raggruppare in una cartella": "Бумаға топтау үшін таңдаңыз",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Буманы ашу/жабу · атын өзгерту үшін екі рет басыңыз",
+  "Rinomina la cartella": "Буманың атын өзгерту",
+  "Sciogli la cartella (i campi restano)": "Буманы тарату (алқаптар қалады)",
+  "selezionati": "таңдалды",
+  "Raggruppa in cartella": "Бумаға топтау",
 };
 
 const AR: Dict = {
@@ -19054,6 +19096,13 @@ const AR: Dict = {
   "quota media": "المنسوب المتوسط",
   "del terreno entro": "من الأرض ضمن",
   "dalla media": "من المتوسط",
+  "Cartella": "مجلد",
+  "Seleziona per raggruppare in una cartella": "حدد للتجميع في مجلد",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "فتح/إغلاق المجلد · انقر نقراً مزدوجاً لإعادة تسميته",
+  "Rinomina la cartella": "إعادة تسمية المجلد",
+  "Sciogli la cartella (i campi restano)": "فك المجلد (تبقى الحقول)",
+  "selezionati": "محددة",
+  "Raggruppa in cartella": "تجميع في مجلد",
 };
 
 const ZH: Dict = {
@@ -21772,6 +21821,13 @@ const ZH: Dict = {
   "quota media": "平均高程",
   "del terreno entro": "的土地在",
   "dalla media": "平均值范围内",
+  "Cartella": "文件夹",
+  "Seleziona per raggruppare in una cartella": "选择以归入文件夹",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "展开/收起文件夹 · 双击重命名",
+  "Rinomina la cartella": "重命名文件夹",
+  "Sciogli la cartella (i campi restano)": "解散文件夹（地块保留）",
+  "selezionati": "已选",
+  "Raggruppa in cartella": "归入文件夹",
 };
 
 const HU: Dict = {
@@ -24490,6 +24546,13 @@ const HU: Dict = {
   "quota media": "átlagos magasság",
   "del terreno entro": "a terület",
   "dalla media": "az átlagtól",
+  "Cartella": "Mappa",
+  "Seleziona per raggruppare in una cartella": "Jelölje ki mappába csoportosításhoz",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Mappa nyitása/zárása · dupla kattintás az átnevezéshez",
+  "Rinomina la cartella": "Mappa átnevezése",
+  "Sciogli la cartella (i campi restano)": "Mappa feloldása (a táblák megmaradnak)",
+  "selezionati": "kijelölve",
+  "Raggruppa in cartella": "Csoportosítás mappába",
 };
 
 const ID: Dict = {
@@ -27208,6 +27271,13 @@ const ID: Dict = {
   "quota media": "elevasi rata-rata",
   "del terreno entro": "lahan dalam",
   "dalla media": "dari rata-rata",
+  "Cartella": "Folder",
+  "Seleziona per raggruppare in una cartella": "Pilih untuk dikelompokkan dalam folder",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Buka/tutup folder · klik dua kali untuk mengganti nama",
+  "Rinomina la cartella": "Ganti nama folder",
+  "Sciogli la cartella (i campi restano)": "Bubarkan folder (bidang tetap ada)",
+  "selezionati": "dipilih",
+  "Raggruppa in cartella": "Kelompokkan ke folder",
 };
 
 const DE: Dict = {
@@ -29920,6 +29990,13 @@ const DE: Dict = {
   "quota media": "mittlere Höhe",
   "del terreno entro": "der Fläche innerhalb",
   "dalla media": "vom Mittel",
+  "Cartella": "Ordner",
+  "Seleziona per raggruppare in una cartella": "Auswählen, um in einem Ordner zu gruppieren",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Ordner öffnen/schließen · Doppelklick zum Umbenennen",
+  "Rinomina la cartella": "Ordner umbenennen",
+  "Sciogli la cartella (i campi restano)": "Ordner auflösen (Felder bleiben erhalten)",
+  "selezionati": "ausgewählt",
+  "Raggruppa in cartella": "In Ordner gruppieren",
 };
 
 const PL: Dict = {
@@ -32634,6 +32711,13 @@ const PL: Dict = {
   "quota media": "średnia wysokość",
   "del terreno entro": "terenu w granicach",
   "dalla media": "od średniej",
+  "Cartella": "Folder",
+  "Seleziona per raggruppare in una cartella": "Zaznacz, aby zgrupować w folderze",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Otwórz/zamknij folder · kliknij dwukrotnie, aby zmienić nazwę",
+  "Rinomina la cartella": "Zmień nazwę folderu",
+  "Sciogli la cartella (i campi restano)": "Rozwiąż folder (pola zostają)",
+  "selezionati": "zaznaczone",
+  "Raggruppa in cartella": "Grupuj w folderze",
 };
 
 const BG: Dict = {
@@ -35348,6 +35432,13 @@ const BG: Dict = {
   "quota media": "средна кота",
   "del terreno entro": "от терена в рамките на",
   "dalla media": "от средната",
+  "Cartella": "Папка",
+  "Seleziona per raggruppare in una cartella": "Изберете, за да групирате в папка",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Отвори/затвори папката · двоен клик за преименуване",
+  "Rinomina la cartella": "Преименувай папката",
+  "Sciogli la cartella (i campi restano)": "Разпусни папката (полетата остават)",
+  "selezionati": "избрани",
+  "Raggruppa in cartella": "Групирай в папка",
 };
 
 const RU: Dict = {
@@ -38062,6 +38153,13 @@ const RU: Dict = {
   "quota media": "средняя отметка",
   "del terreno entro": "территории в пределах",
   "dalla media": "от средней",
+  "Cartella": "Папка",
+  "Seleziona per raggruppare in una cartella": "Выберите, чтобы сгруппировать в папку",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Открыть/закрыть папку · двойной щелчок для переименования",
+  "Rinomina la cartella": "Переименовать папку",
+  "Sciogli la cartella (i campi restano)": "Расформировать папку (поля сохранятся)",
+  "selezionati": "выбрано",
+  "Raggruppa in cartella": "Сгруппировать в папку",
 };
 
 const AF: Dict = {
@@ -40776,6 +40874,13 @@ const AF: Dict = {
   "quota media": "gemiddelde hoogte",
   "del terreno entro": "van die grond binne",
   "dalla media": "van die gemiddeld",
+  "Cartella": "Lêergids",
+  "Seleziona per raggruppare in una cartella": "Kies om in 'n lêergids te groepeer",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Maak lêergids oop/toe · dubbelklik om te hernoem",
+  "Rinomina la cartella": "Hernoem die lêergids",
+  "Sciogli la cartella (i campi restano)": "Ontbind die lêergids (lande bly)",
+  "selezionati": "gekies",
+  "Raggruppa in cartella": "Groepeer in lêergids",
 };
 
 const MS: Dict = {
@@ -43490,6 +43595,13 @@ const MS: Dict = {
   "quota media": "ketinggian purata",
   "del terreno entro": "tanah dalam",
   "dalla media": "daripada purata",
+  "Cartella": "Folder",
+  "Seleziona per raggruppare in una cartella": "Pilih untuk dikumpulkan dalam folder",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Buka/tutup folder · klik dua kali untuk menamakan semula",
+  "Rinomina la cartella": "Namakan semula folder",
+  "Sciogli la cartella (i campi restano)": "Bubarkan folder (ladang kekal)",
+  "selezionati": "dipilih",
+  "Raggruppa in cartella": "Kumpulkan dalam folder",
 };
 
 const VI: Dict = {
@@ -46204,6 +46316,13 @@ const VI: Dict = {
   "quota media": "cao độ trung bình",
   "del terreno entro": "diện tích trong khoảng",
   "dalla media": "so với trung bình",
+  "Cartella": "Thư mục",
+  "Seleziona per raggruppare in una cartella": "Chọn để gộp vào thư mục",
+  "Apri/chiudi la cartella · doppio clic per rinominarla": "Mở/đóng thư mục · nhấp đúp để đổi tên",
+  "Rinomina la cartella": "Đổi tên thư mục",
+  "Sciogli la cartella (i campi restano)": "Giải tán thư mục (giữ nguyên các ruộng)",
+  "selezionati": "đã chọn",
+  "Raggruppa in cartella": "Gộp vào thư mục",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
