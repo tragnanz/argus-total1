@@ -25,7 +25,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.323";
+const REV = "v0.6.324";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1491,7 +1491,9 @@ export default function Page() {
   const [date, setDate] = useState<string>("");
   const [normalized, setNormalized] = useState(false);
   const [scale, setScale] = useState<ColorScale | null>(null);
-  const [demInfo, setDemInfo] = useState<{ min: number; max: number; scale: ColorScale } | null>(null);
+  // quota del campo: min, max, media, dislivello e quota di terreno entro ±band m dalla media
+  const [demInfo, setDemInfo] = useState<{ min: number; max: number; scale: ColorScale; mean?: number; relief?: number; near?: { band_m: number; pct: number }[] } | null>(null);
+  const [demBand, setDemBand] = useState(1);
   const [terrainInfo, setTerrainInfo] = useState<{ interval: number; min: number; max: number } | null>(null);
   const [isoInterval, setIsoInterval] = useState(0);   // 0 = automatico; oppure 0.5,1,2,5,10 m
   const suit = active?.suit ?? null;
@@ -2440,7 +2442,8 @@ export default function Page() {
     try {
       const d = await api.fetchDem(activeGeom);
       mapApi.current?.showOverlay("dem", d.image, d.bounds);
-      setDemInfo({ min: Number(d.meta.elev_min), max: Number(d.meta.elev_max), scale: d.meta.scale as ColorScale });
+      const m = d.meta as { elev_min: number; elev_max: number; scale: ColorScale; mean?: number; relief?: number; near_mean?: { band_m: number; pct: number }[] };
+      setDemInfo({ min: Number(m.elev_min), max: Number(m.elev_max), scale: m.scale, mean: m.mean, relief: m.relief ?? Number(m.elev_max) - Number(m.elev_min), near: m.near_mean });
     } catch (e) { showErr(e); } finally { setBusy(""); }
   }
   function clearDem() {
@@ -13674,9 +13677,21 @@ export default function Page() {
             {demInfo && (
               <div className="mt-2">
                 <ScaleBar scale={demInfo.scale} unit=" m" />
-                <p className="text-xs text-sage-dark mt-1">
-                  {t("min")} {uM(demInfo.min)} · {t("max")} {uM(demInfo.max)}
+                <p className="text-xs text-sage-dark mt-1" data-dem-stats>
+                  {t("min")} {uM(demInfo.min)} · {t("max")} {uM(demInfo.max)} · {t("dislivello")} <b className="text-brand-darker">{uM(demInfo.relief ?? demInfo.max - demInfo.min, 1)}</b>
                 </p>
+                {demInfo.mean != null && (
+                  <p className="text-xs text-sage-dark mt-0.5 flex flex-wrap items-center gap-x-1" data-dem-mean>
+                    {t("quota media")} <b className="text-brand-darker">{uM(demInfo.mean, 1)}</b> ·
+                    {demInfo.near?.length ? (<>
+                      <b className="text-brand-darker">{fmt(demInfo.near.find((x) => x.band_m === demBand)?.pct ?? 0, { maximumFractionDigits: 0 })} %</b> {t("del terreno entro")}
+                      <select className="bg-transparent border border-black/10 rounded px-1 py-0 text-xs" value={demBand} onChange={(e) => setDemBand(Number(e.target.value))} data-dem-band>
+                        {demInfo.near.map((x) => <option key={x.band_m} value={x.band_m}>±{uM(x.band_m, x.band_m < 1 ? 2 : 0)}</option>)}
+                      </select>
+                      {t("dalla media")}
+                    </>) : null}
+                  </p>
+                )}
               </div>
             )}
           </section>

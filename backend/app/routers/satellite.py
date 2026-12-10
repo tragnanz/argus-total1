@@ -47,6 +47,29 @@ def preview_index(body: PreviewIn, client=Depends(get_client), user: User = Depe
     return PreviewOut(image=image, bounds=bounds, meta=meta)
 
 
+DEM_BANDS = (0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0)
+
+
+def dem_stats(dem: np.ndarray, geom: dict, g: dict) -> dict:
+    """Quota minima, massima, media e dislivello dei pixel dentro il poligono; per ogni fascia ±b metri
+    attorno alla media, la quota di superficie che vi ricade (%)."""
+    try:
+        from analysis.waterways import _poly_mask
+        m = _poly_mask(geom, g) & np.isfinite(dem)
+    except Exception:  # noqa: BLE001 - senza maschera si usa tutto il riquadro
+        m = np.isfinite(dem)
+    v = dem[m]
+    if v.size < 4:
+        v = dem[np.isfinite(dem)]
+    if v.size < 4:
+        return {}
+    mean = float(v.mean())
+    dev = np.abs(v - mean)
+    return {"min": round(float(v.min()), 1), "max": round(float(v.max()), 1), "mean": round(mean, 1),
+            "relief": round(float(v.max() - v.min()), 1),
+            "near_mean": [{"band_m": b, "pct": round(100.0 * float((dev <= b).mean()), 1)} for b in DEM_BANDS]}
+
+
 @router.post("/dem", response_model=PreviewOut)
 def preview_dem(body: DemIn, client=Depends(get_client), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Anteprima DEM (quota) sull'area: 1 sola immagine leggera (nessun timeout)."""
@@ -76,10 +99,14 @@ def preview_dem(body: DemIn, client=Depends(get_client), user: User = Depends(ge
     lls = [to_wgs.transform(x, y) for x, y in corners]
     lons = [p[0] for p in lls]; lats = [p[1] for p in lls]
     bounds = [[min(lats), min(lons)], [max(lats), max(lons)]]
+    # statistiche dentro il poligono (non sul riquadro): quota media, dislivello e quota del terreno
+    # entro una fascia attorno alla media (per spianamenti e scelta della quota di progetto)
+    stats = dem_stats(dem, geom, {"epsg": epsg, "minx": minx, "top": top, "res": res, "hp": hp, "wp": wp})
     meta = {
         "kind": "dem", "res_m": round(res, 1), "grid": f"{nx}×{ny}",
-        "elev_min": round(float(np.nanmin(dem)), 1),
-        "elev_max": round(float(np.nanmax(dem)), 1),
+        "elev_min": stats.get("min", round(float(np.nanmin(dem)), 1)),
+        "elev_max": stats.get("max", round(float(np.nanmax(dem)), 1)),
+        **stats,
         "scale": {"cmap": DEM_CMAP, "vmin": round(vmin, 1),
                   "vmax": round(vmax, 1), "colors": _cmap_stops(DEM_CMAP)},
     }

@@ -2750,6 +2750,10 @@ const EN: Dict = {
   "vento SO": "SW",
   "vento O": "W",
   "vento NO": "NW",
+  "dislivello": "elevation difference",
+  "quota media": "mean elevation",
+  "del terreno entro": "of the land within",
+  "dalla media": "of the mean",
 };
 
 const FR: Dict = {
@@ -5462,6 +5466,10 @@ const FR: Dict = {
   "vento SO": "SO",
   "vento O": "O",
   "vento NO": "NO",
+  "dislivello": "dénivelé",
+  "quota media": "altitude moyenne",
+  "del terreno entro": "du terrain à",
+  "dalla media": "de la moyenne",
 };
 
 const ES: Dict = {
@@ -8174,6 +8182,10 @@ const ES: Dict = {
   "vento SO": "SO",
   "vento O": "O",
   "vento NO": "NO",
+  "dislivello": "desnivel",
+  "quota media": "cota media",
+  "del terreno entro": "del terreno a",
+  "dalla media": "de la media",
 };
 
 const PT: Dict = {
@@ -10886,6 +10898,10 @@ const PT: Dict = {
   "vento SO": "SO",
   "vento O": "O",
   "vento NO": "NO",
+  "dislivello": "desnível",
+  "quota media": "cota média",
+  "del terreno entro": "do terreno a",
+  "dalla media": "da média",
 };
 
 const RO: Dict = {
@@ -13600,6 +13616,10 @@ const RO: Dict = {
   "vento SO": "SV",
   "vento O": "V",
   "vento NO": "NV",
+  "dislivello": "diferență de nivel",
+  "quota media": "altitudine medie",
+  "del terreno entro": "din teren în",
+  "dalla media": "față de medie",
 };
 
 const KK: Dict = {
@@ -16314,6 +16334,10 @@ const KK: Dict = {
   "vento SO": "ОБ",
   "vento O": "Б",
   "vento NO": "СБ",
+  "dislivello": "биіктік айырмасы",
+  "quota media": "орташа биіктік",
+  "del terreno entro": "жердің",
+  "dalla media": "орташадан ауытқуы шегінде",
 };
 
 const AR: Dict = {
@@ -19026,6 +19050,10 @@ const AR: Dict = {
   "vento SO": "ج.غ",
   "vento O": "غ",
   "vento NO": "ش.غ",
+  "dislivello": "فرق المنسوب",
+  "quota media": "المنسوب المتوسط",
+  "del terreno entro": "من الأرض ضمن",
+  "dalla media": "من المتوسط",
 };
 
 const ZH: Dict = {
@@ -21740,6 +21768,10 @@ const ZH: Dict = {
   "vento SO": "西南",
   "vento O": "西",
   "vento NO": "西北",
+  "dislivello": "高差",
+  "quota media": "平均高程",
+  "del terreno entro": "的土地在",
+  "dalla media": "平均值范围内",
 };
 
 const HU: Dict = {
@@ -24454,6 +24486,10 @@ const HU: Dict = {
   "vento SO": "DNy",
   "vento O": "Ny",
   "vento NO": "ÉNy",
+  "dislivello": "szintkülönbség",
+  "quota media": "átlagos magasság",
+  "del terreno entro": "a terület",
+  "dalla media": "az átlagtól",
 };
 
 const ID: Dict = {
@@ -27168,6 +27204,10 @@ const ID: Dict = {
   "vento SO": "BD",
   "vento O": "B",
   "vento NO": "BL",
+  "dislivello": "beda tinggi",
+  "quota media": "elevasi rata-rata",
+  "del terreno entro": "lahan dalam",
+  "dalla media": "dari rata-rata",
 };
 
 const DE: Dict = {
@@ -29876,6 +29916,10 @@ const DE: Dict = {
   "vento SO": "SW",
   "vento O": "W",
   "vento NO": "NW",
+  "dislivello": "Höhenunterschied",
+  "quota media": "mittlere Höhe",
+  "del terreno entro": "der Fläche innerhalb",
+  "dalla media": "vom Mittel",
 };
 
 const PL: Dict = {
@@ -32586,6 +32630,10 @@ const PL: Dict = {
   "vento SO": "SW",
   "vento O": "W",
   "vento NO": "NW",
+  "dislivello": "deniwelacja",
+  "quota media": "średnia wysokość",
+  "del terreno entro": "terenu w granicach",
+  "dalla media": "od średniej",
 };
 
 const BG: Dict = {
@@ -35296,6 +35344,10 @@ const BG: Dict = {
   "vento SO": "ЮЗ",
   "vento O": "З",
   "vento NO": "СЗ",
+  "dislivello": "денивелация",
+  "quota media": "средна кота",
+  "del terreno entro": "от терена в рамките на",
+  "dalla media": "от средната",
 };
 
 const RU: Dict = {
@@ -38006,6 +38058,10 @@ const RU: Dict = {
   "vento SO": "ЮЗ",
   "vento O": "З",
   "vento NO": "СЗ",
+  "dislivello": "перепад высот",
+  "quota media": "средняя отметка",
+  "del terreno entro": "территории в пределах",
+  "dalla media": "от средней",
 };
 
 const AF: Dict = {
@@ -40716,6 +40772,10 @@ const AF: Dict = {
   "vento SO": "SW",
   "vento O": "W",
   "vento NO": "NW",
+  "dislivello": "hoogteverskil",
+  "quota media": "gemiddelde hoogte",
+  "del terreno entro": "van die grond binne",
+  "dalla media": "van die gemiddeld",
 };
 
 const MS: Dict = {
@@ -43426,6 +43486,10 @@ const MS: Dict = {
   "vento SO": "BD",
   "vento O": "B",
   "vento NO": "BL",
+  "dislivello": "beza ketinggian",
+  "quota media": "ketinggian purata",
+  "del terreno entro": "tanah dalam",
+  "dalla media": "daripada purata",
 };
 
 const VI: Dict = {
@@ -46136,6 +46200,10 @@ const VI: Dict = {
   "vento SO": "TN",
   "vento O": "T",
   "vento NO": "TB",
+  "dislivello": "chênh lệch cao độ",
+  "quota media": "cao độ trung bình",
+  "del terreno entro": "diện tích trong khoảng",
+  "dalla media": "so với trung bình",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
