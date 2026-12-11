@@ -468,6 +468,7 @@ class AdminUserCreate(BaseModel):
 
 
 class AdminUserPatch(BaseModel):
+    separate: bool | None = None   # True: sposta l'utente in uno spazio separato (demo)
     credits: int | None = None
     reset_used: bool | None = None
     is_active: bool | None = None

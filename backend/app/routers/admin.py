@@ -87,6 +87,11 @@ def update_user(user_id: int, body: AdminUserPatch, admin: User = Depends(get_ad
     u = _target(db, admin, user_id)
     if u.role == "owner":
         raise HTTPException(403, "Il proprietario non è modificabile.")
+    if body.separate and u.organization_id == admin.organization_id:
+        if u.role in ADMIN_ROLES or u.id == admin.id:
+            raise HTTPException(403, "Un amministratore non può essere spostato in uno spazio separato.")
+        org = Organization(name=f"Demo · {(u.full_name or u.email).strip()}"[:200], parent_id=admin.organization_id)
+        db.add(org); db.flush(); u.organization_id = org.id
     if body.credits is not None:
         u.credits = max(0, int(body.credits))
     if body.reset_used:

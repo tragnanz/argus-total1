@@ -40,3 +40,19 @@ def test_console_key_and_invite(monkeypatch):
     assert c.post(f"/api/admin/users/{u['id']}/invite", headers=H).status_code == 409
     assert c.patch(f"/api/admin/users/{u['id']}", json={"is_active": False}, headers=H).json()["is_active"] is False
     assert c.delete(f"/api/admin/users/{u['id']}", headers=H).status_code == 200
+
+
+def test_move_existing_user_to_separate_space(monkeypatch):
+    c = TestClient(app)
+    monkeypatch.setattr(settings, "console_key", KEY)
+    H = {"X-Console-Key": KEY}
+    r = c.post("/api/admin/users", json={"email": "sposta@x.it", "full_name": "Sposta"}, headers=H)
+    assert r.status_code == 200 and r.json()["workspace"] is None
+    uid = r.json()["id"]
+    r = c.patch(f"/api/admin/users/{uid}", json={"separate": True}, headers=H)
+    assert r.status_code == 200 and r.json()["workspace"] == "Demo · Sposta"
+    users = {x["email"]: x for x in c.get("/api/admin/users", headers=H).json()}
+    assert users["sposta@x.it"]["workspace"] == "Demo · Sposta"
+    # già separato: nessun nuovo spazio
+    assert c.patch(f"/api/admin/users/{uid}", json={"separate": True}, headers=H).json()["workspace"] == "Demo · Sposta"
+    c.delete(f"/api/admin/users/{uid}", headers=H)
