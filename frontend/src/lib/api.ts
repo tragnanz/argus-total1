@@ -290,6 +290,14 @@ export const fetchPreview = (geom: Polygon, index: string, date: string, normali
 export const fetchDem = (geom: Polygon, parts?: Polygon[]) =>
   req<Preview>("/api/satellite/dem", { method: "POST", body: JSON.stringify({ geom, ...(parts?.length ? { parts } : {}) }) });
 
+// ---- Suolo senza campioni (iSDAsoil 30 m in Africa, SoilGrids 250 m altrove) ----
+export type SoilStat = { mean: number; p10: number | null; p90: number | null; sub: number | null; lo: number | null; hi: number | null; unit: string; n_px?: number };
+export type SoilProps = { source: "iSDAsoil" | "SoilGrids"; res_m: number; depth: string; depth_sub: string; props: Record<string, SoilStat>; note: string; texture_usda?: string };
+export const fetchSoilProps = (geom: Polygon) =>
+  req<SoilProps>("/api/project/soil-props", { method: "POST", body: JSON.stringify({ geom }) });
+export const fetchSoilMap = (geom: Polygon, prop: string) =>
+  req<Preview>("/api/project/soil-props/map", { method: "POST", body: JSON.stringify({ geom, prop }) });
+
 // ---- Idoneità ----
 export type MacroArea = { geojson: Polygon; area_ha: number; mean_score: number };
 export const fetchMacroareas = (geom: Polygon, date: string, p: SuitParams & { min_suitability: number; min_area_ha: number }) =>

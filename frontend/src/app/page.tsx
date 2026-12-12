@@ -157,6 +157,36 @@ const DEFAULTS: Settings = {
 };
 
 // Sotto-area (macro-area) inscritta in un campo.
+// Suolo senza campioni: righe della tabella e soglie agronomiche indicative (classi d'uso comune,
+// fosforo Mehlich-3 come iSDAsoil; per SoilGrids P e K non ci sono)
+type SoilTone = "lo" | "ok" | "hi";
+const SOIL_ROWS: { k: string; label: string; dig: number; cls?: (v: number) => [string, SoilTone] }[] = [
+  { k: "ph", label: "pH (acqua)", dig: 1, cls: (v) => v < 5.5 ? ["acido", "lo"] : v < 6.5 ? ["subacido", "ok"] : v < 7.5 ? ["neutro", "ok"] : v < 8 ? ["subalcalino", "ok"] : ["alcalino", "hi"] },
+  { k: "carbon_organic", label: "Carbonio organico", dig: 1, cls: (v) => v < 10 ? ["basso", "lo"] : v < 20 ? ["medio", "ok"] : ["alto", "ok"] },
+  { k: "nitrogen_total", label: "Azoto totale", dig: 2, cls: (v) => v < 0.5 ? ["basso", "lo"] : v < 1.5 ? ["medio", "ok"] : ["alto", "ok"] },
+  { k: "phosphorous_extractable", label: "Fosforo assimilabile", dig: 0, cls: (v) => v < 10 ? ["molto basso", "lo"] : v < 20 ? ["basso", "lo"] : v < 40 ? ["medio", "ok"] : ["alto", "ok"] },
+  { k: "potassium_extractable", label: "Potassio scambiabile", dig: 0, cls: (v) => v < 80 ? ["basso", "lo"] : v < 150 ? ["medio", "ok"] : ["alto", "ok"] },
+  { k: "cation_exchange_capacity", label: "CSC", dig: 1, cls: (v) => v < 10 ? ["basso", "lo"] : v < 25 ? ["medio", "ok"] : ["alto", "ok"] },
+  { k: "clay_content", label: "Argilla", dig: 0 },
+  { k: "silt_content", label: "Limo", dig: 0 },
+  { k: "sand_content", label: "Sabbia", dig: 0 },
+  { k: "stone_content", label: "Scheletro", dig: 1, cls: (v) => v < 5 ? ["scarso", "ok"] : v < 15 ? ["moderato", "ok"] : ["abbondante", "hi"] },
+  { k: "bedrock_depth", label: "Profondità della roccia", dig: 0, cls: (v) => v < 50 ? ["superficiale", "hi"] : v < 100 ? ["moderata", "ok"] : ["profonda", "ok"] },
+];
+const SOIL_UNIT: Record<string, string> = { "g/kg": " g/kg", ppm: " ppm", "cmol(+)/kg": " cmol/kg", "%": " %", cm: " cm", "": "" };
+function soilWarnings(p: Record<string, api.SoilStat>): string[] {
+  const w: string[] = [], v = (k: string) => p[k]?.mean;
+  if ((v("ph") ?? 7) > 7.8) w.push("pH alcalino: fosforo, ferro, zinco e manganese poco disponibili; possibile calcare attivo.");
+  if ((v("ph") ?? 7) < 5.5) w.push("pH acido: valutare la calcitazione; rischio di alluminio e manganese tossici.");
+  if ((v("phosphorous_extractable") ?? 99) < 10) w.push("Fosforo molto basso: concimazione di fondo fosfatica.");
+  if ((v("carbon_organic") ?? 99) < 6) w.push("Sostanza organica scarsa: struttura fragile e bassa ritenzione; ammendanti e residui colturali.");
+  if ((v("sand_content") ?? 0) > 70) w.push("Suolo molto sabbioso: poca acqua trattenuta, turni brevi e fertirrigazione frazionata.");
+  if ((v("clay_content") ?? 0) > 45) w.push("Suolo molto argilloso: infiltrazione lenta, attenzione a ruscellamento e ristagni.");
+  if ((v("bedrock_depth") ?? 999) < 60) w.push("Roccia poco profonda: limita le radici e le colture arboree.");
+  if ((v("stone_content") ?? 0) > 15) w.push("Molto scheletro: usura delle macchine e meno acqua disponibile.");
+  return w;
+}
+
 type FieldMacro = { id: number; name: string; geom: Polygon; area_ha: number; mean_score: number; savedId?: number };
 type PivotBrand = "starpivot" | "reinke" | "valley" | "rkd" | "zimmatic";
 const PIVOT_BRANDS: Record<PivotBrand, string> = { starpivot: "Star Pivot", reinke: "Reinke", valley: "Valley", rkd: "RKD", zimmatic: "Zimmatic" };
@@ -1513,6 +1543,10 @@ export default function Page() {
   // quota del campo: min, max, media, dislivello e quota di terreno entro ±band m dalla media
   const [demInfo, setDemInfo] = useState<{ min: number; max: number; scale: ColorScale; mean?: number; relief?: number; near?: { band_m: number; pct: number }[] } | null>(null);
   const [demBand, setDemBand] = useState(1);
+  // suolo senza campioni: stime da banche dati (iSDAsoil / SoilGrids) per il campo o la cartella attiva
+  const [soilProps, setSoilProps] = useState<{ key: string; d: api.SoilProps } | null>(null);
+  const [soilMapProp, setSoilMapProp] = useState("ph");
+  const [soilMapScale, setSoilMapScale] = useState<{ prop: string; unit: string; scale: ColorScale } | null>(null);
   const [terrainInfo, setTerrainInfo] = useState<{ interval: number; min: number; max: number } | null>(null);
   const [isoInterval, setIsoInterval] = useState(0);   // 0 = automatico; oppure 0.5,1,2,5,10 m
   const suit = active?.suit ?? null;
@@ -2509,6 +2543,26 @@ export default function Page() {
     mapApi.current?.clearOverlay("dem"); mapApi.current?.clearContours();
     setDemInfo(null); setTerrainInfo(null);
   }
+  const geomKey = (g: Polygon | null | undefined) => (g ? g.coordinates[0].map((c) => c.map((v) => v.toFixed(6)).join(",")).join(";") : "");
+  async function readSoilProps() {
+    if (!activeGeom) return needField();
+    setBusy("soilprops"); setMsg("");
+    try {
+      const d = await api.fetchSoilProps(activeGeom);
+      setSoilProps({ key: geomKey(activeGeom), d });
+    } catch (e) { showErr(e); } finally { setBusy(""); }
+  }
+  async function showSoilMap() {
+    if (!activeGeom) return needField();
+    setBusy("soilmap"); setMsg("");
+    try {
+      const d = await api.fetchSoilMap(activeGeom, soilMapProp);
+      mapApi.current?.showOverlay("soil", d.image, d.bounds);
+      const m = d.meta as { prop: string; unit: string; scale: ColorScale };
+      setSoilMapScale({ prop: m.prop, unit: m.unit, scale: m.scale });
+    } catch (e) { showErr(e); } finally { setBusy(""); }
+  }
+  function clearSoilMap() { mapApi.current?.clearOverlay("soil"); setSoilMapScale(null); }
   // Rilievo ombreggiato + isoipse: rende leggibili dislivelli, sensi e pendenze.
   async function showTerrain() {
     if (!activeGeom) return needField();
@@ -13818,6 +13872,73 @@ export default function Page() {
                 )}
               </div>
             )}
+          </section>
+
+          <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3" data-soil-panel>
+            <div className="flex gap-2 items-center">
+              <div className="flex-1 min-w-0"><SectionHead mb="mb-0" title={t("Suolo: pH, nutrienti, tessitura")} help={t("Stima senza campioni dalle banche dati globali del suolo: iSDAsoil (30 m) in Africa, SoilGrids (250 m) altrove. Utile per orientare concimazione e progetto; per le dosi serve l'analisi di laboratorio.")} /></div>
+              <button className="btn-primary shrink-0 whitespace-nowrap" disabled={busy === "soilprops" || !activeGeom} onClick={readSoilProps} data-soil-read>
+                {busy === "soilprops" ? t("Leggo…") : t("Leggi il suolo")}
+              </button>
+            </div>
+            {soilProps && soilProps.key === geomKey(activeGeom) && (() => {
+              const d = soilProps.d, isda = d.source === "iSDAsoil";
+              const n = (x: number | null | undefined, dig: number) => x == null ? "–" : fmt(x, { maximumFractionDigits: dig, minimumFractionDigits: dig });
+              const warns = soilWarnings(d.props);
+              return (
+                <div className="mt-2" data-soil-result={d.source}>
+                  <p className="text-[11px] text-sage-dark mb-1">
+                    {t("Stima senza campioni")} · <b className="text-brand-darker">{d.source}</b> · {d.res_m} m · {d.depth}
+                    {d.texture_usda ? <> · {t("tessitura")} <b className="text-brand-darker">{d.texture_usda}</b> (USDA)</> : null}
+                  </p>
+                  <table className="w-full text-[11px]">
+                    <thead><tr className="text-sage-dark text-left">
+                      <th className="font-normal py-0.5"></th><th className="font-normal text-right">{d.depth}</th>
+                      <th className="font-normal text-right">{isda ? t("nel campo") : t("intervallo")}</th>
+                      <th className="font-normal text-right">{d.depth_sub}</th><th className="font-normal pl-2">{t("classe")}</th>
+                    </tr></thead>
+                    <tbody>
+                      {SOIL_ROWS.filter((r) => d.props[r.k]).map((r) => {
+                        const p = d.props[r.k], c = r.cls?.(p.mean);
+                        const range = isda ? (p.p10 != null && p.p90 != null && n(p.p10, r.dig) !== n(p.p90, r.dig) ? `${n(p.p10, r.dig)}–${n(p.p90, r.dig)}` : n(p.p10, r.dig))
+                          : (p.lo != null && p.hi != null ? `${n(p.lo, r.dig)}–${n(p.hi, r.dig)}` : "–");
+                        return (
+                          <tr key={r.k} className="border-t border-black/5" data-soil-row={r.k}>
+                            <td className="py-0.5 text-sage-dark">{t(r.label)}</td>
+                            <td className="text-right"><b className="text-brand-darker">{n(p.mean, r.dig)}</b>{SOIL_UNIT[p.unit] ?? ` ${p.unit}`}</td>
+                            <td className="text-right text-sage-dark">{range}</td>
+                            <td className="text-right text-sage-dark">{n(p.sub, r.dig)}</td>
+                            <td className={`pl-2 ${c?.[1] === "lo" ? "text-amber-700" : c?.[1] === "hi" ? "text-red-700" : "text-sage-dark"}`}>{c ? t(c[0]) : ""}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  {!!warns.length && (
+                    <ul className="mt-1.5 text-[11px] text-amber-800 list-disc pl-4" data-soil-warn>
+                      {warns.map((w) => <li key={w}>{t(w)}</li>)}
+                    </ul>
+                  )}
+                  <p className="text-[10px] text-sage-dark mt-1.5">
+                    {isda ? t("Valori nel campo: media, 10°–90° percentile dei pixel a 30 m; stime di modello (iSDAsoil), errore tipico ± una deviazione standard. Fosforo Mehlich-3.")
+                      : t("Valori nel punto centrale del campo, intervallo di confidenza 5–95 % (SoilGrids 2.0, 250 m). Fosforo e potassio non disponibili fuori dall'Africa.")}
+                    {" "}{t("Soglie delle classi indicative; per le dosi di concime servono analisi di laboratorio.")}
+                  </p>
+                  {isda && (
+                    <div className="flex gap-2 items-center mt-2">
+                      <select className="field-input flex-1 min-w-0 text-xs" value={soilMapProp} onChange={(e) => setSoilMapProp(e.target.value)} data-soil-map-prop>
+                        {SOIL_ROWS.filter((r) => d.props[r.k]).map((r) => <option key={r.k} value={r.k}>{t(r.label)}</option>)}
+                      </select>
+                      <button className="btn-ghost shrink-0 whitespace-nowrap" disabled={busy === "soilmap"} onClick={showSoilMap} data-soil-map>
+                        {busy === "soilmap" ? t("Ricompongo…") : t("Carta sulla mappa")}
+                      </button>
+                      {soilMapScale && <button className="btn-ghost shrink-0 whitespace-nowrap" onClick={clearSoilMap}>{t("Rimuovi")}</button>}
+                    </div>
+                  )}
+                  {soilMapScale && <ScaleBar scale={soilMapScale.scale} unit={SOIL_UNIT[soilMapScale.unit] ?? ""} />}
+                </div>
+              );
+            })()}
           </section>
 
           <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3">

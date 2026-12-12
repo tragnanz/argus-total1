@@ -740,3 +740,79 @@ def pivot_ndvi(body: PivotNdviIn, client=Depends(get_client), user: User = Depen
         raise HTTPException(404, str(e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(502, f"Sentinel-2 non disponibile: {str(e)[:200]}")
+
+
+class SoilPropsIn(BaseModel):
+    geom: dict[str, Any]
+    prop: str | None = None
+
+
+def _soil_geom(g: dict[str, Any]) -> dict[str, Any]:
+    if g.get("type") != "Polygon" or not g.get("coordinates") or len(g["coordinates"][0]) < 4:
+        raise HTTPException(422, "Serve un poligono.")
+    ring = g["coordinates"][0]
+    span = max(max(p[0] for p in ring) - min(p[0] for p in ring), max(p[1] for p in ring) - min(p[1] for p in ring))
+    if span > 0.5:
+        raise HTTPException(422, "Area troppo grande per la lettura del suolo (oltre circa 50 km).")
+    return g
+
+
+@router.post("/soil-props")
+def soil_props_ep(body: SoilPropsIn, user: User = Depends(get_current_user)):
+    """pH, sostanza organica, N, P, K, CSC, tessitura, scheletro e profondità della roccia, senza campioni:
+    iSDAsoil a 30 m in Africa (statistiche dentro il poligono), SoilGrids a 250 m altrove (punto centrale)."""
+    from analysis.soilprops import soil_props
+    try:
+        return soil_props(_soil_geom(body.geom))
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Banca dati del suolo non raggiungibile: {str(e)[:200]}")
+
+
+SOIL_CMAP = {"ph": "RdYlBu", "clay_content": "YlOrBr", "sand_content": "YlOrBr", "silt_content": "YlOrBr",
+             "stone_content": "Greys", "bedrock_depth": "viridis"}
+
+
+@router.post("/soil-props/map")
+def soil_props_map(body: SoilPropsIn, user: User = Depends(get_current_user)):
+    """Carta della proprietà dentro il campo (iSDAsoil, 30 m, 0–20 cm): PNG trasparente fuori dal poligono."""
+    import base64
+    import io
+    import numpy as np
+    from PIL import Image
+    from analysis.soilprops import ISDA_PROPS, isda_map, in_isda
+    from processing.satellite_export import _cmap_stops, _get_cmap
+    import matplotlib.colors as mcolors
+    g = _soil_geom(body.geom)
+    prop = body.prop or "ph"
+    if prop not in ISDA_PROPS:
+        raise HTTPException(422, "Proprietà sconosciuta.")
+    ring = g["coordinates"][0]
+    if not in_isda(sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)):
+        raise HTTPException(404, "La carta a 30 m c'è solo in Africa (iSDAsoil).")
+    try:
+        v, bounds = isda_map(g, prop)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"iSDAsoil non raggiungibile: {str(e)[:200]}")
+    fin = v[np.isfinite(v)]
+    if fin.size == 0:
+        raise HTTPException(404, "Nessun dato nel campo.")
+    vmin, vmax = float(np.percentile(fin, 2)), float(np.percentile(fin, 98))
+    # campo quasi uniforme: allarga la scala (pH almeno 1 unità, il resto almeno il 30 % della mediana),
+    # così le piccole differenze di quantizzazione del dato non sembrano zone diverse
+    span = 1.0 if prop == "ph" else max(0.3 * float(np.median(fin)), 1e-3)
+    if vmax - vmin < span:
+        mid = (vmax + vmin) / 2; vmin, vmax = mid - span / 2, mid + span / 2
+    cmap = SOIL_CMAP.get(prop, "YlGn")
+    rgba = (_get_cmap(cmap)(mcolors.Normalize(vmin, vmax, clip=True)(np.where(np.isfinite(v), v, vmin))) * 255).astype("uint8")
+    rgba[..., 3] = np.where(np.isfinite(v), 215, 0)
+    im = Image.fromarray(rgba, "RGBA")
+    if max(im.size) < 400:                                  # pixel netti, non sfocati
+        k = max(1, 400 // max(im.size)); im = im.resize((im.width * k, im.height * k), Image.NEAREST)
+    buf = io.BytesIO(); im.save(buf, "PNG")
+    return {"image": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(), "bounds": bounds,
+            "meta": {"kind": "soil", "prop": prop, "unit": ISDA_PROPS[prop][1], "res_m": 30,
+                     "scale": {"cmap": cmap, "vmin": round(vmin, 2), "vmax": round(vmax, 2), "colors": _cmap_stops(cmap)}}}

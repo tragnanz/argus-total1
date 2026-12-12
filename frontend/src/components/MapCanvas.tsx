@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import "@geoman-io/leaflet-geoman-free";
 import type { Polygon, GeoJSONFC } from "@/lib/api";
 
-export type OverlayKey = "index" | "dem" | "suitability";
+export type OverlayKey = "index" | "dem" | "suitability" | "soil";
 export type FieldStyle = { color?: string; fillColor?: string; fillOpacity?: number; weight?: number };
 export type FieldGeom = { id: number; name: string; geom: Polygon; style?: FieldStyle; level?: "area" | "campo" };
 // Modello pivot interattivo (gerarchia gruppo → singolo)
@@ -244,7 +244,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const editLayerRef = useRef<any>(null);           // campo attivo (modificabile)
   const fieldsGroupRef = useRef<L.LayerGroup | null>(null); // campi inattivi
   const overlaysRef = useRef<Record<OverlayKey, L.ImageOverlay | null>>(
-    { index: null, dem: null, suitability: null });
+    { index: null, dem: null, suitability: null, soil: null });
   const layoutRef = useRef<L.LayerGroup | null>(null);
   const pickRef = useRef<((lat: number, lng: number) => void) | null>(null);
   const commentsRef = useRef<L.LayerGroup | null>(null);
