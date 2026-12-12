@@ -816,3 +816,24 @@ def soil_props_map(body: SoilPropsIn, user: User = Depends(get_current_user)):
     return {"image": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(), "bounds": bounds,
             "meta": {"kind": "soil", "prop": prop, "unit": ISDA_PROPS[prop][1], "res_m": 30,
                      "scale": {"cmap": cmap, "vmin": round(vmin, 2), "vmax": round(vmax, 2), "colors": _cmap_stops(cmap)}}}
+
+
+class SoilZonesIn(BaseModel):
+    geom: dict[str, Any]
+    parts: list[dict[str, Any]] | None = None
+    k: int = 3
+
+
+@router.post("/soil-zones")
+def soil_zones_ep(body: SoilZonesIn, client=Depends(get_client), user: User = Depends(get_current_user)):
+    """Zone omogenee senza campioni: composito di suolo nudo Sentinel-2, resa relativa negli anni e rilievo,
+    raggruppati in 2–5 zone con superficie, valori medi e confidenza (in Africa anche pH, C, P, K, tessitura
+    di iSDAsoil per zona). Il primo calcolo legge ~24 scene (20–40 s); cambiare il numero di zone è immediato."""
+    from analysis.soilzones import soil_zones
+    g = _soil_geom(body.geom)
+    try:
+        return soil_zones(client, g, k=max(2, min(5, body.k)), parts=body.parts or None)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Sentinel-2 non disponibile: {str(e)[:200]}")

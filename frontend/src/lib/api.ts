@@ -298,6 +298,15 @@ export const fetchSoilProps = (geom: Polygon) =>
 export const fetchSoilMap = (geom: Polygon, prop: string) =>
   req<Preview>("/api/project/soil-props/map", { method: "POST", body: JSON.stringify({ geom, prop }) });
 
+export type SoilZone = { zone: number; area_ha: number; pct: number; bright_rel: number | null; prod_z: number | null; tpi_m: number | null; elev_m: number | null;
+  bare_obs: number; bare_cover: number; confidence: "alta" | "media" | "bassa"; soil: Record<string, number> | null };
+export type SoilZones = { image: string; bounds: [[number, number], [number, number]]; zones: SoilZone[]; colors: string[]; layers: string[];
+  features: { type: "Feature"; properties: { zone: number }; geometry: { type: "MultiPolygon"; coordinates: number[][][][] } }[];
+  separation: number; k: number; res_m: number; scenes: number; bare_scenes: number; green_scenes: number; green_years: number;
+  consistency: number | null; period: [string, string]; soil_source: string | null; source: string };
+export const fetchSoilZones = (geom: Polygon, k: number, parts?: Polygon[]) =>
+  req<SoilZones>("/api/project/soil-zones", { method: "POST", body: JSON.stringify({ geom, k, ...(parts?.length ? { parts } : {}) }) });
+
 // ---- Idoneità ----
 export type MacroArea = { geojson: Polygon; area_ha: number; mean_score: number };
 export const fetchMacroareas = (geom: Polygon, date: string, p: SuitParams & { min_suitability: number; min_area_ha: number }) =>

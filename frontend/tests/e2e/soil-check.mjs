@@ -40,6 +40,22 @@ try {
   await pg.waitForFunction(() => [...document.querySelectorAll(".leaflet-image-layer")].some((i) => i.src.startsWith("data:image/png")), null, { timeout: 60000 }).catch(() => {});
   ok(await pg.locator(".leaflet-image-layer").count() >= 1, "Carta del pH sulla mappa");
   await pg.screenshot({ path: path.join(SH, "soil.png") });
+  // zone omogenee (suolo nudo, resa negli anni, rilievo)
+  await pg.locator("[data-zones-calc]").click();
+  await pg.locator("[data-zones-result]").waitFor({ timeout: 180000 }).catch(() => {});
+  const nz = await pg.locator("[data-zone-row]").count();
+  ok(nz === 3, `Zone omogenee: ${nz}`);
+  const rows = await pg.locator("[data-zone-row]").evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+  ok(rows.every((r) => /ha/.test(r) && /conf\./.test(r)), `Righe: ${rows.join(" | ")}`);
+  const ha = (await pg.locator("[data-zone-row]").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-zone-ha"))))).reduce((a, b) => a + b, 0);
+  ok(ha > 100 && ha < 140, `Superficie totale delle zone: ${ha.toFixed(1)} ha`);
+  ok(await pg.locator("[data-zone-soil]").count() === 3, "pH, C, P, K per zona (iSDAsoil)");
+  await pg.locator("[data-zones-k]").selectOption("4");
+  await pg.waitForFunction(() => document.querySelectorAll("[data-zone-row]").length === 4, null, { timeout: 60000 }).catch(() => {});
+  ok(await pg.locator("[data-zone-row]").count() === 4, "Cambio a 4 zone senza rileggere le scene");
+  const [dl] = await Promise.all([pg.waitForEvent("download", { timeout: 15000 }).catch(() => null), pg.locator("[data-zones-kmz]").click()]);
+  ok(!!dl && /_zone\.kmz$/.test(dl.suggestedFilename()), `KMZ delle zone: ${dl?.suggestedFilename()}`);
+  await pg.screenshot({ path: path.join(SH, "zones.png") });
   // cambio lingua: le classi si traducono
   ok(!errs.length, `Nessun errore di pagina${errs.length ? ": " + errs.join(" | ") : ""}`);
 } catch (e) { ok(false, String(e)); await pg.screenshot({ path: path.join(SH, "soil_err.png") }); }

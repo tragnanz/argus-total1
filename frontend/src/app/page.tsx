@@ -25,7 +25,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.327";
+const REV = "v0.6.328";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1546,6 +1546,8 @@ export default function Page() {
   // suolo senza campioni: stime da banche dati (iSDAsoil / SoilGrids) per il campo o la cartella attiva
   const [soilProps, setSoilProps] = useState<{ key: string; d: api.SoilProps } | null>(null);
   const [soilMapProp, setSoilMapProp] = useState("ph");
+  const [soilZones, setSoilZones] = useState<{ key: string; d: api.SoilZones } | null>(null);
+  const [zonesK, setZonesK] = useState(3);
   const [soilMapScale, setSoilMapScale] = useState<{ prop: string; unit: string; scale: ColorScale } | null>(null);
   const [terrainInfo, setTerrainInfo] = useState<{ interval: number; min: number; max: number } | null>(null);
   const [isoInterval, setIsoInterval] = useState(0);   // 0 = automatico; oppure 0.5,1,2,5,10 m
@@ -2561,6 +2563,34 @@ export default function Page() {
       const m = d.meta as { prop: string; unit: string; scale: ColorScale };
       setSoilMapScale({ prop: m.prop, unit: m.unit, scale: m.scale });
     } catch (e) { showErr(e); } finally { setBusy(""); }
+  }
+  async function calcZones(k = zonesK) {
+    if (!activeGeom) return needField();
+    setBusy("zones"); setMsg("");
+    try {
+      const d = await api.fetchSoilZones(activeGeom, k, activeFolder ? folderParts.map((f) => f.geom) : undefined);
+      mapApi.current?.showOverlay("zones", d.image, d.bounds);
+      setSoilZones({ key: geomKey(activeGeom), d });
+    } catch (e) { showErr(e); } finally { setBusy(""); }
+  }
+  const confLabel = (c: string) => c === "alta" ? t("conf. alta") : c === "media" ? t("conf. media") : t("conf. bassa");
+  function clearZones() { mapApi.current?.clearOverlay("zones"); setSoilZones(null); }
+  async function exportZonesKmz() {
+    if (!soilZones) return;
+    const d = soilZones.d, esc = (x: string) => x.replace(/[<&>]/g, (c) => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;" }[c] || c));
+    const abgr = (hex: string) => `b4${hex.slice(5, 7)}${hex.slice(3, 5)}${hex.slice(1, 3)}`;
+    const ring = (r: number[][]) => `<LinearRing><coordinates>${r.map(([lo, la]) => `${lo},${la},0`).join(" ")}</coordinates></LinearRing>`;
+    const pm = d.features.map((f) => {
+      const z = d.zones.find((x) => x.zone === f.properties.zone);
+      const col = d.colors[f.properties.zone - 1] ?? "#888888";
+      const polys = f.geometry.coordinates.map((p) => `<Polygon><outerBoundaryIs>${ring(p[0])}</outerBoundaryIs>${p.slice(1).map((h) => `<innerBoundaryIs>${ring(h)}</innerBoundaryIs>`).join("")}</Polygon>`).join("");
+      const desc = z ? `${fmt(z.area_ha, { maximumFractionDigits: 1 })} ha · ${confLabel(z.confidence)}` : "";
+      return `<Placemark><name>${esc(`${t("Zona")} ${f.properties.zone}`)}</name><description>${esc(desc)}</description><Style><LineStyle><color>ff333333</color><width>1</width></LineStyle><PolyStyle><color>${abgr(col)}</color></PolyStyle></Style><MultiGeometry>${polys}</MultiGeometry></Placemark>`;
+    }).join("");
+    const zip = new JSZip();
+    zip.file("doc.kml", `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${esc(t("Zone omogenee"))}</name>${pm}</Document></kml>`);
+    const blob = await zip.generateAsync({ type: "blob", mimeType: "application/vnd.google-earth.kmz" });
+    saveBlob(blob, `${safe(activeFolder ?? active?.name ?? "campo")}_zone.kmz`);
   }
   function clearSoilMap() { mapApi.current?.clearOverlay("soil"); setSoilMapScale(null); }
   // Rilievo ombreggiato + isoipse: rende leggibili dislivelli, sensi e pendenze.
@@ -13936,6 +13966,62 @@ export default function Page() {
                     </div>
                   )}
                   {soilMapScale && <ScaleBar scale={soilMapScale.scale} unit={SOIL_UNIT[soilMapScale.unit] ?? ""} />}
+                </div>
+              );
+            })()}
+          </section>
+
+          <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3" data-zones-panel>
+            <div className="flex gap-2 items-center">
+              <div className="flex-1 min-w-0"><SectionHead mb="mb-0" title={t("Zone omogenee")} help={t("Senza campioni: suolo nudo visto da Sentinel-2 negli ultimi 3 anni (più chiaro = in genere più sabbioso o meno organico), resa relativa della coltura anno per anno e rilievo dal DEM. Servono per campionare in modo mirato, per la concimazione e l'irrigazione a rateo variabile.")} /></div>
+              <select className="field-input w-16 shrink-0 text-xs" value={zonesK} onChange={(e) => { const k = Number(e.target.value); setZonesK(k); if (soilZones && soilZones.key === geomKey(activeGeom)) calcZones(k); }} data-zones-k title={t("Numero di zone")}>
+                {[2, 3, 4, 5].map((k) => <option key={k} value={k}>{k}</option>)}
+              </select>
+              <button className="btn-primary shrink-0 whitespace-nowrap" disabled={busy === "zones" || !activeGeom} onClick={() => calcZones()} data-zones-calc>
+                {busy === "zones" ? t("Calcolo…") : t("Calcola zone")}
+              </button>
+            </div>
+            {busy === "zones" && !soilZones && <p className="text-[11px] text-sage-dark mt-1">{t("Leggo circa 24 scene Sentinel-2 degli ultimi 3 anni: 20–40 secondi.")}</p>}
+            {soilZones && soilZones.key === geomKey(activeGeom) && (() => {
+              const d = soilZones.d;
+              const n = (x: number | null | undefined, dig = 0) => x == null ? "–" : fmt(x, { maximumFractionDigits: dig, minimumFractionDigits: dig });
+              const traits = (z: api.SoilZone) => {
+                const out: string[] = [];
+                if (z.bright_rel != null && z.bare_cover >= 0.3) { if (z.bright_rel >= 8) out.push(t("suolo più chiaro (+{p} %)", { p: n(z.bright_rel) })); else if (z.bright_rel <= -8) out.push(t("suolo più scuro ({p} %)", { p: n(z.bright_rel) })); }
+                if (z.prod_z != null && d.green_scenes >= 2) { if (z.prod_z >= 0.3) out.push(t("resa sopra la media")); else if (z.prod_z <= -0.3) out.push(t("resa sotto la media")); }
+                if (z.tpi_m != null && d.layers.includes("tpi")) { if (z.tpi_m <= -0.5) out.push(t("avvallamento")); else if (z.tpi_m >= 0.5) out.push(t("dosso")); }
+                return out.length ? out.join(" · ") : t("nella media del campo");
+              };
+              const lay = d.layers.map((l) => ({ bright: t("suolo nudo"), swir_nir: "SWIR/NIR", prod: t("resa negli anni"), tpi: t("rilievo") } as Record<string, string>)[l] ?? l).filter((x, i, a) => x !== "SWIR/NIR" && a.indexOf(x) === i);
+              return (
+                <div className="mt-2" data-zones-result={d.k}>
+                  <p className="text-[11px] text-sage-dark mb-1">
+                    {d.scenes} {t("scene")} ({fmtDate(d.period[0])} – {fmtDate(d.period[1])}) · {t("suolo nudo in {n} scene", { n: String(d.bare_scenes) })} · {t("coltura in {n} scene", { n: String(d.green_scenes) })}
+                    {d.consistency != null && <> · {t("ripetibilità della resa fra gli anni")} <b className="text-brand-darker">{n(d.consistency, 2)}</b></>}
+                    {" "}· {t("strati")}: {lay.join(", ")} · {d.res_m} m
+                  </p>
+                  <table className="w-full text-[11px]">
+                    <tbody>
+                      {d.zones.map((z) => (
+                        <tr key={z.zone} className="border-t border-black/5 align-top" data-zone-row={z.zone} data-zone-ha={z.area_ha}>
+                          <td className="py-1 pr-1"><span className="inline-block w-3 h-3 rounded-sm align-middle" style={{ background: d.colors[z.zone - 1] }} /></td>
+                          <td className="py-1 pr-2 whitespace-nowrap"><b className="text-brand-darker">{t("Zona")} {z.zone}</b><br /><span className="text-sage-dark">{n(z.area_ha, 1)} ha · {n(z.pct)} %</span></td>
+                          <td className="py-1 text-sage-dark">{traits(z)}
+                            {z.soil && <><br /><span data-zone-soil>pH {n(z.soil.ph, 1)} · C {n(z.soil.carbon_organic, 1)} g/kg · P {n(z.soil.phosphorous_extractable)} ppm · K {n(z.soil.potassium_extractable)} ppm · {t("argilla")} {n(z.soil.clay_content)} %</span></>}
+                          </td>
+                          <td className={`py-1 pl-2 whitespace-nowrap text-right ${z.confidence === "alta" ? "text-brand-darker" : z.confidence === "media" ? "text-amber-700" : "text-red-700"}`} data-zone-conf={z.confidence}>{confLabel(z.confidence)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="text-[10px] text-sage-dark mt-1.5">
+                    {t("Confidenza: alta con suolo nudo visto più volte e resa che si ripete negli anni; bassa quando il campo è quasi sempre coperto o i dati sono pochi. Le zone dicono dove il suolo cambia, non quanto: per i valori servono 1–2 campioni per zona.")}
+                    {d.soil_source && <> {t("pH, carbonio, P, K e argilla per zona: iSDAsoil, 30 m.")}</>}
+                  </p>
+                  <div className="flex gap-2 mt-2">
+                    <button className="btn-ghost flex-1 basis-0 whitespace-nowrap" onClick={exportZonesKmz} data-zones-kmz>KMZ {t("delle zone")}</button>
+                    <button className="btn-ghost flex-1 basis-0 whitespace-nowrap" onClick={clearZones}>{t("Rimuovi")}</button>
+                  </div>
                 </div>
               );
             })()}
