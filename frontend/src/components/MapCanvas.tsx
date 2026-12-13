@@ -128,6 +128,8 @@ export type MapHandle = {
   // Commenti: scelta di un punto con un clic (Esc annulla) e segnaposto numerati.
   pickPoint: (cb: ((lat: number, lng: number) => void) | null) => void;
   setCommentPins: (pins: { lat: number; lng: number; n: number; text: string; done?: boolean }[]) => void;
+  // Punti di campionamento del suolo (trascinabili): etichetta, colore della zona, analisi già inserita.
+  showSamples: (pts: { lat: number; lng: number; label: string; color: string; done?: boolean; tip?: string }[] | null, onMove?: (i: number, lat: number, lng: number) => void) => void;
   // Fonte d'acqua e schema d'impianto (presa, adduttrice, vasca): solo disegno.
   setSourceScheme: (d: { src: number[] | null; line?: number[][] | null; lineKind?: "pipe" | "canal"; branches?: { coords: number[][]; kind: "pipe" | "canal"; label?: string }[];
     reservoir?: { center: number[]; r: number } | null; points?: { pt: number[]; label: string; tip?: string }[]; labels?: { src: string; res: string; line: string };
@@ -248,6 +250,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const layoutRef = useRef<L.LayerGroup | null>(null);
   const pickRef = useRef<((lat: number, lng: number) => void) | null>(null);
   const commentsRef = useRef<L.LayerGroup | null>(null);
+  const samplesRef = useRef<L.LayerGroup | null>(null);
   const sourceRef = useRef<L.LayerGroup | null>(null);
   const designRef = useRef<L.LayerGroup | null>(null);   // lineari, rotoloni, goccia
   // Etichette dei pivot (superficie · portata): visibili solo se il cerchio a
@@ -492,6 +495,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     map.on("zoomend", updatePvLabels);
     map.on("moveend", () => { weRef.current?.render(); });
     commentsRef.current = L.layerGroup().addTo(map);
+    samplesRef.current = L.layerGroup().addTo(map);
     sourceRef.current = L.layerGroup().addTo(map);
 
     // Clic sulla mappa: misura (se attiva) oppure selezione punto (presa/finale).
@@ -1203,6 +1207,21 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           const ll = l.parts ? l.parts.map((pp) => pp.map((q) => [q[1], q[0]] as [number, number])) : l.coords.map((q) => [q[1], q[0]] as [number, number]);
           g.addLayer(L.polyline(ll, { color: l.color, weight: l.weight ?? 2, opacity: l.opacity ?? 1, dashArray: l.dashed ? "6,4" : undefined, interactive: false }));
         }
+      },
+      showSamples(pts, onMove) {
+        const g = samplesRef.current; if (!g) return;
+        g.clearLayers();
+        const esc = (x: string) => x.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[ch] as string));
+        (pts ?? []).forEach((p, i) => {
+          const m = L.marker([p.lat, p.lng], {
+            draggable: !!onMove, zIndexOffset: 900,
+            icon: L.divIcon({ className: "", iconSize: [40, 22], iconAnchor: [20, 11],
+              html: `<div data-sample-pin="${esc(p.label)}" style="display:flex;align-items:center;gap:3px;padding:2px 5px;border-radius:11px;background:#fff;border:2px solid ${p.color};box-shadow:0 1px 4px rgba(0,0,0,.35);font:700 10px Inter,system-ui,sans-serif;color:#1f2d24;white-space:nowrap"><span style="width:8px;height:8px;border-radius:4px;background:${p.done ? "#1f7a3f" : p.color};border:1px solid #333"></span>${esc(p.label)}</div>` }),
+          });
+          if (p.tip) m.bindTooltip(esc(p.tip), { direction: "top", offset: [0, -10] });
+          if (onMove) m.on("dragend", () => { const ll = m.getLatLng(); onMove(i, ll.lat, ll.lng); });
+          g.addLayer(m);
+        });
       },
       setCommentPins(pins) {
         const g = commentsRef.current; if (!g) return;

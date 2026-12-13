@@ -309,7 +309,44 @@ def zones_from_layers(lay: dict, k: int = 3) -> dict:
             pts += 2 if (cons or 0) >= 0.5 and lay["green_years"] >= 2 else 1 if lay["green_scenes"] >= 3 else 0
         pts += 1 if sep >= 1.0 else 0
         z["confidence"] = "alta" if pts >= 4 else "media" if pts >= 2 else "bassa"
-    return {"labels": L, "zones": zones, "layers": names, "separation": round(sep, 2), "k": len(order)}
+    return {"labels": L, "zones": zones, "layers": names, "separation": round(sep, 2), "k": len(order), "F": F, "C": Cs}
+
+
+def sample_points(L: np.ndarray, F: np.ndarray, C: np.ndarray, lay: dict, big_ha: float = 8.0) -> list[dict]:
+    """Punti di campionamento suggeriti: 1 per zona (2 sopra ~8 ha), nella parte più rappresentativa
+    (strati vicini alla media della zona) e lontana dai bordi della zona e del campo. Attorno a ogni punto
+    si preleva un campione composto (10–15 carotaggi entro ~15 m, 0–30 cm)."""
+    from scipy.ndimage import distance_transform_edt
+    res = lay["res"]; px_ha = res * res / 10000
+    from rasterio.transform import from_origin, xy
+    tr = from_origin(lay["bbox"][0], lay["bbox"][3], res, res)
+    out = []
+    for j in range(len(C)):
+        m = L == j
+        if not m.any():
+            continue
+        dist = distance_transform_edt(m) * res                        # m dal bordo della zona
+        typ = np.linalg.norm(F - C[j], axis=-1)                       # scarto dagli strati medi della zona
+        score = np.where(m, np.minimum(dist, 60.0) / 60.0 - 0.5 * typ, -np.inf)
+        n = 2 if m.sum() * px_ha >= big_ha else 1
+        taken: list[tuple[int, int]] = []
+        for i in range(n):
+            sc = score.copy()
+            for (r0, c0) in taken:                                     # il secondo punto lontano dal primo
+                rr, cc = np.ogrid[: L.shape[0], : L.shape[1]]
+                R = max(80.0, math.sqrt(m.sum() * res * res) / 3) / res
+                sc[(rr - r0) ** 2 + (cc - c0) ** 2 < R * R] = -np.inf
+            if not np.isfinite(sc).any():
+                break
+            r, c = np.unravel_index(int(np.argmax(sc)), sc.shape)
+            if dist[r, c] < min(15.0, float(dist.max()) * 0.5):
+                break
+            taken.append((r, c))
+            x, y = xy(tr, r, c)
+            lon, lat = lay["to_wgs"].transform(x, y)
+            out.append({"id": f"Z{j + 1}-{'AB'[i]}", "zone": j + 1, "lon": round(lon, 7), "lat": round(lat, 7),
+                        "edge_m": round(float(dist[r, c])), "row": int(r), "col": int(c)})
+    return out
 
 
 ZONE_COLORS = ["#1a9850", "#a6d96a", "#fee08b", "#f46d43", "#a50026"]
@@ -348,7 +385,7 @@ def zones_geojson(L: np.ndarray, lay: dict) -> list[dict]:
     return out
 
 
-def isda_by_zone(L: np.ndarray, lay: dict) -> dict[int, dict]:
+def isda_by_zone(L: np.ndarray, lay: dict, points: list[dict] | None = None) -> tuple[dict[int, dict], None]:
     """pH, carbonio organico, P, K, argilla e sabbia di iSDAsoil (30 m, 0–20 cm) medi per zona (solo Africa)."""
     import rasterio
     from rasterio.enums import Resampling
@@ -376,7 +413,15 @@ def isda_by_zone(L: np.ndarray, lay: dict) -> dict[int, dict]:
             if v.size:
                 row[p] = round(float(back(ISDA_PROPS[p][0], v.astype("float64")).mean()), 2)
         out[j + 1] = row
-    return out
+    for pt in points or []:                                           # stima iSDAsoil nel punto (per la taratura)
+        est = {}
+        for p, r in rasters.items():
+            v = r[max(0, pt["row"] - 1): pt["row"] + 2, max(0, pt["col"] - 1): pt["col"] + 2]
+            v = v[v != 255]
+            if v.size:
+                est[p] = round(float(back(ISDA_PROPS[p][0], v.astype("float64")).mean()), 2)
+        pt["est"] = est
+    return out, None
 
 
 def soil_zones(client, geom: dict, k: int = 3, parts: list[dict] | None = None) -> dict:
@@ -397,17 +442,18 @@ def soil_zones(client, geom: dict, k: int = 3, parts: list[dict] | None = None) 
     lls = [to_wgs.transform(x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
     bounds = [[min(p[1] for p in lls), min(p[0] for p in lls)], [max(p[1] for p in lls), max(p[0] for p in lls)]]
     soil = None
+    pts = sample_points(L, z["F"], z["C"], lay)
     ring = geom["coordinates"][0]
     from analysis.soilprops import in_isda
     if in_isda(sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)):
         try:
-            soil = isda_by_zone(L, lay)
+            soil, _ = isda_by_zone(L, lay, pts)
         except Exception:  # noqa: BLE001 — le zone valgono anche senza iSDAsoil
             soil = None
     for zz in z["zones"]:
         zz["soil"] = (soil or {}).get(zz["zone"])
     return {"image": "data:image/png;base64," + base64.b64encode(zones_png(L)).decode(), "bounds": bounds,
-            "zones": z["zones"], "features": zones_geojson(L, lay), "colors": ZONE_COLORS[:z["k"]],
+            "zones": z["zones"], "points": [{k: v for k, v in p.items() if k not in ("row", "col")} for p in pts], "features": zones_geojson(L, lay), "colors": ZONE_COLORS[:z["k"]],
             "layers": z["layers"], "separation": z["separation"], "k": z["k"], "res_m": round(lay["res"], 1),
             "scenes": lay["scenes"], "bare_scenes": lay["bare_scenes"], "green_scenes": lay["green_scenes"],
             "green_years": lay["green_years"], "consistency": lay["consistency"],

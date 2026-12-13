@@ -300,7 +300,8 @@ export const fetchSoilMap = (geom: Polygon, prop: string) =>
 
 export type SoilZone = { zone: number; area_ha: number; pct: number; bright_rel: number | null; prod_z: number | null; tpi_m: number | null; elev_m: number | null;
   bare_obs: number; bare_cover: number; confidence: "alta" | "media" | "bassa"; soil: Record<string, number> | null };
-export type SoilZones = { image: string; bounds: [[number, number], [number, number]]; zones: SoilZone[]; colors: string[]; layers: string[];
+export type SoilZones = { image: string; bounds: [[number, number], [number, number]]; zones: SoilZone[];
+  points: { id: string; zone: number; lon: number; lat: number; edge_m?: number; est?: Record<string, number> }[]; colors: string[]; layers: string[];
   features: { type: "Feature"; properties: { zone: number }; geometry: { type: "MultiPolygon"; coordinates: number[][][][] } }[];
   separation: number; k: number; res_m: number; scenes: number; bare_scenes: number; green_scenes: number; green_years: number;
   consistency: number | null; period: [string, string]; soil_source: string | null; source: string };

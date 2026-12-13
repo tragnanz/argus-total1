@@ -55,7 +55,35 @@ try {
   ok(await pg.locator("[data-zone-row]").count() === 4, "Cambio a 4 zone senza rileggere le scene");
   const [dl] = await Promise.all([pg.waitForEvent("download", { timeout: 15000 }).catch(() => null), pg.locator("[data-zones-kmz]").click()]);
   ok(!!dl && /_zone\.kmz$/.test(dl.suggestedFilename()), `KMZ delle zone: ${dl?.suggestedFilename()}`);
+  // campionamento: punti per zona, analisi, taratura, esportazioni
+  await pg.locator("[data-zones-k]").selectOption("3");
+  await pg.waitForFunction(() => document.querySelectorAll("[data-zone-row]").length === 3, null, { timeout: 60000 }).catch(() => {});
+  const ns = await pg.locator("[data-sample-row]").count();
+  ok(ns >= 3, `Punti di campionamento: ${ns}`);
+  ok(await pg.locator("[data-sample-pin]").count() === ns, "Punti sulla mappa");
+  const r0 = pg.locator("[data-sample-row]").first();
+  for (const [k, v] of [["ph", "7,2"], ["so", "2,1"], ["p", "25"], ["k", "180"], ["clay", "30"], ["sand", "35"]]) {
+    await r0.locator(`[data-lab="${k}"]`).fill(v); await r0.locator(`[data-lab="${k}"]`).blur();
+  }
+  await pg.waitForTimeout(500);
+  const cal = await pg.locator("[data-calibration]").innerText().catch(() => "");
+  ok(/pH \+/.test(cal) && /P ×/.test(cal), `Taratura: ${cal}`);
+  const dz = await pg.locator("[data-zone-design-row]").evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+  ok(dz.length === 3 && dz.every((r) => /gg/.test(r)), `Zone nel progetto: ${dz.join(" | ")}`);
+  ok(/●/.test(dz.join(" ")) && /◐/.test(dz.join(" ")), "Fonti: analisi e stima tarata");
+  ok(await pg.locator("[data-vri]").count() === 0, "Senza pivot nessuna prescrizione VRI");
+  const [gpx] = await Promise.all([pg.waitForEvent("download", { timeout: 15000 }).catch(() => null), pg.locator("[data-samples-gpx]").click()]);
+  ok(!!gpx && /_campioni\.gpx$/.test(gpx.suggestedFilename()), `GPX dei punti: ${gpx?.suggestedFilename()}`);
   await pg.screenshot({ path: path.join(SH, "zones.png") });
+  // persistenza: dopo il ricaricamento zone, punti e analisi ci sono senza ricalcolare
+  await pg.waitForTimeout(2500);
+  await pg.reload(); await pg.waitForTimeout(3500);
+  await pg.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await pg.waitForTimeout(1000);
+  await pg.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await pg.waitForTimeout(3000);
+  if (!(await pg.locator("[data-zones-calc]").isVisible().catch(() => false))) { await pg.locator('button[title="Analisi"]').first().click(); await pg.waitForTimeout(800); }
+  await pg.locator("[data-zones-result]").waitFor({ timeout: 8000 }).catch(() => {});
+  ok(await pg.locator("[data-zone-row]").count() === 3, "Zone ritrovate dopo il ricaricamento");
+  ok((await pg.locator("[data-sample-row]").first().locator('[data-lab="ph"]').inputValue().catch(() => "")) === "7,2", "Analisi ritrovate dopo il ricaricamento");
   // cambio lingua: le classi si traducono
   ok(!errs.length, `Nessun errore di pagina${errs.length ? ": " + errs.join(" | ") : ""}`);
 } catch (e) { ok(false, String(e)); await pg.screenshot({ path: path.join(SH, "soil_err.png") }); }

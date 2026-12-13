@@ -8,6 +8,7 @@ import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import { joinTouchingWater } from "@/lib/waterjoin";
 import { shortestPipes, mergeIntakes } from "@/lib/ewpipes";
+import { calibration, zoneSoil, tawMmM, defaultDose, buildUp, vriSectors, zoneAt, P_TARGET, K_TARGET, type SoilSample, type LabRes, type PMethod, type Src } from "@/lib/soilzone";
 import { pivotEdge, maxUpliftFromAridity, arcLatLng, compass8, type EdgeResult } from "@/lib/edge";
 import { designPower, type PowerNet, type Level as PwLevel } from "@/lib/power";
 import { useI18n, LANGS, type Lang, translateError, translatorFor } from "@/lib/i18n";
@@ -25,7 +26,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.328";
+const REV = "v0.6.329";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -160,6 +161,7 @@ const DEFAULTS: Settings = {
 // Suolo senza campioni: righe della tabella e soglie agronomiche indicative (classi d'uso comune,
 // fosforo Mehlich-3 come iSDAsoil; per SoilGrids P e K non ci sono)
 type SoilTone = "lo" | "ok" | "hi";
+type SoilStudy = { gk: string; k?: number; z?: api.SoilZones; props?: api.SoilProps; samples: SoilSample[]; dose: Record<number, number>; pm: PMethod; hide?: boolean };
 const SOIL_ROWS: { k: string; label: string; dig: number; cls?: (v: number) => [string, SoilTone] }[] = [
   { k: "ph", label: "pH (acqua)", dig: 1, cls: (v) => v < 5.5 ? ["acido", "lo"] : v < 6.5 ? ["subacido", "ok"] : v < 7.5 ? ["neutro", "ok"] : v < 8 ? ["subalcalino", "ok"] : ["alcalino", "hi"] },
   { k: "carbon_organic", label: "Carbonio organico", dig: 1, cls: (v) => v < 10 ? ["basso", "lo"] : v < 20 ? ["medio", "ok"] : ["alto", "ok"] },
@@ -1546,7 +1548,8 @@ export default function Page() {
   // suolo senza campioni: stime da banche dati (iSDAsoil / SoilGrids) per il campo o la cartella attiva
   const [soilProps, setSoilProps] = useState<{ key: string; d: api.SoilProps } | null>(null);
   const [soilMapProp, setSoilMapProp] = useState("ph");
-  const [soilZones, setSoilZones] = useState<{ key: string; d: api.SoilZones } | null>(null);
+  // studio del suolo per campo (o cartella): zone, proprietà, punti di campionamento con le analisi, dosi per zona
+  const [soilStudy, setSoilStudy] = useState<Record<string, SoilStudy>>({});
   const [zonesK, setZonesK] = useState(3);
   const [soilMapScale, setSoilMapScale] = useState<{ prop: string; unit: string; scale: ColorScale } | null>(null);
   const [terrainInfo, setTerrainInfo] = useState<{ interval: number; min: number; max: number } | null>(null);
@@ -2552,6 +2555,11 @@ export default function Page() {
     try {
       const d = await api.fetchSoilProps(activeGeom);
       setSoilProps({ key: geomKey(activeGeom), d });
+      const sk = studyKey, gk = geomKey(activeGeom);
+      if (sk) setSoilStudy((prev) => {
+        const o = prev[sk];
+        return { ...prev, [sk]: o && o.gk === gk ? { ...o, props: d } : { gk, props: d, samples: [], dose: {}, pm: "olsen" } };
+      });
     } catch (e) { showErr(e); } finally { setBusy(""); }
   }
   async function showSoilMap() {
@@ -2569,12 +2577,44 @@ export default function Page() {
     setBusy("zones"); setMsg("");
     try {
       const d = await api.fetchSoilZones(activeGeom, k, activeFolder ? folderParts.map((f) => f.geom) : undefined);
-      mapApi.current?.showOverlay("zones", d.image, d.bounds);
-      setSoilZones({ key: geomKey(activeGeom), d });
+      const sk = studyKey, gk = geomKey(activeGeom);
+      setSoilStudy((prev) => {
+        const o = prev[sk]?.gk === gk ? prev[sk] : undefined;
+        // i campioni già analizzati restano (riassegnati alle nuove zone); i punti suggeriti si rifanno
+        const kept = (o?.samples ?? []).filter((x) => x.lab && Object.values(x.lab).some((v) => v != null))
+          .map((x) => ({ ...x, zone: zoneAt(x.lon, x.lat, d.features) ?? x.zone }));
+        const fresh = d.points.filter((p) => !kept.some((x) => Math.hypot((x.lon - p.lon) * 78000, (x.lat - p.lat) * 111000) < 40));
+        return { ...prev, [sk]: { gk, k, z: d, props: o?.props ?? (soilProps?.key === gk ? soilProps.d : undefined), samples: [...kept, ...fresh], dose: {}, pm: o?.pm ?? "olsen" } };
+      });
     } catch (e) { showErr(e); } finally { setBusy(""); }
   }
   const confLabel = (c: string) => c === "alta" ? t("conf. alta") : c === "media" ? t("conf. media") : t("conf. bassa");
-  function clearZones() { mapApi.current?.clearOverlay("zones"); setSoilZones(null); }
+  function clearZones() { if (studyKey) setSoilStudy((prev) => (prev[studyKey] ? { ...prev, [studyKey]: { ...prev[studyKey], hide: !prev[studyKey].hide } } : prev)); }
+  function setStudy(fn: (o: SoilStudy) => SoilStudy) { if (studyKey) setSoilStudy((prev) => (prev[studyKey] ? { ...prev, [studyKey]: fn(prev[studyKey]) } : prev)); }
+  function setLab(i: number, key: keyof LabRes, v: string) {
+    const num = v.trim() === "" ? undefined : Number(v.replace(",", "."));
+    setStudy((o) => ({ ...o, samples: o.samples.map((x, j) => (j === i ? { ...x, lab: { ...x.lab, [key]: num != null && Number.isFinite(num) ? num : undefined } } : x)) }));
+  }
+  async function exportSamples(kind: "kmz" | "gpx") {
+    if (!study?.samples.length) return;
+    const esc = (x: string) => x.replace(/[<&>]/g, (c) => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;" }[c] || c));
+    const name = safe(activeFolder ?? active?.name ?? "campo");
+    const tip = t("campione composto: 10–15 carotaggi 0–30 cm entro 15 m dal punto");
+    if (kind === "gpx") {
+      const w = study.samples.map((x) => `<wpt lat="${x.lat}" lon="${x.lon}"><name>${esc(x.id)}</name><desc>${esc(`${t("Zona")} ${x.zone} · ${tip}`)}</desc></wpt>`).join("");
+      saveBlob(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Argus Total" xmlns="http://www.topografix.com/GPX/1/1">${w}</gpx>`], { type: "application/gpx+xml" }), `${name}_campioni.gpx`);
+      return;
+    }
+    const pm = study.samples.map((x) => `<Placemark><name>${esc(x.id)}</name><description>${esc(`${t("Zona")} ${x.zone} · ${tip}`)}</description><Point><coordinates>${x.lon},${x.lat},0</coordinates></Point></Placemark>`).join("");
+    const zip = new JSZip();
+    zip.file("doc.kml", `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${esc(t("Punti di campionamento"))}</name>${pm}</Document></kml>`);
+    saveBlob(await zip.generateAsync({ type: "blob", mimeType: "application/vnd.google-earth.kmz" }), `${name}_campioni.kmz`);
+  }
+  function exportVriCsv() {
+    const rows = [["pivot", "da_gradi", "a_gradi", "zona", "dose_pct", "velocita_pct"].join(";")];
+    for (const v of zoneVri) for (const s of v.sec) rows.push([v.label, s.from, s.to, s.zone ?? "", s.dose, s.speed].join(";"));
+    saveBlob(new Blob([rows.join("\n")], { type: "text/csv" }), `${safe(activeFolder ?? active?.name ?? "campo")}_vri.csv`);
+  }
   async function exportZonesKmz() {
     if (!soilZones) return;
     const d = soilZones.d, esc = (x: string) => x.replace(/[<&>]/g, (c) => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;" }[c] || c));
@@ -5346,6 +5386,40 @@ export default function Page() {
   // Portata di UN pivot: 1 mm su 1 m² = 1 litro, quindi basta l'area del cerchio.
   const [sysDesigns, setSysDesigns] = useState<Record<string, SysDesign>>({});   // chiave: a<area salvata> o f<campo>
   const sysKey = (f: Field) => (f.savedId != null ? `a${f.savedId}` : `f${f.id}`);
+  // ---- STUDIO DEL SUOLO del campo o della cartella attiva ----
+  const studyKey = activeFolder ? `d:${activeFolder}` : active ? sysKey(active) : "";
+  const study: SoilStudy | undefined = studyKey ? soilStudy[studyKey] : undefined;
+  const studyOk = !!study && study.gk === geomKey(activeGeom);
+  const soilZones = studyOk && study!.z ? { key: study!.gk, d: study!.z } : null;
+  const zoneRows = useMemo(() => {
+    if (!soilZones || !study) return [];
+    const p = study.props?.props, fieldSg = study.props?.source === "SoilGrids" && p
+      ? { ph: p.ph?.mean, soc: p.carbon_organic?.mean, clay: p.clay_content?.mean, sand: p.sand_content?.mean }
+      : soilSat ? { soc: soilSat.soc_gkg, clay: soilSat.clay, sand: soilSat.sand } : {};
+    return soilZones.d.zones.map((z) => {
+      const so = zoneSoil(z, study.samples, fieldSg);
+      const taw = so.sand != null && so.clay != null ? tawMmM(so.sand, so.clay) : null;
+      const raw = taw != null ? taw * rootDepth * rawP : null;
+      const dose = study.dose[z.zone] ?? defaultDose(z);
+      return { z, so, taw, raw, every: raw != null && mmDes > 0 ? raw / mmDes : null, dose, bu: buildUp(so.p, so.k, so.src.p === "isda" ? "m3" : study.pm) };   // iSDAsoil senza taratura è Mehlich-3
+    });
+  }, [soilZones, study, soilSat, rootDepth, rawP, mmDes]);
+  const zoneVri = useMemo(() => {
+    if (!soilZones || !activeGeom) return [] as { label: string; sec: ReturnType<typeof vriSectors> }[];
+    const dz = new Map(zoneRows.map((r) => [r.z.zone, r.dose]));
+    return pivots.map((pv, i) => ({ pv, i })).filter(({ pv }) => pointInPolygon([pv.lng, pv.lat], activeGeom.coordinates))
+      .map(({ pv, i }) => ({ label: pv.label || `P${i + 1}`, sec: vriSectors(pv, soilZones.d.features, (z) => dz.get(z) ?? 100) }));
+  }, [soilZones, zoneRows, pivots, activeGeom]);
+  useEffect(() => {
+    const m = mapApi.current; if (!m) return;
+    if (soilZones && !study?.hide) {
+      m.showOverlay("zones", soilZones.d.image, soilZones.d.bounds);
+      m.showSamples(study!.samples.map((x) => ({ lat: x.lat, lng: x.lon, label: x.id, color: soilZones.d.colors[x.zone - 1] ?? "#888", done: !!x.lab && Object.values(x.lab).some((v) => v != null),
+        tip: `${t("Zona")} ${x.zone} · ${t("campione composto: 10–15 carotaggi 0–30 cm entro 15 m dal punto")}` })),
+        (i, lat, lng) => setStudy((o) => ({ ...o, samples: o.samples.map((x, j) => (j === i ? { ...x, lat, lon: lng, zone: zoneAt(lng, lat, soilZones.d.features) ?? x.zone, est: undefined } : x)) })));
+    } else { m.clearOverlay("zones"); m.showSamples(null); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [soilZones, study?.samples, study?.hide]);
   // ---- EFFETTO BORDO (oasi) dei pivot ----
   // Clima del sito (vento del mese di punta, aridità) dalle impostazioni del progetto, letto qui direttamente.
   const [edgeOn, setEdgeOn] = useState(true);            // applica la maggiorazione alla portata dei pivot
@@ -10667,6 +10741,8 @@ export default function Page() {
     setFieldPlans(fpl && typeof fpl === "object" ? Object.fromEntries(Object.entries(fpl).filter(([, v]) => v && TREE[v.crop])) : {});
     const edg = (st as { edge?: { on?: boolean; windbreak?: boolean; sat?: { date: string; by: Record<string, (number | null)[]> } | null } }).edge;
     setEdgeOn(edg?.on ?? true); setWindbreak(!!edg?.windbreak); setEdgeSat(edg?.sat && typeof edg.sat === "object" && edg.sat.by ? edg.sat : null);
+    const sst = (st as { soil_study?: Record<string, SoilStudy> }).soil_study;
+    setSoilStudy(sst && typeof sst === "object" ? Object.fromEntries(Object.entries(sst).filter(([, v]) => v && typeof v.gk === "string" && Array.isArray(v.samples))) : {});
     const frs = (st as { frost?: Record<string, FrostP> }).frost;
     setFrostDesigns(frs && typeof frs === "object" ? Object.fromEntries(Object.entries(frs).filter(([, v]) => v && (v.kind === "sopra" || v.kind === "sotto")).map(([k, v]) => [k, { ...FROST_DEF, ...v }])) : {});
     projSaved.current = "";   // il primo salvataggio allinea le chiavi mancanti
@@ -10682,6 +10758,7 @@ export default function Page() {
       field_plans: Object.fromEntries(Object.entries(fieldPlans).filter(([k]) => k.startsWith("a"))),
       frost: Object.fromEntries(Object.entries(frostDesigns).filter(([k]) => k.startsWith("a"))),
       edge: { on: edgeOn, windbreak, sat: edgeSat },
+      soil_study: Object.fromEntries(Object.entries(soilStudy).filter(([k]) => k.startsWith("a") || k.startsWith("d:"))),
       power: { pts: powerPts, lvMax, gates: roadGates } };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
@@ -10694,7 +10771,7 @@ export default function Page() {
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife]);
+    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);
@@ -14020,7 +14097,88 @@ export default function Page() {
                   </p>
                   <div className="flex gap-2 mt-2">
                     <button className="btn-ghost flex-1 basis-0 whitespace-nowrap" onClick={exportZonesKmz} data-zones-kmz>KMZ {t("delle zone")}</button>
-                    <button className="btn-ghost flex-1 basis-0 whitespace-nowrap" onClick={clearZones}>{t("Rimuovi")}</button>
+                    <button className="btn-ghost flex-1 basis-0 whitespace-nowrap" onClick={clearZones} data-zones-hide>{study?.hide ? t("Mostra") : t("Nascondi")}</button>
+                  </div>
+
+                  {/* ---- CAMPIONAMENTO: punti suggeriti, analisi di laboratorio, taratura ---- */}
+                  <div className="mt-3 pt-2 border-t border-black/5" data-samples>
+                    <div className="flex items-center gap-2">
+                      <b className="text-[12px] text-brand-darker flex-1">{t("Punti di campionamento")}</b>
+                      <select className="field-input w-28 text-[11px]" value={study?.pm ?? "olsen"} onChange={(e) => setStudy((o) => ({ ...o, pm: e.target.value as PMethod }))} title={t("Metodo del fosforo nelle analisi")} data-samples-pm>
+                        <option value="olsen">P Olsen</option><option value="m3">P Mehlich-3</option>
+                      </select>
+                    </div>
+                    <p className="text-[10px] text-sage-dark mt-0.5">{t("Un punto per zona (due sopra 8 ha), nella parte più tipica e lontano dai bordi; trascinabili sulla mappa. A ogni punto un campione composto: 10–15 carotaggi 0–30 cm entro 15 m. Inserisci le analisi: i valori delle zone si aggiornano.")}</p>
+                    <table className="w-full text-[11px] mt-1">
+                      <thead><tr className="text-sage-dark text-left"><th className="font-normal"></th><th className="font-normal">pH</th><th className="font-normal">SO %</th><th className="font-normal">P ppm</th><th className="font-normal">K ppm</th><th className="font-normal">{t("Arg.")} %</th><th className="font-normal">{t("Sab.")} %</th></tr></thead>
+                      <tbody>
+                        {(study?.samples ?? []).map((x, i) => (
+                          <tr key={x.id + i} className="border-t border-black/5" data-sample-row={x.id}>
+                            <td className="py-0.5 pr-1 whitespace-nowrap"><span className="inline-block w-2 h-2 rounded-sm mr-1" style={{ background: d.colors[x.zone - 1] }} />{x.id}</td>
+                            {(["ph", "so", "p", "k", "clay", "sand"] as (keyof LabRes)[]).map((kk) => (
+                              <td key={kk} className="py-0.5 pr-0.5">
+                                <input className="field-input w-full min-w-0 px-1 py-0.5 text-[11px]" inputMode="decimal" data-lab={kk}
+                                  defaultValue={x.lab?.[kk] != null ? String(x.lab[kk]).replace(".", ",") : ""} key={`${x.id}-${kk}-${x.lab?.[kk] ?? ""}`}
+                                  placeholder={kk === "ph" && x.est?.ph != null ? fmt(x.est.ph, { maximumFractionDigits: 1 }) : ""}
+                                  onBlur={(e) => setLab(i, kk, e.target.value)} />
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {(() => {
+                      const cal = calibration(study?.samples ?? []), keys = Object.keys(cal);
+                      if (!keys.length) return null;
+                      const lab: Record<string, string> = { ph: "pH", soc: "C org.", p: "P", k: "K", clay: t("argilla"), sand: t("sabbia") };
+                      return <p className="text-[10px] text-sage-dark mt-1" data-calibration>{t("Taratura delle stime iSDAsoil sui campioni")}: {keys.map((kk) => `${lab[kk]} ${cal[kk].mult ? `×${fmt(cal[kk].f, { maximumFractionDigits: 2 })}` : `${cal[kk].f >= 0 ? "+" : ""}${fmt(cal[kk].f, { maximumFractionDigits: 1 })}`}`).join(" · ")}</p>;
+                    })()}
+                    <div className="flex gap-2 mt-1.5">
+                      <button className="btn-ghost flex-1 basis-0 whitespace-nowrap" onClick={() => exportSamples("kmz")} data-samples-kmz>KMZ {t("dei punti")}</button>
+                      <button className="btn-ghost flex-1 basis-0 whitespace-nowrap" onClick={() => exportSamples("gpx")} data-samples-gpx>GPX {t("dei punti")}</button>
+                    </div>
+                  </div>
+
+                  {/* ---- ZONE NEL PROGETTO: acqua disponibile, turno, dose VRI, concimazione P/K ---- */}
+                  <div className="mt-3 pt-2 border-t border-black/5" data-zone-design>
+                    <b className="text-[12px] text-brand-darker">{t("Le zone nel progetto")}</b>
+                    <table className="w-full text-[11px] mt-1">
+                      <thead><tr className="text-sage-dark text-left">
+                        <th className="font-normal"></th><th className="font-normal text-right">{t("AD mm/m")}</th><th className="font-normal text-right">{t("turno")}</th>
+                        <th className="font-normal text-right">P₂O₅</th><th className="font-normal text-right">K₂O</th><th className="font-normal text-right">{t("dose")}</th>
+                      </tr></thead>
+                      <tbody>
+                        {zoneRows.map((r) => {
+                          const srcTag = (k: string) => { const v = (r.so.src as Record<string, Src | undefined>)[k]; return v === "lab" ? "●" : v === "tarato" ? "◐" : v ? "○" : ""; };
+                          return (
+                            <tr key={r.z.zone} className="border-t border-black/5" data-zone-design-row={r.z.zone}>
+                              <td className="py-0.5 whitespace-nowrap"><span className="inline-block w-2 h-2 rounded-sm mr-1" style={{ background: d.colors[r.z.zone - 1] }} />Z{r.z.zone}</td>
+                              <td className="text-right" data-taw>{r.taw != null ? `${fmt(r.taw, { maximumFractionDigits: 0 })} ${srcTag("clay")}` : "–"}</td>
+                              <td className="text-right whitespace-nowrap" data-every>{r.every != null ? `${fmt(r.every, { maximumFractionDigits: 1 })} ${t("gg")}` : "–"}</td>
+                              <td className="text-right" data-p2o5>{r.bu.p2o5 != null ? `${fmt(r.bu.p2o5, { maximumFractionDigits: 0 })} ${srcTag("p")}` : "–"}</td>
+                              <td className="text-right" data-k2o>{r.bu.k2o != null ? `${fmt(r.bu.k2o, { maximumFractionDigits: 0 })} ${srcTag("k")}` : "–"}</td>
+                              <td className="text-right pl-1"><input className="field-input w-12 px-1 py-0.5 text-[11px] text-right" inputMode="numeric" data-zone-dose={r.z.zone}
+                                key={`dose-${r.z.zone}-${r.dose}`} defaultValue={String(r.dose)} onBlur={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && v >= 50 && v <= 150) setStudy((o) => ({ ...o, dose: { ...o.dose, [r.z.zone]: Math.round(v) } })); }} />%</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                    <p className="text-[10px] text-sage-dark mt-1">
+                      {t("AD: acqua disponibile (Saxton, dalla tessitura). Turno al picco = AD × {z} m di radici × {p} ÷ {m} mm/giorno. P₂O₅ e K₂O: arricchimento in kg/ha fino a P {pt} ppm e K {kt} ppm nello strato 0–30 cm, da distribuire in 2–3 anni oltre alle asportazioni. ● analisi · ◐ stima tarata sui campioni · ○ stima senza campioni.", { z: fmt(rootDepth), p: fmt(rawP), m: fmt(mmDes, { maximumFractionDigits: 1 }), pt: String(P_TARGET[study?.pm ?? "olsen"]), kt: String(K_TARGET) })}
+                    </p>
+                    {zoneVri.length > 0 ? (
+                      <div className="mt-2" data-vri>
+                        <b className="text-[11px] text-brand-darker">{t("Pivot a rateo variabile (VRI a velocità)")}</b>
+                        {zoneVri.map((v) => (
+                          <p key={v.label} className="text-[11px] text-sage-dark" data-vri-pivot={v.label}>
+                            <b className="text-brand-darker">{v.label}</b>: {v.sec.map((x) => `${Math.round(x.from)}–${Math.round(x.to)}° ${x.zone != null ? `Z${x.zone}` : "–"} ${x.dose} %`).join(" · ")}
+                          </p>
+                        ))}
+                        <p className="text-[10px] text-sage-dark mt-0.5">{t("Dose della zona prevalente in ogni settore (gradi da nord, senso orario); la velocità del pivot nel settore è 100 ÷ dose. Dosi suggerite: −15 % negli avvallamenti, −10 % nelle zone che rendono stabilmente poco; modificabili qui sopra.")}</p>
+                        <button className="btn-ghost w-full mt-1" onClick={exportVriCsv} data-vri-csv>{t("Prescrizione VRI (CSV)")}</button>
+                      </div>
+                    ) : <p className="text-[10px] text-sage-dark mt-1">{t("Nessun pivot dentro il campo: la prescrizione VRI compare quando ci sono pivot.")}</p>}
                   </div>
                 </div>
               );

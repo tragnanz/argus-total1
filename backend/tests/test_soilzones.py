@@ -53,3 +53,16 @@ def test_bare_soil_composite_from_dry_scenes():
     assert z["layers"][0] == "bright"
     brs = [x["bright_rel"] for x in z["zones"]]
     assert brs == sorted(brs)                                          # senza colture: zona 1 = suolo più scuro
+
+
+def test_sample_points_inside_their_zone():
+    sz._CACHE.clear()
+    r = sz.soil_zones(SyntheticClient(), G, k=3)
+    pts = r["points"]
+    assert {p["zone"] for p in pts} == {1, 2, 3}                     # almeno un punto per zona
+    for z in r["zones"]:
+        n = sum(1 for p in pts if p["zone"] == z["zone"])
+        assert n == (2 if z["area_ha"] >= 8 else 1)
+    assert all(p["edge_m"] >= 15 for p in pts)                       # lontani dai bordi
+    ring = G["coordinates"][0]
+    assert all(ring[0][0] < p["lon"] < ring[1][0] and ring[0][1] < p["lat"] < ring[2][1] for p in pts)
