@@ -308,6 +308,15 @@ export type SoilZones = { image: string; bounds: [[number, number], [number, num
 export const fetchSoilZones = (geom: Polygon, k: number, parts?: Polygon[]) =>
   req<SoilZones>("/api/project/soil-zones", { method: "POST", body: JSON.stringify({ geom, k, ...(parts?.length ? { parts } : {}) }) });
 
+export type SoilMapPivot = { i: number; score: number | null; cls?: string; poor_pct?: number; taw?: number; limit?: string | null };
+export type SoilMapOut = { image: string; bounds: [[number, number], [number, number]]; mode: "assoluta" | "relativa"; thresholds: number[]; pivots: SoilMapPivot[];
+  summary: { classes: Record<string, number>; colors: Record<string, string>; mean: number | null; taw_mean: number | null; limits_ha: Record<string, number>; area_ha: number; res_m: number; source: string } };
+export const fetchSoilMapArea = (polys: Polygon[], mode: "assoluta" | "relativa", pivots?: { lat: number; lng: number; r: number }[]) =>
+  req<SoilMapOut>("/api/project/soil-map", { method: "POST", body: JSON.stringify({ polys, mode, pivots }) });
+export type ZoneSeason = { series: { date: string; field: number; zones: Record<string, number> }[]; lagging: number[]; k: number; days: number; crop_on: boolean };
+export const fetchZoneSeason = (geom: Polygon, k: number, parts?: Polygon[]) =>
+  req<ZoneSeason>("/api/project/soil-zones/season", { method: "POST", body: JSON.stringify({ geom, k, ...(parts?.length ? { parts } : {}) }) });
+
 // ---- Idoneità ----
 export type MacroArea = { geojson: Polygon; area_ha: number; mean_score: number };
 export const fetchMacroareas = (geom: Polygon, date: string, p: SuitParams & { min_suitability: number; min_area_ha: number }) =>

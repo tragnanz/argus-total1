@@ -459,3 +459,64 @@ def soil_zones(client, geom: dict, k: int = 3, parts: list[dict] | None = None) 
             "green_years": lay["green_years"], "consistency": lay["consistency"],
             "period": [lay["first"], lay["last"]], "soil_source": "iSDAsoil" if soil else None,
             "source": "Sentinel-2 L2A (Copernicus), DEM Copernicus GLO-30"}
+
+
+def zone_season(client, geom: dict, k: int = 3, parts: list[dict] | None = None, days: int = 150, n: int = 8) -> dict:
+    """Andamento della coltura per zona nella stagione: NDVI medio di ogni zona nelle ultime scene poco
+    nuvolose (fino a n negli ultimi «days» giorni), confrontato con la media del campo. Una zona stabilmente
+    sotto la media del campo è «in ritardo»: acqua, concime o ruscellamento da controllare."""
+    key = _key(geom, parts)
+    with _LOCK:
+        hit = _CACHE.get(key)
+    lay = hit[1] if hit else None
+    if lay is None:
+        lay = build_layers(client, geom, parts)
+        with _LOCK:
+            _CACHE[key] = (time.time(), lay)
+    L = zones_from_layers(lay, k)["labels"]
+    kz = int(L.max()) + 1
+    to_wgs = lay["to_wgs"]; x0, y0, x1, y1 = lay["bbox"]
+    a, b = to_wgs.transform(x0, y0), to_wgs.transform(x1, y1)
+    today = dt.date.today()
+    sc = sorted(client.search_scenes([a[0], a[1], b[0], b[1]], str(today - dt.timedelta(days=days)), str(today), max_cloud=40, limit=100),
+                key=lambda s: s["date"])
+    if not sc:
+        raise ValueError(f"Nessuna scena Sentinel-2 negli ultimi {days} giorni.")
+    if len(sc) > n:
+        idx = np.unique(np.round(np.linspace(0, len(sc) - 1, n)).astype(int)); sc = [sc[i] for i in idx]
+
+    def one(s):
+        try:
+            return s["date"], client.fetch_bands(list(lay["bbox"]), lay["epsg"], lay["w"], lay["h"], s["date"])
+        except Exception:  # noqa: BLE001
+            return s["date"], None
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        got = list(ex.map(one, sc))
+    series = []
+    inside = L >= 0
+    for day, arr in got:
+        if arr is None or arr.shape[0] < 7:
+            continue
+        scl = np.rint(arr[6]).astype(int)
+        ok = np.isin(scl, list(SCL_OK)) & (arr[2] > 0) & (arr[4] > 0) & inside
+        if ok.sum() < 0.5 * inside.sum():
+            continue
+        with np.errstate(invalid="ignore", divide="ignore"):
+            ndvi = (arr[4] - arr[2]) / (arr[4] + arr[2])
+        row = {"date": day, "field": round(float(np.nanmean(ndvi[ok])), 3), "zones": {}}
+        for j in range(kz):
+            m = ok & (L == j)
+            if m.sum() >= 0.5 * max(1, (L == j).sum()):
+                row["zones"][j + 1] = round(float(np.nanmean(ndvi[m])), 3)
+        series.append(row)
+    if not series:
+        raise ValueError("Le scene della stagione sono nuvolose sul campo.")
+    last = series[-1]
+    # ritardo: sotto la media del campo di oltre 0,07 nell'ultima scena e nella media delle ultime tre
+    lag = []
+    for j in range(1, kz + 1):
+        recent = [r["zones"].get(j) - r["field"] for r in series[-3:] if r["zones"].get(j) is not None]
+        if last["zones"].get(j) is not None and last["zones"][j] < last["field"] - 0.07 and recent and float(np.mean(recent)) < -0.05:
+            lag.append(j)
+    return {"series": series, "lagging": lag, "k": kz, "days": days, "crop_on": last["field"] >= 0.3}

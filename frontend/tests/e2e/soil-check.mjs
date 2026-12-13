@@ -85,6 +85,19 @@ try {
   ok(await pg.locator("[data-zone-row]").count() === 3, "Zone ritrovate dopo il ricaricamento");
   ok((await pg.locator("[data-sample-row]").first().locator('[data-lab="ph"]').inputValue().catch(() => "")) === "7,2", "Analisi ritrovate dopo il ricaricamento");
   // cambio lingua: le classi si traducono
+  // andamento della stagione per zona
+  await pg.locator("[data-season-calc]").click();
+  await pg.locator("[data-season-result]").waitFor({ timeout: 90000 }).catch(() => {});
+  const lagAttr = await pg.locator("[data-season-lag]").getAttribute("data-season-lag").catch(() => null);
+  ok(lagAttr !== null && (await pg.locator("[data-season-result] svg path").count()) >= 4, `Andamento della stagione (zone in ritardo: «${lagAttr}»)`);
+  // carta consigliata del suolo dell'area (iSDAsoil)
+  await pg.locator("[data-soilmap-calc]").click();
+  await pg.locator("[data-soilmap-result]").waitFor({ timeout: 90000 }).catch(() => {});
+  const cls = await pg.locator("[data-soilmap-class]").evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+  ok(cls.length === 4 && cls.some((c) => /[1-9][\d.]* ha/.test(c)), `Carta consigliata del suolo: ${cls.join(" | ")}`);
+  await pg.locator("[data-soilmap-mode]").selectOption("relativa");
+  await pg.waitForFunction(() => document.querySelector("[data-soilmap-result]")?.getAttribute("data-soilmap-result") === "relativa", null, { timeout: 60000 }).catch(() => {});
+  ok((await pg.locator("[data-soilmap-result]").getAttribute("data-soilmap-result")) === "relativa", "Carta relativa (quartili dell'area)");
   // infiltrazione per zona, mappa di concimazione in shapefile
   const inf = await pg.locator("[data-zone-inf]").innerText().catch(() => "");
   ok(/Z1 \d+ mm\/h/.test(inf), `Infiltrazione per zona: ${inf}`);

@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.331";
+const REV = "v0.6.332";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -176,6 +176,12 @@ const SOIL_ROWS: { k: string; label: string; dig: number; cls?: (v: number) => [
   { k: "stone_content", label: "Scheletro", dig: 1, cls: (v) => v < 5 ? ["scarso", "ok"] : v < 15 ? ["moderato", "ok"] : ["abbondante", "hi"] },
   { k: "bedrock_depth", label: "Profondità della roccia", dig: 0, cls: (v) => v < 50 ? ["superficiale", "hi"] : v < 100 ? ["moderata", "ok"] : ["profonda", "ok"] },
 ];
+// Semina consigliata per zona: densità di riferimento in irriguo e verso della variazione (il mais vuole più
+// semi dove il suolo rende e trattiene più acqua; frumento, orzo e medica di più dove accestiscono o si
+// insediano peggio, cioè nelle zone povere). Solo un consiglio, ±15 % al massimo.
+const SEED: Record<string, { base: number; unit: string; dir: 1 | -1 }> = {
+  mais: { base: 8.0, unit: "semi/m²", dir: 1 }, cereali: { base: 400, unit: "semi/m²", dir: -1 }, medica: { base: 30, unit: "kg/ha", dir: -1 },
+};
 const SOIL_UNIT: Record<string, string> = { "g/kg": " g/kg", ppm: " ppm", "cmol(+)/kg": " cmol/kg", "%": " %", cm: " cm", "": "" };
 function soilWarnings(p: Record<string, api.SoilStat>): string[] {
   const w: string[] = [], v = (k: string) => p[k]?.mean;
@@ -1552,6 +1558,10 @@ export default function Page() {
   // studio del suolo per campo (o cartella): zone, proprietà, punti di campionamento con le analisi, dosi per zona
   const [soilStudy, setSoilStudy] = useState<Record<string, SoilStudy>>({});
   const [zonesK, setZonesK] = useState(3);
+  // carta consigliata del suolo dell'area (con suolo sotto i pivot) e andamento della stagione per zona
+  const [soilArea, setSoilArea] = useState<{ key: string; d: api.SoilMapOut } | null>(null);
+  const [soilAreaMode, setSoilAreaMode] = useState<"assoluta" | "relativa">("assoluta");
+  const [zoneSeason, setZoneSeason] = useState<{ key: string; d: api.ZoneSeason } | null>(null);
   const [soilMapScale, setSoilMapScale] = useState<{ prop: string; unit: string; scale: ColorScale } | null>(null);
   const [terrainInfo, setTerrainInfo] = useState<{ interval: number; min: number; max: number } | null>(null);
   const [isoInterval, setIsoInterval] = useState(0);   // 0 = automatico; oppure 0.5,1,2,5,10 m
@@ -5440,6 +5450,47 @@ export default function Page() {
     const nm = `${safe(activeFolder ?? active?.name ?? "campo")}_vri`;
     saveBlob(await shapefileZip(nm, feats, [{ name: "PIVOT", type: "C", len: 16 }, { name: "START_DEG", type: "N", dec: 0 }, { name: "END_DEG", type: "N", dec: 0 }, { name: "ZONE", type: "N", dec: 0 }, { name: "DEPTH_PCT", type: "N", dec: 0 }, { name: "SPEED_PCT", type: "N", dec: 0 }],
       "Prescrizione VRI a velocita' (Argus Total). Un poligono per settore del pivot.\nSTART_DEG/END_DEG: azimut da nord in senso orario. DEPTH_PCT: dose rispetto alla dose del campo. SPEED_PCT: velocita' rispetto a quella di base (100/dose).\nWGS84 (EPSG:4326).\n"), `${nm}.zip`);
+  }
+  const areaPolys = (): Polygon[] => (activeFolder ? folderParts.map((f) => f.geom) : activeGeom ? [activeGeom] : []);
+  async function calcSoilArea(mode = soilAreaMode) {
+    const polys = areaPolys(); if (!polys.length) return needField();
+    setBusy("soilmap"); setMsg("");
+    try {
+      const inArea = pivots.map((pv, i) => ({ pv, i })).filter(({ pv }) => polys.some((g) => pointInPolygon([pv.lng, pv.lat], g.coordinates)));
+      const d = await api.fetchSoilMapArea(polys, mode, inArea.map(({ pv }) => ({ lat: pv.lat, lng: pv.lng, r: pv.r })));
+      d.pivots = d.pivots.map((x) => ({ ...x, i: inArea[x.i]?.i ?? x.i }));          // indice del pivot nel progetto
+      mapApi.current?.showOverlay("soilmap", d.image, d.bounds);
+      setSoilArea({ key: geomKey(activeGeom), d });
+    } catch (e) { showErr(e); } finally { setBusy(""); }
+  }
+  function clearSoilArea() { mapApi.current?.clearOverlay("soilmap"); setSoilArea(null); }
+  async function calcSeason() {
+    if (!activeGeom || !soilZones) return;
+    setBusy("season"); setMsg("");
+    try {
+      const d = await api.fetchZoneSeason(activeGeom, soilZones.d.k, activeFolder ? folderParts.map((f) => f.geom) : undefined);
+      setZoneSeason({ key: `${studyKey}|${soilZones.d.k}|${geomKey(activeGeom)}`, d });
+    } catch (e) { showErr(e); } finally { setBusy(""); }
+  }
+  // semina consigliata: coltura del campo (o dell'azienda per le cartelle) che ha una densità di riferimento
+  const seedCrop = (activeFolder || !active ? farmCrops : cropsOfField(active).map((c) => c.key)).find((k) => SEED[k]) ?? null;
+  function seedRows() {
+    if (!seedCrop || !zoneRows.length) return [];
+    const S = SEED[seedCrop], tws = zoneRows.map((r) => r.taw).filter((x): x is number => x != null), tm = tws.length ? tws.reduce((a, b) => a + b, 0) / tws.length : null;
+    return zoneRows.map((r) => {
+      const pz = Math.max(-1.5, Math.min(1.5, r.z.prod_z ?? 0)), tw = r.taw != null && tm ? Math.max(-0.25, Math.min(0.25, r.taw / tm - 1)) : 0;
+      const f = Math.max(0.85, Math.min(1.15, 1 + S.dir * (0.06 * pz + 0.3 * tw)));
+      return { zone: r.z.zone, f, rate: S.base * f };
+    });
+  }
+  async function exportSeedShp() {
+    if (!soilZones || !seedCrop) return;
+    const sr = seedRows(), S = SEED[seedCrop];
+    const feats: ShpFeature[] = soilZones.d.features.map((f) => { const x = sr.find((r) => r.zone === f.properties.zone);
+      return { rings: f.geometry.coordinates, attrs: { ZONE: f.properties.zone, CROP: seedCrop, RATE: x ? Math.round(x.rate * (S.base >= 100 ? 1 : 10)) / (S.base >= 100 ? 1 : 10) : S.base, UNIT: S.unit.replace("²", "2"), PCT: x ? Math.round(x.f * 100) : 100 } }; });
+    const nm = `${safe(activeFolder ?? active?.name ?? "campo")}_semina`;
+    saveBlob(await shapefileZip(nm, feats, [{ name: "ZONE", type: "N", dec: 0 }, { name: "CROP", type: "C", len: 12 }, { name: "RATE", type: "N", dec: 1 }, { name: "UNIT", type: "C", len: 10 }, { name: "PCT", type: "N", dec: 0 }],
+      "Semina consigliata per zona (Argus Total): e' un consiglio, da verificare con il tecnico e con la scheda della varieta'.\nRATE nell'unita' UNIT; PCT rispetto alla densita' di riferimento.\nWGS84 (EPSG:4326).\n"), `${nm}.zip`);
   }
   async function exportFertShp() {
     if (!soilZones) return;
@@ -14277,6 +14328,59 @@ export default function Page() {
             })()}
           </section>
 
+          <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3" data-soilmap-panel>
+            <div className="flex gap-2 items-center">
+              <div className="flex-1 min-w-0"><SectionHead mb="mb-0" title={t("Carta consigliata del suolo")} help={t("Indice 0–100 di adattezza del suolo all'irrigazione su tutta l'area: acqua disponibile, pH, scheletro, roccia e tessitura (iSDAsoil 30 m in Africa, SoilGrids 250 m altrove). È un consiglio per orientare il disegno: la scelta resta tua.")} /></div>
+              <select className="field-input w-24 shrink-0 text-xs" value={soilAreaMode} onChange={(e) => { const m = e.target.value as "assoluta" | "relativa"; setSoilAreaMode(m); if (soilArea && soilArea.key === geomKey(activeGeom)) calcSoilArea(m); }} data-soilmap-mode>
+                <option value="assoluta">{t("assoluta")}</option><option value="relativa">{t("relativa")}</option>
+              </select>
+              <button className="btn-primary shrink-0 whitespace-nowrap" disabled={busy === "soilmap" || !activeGeom} onClick={() => calcSoilArea()} data-soilmap-calc>
+                {busy === "soilmap" ? t("Calcolo…") : t("Carta del suolo")}
+              </button>
+            </div>
+            {soilArea && soilArea.key === geomKey(activeGeom) && (() => {
+              const d = soilArea.d, sm = d.summary, rel = d.mode === "relativa";
+              const names: Record<string, string> = rel ? { ottimo: t("il 25 % migliore"), buono: t("sopra la mediana"), discreto: t("sotto la mediana"), scarso: t("il 25 % peggiore") }
+                : { ottimo: t("ottimo"), buono: t("buono"), discreto: t("discreto"), scarso: t("insufficiente") };
+              const limN: Record<string, string> = { acqua_disponibile: t("poca acqua disponibile"), ph: t("pH"), scheletro: t("scheletro"), roccia: t("roccia poco profonda"), tessitura: t("tessitura estrema") };
+              const lims = Object.entries(sm.limits_ha).filter(([, v]) => v > 0.05 * sm.area_ha).sort((a, b) => b[1] - a[1]);
+              const pv = [...d.pivots].filter((x) => x.score != null).sort((a, b) => (a.score ?? 0) - (b.score ?? 0));
+              const thr25 = d.thresholds[2];
+              const flag = (x: api.SoilMapPivot) => (x.cls === "scarso" || (x.poor_pct ?? 0) >= 30 || (rel && (x.score ?? 0) < thr25));
+              return (
+                <div className="mt-2" data-soilmap-result={d.mode}>
+                  <p className="text-[11px] text-sage-dark mb-1">{sm.source} · {sm.res_m} m · {fmt(Math.round(sm.area_ha))} ha · {t("indice medio")} <b className="text-brand-darker">{sm.mean != null ? fmt(sm.mean, { maximumFractionDigits: 0 }) : "–"}</b> · {t("acqua disponibile")} {sm.taw_mean != null ? `${fmt(sm.taw_mean)} mm/m` : "–"}</p>
+                  <table className="w-full text-[11px]"><tbody>
+                    {["ottimo", "buono", "discreto", "scarso"].map((c, i) => (
+                      <tr key={c} className="border-t border-black/5" data-soilmap-class={c}>
+                        <td className="py-0.5"><span className="inline-block w-3 h-3 rounded-sm align-middle mr-1" style={{ background: sm.colors[c] }} />{names[c]}{rel ? <span className="text-sage-dark"> ({i === 0 ? `≥ ${fmt(d.thresholds[0])}` : i === 3 ? `< ${fmt(d.thresholds[2])}` : `${fmt(d.thresholds[i])}–${fmt(d.thresholds[i - 1])}`})</span> : null}</td>
+                        <td className="text-right">{rel ? "25 %" : `${fmt(Math.round(sm.classes[c] ?? 0))} ha`}</td>
+                      </tr>))}
+                  </tbody></table>
+                  {lims.length > 0 && <p className="text-[11px] text-sage-dark mt-1" data-soilmap-limits>{t("Fattori limitanti")}: {lims.map(([k, v]) => `${limN[k] ?? k} ${fmt(Math.round(v))} ha`).join(" · ")}</p>}
+                  {pv.length > 0 && (
+                    <div className="mt-2" data-soilmap-pivots>
+                      <b className="text-[11px] text-brand-darker">{t("Pivot sul suolo (consiglio)")}</b>
+                      <table className="w-full text-[11px] mt-0.5">
+                        <thead><tr className="text-sage-dark text-left"><th className="font-normal">{t("Pivot")}</th><th className="font-normal text-right">{t("indice")}</th><th className="font-normal text-right">{t("insuff.")}</th><th className="font-normal text-right">AD</th><th className="font-normal pl-2">{t("limite")}</th></tr></thead>
+                        <tbody>{pv.slice(0, 12).map((x) => (
+                          <tr key={x.i} className={`border-t border-black/5 ${flag(x) ? "text-rust" : ""}`} data-soilmap-pivot={x.i}>
+                            <td className="py-0.5 cursor-pointer underline decoration-dotted" onClick={() => { const p = pivots[x.i]; if (p) mapApi.current?.flyTo?.(p.lat, p.lng, 16); }}>{pivots[x.i]?.label || `P${x.i + 1}`}</td>
+                            <td className="text-right">{fmt(x.score ?? 0, { maximumFractionDigits: 0 })}</td>
+                            <td className="text-right">{fmt(x.poor_pct ?? 0)} %</td>
+                            <td className="text-right">{fmt(x.taw ?? 0)}</td>
+                            <td className="pl-2">{x.limit ? limN[x.limit] ?? x.limit : ""}</td>
+                          </tr>))}</tbody>
+                      </table>
+                      <p className="text-[10px] text-sage-dark mt-0.5">{t("In rosso i pivot da rivedere: suolo insufficiente, oltre il 30 % di superficie insufficiente o, nella carta relativa, sotto il 25 % peggiore dell'area. Sono i {n} peggiori su {m}; la decisione resta tua.", { n: String(Math.min(12, pv.length)), m: String(pv.length) })}</p>
+                    </div>
+                  )}
+                  <button className="btn-ghost w-full mt-1.5" onClick={clearSoilArea}>{t("Rimuovi")}</button>
+                </div>
+              );
+            })()}
+          </section>
+
           <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3" data-zones-panel>
             <div className="flex gap-2 items-center">
               <div className="flex-1 min-w-0"><SectionHead mb="mb-0" title={t("Zone omogenee")} help={t("Senza campioni: suolo nudo visto da Sentinel-2 negli ultimi 3 anni (più chiaro = in genere più sabbioso o meno organico), resa relativa della coltura anno per anno e rilievo dal DEM. Servono per campionare in modo mirato, per la concimazione e l'irrigazione a rateo variabile.")} /></div>
@@ -14410,6 +14514,40 @@ export default function Page() {
                           : t("nessun ruscellamento al bordo nelle zone attraversate.")}
                       </p>); })}
                     <button className="btn-ghost w-full mt-1.5" onClick={exportFertShp} data-fert-shp>{t("Mappa di concimazione (shapefile)")}</button>
+                    {seedCrop && (() => { const sr = seedRows(), S = SEED[seedCrop]; return (
+                      <div className="mt-2" data-seed>
+                        <b className="text-[11px] text-brand-darker">{t("Semina consigliata")} · {t(cropOf(seedCrop).label)}</b>
+                        <p className="text-[11px] text-sage-dark">{sr.map((x) => `Z${x.zone} ${fmt(x.rate, { maximumFractionDigits: S.base >= 100 ? 0 : 1 })} ${S.unit} (${x.f >= 1 ? "+" : ""}${fmt(Math.round((x.f - 1) * 100))} %)`).join(" · ")}</p>
+                        <p className="text-[10px] text-sage-dark">{S.dir > 0 ? t("Più semi dove la zona rende e trattiene più acqua, meno dove è povera; al massimo ±15 % sulla densità di riferimento. È un consiglio: verificalo con la scheda della varietà.")
+                          : t("Più semi nelle zone povere, dove la coltura accestisce o si insedia peggio, meno in quelle migliori; al massimo ±15 %. È un consiglio: verificalo con la scheda della varietà.")}</p>
+                        <button className="btn-ghost w-full mt-1" onClick={exportSeedShp} data-seed-shp>{t("Semina consigliata (shapefile)")}</button>
+                      </div>); })()}
+                    <div className="mt-2" data-season>
+                      <button className="btn-ghost w-full" disabled={busy === "season"} onClick={calcSeason} data-season-calc>{busy === "season" ? t("Calcolo…") : t("Andamento della stagione per zona")}</button>
+                      {zoneSeason && zoneSeason.key === `${studyKey}|${d.k}|${geomKey(activeGeom)}` && (() => {
+                        const S = zoneSeason.d, W = 280, H = 90, n = S.series.length;
+                        const xs = (i: number) => 24 + (n <= 1 ? 0 : (i * (W - 32)) / (n - 1));
+                        const all = S.series.flatMap((r) => [r.field, ...Object.values(r.zones)]), lo = Math.min(...all), hi = Math.max(...all), span = Math.max(0.05, hi - lo);
+                        const ys = (v: number) => 6 + (H - 20) * (1 - (v - lo) / span);
+                        const path = (get: (r: (typeof S.series)[number]) => number | undefined) => S.series.map((r, i) => { const v = get(r); return v == null ? "" : `${i === 0 || get(S.series[i - 1]) == null ? "M" : "L"}${xs(i).toFixed(1)},${ys(v).toFixed(1)}`; }).join(" ");
+                        return (
+                          <div className="mt-1" data-season-result>
+                            <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={t("Andamento della stagione per zona")}>
+                              <text x={2} y={ys(hi) + 3} fontSize={7} fill="#6b7a6e">{fmt(hi, { maximumFractionDigits: 2 })}</text>
+                              <text x={2} y={ys(lo) + 3} fontSize={7} fill="#6b7a6e">{fmt(lo, { maximumFractionDigits: 2 })}</text>
+                              <path d={path((r) => r.field)} fill="none" stroke="#1f2d24" strokeWidth={1.4} strokeDasharray="3 2" />
+                              {Array.from({ length: S.k }, (_, j) => <path key={j} d={path((r) => r.zones[String(j + 1)])} fill="none" stroke={d.colors[j]} strokeWidth={S.lagging.includes(j + 1) ? 2.4 : 1.6} />)}
+                              {S.series.map((r, i) => <text key={r.date} x={xs(i)} y={H - 2} fontSize={6.5} textAnchor="middle" fill="#6b7a6e">{r.date.slice(5)}</text>)}
+                            </svg>
+                            <p className={`text-[11px] ${S.lagging.length ? "text-rust" : "text-sage-dark"}`} data-season-lag={S.lagging.join(",")}>
+                              {!S.crop_on ? t("Nell'ultima scena il campo è quasi senza coltura (NDVI sotto 0,3): l'andamento conta quando la coltura è in campo.")
+                                : S.lagging.length ? t("In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.", { z: S.lagging.map((z) => `Z${z}`).join(", ") })
+                                : t("Nessuna zona in ritardo: tutte seguono la media del campo.")}
+                            </p>
+                            <p className="text-[10px] text-sage-dark">{t("NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.", { g: String(S.days) })}</p>
+                          </div>);
+                      })()}
+                    </div>
                     {zoneVri.length > 0 ? (
                       <div className="mt-2" data-vri>
                         <b className="text-[11px] text-brand-darker">{t("Pivot a rateo variabile (VRI a velocità)")}</b>

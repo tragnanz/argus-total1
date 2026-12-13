@@ -66,3 +66,10 @@ def test_sample_points_inside_their_zone():
     assert all(p["edge_m"] >= 15 for p in pts)                       # lontani dai bordi
     ring = G["coordinates"][0]
     assert all(ring[0][0] < p["lon"] < ring[1][0] and ring[0][1] < p["lat"] < ring[2][1] for p in pts)
+
+
+def test_zone_season_flags_lagging_zone():
+    sz._CACHE.clear()
+    r = sz.zone_season(SyntheticClient(), G, k=3, days=120)
+    assert r["series"] and all("field" in s and s["zones"] for s in r["series"])
+    assert r["k"] == 3 and isinstance(r["lagging"], list)

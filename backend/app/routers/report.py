@@ -837,3 +837,54 @@ def soil_zones_ep(body: SoilZonesIn, client=Depends(get_client), user: User = De
         raise HTTPException(404, str(e))
     except Exception as e:  # noqa: BLE001
         raise HTTPException(502, f"Sentinel-2 non disponibile: {str(e)[:200]}")
+
+
+class SoilMapIn(BaseModel):
+    polys: list[dict[str, Any]]
+    mode: str = "assoluta"
+    pivots: list[dict[str, Any]] | None = None
+
+
+@router.post("/soil-map")
+def soil_map_ep(body: SoilMapIn, user: User = Depends(get_current_user)):
+    """Carta consigliata del suolo per l'irrigazione su tutta l'area (iSDAsoil 30 m in Africa, SoilGrids
+    250 m altrove): indice 0–100, classi assolute o quartili dell'area, ettari per classe e fattori limitanti.
+    Con «pivots» restituisce anche il suolo sotto ogni pivot. È un consiglio, non una scelta automatica."""
+    import base64
+    from analysis.soilmap import map_png, pivot_soil, rel_thresholds, soil_map, summary
+    polys = [p for p in body.polys if p.get("type") == "Polygon" and p.get("coordinates")]
+    if not polys:
+        raise HTTPException(422, "Serve almeno un poligono.")
+    try:
+        G = soil_map(polys)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Banca dati del suolo non raggiungibile: {str(e)[:200]}")
+    tr = G["tr"]
+    bounds = [[tr.f + G["h"] * tr.e, tr.c], [tr.f, tr.c + G["w"] * tr.a]]
+    rel = body.mode == "relativa"
+    return {"image": "data:image/png;base64," + base64.b64encode(map_png(G, rel)).decode(), "bounds": bounds,
+            "summary": summary(G), "mode": "relativa" if rel else "assoluta", "thresholds": rel_thresholds(G) if rel else [75, 60, 45],
+            "pivots": pivot_soil(G, body.pivots) if body.pivots else []}
+
+
+class ZoneSeasonIn(BaseModel):
+    geom: dict[str, Any]
+    parts: list[dict[str, Any]] | None = None
+    k: int = 3
+    days: int = 150
+
+
+@router.post("/soil-zones/season")
+def soil_zones_season(body: ZoneSeasonIn, client=Depends(get_client), user: User = Depends(get_current_user)):
+    """Andamento della coltura per zona nella stagione (NDVI Sentinel-2 delle ultime scene per zona, contro la
+    media del campo) con le zone in ritardo."""
+    from analysis.soilzones import zone_season
+    g = _soil_geom(body.geom)
+    try:
+        return zone_season(client, g, k=max(2, min(5, body.k)), parts=body.parts or None, days=max(30, min(365, body.days)))
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Sentinel-2 non disponibile: {str(e)[:200]}")
