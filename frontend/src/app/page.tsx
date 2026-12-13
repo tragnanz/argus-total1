@@ -8,7 +8,8 @@ import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import { joinTouchingWater } from "@/lib/waterjoin";
 import { shortestPipes, mergeIntakes } from "@/lib/ewpipes";
-import { calibration, zoneSoil, tawMmM, defaultDose, buildUp, vriSectors, zoneAt, P_TARGET, K_TARGET, type SoilSample, type LabRes, type PMethod, type Src } from "@/lib/soilzone";
+import { shapefileZip, wedge, type ShpFeature } from "@/lib/shapefile";
+import { soilClassKey, waterlogRisk, calibration, zoneSoil, tawMmM, defaultDose, buildUp, vriSectors, zoneAt, P_TARGET, K_TARGET, type SoilSample, type LabRes, type PMethod, type Src } from "@/lib/soilzone";
 import { pivotEdge, maxUpliftFromAridity, arcLatLng, compass8, type EdgeResult } from "@/lib/edge";
 import { designPower, type PowerNet, type Level as PwLevel } from "@/lib/power";
 import { useI18n, LANGS, type Lang, translateError, translatorFor } from "@/lib/i18n";
@@ -26,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.330";
+const REV = "v0.6.331";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -5401,7 +5402,11 @@ export default function Page() {
       const taw = so.sand != null && so.clay != null ? tawMmM(so.sand, so.clay) : null;
       const raw = taw != null ? taw * rootDepth * rawP : null;
       const dose = st.dose[z.zone] ?? defaultDose(z);
-      return { z, so, taw, raw, every: raw != null && mmDes > 0 ? raw / mmDes : null, dose, bu: buildUp(so.p, so.k, so.src.p === "isda" ? "m3" : st.pm) };   // iSDAsoil senza taratura è Mehlich-3
+      // infiltrazione di base della zona dalla sua tessitura (tabella unica dei suoli); senza tessitura quella del progetto
+      const cls = so.sand != null && so.clay != null ? soilClassKey(so.sand, so.clay) : null;
+      const inf = cls ? soilOf(cls).inf : infiltration;
+      const risk = waterlogRisk(z, cls ? inf : null, so.clay, soilSat?.slope_pct);
+      return { z, so, taw, raw, every: raw != null && mmDes > 0 ? raw / mmDes : null, dose, bu: buildUp(so.p, so.k, so.src.p === "isda" ? "m3" : st.pm), cls, inf, risk };   // iSDAsoil senza taratura è Mehlich-3
     });
   }
   function studyVri(st: SoilStudy | undefined, geom: Polygon | null | undefined) {
@@ -5409,6 +5414,42 @@ export default function Page() {
     const dz = new Map(studyRows(st).map((r) => [r.z.zone, r.dose]));
     return pivots.map((pv, i) => ({ pv, i })).filter(({ pv }) => pointInPolygon([pv.lng, pv.lat], geom.coordinates))
       .map(({ pv, i }) => ({ label: pv.label || `P${i + 1}`, sec: vriSectors(pv, st.z!.features, (z) => dz.get(z) ?? 100) }));
+  }
+  // Ruscellamento al bordo dei pivot zona per zona: nella corona esterna (75–100 % del raggio, dove la pioggia
+  // istantanea è più forte) si confronta l'acqua di un giro con quella che il suolo della zona assorbe.
+  function studyRunoff(st: SoilStudy | undefined, geom: Polygon | null | undefined) {
+    if (!st?.z || !geom) return [] as { label: string; zones: { zone: number; share: number; mm: number; inf: number }[] }[];
+    const rows = studyRows(st), infOf = new Map(rows.map((r) => [r.z.zone, r.inf]));
+    return pivots.map((pv, i) => ({ pv, i })).filter(({ pv }) => pointInPolygon([pv.lng, pv.lat], geom.coordinates)).map(({ pv, i }) => {
+      const kx = 111320 * Math.cos((pv.lat * Math.PI) / 180), ky = 110540, acc = new Map<number, { n: number; mm: number }>(); let tot = 0;
+      for (let a = 0; a < 360; a += 5) for (const f of [0.78, 0.88, 0.97]) {
+        const th = (a * Math.PI) / 180, d = pv.r * f, z = zoneAt(pv.lng + (Math.sin(th) * d) / kx, pv.lat + (Math.cos(th) * d) / ky, st.z!.features);
+        if (z == null) continue; tot++;
+        const mm = runoffAt(d, infOf.get(z) ?? infiltration), o = acc.get(z) ?? { n: 0, mm: 0 };
+        acc.set(z, { n: o.n + 1, mm: Math.max(o.mm, mm) });
+      }
+      return { label: pv.label || `P${i + 1}`, zones: [...acc.entries()].map(([zone, v]) => ({ zone, share: v.n / Math.max(1, tot), mm: v.mm, inf: infOf.get(zone) ?? infiltration })).sort((x, y) => x.zone - y.zone) };
+    });
+  }
+  // Prescrizioni in shapefile (WGS84): settori VRI dei pivot e concimazione per zona
+  async function exportVriShp() {
+    const feats: ShpFeature[] = [];
+    pivots.forEach((pv, i) => { const v = zoneVri.find((x) => x.label === (pv.label || `P${i + 1}`)); if (!v) return;
+      for (const sct of v.sec) feats.push({ rings: [[wedge(pv.lat, pv.lng, pv.r, sct.from, sct.to)]], attrs: { PIVOT: v.label, START_DEG: Math.round(sct.from), END_DEG: Math.round(sct.to), ZONE: sct.zone ?? 0, DEPTH_PCT: sct.dose, SPEED_PCT: sct.speed } }); });
+    if (!feats.length) return;
+    const nm = `${safe(activeFolder ?? active?.name ?? "campo")}_vri`;
+    saveBlob(await shapefileZip(nm, feats, [{ name: "PIVOT", type: "C", len: 16 }, { name: "START_DEG", type: "N", dec: 0 }, { name: "END_DEG", type: "N", dec: 0 }, { name: "ZONE", type: "N", dec: 0 }, { name: "DEPTH_PCT", type: "N", dec: 0 }, { name: "SPEED_PCT", type: "N", dec: 0 }],
+      "Prescrizione VRI a velocita' (Argus Total). Un poligono per settore del pivot.\nSTART_DEG/END_DEG: azimut da nord in senso orario. DEPTH_PCT: dose rispetto alla dose del campo. SPEED_PCT: velocita' rispetto a quella di base (100/dose).\nWGS84 (EPSG:4326).\n"), `${nm}.zip`);
+  }
+  async function exportFertShp() {
+    if (!soilZones) return;
+    const rows = zoneRows;
+    const feats: ShpFeature[] = soilZones.d.features.map((f) => { const r = rows.find((x) => x.z.zone === f.properties.zone);
+      return { rings: f.geometry.coordinates, attrs: { ZONE: f.properties.zone, AREA_HA: r?.z.area_ha ?? 0, P2O5_YR: r?.bu.p2o5 != null ? Math.round(r.bu.p2o5 / 3) : 0, K2O_YR: r?.bu.k2o != null ? Math.round(r.bu.k2o / 3) : 0,
+        P2O5_TOT: r?.bu.p2o5 != null ? Math.round(r.bu.p2o5) : 0, K2O_TOT: r?.bu.k2o != null ? Math.round(r.bu.k2o) : 0, PH: r?.so.ph ?? null, SOURCE: r ? [...new Set(Object.values(r.so.src))].join("+") : "" } }; });
+    const nm = `${safe(activeFolder ?? active?.name ?? "campo")}_concimazione`;
+    saveBlob(await shapefileZip(nm, feats, [{ name: "ZONE", type: "N", dec: 0 }, { name: "AREA_HA", type: "N", dec: 2 }, { name: "P2O5_YR", type: "N", dec: 0 }, { name: "K2O_YR", type: "N", dec: 0 }, { name: "P2O5_TOT", type: "N", dec: 0 }, { name: "K2O_TOT", type: "N", dec: 0 }, { name: "PH", type: "N", dec: 1 }, { name: "SOURCE", type: "C", len: 24 }],
+      "Mappa di concimazione a rateo variabile (Argus Total), un poligono per zona.\nP2O5_YR, K2O_YR: kg/ha all'anno di concimazione di arricchimento (totale in 3 anni: P2O5_TOT, K2O_TOT), oltre alle asportazioni della coltura.\nSOURCE: lab = analisi, tarato = stima tarata sui campioni, isda/sg = stima senza campioni.\nWGS84 (EPSG:4326).\n"), `${nm}.zip`);
   }
   const zoneRows = useMemo(() => (soilZones ? studyRows(study) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -5476,6 +5517,10 @@ export default function Page() {
   // il resto scorre via.
   // oltre la quota tollerata in piano (tolF): ruscellamento che fa danni
   const runoffMm = (r: number) => Math.max(0, depthPass() * (1 - tolF) - (infiltration * wetHours(r) + surfStore));
+  const runoffAt = (r: number, inf: number) => Math.max(0, depthPass() * (1 - tolF) - (inf * wetHours(r) + surfStore));   // con l'infiltrazione di una zona
+  const zoneRunoff = useMemo(() => (soilZones ? studyRunoff(study, activeGeom) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [soilZones, zoneRows, pivots, activeGeom, mm24, turnsDay, hoursDay, wetW, surfStore, tolF]);
   // Giri/giorno minimi perché non ci sia ruscellamento al bordo esterno.
   const turnsNeeded = (r: number) => {
     for (let n = 1; n <= 24; n++) {
@@ -8367,6 +8412,13 @@ export default function Page() {
               sb.push({ table: { header: [tx("Zona"), tx("AD mm/m"), tx("Turno al picco") + " (" + tx("gg") + ")", "P2O5 kg/ha", "K2O kg/ha", tx("Dose irrigua") + " %"], widths: [12, 16, 20, 17, 17, 18],
                 rows: rows.map((r) => [`Z${r.z.zone}`, r.taw != null ? n0(r.taw) : "–", r.every != null ? n1(r.every) : "–", r.bu.p2o5 != null ? n0(r.bu.p2o5) : "–", r.bu.k2o != null ? n0(r.bu.k2o) : "–", String(r.dose)]) } });
               sb.push({ p: tx("Acqua disponibile con le equazioni di Saxton dalla tessitura; turno al picco con {z} m di radici, frazione consumabile {p} e {m} mm al giorno. P₂O₅ e K₂O: concimazione di arricchimento fino a P {pt} ppm e K {kt} ppm nello strato 0–30 cm, da distribuire in 2–3 anni oltre alle asportazioni della coltura.", { z: n1(rootDepth), p: n2(rawP), m: n1(mmDes), pt: String(P_TARGET[st.pm]), kt: String(K_TARGET) }) });
+              sb.push({ p: tx("Infiltrazione di base per zona, dalla tessitura: {l} mm/h.", { l: rows.map((r) => `Z${r.z.zone} ${n0(r.inf)}`).join(", ") }) });
+              const wl = rows.filter((r) => r.risk), ro = studyRunoff(st, geom);
+              if (wl.length) sb.push({ bullets: wl.map((r) => r.risk === "alto"
+                ? tx("Z{z} ({ha} ha): ristagno probabile (avvallamento, suolo lento ad assorbire): scoline o dreni, e dose ridotta.", { z: String(r.z.zone), ha: n1(r.z.area_ha) })
+                : tx("Z{z} ({ha} ha): possibile ristagno dopo piogge forti: controlla lo scolo delle acque.", { z: String(r.z.zone), ha: n1(r.z.area_ha) })) });
+              for (const v of ro) { const bad = v.zones.filter((z) => z.mm > 0.05);
+                sb.push({ p: `${v.label}: ${bad.length ? tx("ruscellamento al bordo in {z}: l'acqua di un giro supera l'assorbimento; aumenta i giri al giorno o riduci la dose in quelle zone.", { z: bad.map((z) => `Z${z.zone} ${n1(z.mm)} mm (${n0(z.share * 100)} % ${tx("della corona")})`).join(", ") }) : tx("nessun ruscellamento al bordo nelle zone attraversate.")}` }); }
               const lab = st.samples.filter((x) => x.lab && Object.values(x.lab).some((v) => v != null));
               sb.push({ table: { header: [tx("Punto"), tx("Zona"), "lat", "lon", "pH", "SO %", "P ppm", "K ppm"], widths: [12, 10, 16, 16, 10, 12, 12, 12],
                 rows: st.samples.map((x) => [x.id, `Z${x.zone}`, x.lat.toFixed(6), x.lon.toFixed(6), x.lab?.ph != null ? n1(x.lab.ph) : "", x.lab?.so != null ? n1(x.lab.so) : "", x.lab?.p != null ? n0(x.lab.p) : "", x.lab?.k != null ? n0(x.lab.k) : ""]) },
@@ -9991,7 +10043,7 @@ export default function Page() {
   type RotP = { throw: number; gunQ: number; spacingPct: number; hoseLen: number; depth: number; az: number | null };
   // crop: coltura arborea (vigneto/frutteto). Con la coltura, l'interfila delle ali viene dal sesto
   // (rowSp / lines) e il campo è disegnato a filari, al netto della capezzagna.
-  type DripP = { latSp: number; emSp: number; emQ: number; latMax: number; sectors: number; az: number | null; valve?: number;
+  type DripP = { latSp: number; emSp: number; emQ: number; latMax: number; sectors: number; az: number | null; valve?: number; start?: number;
     crop?: string; rowSp?: number; plantSp?: number; lines?: number; headland?: number };
   type SysDesign = { sys: SysKind; p: LinP | RotP | DripP; phase?: number };
   const LIN_DEF: LinP = { maxLen: 600, minTravel: 200, az: null };
@@ -10183,10 +10235,24 @@ export default function Page() {
     const collBy = new Map<number, number>(); for (const x of nets) collBy.set(x.dnC, (collBy.get(x.dnC) ?? 0) + x.collLen);
     const starts = Math.ceil(latM / Math.max(10, Math.min(p.latMax, Math.max(20, 2 * p.latMax) / 2)));
     const subN = nets.reduce((a, x) => a + x.subN, 0);
+    // filtrazione (regole di massima, acqua di una sola valvola aperta per volta): dischi 120 mesh (130 µm) da 2"
+    // fino a 25 m³/h o da 3" fino a 50 m³/h; con acqua superficiale prima la graniglia, filtri da 48" a
+    // 60 m/h ≈ 70 m³/h l'uno, almeno 2 per il controlavaggio
+    const qMax = nets.reduce((a, x) => Math.max(a, x.m3h), 0) || qLs * 3.6;
+    const disc = qMax <= 25 ? { n: 1, dn: "2\"" } : qMax <= 50 ? { n: 1, dn: "3\"" } : { n: Math.ceil(qMax / 50), dn: "3\"" };
+    const media = srcType !== "pozzo" ? Math.max(2, Math.ceil(qMax / 70)) : 0;
+    // fertirrigazione: iniezione allo 0,5 % della portata del settore (1:200), concime solo nel 60 % centrale
+    // del turno; serbatoio per un giro completo di tutti i settori, arrotondato ai formati commerciali
+    const injLh = qMax * 1000 * 0.005;
+    const tankL0 = injLh * hSec * 0.6 * nSec;
+    const tankL = [500, 1000, 1500, 2000, 3000, 5000, 8000, 10000, 15000, 20000].find((v) => v >= tankL0) ?? Math.ceil(tankL0 / 5000) * 5000;
+    // programma dei settori al picco: uno dopo l'altro dall'ora di partenza
+    const st0 = p.start ?? 20;
+    const sched = nets.map((x, k) => ({ i: x.i, from: (st0 + k * hSec) % 24, to: (st0 + (k + 1) * hSec) % 24 }));
     return { ...L, tree, crop: pl?.crop, kcT, need, plants, plantedHa, rowSp, plantSp, lines, lPlant, latSp,
       rate, hSec, nSec, auto, latM, emitters: latM / Math.max(0.05, p.emSp), qLs,
       hoursUsed: hSec * nSec, ok: hSec * nSec <= hd + 1e-6, qLat, hfLat, nSubSec, qSub, dnSub, hfSub, dnMain, pEm, head,
-      nets, hfColl, hfMainD, valveLoss, valvesBy, collBy, starts, subN };
+      nets, hfColl, hfMainD, valveLoss, valvesBy, collBy, starts, subN, qMax, disc, media, injLh, tankL, sched, st0 };
   }
   // Intensità di protezione (mm/h). Sovrachioma: FAO, Frost Protection (Snyder & de Melo-Abreu 2005),
   // tab. 7.7–7.8 (vite, rotazione 60 s; vento 0–0,5 e 0,9–1,4 m/s), interpolata sulla minima.
@@ -10669,6 +10735,28 @@ export default function Page() {
               <td className="text-right">{fmt(x.m3h, { maximumFractionDigits: 1 })}</td><td className="text-right whitespace-nowrap">{x.nV} × {x.vt.dn}</td>
               <td className="text-right whitespace-nowrap">DN {x.dnC} · {fmt(Math.round(x.collLen))} m</td></tr>))}</tbody>
         </table>
+        <div data-drip-sched>
+          <div className="flex items-center gap-2">
+            <b className="text-[11px] text-brand-darker flex-1">{t("Programma dei settori al picco")}</b>
+            <label className="text-[11px] text-sage-dark">{t("partenza")}
+              <select className="field-input ml-1 py-0.5 text-[11px] w-16 inline-block" value={r.st0} onChange={(e) => setDripP({ ...dripP, start: Number(e.target.value) })} data-drip-start>
+                {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
+              </select></label>
+          </div>
+          <p className="text-[11px] text-sage-dark mt-0.5">{r.sched.map((x) => { const hm = (v: number) => `${String(Math.floor(v)).padStart(2, "0")}:${String(Math.round((v % 1) * 60) % 60).padStart(2, "0")}`; return `S${x.i} ${hm(x.from)}–${hm(x.to)}`; }).join(" · ")}</p>
+          <p className="text-[10px] text-sage-dark">{t("Una valvola aperta per volta, {h} h ciascuna, ogni giorno nel mese di punta; fuori punta si allunga l'intervallo fra i giri.", { h: fmt(r.hSec, { maximumFractionDigits: 1 }) })}</p>
+        </div>
+        <div data-drip-head>
+          <b className="text-[11px] text-brand-darker">{t("Testata: filtrazione e fertirrigazione")}</b>
+          {box([
+            [t("Portata di progetto (settore più grande)"), `${fmt(r.qMax, { maximumFractionDigits: 1 })} m³/h`],
+            ...(r.media ? [[t("Filtri a graniglia 48\" (acqua superficiale)"), `${fmt(r.media)} × ~70 m³/h`] as [string, string]] : []),
+            [t("Filtri a dischi 120 mesh"), `${fmt(r.disc.n)} × ${r.disc.dn}`],
+            [t("Iniettore di fertirrigazione (1:200)"), `${fmt(Math.round(r.injLh))} l/h`],
+            [t("Serbatoio del concime (un giro di tutti i settori)"), `${fmt(r.tankL)} l`],
+          ])}
+          <p className="text-[10px] text-sage-dark">{t("Regole di massima: dischi da 2\" fino a 25 m³/h e da 3\" fino a 50 m³/h; graniglia a 60 m/h con almeno due filtri per il controlavaggio; concime nel 60 % centrale di ogni turno.")}</p>
+        </div>
         <div data-drip-bom>
           <b className="text-[11px] text-brand-darker">{t("Computo dei materiali")}</b>
           {box([
@@ -10680,6 +10768,10 @@ export default function Page() {
             [t("Dorsale"), `${fmt(Math.round(r.mainLen))} m · DN ${r.dnMain}`],
             ...[...r.valvesBy.entries()].map(([dn, n]) => [`${t("Valvole di settore")} ${dn}`, fmt(n)] as [string, string]),
             [t("Sfiati (uno per collettore) e scarichi di fine secondaria"), `${fmt(r.nets.length)} + ${fmt(r.subN)}`],
+            ...(r.media ? [[t("Filtri a graniglia 48\""), fmt(r.media)] as [string, string]] : []),
+            [`${t("Filtri a dischi 120 mesh")} ${r.disc.dn}`, fmt(r.disc.n)],
+            [t("Iniettore di fertirrigazione"), `1 · ${fmt(Math.round(r.injLh))} l/h`],
+            [t("Serbatoio del concime"), `1 · ${fmt(r.tankL)} l`],
           ])}
         </div>
         {tr && <p className="text-[10px] text-sage-dark leading-snug">{t("Fabbisogno: ET₀ di punta {e} mm × Kc {k} della coltura, meno la pioggia utile, diviso l'efficienza della goccia (90 %). Filari paralleli alle ali, a passo d'interfila, al netto della capezzagna lungo i bordi.", { e: fmt(et0Peak, { maximumFractionDigits: 1 }), k: fmt(r.kcT, { maximumFractionDigits: 2 }) })}</p>}
@@ -14304,6 +14396,20 @@ export default function Page() {
                     <p className="text-[10px] text-sage-dark mt-1">
                       {t("AD: acqua disponibile (Saxton, dalla tessitura). Turno al picco = AD × {z} m di radici × {p} ÷ {m} mm/giorno. P₂O₅ e K₂O: arricchimento in kg/ha fino a P {pt} ppm e K {kt} ppm nello strato 0–30 cm, da distribuire in 2–3 anni oltre alle asportazioni. ● analisi · ◐ stima tarata sui campioni · ○ stima senza campioni.", { z: fmt(rootDepth), p: fmt(rawP), m: fmt(mmDes, { maximumFractionDigits: 1 }), pt: String(P_TARGET[study?.pm ?? "olsen"]), kt: String(K_TARGET) })}
                     </p>
+                    <p className="text-[11px] text-sage-dark mt-1.5" data-zone-inf>{t("Infiltrazione di base")}: {zoneRows.map((r) => `Z${r.z.zone} ${fmt(r.inf)} mm/h${r.cls ? ` (${t(soilOf(r.cls).label).toLowerCase()})` : ""}`).join(" · ")}</p>
+                    {zoneRows.some((r) => r.risk) && (
+                      <ul className="text-[11px] text-amber-800 list-disc pl-4 mt-1" data-zone-waterlog>
+                        {zoneRows.filter((r) => r.risk).map((r) => <li key={r.z.zone}>{r.risk === "alto"
+                          ? t("Z{z} ({ha} ha): ristagno probabile (avvallamento, suolo lento ad assorbire): scoline o dreni, e dose ridotta.", { z: String(r.z.zone), ha: fmt(r.z.area_ha, { maximumFractionDigits: 1 }) })
+                          : t("Z{z} ({ha} ha): possibile ristagno dopo piogge forti: controlla lo scolo delle acque.", { z: String(r.z.zone), ha: fmt(r.z.area_ha, { maximumFractionDigits: 1 }) })}</li>)}
+                      </ul>
+                    )}
+                    {zoneRunoff.map((v) => { const bad = v.zones.filter((z) => z.mm > 0.05); return (
+                      <p key={v.label} className={`text-[11px] mt-1 ${bad.length ? "text-rust" : "text-sage-dark"}`} data-zone-runoff={v.label}>
+                        <b>{v.label}</b>: {bad.length ? t("ruscellamento al bordo in {z}: l'acqua di un giro supera l'assorbimento; aumenta i giri al giorno o riduci la dose in quelle zone.", { z: bad.map((z) => `Z${z.zone} ${fmt(z.mm, { maximumFractionDigits: 1 })} mm (${fmt(Math.round(z.share * 100))} % ${t("della corona")})`).join(", ") })
+                          : t("nessun ruscellamento al bordo nelle zone attraversate.")}
+                      </p>); })}
+                    <button className="btn-ghost w-full mt-1.5" onClick={exportFertShp} data-fert-shp>{t("Mappa di concimazione (shapefile)")}</button>
                     {zoneVri.length > 0 ? (
                       <div className="mt-2" data-vri>
                         <b className="text-[11px] text-brand-darker">{t("Pivot a rateo variabile (VRI a velocità)")}</b>
@@ -14313,7 +14419,10 @@ export default function Page() {
                           </p>
                         ))}
                         <p className="text-[10px] text-sage-dark mt-0.5">{t("Dose della zona prevalente in ogni settore (gradi da nord, senso orario); la velocità del pivot nel settore è 100 ÷ dose. Dosi suggerite: −15 % negli avvallamenti, −10 % nelle zone che rendono stabilmente poco; modificabili qui sopra.")}</p>
-                        <button className="btn-ghost w-full mt-1" onClick={exportVriCsv} data-vri-csv>{t("Prescrizione VRI (CSV)")}</button>
+                        <div className="flex gap-2 mt-1">
+                          <button className="btn-ghost flex-1 basis-0 whitespace-nowrap" onClick={exportVriShp} data-vri-shp>{t("VRI (shapefile)")}</button>
+                          <button className="btn-ghost flex-1 basis-0 whitespace-nowrap" onClick={exportVriCsv} data-vri-csv>{t("VRI (CSV)")}</button>
+                        </div>
                       </div>
                     ) : <p className="text-[10px] text-sage-dark mt-1">{t("Nessun pivot dentro il campo: la prescrizione VRI compare quando ci sono pivot.")}</p>}
                   </div>
@@ -15885,7 +15994,7 @@ export default function Page() {
               </div>
             ) : <div className="text-[11px] text-sage-dark text-center mt-1">{t("Relazione, tavole, particolari, schede tecniche e computo · .xlsx, .ceres, GeoJSON, DXF")}</div>}
             <div className="mt-2 flex gap-2 items-stretch">
-              <button className="btn-ghost flex-1" disabled={busy === "rel" || (!pivots.length && !Object.keys(sysDesigns).length)} onClick={() => downloadRelazione()}
+              <button className="btn-ghost flex-1" disabled={busy === "rel" || (!pivots.length && !Object.keys(sysDesigns).length && !Object.values(soilStudy).some((x) => x.z || x.props))} onClick={() => downloadRelazione()}
                 title={t("Relazione tecnica generale per il cliente, nella lingua di stampa scelta sopra: copertina con la foto del sito, capitoli su sito, clima e fabbisogno, portata, fonte, impianto, rete, pompaggio ed energia. Senza prezzi.")}>
                 {busy === "rel" ? t("Preparo…") : t("Relazione tecnica per il cliente (PDF)")}</button>
               <select className="field-input text-sm w-28" value={relBrand} onChange={(e) => setRelBrand(e.target.value as "agrostar" | "nabu")} title={t("Intestazione")}>

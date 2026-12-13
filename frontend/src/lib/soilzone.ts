@@ -136,3 +136,23 @@ export function vriSectors(pv: { lat: number; lng: number; r: number; deg?: numb
   }
   return out;
 }
+
+/** Classe di suolo del progetto (stessa tabella dell'infiltrazione di base) dalla tessitura. */
+export function soilClassKey(sand: number, clay: number): string {
+  const silt = 100 - sand - clay;
+  if (sand >= 85) return "sabbioso";
+  if (clay >= 40) return "argilloso";
+  if (clay >= 27) return "franco_argilloso";
+  if (sand >= 52) return "franco_sabbioso";
+  if (silt >= 50) return "franco_limoso";
+  return "franco";
+}
+
+/** Rischio di ristagno di una zona: avvallamento con suolo lento ad assorbire, o suolo molto argilloso in piano. */
+export function waterlogRisk(z: { tpi_m: number | null }, inf: number | null, clay: number | undefined, slopePct: number | null | undefined): "alto" | "medio" | null {
+  const hollow = ok(z.tpi_m) && z.tpi_m <= -0.5, slow = inf != null && inf <= 8, heavy = ok(clay) && clay >= 35;
+  const flat = slopePct == null || slopePct < 1;
+  if (hollow && (slow || heavy)) return "alto";
+  if ((hollow && flat) || (heavy && flat && inf != null && inf <= 4)) return "medio";
+  return null;
+}

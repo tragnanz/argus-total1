@@ -67,6 +67,13 @@ try {
   const secs2 = await page.locator("[data-drip-sector]").evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, " ").trim()));
   ok(secs2.every((x) => /× 2"/.test(x)), `Goccia: valvole da 2" scelte (${secs2[0]})`);
   await page.locator("[data-drip-valve]").selectOption({ index: 0 });
+  const sched = await page.locator("[data-drip-sched]").innerText();
+  ok(/S1 20:00–/.test(sched), `Goccia: programma dei settori (${sched.split("\n")[1] ?? ""})`);
+  await page.locator("[data-drip-start]").selectOption("22"); await page.waitForTimeout(400);
+  ok(/S1 22:00–/.test(await page.locator("[data-drip-sched]").innerText()), "Goccia: partenza alle 22");
+  const head = (await page.locator("[data-drip-head]").innerText()).replace(/\s+/g, " ");
+  console.log("  Testata → " + head);
+  ok(/dischi/.test(head) && /Iniettore/.test(head) && /Serbatoio/.test(head) && /graniglia/.test(head), "Goccia: filtrazione (graniglia con acqua di fiume) e fertirrigazione");
   await page.screenshot({ path: path.join(SH, "drip_vite.png") });
   // 2b · antibrina sullo stesso vigneto: sovrachioma, minima −3,3 °C, calmo → 3,3 mm/h (FAO tab. 7.7)
   await page.locator("[data-frost-tab]").click(); await page.waitForTimeout(1500);

@@ -85,7 +85,18 @@ try {
   ok(await pg.locator("[data-zone-row]").count() === 3, "Zone ritrovate dopo il ricaricamento");
   ok((await pg.locator("[data-sample-row]").first().locator('[data-lab="ph"]').inputValue().catch(() => "")) === "7,2", "Analisi ritrovate dopo il ricaricamento");
   // cambio lingua: le classi si traducono
-  // relazione tecnica: serve un impianto (goccia salvata sul campo), poi capitolo «Suolo per zone»
+  // infiltrazione per zona, mappa di concimazione in shapefile
+  const inf = await pg.locator("[data-zone-inf]").innerText().catch(() => "");
+  ok(/Z1 \d+ mm\/h/.test(inf), `Infiltrazione per zona: ${inf}`);
+  const [shp] = await Promise.all([pg.waitForEvent("download", { timeout: 15000 }).catch(() => null), pg.locator("[data-fert-shp]").click()]);
+  const shpPath = shp ? await shp.path() : null;
+  let shpOk = false;
+  if (shpPath) { const cp0 = await import("node:child_process"); try { const out = cp0.execFileSync("unzip", ["-l", shpPath]).toString(); shpOk = /\.shp/.test(out) && /\.dbf/.test(out) && /\.shx/.test(out) && /\.prj/.test(out); } catch { shpOk = false; } }
+  ok(!!shp && /_concimazione\.zip$/.test(shp.suggestedFilename()) && shpOk, `Mappa di concimazione: ${shp?.suggestedFilename()} (shp, shx, dbf, prj)`);
+  // la relazione si può fare anche solo con lo studio del suolo
+  await pg.locator('[title="Esporta"], button:has-text("Esporta")').first().click(); await pg.waitForTimeout(800);
+  ok(!(await pg.locator('button:has-text("Relazione tecnica per il cliente")').isDisabled()), "Relazione disponibile con il solo studio del suolo");
+  // relazione tecnica: con un impianto (goccia salvata sul campo) e capitolo «Suolo per zone»
   await pg.locator('button[title="Impianti"]').first().click(); await pg.waitForTimeout(800);
   await pg.locator("button", { hasText: /^Goccia$/ }).first().click(); await pg.waitForTimeout(1500);
   await pg.locator("button", { hasText: /^Salva sul campo$/ }).first().click(); await pg.waitForTimeout(1500);
