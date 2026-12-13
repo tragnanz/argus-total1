@@ -66,3 +66,22 @@ def test_share_password_expiry_events():
     # firma dei documenti
     r = c.patch(f"/api/shares/{tk}", json={"docs_sig": "abc123", "docs_rev": "Rev 03"}, headers=h).json()
     assert r["docs_sig"] == "abc123" and r["docs_rev"] == "Rev 03" and r["docs_at"]
+
+
+def test_share_report_default_lang():
+    h = _login()
+    if h is None:
+        import pytest
+        pytest.skip("registrazione chiusa")
+    cl = c.post("/api/clients", json={"name": "C"}, headers=h).json()
+    p = c.post("/api/projects", json={"name": "P", "client_id": cl["id"]}, headers=h).json()
+    tk = c.post(f"/api/projects/{p['id']}/shares", json={"name": "V", "config": {}}, headers=h).json()["token"]
+    assert c.patch(f"/api/shares/{tk}", json={"default_lang": "fr"}, headers=h).status_code == 422   # nessuna relazione
+    doc = {"title": "R", "chapters": []}
+    c.put(f"/api/shares/{tk}/report", json={"docs": {"it": doc, "en": doc, "fr": doc}, "default_lang": "it"}, headers=h)
+    assert c.patch(f"/api/shares/{tk}", json={"default_lang": "de"}, headers=h).status_code == 422
+    assert c.patch(f"/api/shares/{tk}", json={"default_lang": "fr"}, headers=h).status_code == 200
+    s = [x for x in c.get(f"/api/projects/{p['id']}/shares", headers=h).json() if x["token"] == tk][0]
+    assert s["report_lang"] == "fr"
+    assert c.get(f"/api/share/{tk}").json()["report"]["default_lang"] == "fr"
+    assert c.get(f"/api/share/{tk}/report?lang=zz").json()["lang"] == "fr"

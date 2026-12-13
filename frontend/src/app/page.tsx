@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.335";
+const REV = "v0.6.336";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -16276,6 +16276,7 @@ export default function Page() {
                 <select className="field-input mt-1 text-sm" value={pdfLang} onChange={(e) => { pdfLangTouched.current = true; setPdfLang(e.target.value as Lang); }}>
                   {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
                 </select>
+                <span className="block text-[10px] mt-0.5">{t("Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.")}</span>
               </label>
             </div>
             <div className="flex gap-2 mt-2">
@@ -16467,6 +16468,16 @@ export default function Page() {
                             <button className="text-brand-mid font-semibold shrink-0" disabled={sharePw.trim().length < 4} onClick={() => { saveShare(s.token, { password: sharePw.trim() }, t("Password del link salvata ✓: comunicala al cliente")); setSharePw(""); }} data-share-pw-save>{t("Salva")}</button>
                             {s.has_password && <button className="text-danger shrink-0" onClick={() => saveShare(s.token, { password: "" }, t("Password tolta ✓"))}>{t("togli")}</button>}
                           </div>
+                          {!!s.report_langs?.length && (
+                            <div className="flex items-center gap-2">
+                              <span className="text-sage-dark w-20 shrink-0">{t("Relazione")}</span>
+                              <select className="field-input text-[12px] h-7 py-0 flex-1" value={s.report_lang ?? ""} data-share-replang
+                                onChange={(e) => saveShare(s.token, { default_lang: e.target.value }, t("Lingua proposta al cliente salvata ✓"))}>
+                                {s.report_langs.map((c) => <option key={c} value={c}>{LANGS.find((l) => l.code === c)?.label ?? c}</option>)}
+                              </select>
+                            </div>
+                          )}
+                          {!!s.report_langs?.length && <p className="text-[10px] text-sage-dark -mt-1 ml-[5.5rem]">{t("Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.")}</p>}
                           <div>
                             <div className="text-sage-dark mb-0.5">{t("Aperture e download")} · {s.last_open ? t("ultima apertura: {d}", { d: when(s.last_open) }) : t("mai aperto")}</div>
                             {shareEv == null ? <div className="text-sage-dark">…</div> : !shareEv.length ? <div className="text-sage-dark">{t("Nessuna attività finora.")}</div> : (

@@ -160,6 +160,10 @@ export default function ViewPage({ params }: { params: { token: string } }) {
     { kind: "tavole", label: t("Tavole di progetto"), icon: "📐" }, { kind: "elementi", label: t("Tavole degli elementi"), icon: "🔧" },
     { kind: "schede", label: t("Schede tecniche"), icon: "📋" }, { kind: "computo", label: t("Computo metrico"), icon: "🧮" },
     { kind: "kmz", label: t("Progetto per Google Earth (KMZ)"), icon: "🌍" }];
+  // lingua del PDF della relazione (separata da quella della pagina): all'inizio quella della pagina, se c'è
+  const [repPdfL, setRepPdfL] = useState<string>("");
+  const repLangs = data?.report?.langs ?? [];
+  const repPdf = repPdfL && repLangs.includes(repPdfL) ? repPdfL : repLangs.includes(lang) ? lang : (data?.report?.default_lang ?? "it");
   const fmtSize = (b: number) => (b > 1e6 ? `${fmt(b / 1e6, { maximumFractionDigits: 1 })} MB` : `${fmt(Math.max(1, Math.round(b / 1e3)))} kB`);
 
   useEffect(() => {
@@ -292,7 +296,11 @@ export default function ViewPage({ params }: { params: { token: string } }) {
                           <li className="text-sm bg-panel rounded-lg px-2 py-1.5 flex items-center gap-2" data-view-doc="relazione">
                             <span className="flex-1 min-w-0 truncate">📄 {t("Relazione tecnica")}</span>
                             <button className="text-brand-mid text-[12px] shrink-0" onClick={() => setRepOpen(true)}>{t("Leggi")}</button>
-                            <a className="text-brand-mid text-[12px] shrink-0" href={api.shareReportPdfUrl(params.token, lang)} target="_blank" rel="noreferrer">PDF</a>
+                            <select className="text-[11px] bg-white border border-black/10 rounded px-1 py-0.5 max-w-[6.5rem] shrink-0" value={repPdf} onChange={(e) => setRepPdfL(e.target.value)}
+                              aria-label={t("Lingua del PDF")} title={t("Lingua del PDF")} data-view-pdf-lang>
+                              {repLangs.map((c) => <option key={c} value={c}>{LANGS.find((l) => l.code === c)?.label ?? c}</option>)}
+                            </select>
+                            <a className="text-brand-mid text-[12px] shrink-0" href={api.shareReportPdfUrl(params.token, repPdf)} target="_blank" rel="noreferrer" data-view-pdf>PDF</a>
                           </li>)}
                         {DOCS.map((d) => { const f = data.files?.find((x) => x.kind === d.kind); if (!f) return null; const pdf = f.mime === "application/pdf"; return (
                           <li key={d.kind} className="text-sm bg-panel rounded-lg px-2 py-1.5 flex items-center gap-2" data-view-doc={d.kind}>

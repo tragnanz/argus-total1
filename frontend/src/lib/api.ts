@@ -281,8 +281,8 @@ export const shareReportPdfUrl = (token: string, lang: string) =>
   `${API_BASE}/api/share/${encodeURIComponent(token)}/report.pdf?lang=${encodeURIComponent(lang)}${kq(token, "&")}`;
 export type ShareView = { token: string; name: string; created_at?: string | null; report_langs?: string[] | null; files?: string[] | null;
   expires_at?: string | null; has_password?: boolean; opens?: number; downloads?: number; last_open?: string | null;
-  docs_sig?: string | null; docs_rev?: string | null; docs_at?: string | null };
-export const patchShare = (token: string, body: { name?: string; expires_at?: string | null; password?: string; docs_sig?: string; docs_rev?: string }) =>
+  docs_sig?: string | null; docs_rev?: string | null; docs_at?: string | null; report_lang?: string | null };
+export const patchShare = (token: string, body: { name?: string; expires_at?: string | null; password?: string; docs_sig?: string; docs_rev?: string; default_lang?: string }) =>
   req<ShareView>(`/api/shares/${encodeURIComponent(token)}`, { method: "PATCH", body: JSON.stringify(body) });
 export type ShareEvent = { kind: "open" | "download" | "read"; what: string; at: string | null };
 export const shareEvents = (token: string) => req<ShareEvent[]>(`/api/shares/${encodeURIComponent(token)}/events`);

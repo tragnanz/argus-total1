@@ -3013,6 +3013,13 @@ const EN: Dict = {
   "Link protetto da password": "Password-protected link",
   "Inserisci la password che ti è stata data insieme al link.": "Enter the password you were given with the link.",
   "Commenta questo oggetto": "Comment on this object",
+  "Leggi in": "Read in",
+  "Lingua in cui leggere la relazione": "Language for reading the report",
+  "Lingua del PDF": "PDF language",
+  "Relazione": "Report",
+  "Lingua proposta al cliente salvata ✓": "Language offered to the client saved ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Language offered if the client's is not available; the client can always choose the language for reading and for the PDF.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Applies to the report, drawings and PDFs downloaded here, independent of the interface language.",
 };
 
 const FR: Dict = {
@@ -5988,6 +5995,13 @@ const FR: Dict = {
   "Link protetto da password": "Lien protégé par mot de passe",
   "Inserisci la password che ti è stata data insieme al link.": "Saisissez le mot de passe reçu avec le lien.",
   "Commenta questo oggetto": "Commenter cet objet",
+  "Leggi in": "Lire en",
+  "Lingua in cui leggere la relazione": "Langue de lecture du rapport",
+  "Lingua del PDF": "Langue du PDF",
+  "Relazione": "Rapport",
+  "Lingua proposta al cliente salvata ✓": "Langue proposée au client enregistrée ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Langue proposée si celle du client n'est pas disponible ; le client peut toujours choisir la langue de lecture et celle du PDF.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "S'applique au rapport, aux plans et aux PDF téléchargés ici, indépendamment de la langue de l'interface.",
 };
 
 const ES: Dict = {
@@ -8963,6 +8977,13 @@ const ES: Dict = {
   "Link protetto da password": "Enlace protegido con contraseña",
   "Inserisci la password che ti è stata data insieme al link.": "Introduzca la contraseña que recibió con el enlace.",
   "Commenta questo oggetto": "Comentar este objeto",
+  "Leggi in": "Leer en",
+  "Lingua in cui leggere la relazione": "Idioma de lectura del informe",
+  "Lingua del PDF": "Idioma del PDF",
+  "Relazione": "Informe",
+  "Lingua proposta al cliente salvata ✓": "Idioma propuesto al cliente guardado ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Idioma propuesto si el del cliente no está disponible; el cliente siempre puede elegir el idioma de lectura y el del PDF.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Se aplica al informe, los planos y los PDF descargados aquí, independientemente del idioma de la interfaz.",
 };
 
 const PT: Dict = {
@@ -11938,6 +11959,13 @@ const PT: Dict = {
   "Link protetto da password": "Link protegido por palavra-passe",
   "Inserisci la password che ti è stata data insieme al link.": "Introduza a palavra-passe que recebeu com o link.",
   "Commenta questo oggetto": "Comentar este objeto",
+  "Leggi in": "Ler em",
+  "Lingua in cui leggere la relazione": "Idioma de leitura do relatório",
+  "Lingua del PDF": "Idioma do PDF",
+  "Relazione": "Relatório",
+  "Lingua proposta al cliente salvata ✓": "Idioma proposto ao cliente guardado ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Idioma proposto se o do cliente não estiver disponível; o cliente pode sempre escolher o idioma de leitura e o do PDF.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Aplica-se ao relatório, às plantas e aos PDF descarregados aqui, independentemente do idioma da interface.",
 };
 
 const RO: Dict = {
@@ -14915,6 +14943,13 @@ const RO: Dict = {
   "Link protetto da password": "Link protejat cu parolă",
   "Inserisci la password che ti è stata data insieme al link.": "Introduceți parola primită împreună cu linkul.",
   "Commenta questo oggetto": "Comentează acest obiect",
+  "Leggi in": "Citește în",
+  "Lingua in cui leggere la relazione": "Limba de citire a raportului",
+  "Lingua del PDF": "Limba PDF-ului",
+  "Relazione": "Raport",
+  "Lingua proposta al cliente salvata ✓": "Limba propusă clientului salvată ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Limba propusă dacă cea a clientului nu există; clientul poate alege oricând limba de citire și cea a PDF-ului.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Se aplică raportului, planșelor și PDF-urilor descărcate de aici, independent de limba interfeței.",
 };
 
 const KK: Dict = {
@@ -17892,6 +17927,13 @@ const KK: Dict = {
   "Link protetto da password": "Құпиясөзбен қорғалған сілтеме",
   "Inserisci la password che ti è stata data insieme al link.": "Сілтемемен бірге берілген құпиясөзді енгізіңіз.",
   "Commenta questo oggetto": "Осы нысанға пікір қалдыру",
+  "Leggi in": "Оқу тілі",
+  "Lingua in cui leggere la relazione": "Есепті оқу тілі",
+  "Lingua del PDF": "PDF тілі",
+  "Relazione": "Есеп",
+  "Lingua proposta al cliente salvata ✓": "Клиентке ұсынылатын тіл сақталды ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Клиенттің тілі болмаса ұсынылатын тіл; клиент оқу және PDF тілін әрқашан таңдай алады.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Осы жерден жүктелетін есепке, сызбаларға және PDF-ке қолданылады, интерфейс тіліне тәуелсіз.",
 };
 
 const AR: Dict = {
@@ -20867,6 +20909,13 @@ const AR: Dict = {
   "Link protetto da password": "رابط محمي بكلمة مرور",
   "Inserisci la password che ti è stata data insieme al link.": "أدخل كلمة المرور التي أُعطيت لك مع الرابط.",
   "Commenta questo oggetto": "التعليق على هذا العنصر",
+  "Leggi in": "القراءة بـ",
+  "Lingua in cui leggere la relazione": "لغة قراءة التقرير",
+  "Lingua del PDF": "لغة ملف PDF",
+  "Relazione": "التقرير",
+  "Lingua proposta al cliente salvata ✓": "حُفظت اللغة المقترحة على العميل ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "اللغة المقترحة إذا لم تتوفر لغة العميل؛ يمكن للعميل دائمًا اختيار لغة القراءة ولغة ملف PDF.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "تنطبق على التقرير واللوحات وملفات PDF المنزّلة من هنا، بصرف النظر عن لغة الواجهة.",
 };
 
 const ZH: Dict = {
@@ -23844,6 +23893,13 @@ const ZH: Dict = {
   "Link protetto da password": "受密码保护的链接",
   "Inserisci la password che ti è stata data insieme al link.": "请输入随链接提供给您的密码。",
   "Commenta questo oggetto": "评论此对象",
+  "Leggi in": "阅读语言",
+  "Lingua in cui leggere la relazione": "报告阅读语言",
+  "Lingua del PDF": "PDF 语言",
+  "Relazione": "报告",
+  "Lingua proposta al cliente salvata ✓": "已保存向客户推荐的语言 ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "客户的语言不可用时推荐的语言；客户始终可以选择阅读语言和 PDF 语言。",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "适用于从此处下载的报告、图纸和 PDF，与界面语言无关。",
 };
 
 const HU: Dict = {
@@ -26821,6 +26877,13 @@ const HU: Dict = {
   "Link protetto da password": "Jelszóval védett link",
   "Inserisci la password che ti è stata data insieme al link.": "Adja meg a linkkel együtt kapott jelszót.",
   "Commenta questo oggetto": "Megjegyzés ehhez az objektumhoz",
+  "Leggi in": "Olvasás nyelve",
+  "Lingua in cui leggere la relazione": "A jelentés olvasási nyelve",
+  "Lingua del PDF": "A PDF nyelve",
+  "Relazione": "Jelentés",
+  "Lingua proposta al cliente salvata ✓": "Az ügyfélnek javasolt nyelv mentve ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Javasolt nyelv, ha az ügyfélé nem érhető el; az ügyfél mindig választhat olvasási és PDF-nyelvet.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Az innen letöltött jelentésre, tervlapokra és PDF-ekre vonatkozik, a felület nyelvétől függetlenül.",
 };
 
 const ID: Dict = {
@@ -29798,6 +29861,13 @@ const ID: Dict = {
   "Link protetto da password": "Tautan dilindungi kata sandi",
   "Inserisci la password che ti è stata data insieme al link.": "Masukkan kata sandi yang diberikan bersama tautan.",
   "Commenta questo oggetto": "Komentari objek ini",
+  "Leggi in": "Baca dalam",
+  "Lingua in cui leggere la relazione": "Bahasa untuk membaca laporan",
+  "Lingua del PDF": "Bahasa PDF",
+  "Relazione": "Laporan",
+  "Lingua proposta al cliente salvata ✓": "Bahasa yang ditawarkan ke klien disimpan ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Bahasa yang ditawarkan jika bahasa klien tidak tersedia; klien selalu dapat memilih bahasa baca dan bahasa PDF.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Berlaku untuk laporan, gambar, dan PDF yang diunduh di sini, terlepas dari bahasa antarmuka.",
 };
 
 const DE: Dict = {
@@ -32769,6 +32839,13 @@ const DE: Dict = {
   "Link protetto da password": "Passwortgeschützter Link",
   "Inserisci la password che ti è stata data insieme al link.": "Geben Sie das Passwort ein, das Sie mit dem Link erhalten haben.",
   "Commenta questo oggetto": "Dieses Objekt kommentieren",
+  "Leggi in": "Lesen auf",
+  "Lingua in cui leggere la relazione": "Sprache zum Lesen des Berichts",
+  "Lingua del PDF": "Sprache des PDF",
+  "Relazione": "Bericht",
+  "Lingua proposta al cliente salvata ✓": "Dem Kunden angebotene Sprache gespeichert ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Angebotene Sprache, wenn die des Kunden fehlt; der Kunde kann die Lese- und PDF-Sprache immer selbst wählen.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Gilt für Bericht, Pläne und hier heruntergeladene PDFs, unabhängig von der Sprache der Oberfläche.",
 };
 
 const PL: Dict = {
@@ -35742,6 +35819,13 @@ const PL: Dict = {
   "Link protetto da password": "Link chroniony hasłem",
   "Inserisci la password che ti è stata data insieme al link.": "Wpisz hasło otrzymane razem z linkiem.",
   "Commenta questo oggetto": "Skomentuj ten obiekt",
+  "Leggi in": "Czytaj w",
+  "Lingua in cui leggere la relazione": "Język czytania raportu",
+  "Lingua del PDF": "Język PDF",
+  "Relazione": "Raport",
+  "Lingua proposta al cliente salvata ✓": "Język proponowany klientowi zapisany ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Język proponowany, gdy brak języka klienta; klient zawsze może wybrać język czytania i PDF.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Dotyczy raportu, rysunków i plików PDF pobieranych stąd, niezależnie od języka interfejsu.",
 };
 
 const BG: Dict = {
@@ -38715,6 +38799,13 @@ const BG: Dict = {
   "Link protetto da password": "Връзка, защитена с парола",
   "Inserisci la password che ti è stata data insieme al link.": "Въведете паролата, получена заедно с връзката.",
   "Commenta questo oggetto": "Коментирай този обект",
+  "Leggi in": "Четене на",
+  "Lingua in cui leggere la relazione": "Език за четене на доклада",
+  "Lingua del PDF": "Език на PDF",
+  "Relazione": "Доклад",
+  "Lingua proposta al cliente salvata ✓": "Езикът, предложен на клиента, е запазен ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Предложен език, ако този на клиента липсва; клиентът винаги може да избере езика за четене и за PDF.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Важи за доклада, чертежите и PDF файловете, изтеглени оттук, независимо от езика на интерфейса.",
 };
 
 const RU: Dict = {
@@ -41688,6 +41779,13 @@ const RU: Dict = {
   "Link protetto da password": "Ссылка защищена паролем",
   "Inserisci la password che ti è stata data insieme al link.": "Введите пароль, полученный вместе со ссылкой.",
   "Commenta questo oggetto": "Прокомментировать этот объект",
+  "Leggi in": "Читать на",
+  "Lingua in cui leggere la relazione": "Язык чтения отчёта",
+  "Lingua del PDF": "Язык PDF",
+  "Relazione": "Отчёт",
+  "Lingua proposta al cliente salvata ✓": "Язык, предлагаемый клиенту, сохранён ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Предлагаемый язык, если языка клиента нет; клиент всегда может выбрать язык чтения и язык PDF.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Относится к отчёту, чертежам и PDF, скачиваемым отсюда, независимо от языка интерфейса.",
 };
 
 const AF: Dict = {
@@ -44661,6 +44759,13 @@ const AF: Dict = {
   "Link protetto da password": "Wagwoordbeskermde skakel",
   "Inserisci la password che ti è stata data insieme al link.": "Voer die wagwoord in wat jy saam met die skakel gekry het.",
   "Commenta questo oggetto": "Lewer kommentaar op hierdie voorwerp",
+  "Leggi in": "Lees in",
+  "Lingua in cui leggere la relazione": "Taal om die verslag te lees",
+  "Lingua del PDF": "PDF-taal",
+  "Relazione": "Verslag",
+  "Lingua proposta al cliente salvata ✓": "Taal wat aan die kliënt aangebied word, gestoor ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Aangebode taal as die kliënt s'n nie beskikbaar is nie; die kliënt kan altyd die lees- en PDF-taal kies.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Geld vir die verslag, tekeninge en PDF's wat hier afgelaai word, onafhanklik van die koppelvlaktaal.",
 };
 
 const MS: Dict = {
@@ -47634,6 +47739,13 @@ const MS: Dict = {
   "Link protetto da password": "Pautan dilindungi kata laluan",
   "Inserisci la password che ti è stata data insieme al link.": "Masukkan kata laluan yang diberikan bersama pautan.",
   "Commenta questo oggetto": "Ulas objek ini",
+  "Leggi in": "Baca dalam",
+  "Lingua in cui leggere la relazione": "Bahasa untuk membaca laporan",
+  "Lingua del PDF": "Bahasa PDF",
+  "Relazione": "Laporan",
+  "Lingua proposta al cliente salvata ✓": "Bahasa yang dicadangkan kepada pelanggan disimpan ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Bahasa yang dicadangkan jika bahasa pelanggan tiada; pelanggan sentiasa boleh memilih bahasa bacaan dan bahasa PDF.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Terpakai pada laporan, lukisan dan PDF yang dimuat turun di sini, tanpa mengira bahasa antara muka.",
 };
 
 const VI: Dict = {
@@ -50607,6 +50719,13 @@ const VI: Dict = {
   "Link protetto da password": "Liên kết được bảo vệ bằng mật khẩu",
   "Inserisci la password che ti è stata data insieme al link.": "Nhập mật khẩu bạn nhận được cùng liên kết.",
   "Commenta questo oggetto": "Nhận xét về đối tượng này",
+  "Leggi in": "Đọc bằng",
+  "Lingua in cui leggere la relazione": "Ngôn ngữ đọc báo cáo",
+  "Lingua del PDF": "Ngôn ngữ PDF",
+  "Relazione": "Báo cáo",
+  "Lingua proposta al cliente salvata ✓": "Đã lưu ngôn ngữ đề xuất cho khách hàng ✓",
+  "Lingua proposta se quella del cliente non c'è; il cliente può sempre scegliere la lingua per leggere e per il PDF.": "Ngôn ngữ đề xuất khi không có ngôn ngữ của khách hàng; khách hàng luôn có thể chọn ngôn ngữ đọc và ngôn ngữ PDF.",
+  "Vale per relazione, tavole e PDF scaricati da qui, indipendente dalla lingua dell'interfaccia.": "Áp dụng cho báo cáo, bản vẽ và PDF tải xuống tại đây, không phụ thuộc ngôn ngữ giao diện.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

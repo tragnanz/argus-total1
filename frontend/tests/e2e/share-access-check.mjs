@@ -28,6 +28,8 @@ const pack = { layers: [{ id: "campi", label: "Campi", on: true }, { id: "pivot"
 await fetch(`${API}/shares/${sv.token}/files/map?name=mappa.json`, { method: "PUT", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, body: JSON.stringify(pack) });
 await call(`/shares/${sv.token}/files/tavole?name=Tavole.pdf&pages=1`, null, tok, "PUT", "%PDF-1.4\n%prova\n");
 await call(`/shares/${sv.token}`, { password: "Shendi2026", docs_sig: "vecchia", docs_rev: "Rev 01" }, tok, "PATCH");
+const rdoc = (l) => ({ title: `Relazione ${l}`, revision: "Rev 01", chapters: [{ title: `Capitolo ${l}`, blocks: [{ p: `Testo ${l}` }] }] });
+await call(`/shares/${sv.token}/report`, { docs: { it: rdoc("it"), en: rdoc("en"), fr: rdoc("fr") }, default_lang: "it", revision: "Rev 01" }, tok, "PUT");
 
 const browser = await chromium.launch();
 const errors = [];
@@ -44,6 +46,20 @@ try {
   const href = await vp.locator('[data-view-doc="tavole"] a').first().getAttribute("href");
   const fr = await fetch(href); ok(fr.ok && /[?&]k=/.test(href), `Documento apribile con la chiave nel link (${fr.status})`);
   ok((await fetch(href.replace(/[?&]k=[^&]+/, ""))).status === 401, "Senza chiave il documento non si apre (401)");
+  // lingua della relazione: lettura e PDF si scelgono a parte, la pagina resta nella sua lingua
+  await vp.locator("[data-view-pdf-lang]").selectOption("fr");
+  ok(/report\.pdf\?lang=fr&k=/.test(await vp.locator("[data-view-pdf]").getAttribute("href")), "Pannello documenti: PDF della relazione in francese (scelto)");
+  await vp.locator('[data-view-doc="relazione"] button').click();
+  await vp.locator("[data-report-reader] .rr-ch").first().waitFor({ timeout: 20000 }).catch(() => {});
+  await vp.locator("[data-rr-read-lang]").selectOption("en"); await vp.waitForTimeout(1200);
+  const rb = await vp.locator("[data-report-reader]").innerText();
+  ok(/Testo en/.test(rb) && /Torna alla mappa/.test(rb), "Relazione letta in inglese, pagina sempre in italiano");
+  ok(/lang=en&/.test(await vp.locator("[data-rr-pdf]").getAttribute("href")), "PDF segue la lingua di lettura");
+  await vp.locator("[data-rr-pdf-lang]").selectOption("fr");
+  await vp.locator("[data-rr-read-lang]").selectOption("it"); await vp.waitForTimeout(800);
+  ok(/lang=fr&/.test(await vp.locator("[data-rr-pdf]").getAttribute("href")) && /Testo it/.test(await vp.locator("[data-report-reader]").innerText()), "PDF in francese scelto a parte, lettura in italiano");
+  await vp.screenshot({ path: path.join(SH, "a0_relazione_lingue.png") });
+  await vp.locator('[data-report-reader] button:has-text("Torna alla mappa")').click(); await vp.waitForTimeout(500);
   // centri e nomi dei pivot: nascosti da lontano, visibili da vicino
   const m = async () => vp.evaluate(() => ({ low: document.querySelector(".map-root")?.classList.contains("argus-zlow"), lab: [...document.querySelectorAll(".argus-info-plabel")].filter((e) => getComputedStyle(e).display !== "none").length }));
   const near = await m();
@@ -95,6 +111,9 @@ try {
   await row.locator("[data-share-cfg]").click(); await ap.waitForTimeout(1200);
   const ev = await row.locator("[data-share-events]").innerText().catch(() => "");
   ok(/Aperto il link/.test(ev) && /Tavole di progetto/.test(ev), `Dettaglio: ${ev.replace(/\s+/g, " ").slice(0, 120)}`);
+  await row.locator("[data-share-replang]").selectOption("fr"); await ap.waitForTimeout(1200);
+  ok((await call(`/share/${sv.token}`, null, null, "GET").catch(() => null)) === null, "Link con password: dati non leggibili senza chiave");
+  ok(((await call(`/projects/${p.id}/shares`, null, tok, "GET")).find((x) => x.token === sv.token) || {}).report_lang === "fr", "Lingua proposta al cliente impostata dal progetto: francese");
   await row.locator("[data-share-exp]").fill("2030-06-30"); await ap.waitForTimeout(1200);
   const sh2 = (await call(`/projects/${p.id}/shares`, null, tok, "GET")).find((x) => x.token === sv.token);
   ok(/^2030-06-30/.test(sh2.expires_at ?? ""), `Scadenza salvata: ${sh2.expires_at}`);

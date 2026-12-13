@@ -95,8 +95,15 @@ function FigureMap({ fc }: { fc: Any }) {
 }
 
 export default function ReportReader({ token, info, onClose }: { token: string; info: { langs: string[]; default_lang: string }; onClose: () => void }) {
-  const { t, lang, setLang } = useI18n();
-  const want = info.langs.includes(lang) ? lang : info.default_lang;
+  const { t, lang } = useI18n();
+  // lingua di lettura e lingua del PDF si scelgono qui, separate dalla lingua della pagina:
+  // all'inizio quella della pagina se la relazione c'è in quella lingua, altrimenti quella proposta da chi l'ha allegata
+  const start = info.langs.includes(lang) ? lang : info.default_lang;
+  const [want, setWant] = useState<string>(start);
+  const [pdfL, setPdfL] = useState<string>(start);
+  const pdfTouched = useRef(false);
+  const pickRead = (c: string) => { setWant(c); if (!pdfTouched.current) setPdfL(c); };
+  const lab = (c: string) => LANGS.find((l) => l.code === c)?.label ?? c;
   const [rep, setRep] = useState<api.ShareReport | null>(null);
   const [err, setErr] = useState("");
   const [active, setActive] = useState(0);
@@ -147,13 +154,21 @@ export default function ReportReader({ token, info, onClose }: { token: string; 
           <div className="rr-kicker">{doc.revision ?? ""}{doc.date ? ` · ${doc.date}` : ""}</div>
           <div className="rr-title">{doc.title ?? t("Relazione tecnica")}{doc.client ? ` – ${doc.client}` : ""}</div>
         </div>
-        <select className="rr-btn" value={rep?.lang ?? want} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t("Lingua")}>
-          {info.langs.map((c) => <option key={c} value={c}>{LANGS.find((l) => l.code === c)?.label ?? c}</option>)}
-        </select>
-        <a className="rr-btn rr-primary" href={api.shareReportPdfUrl(token, rep?.lang ?? want)} target="_blank" rel="noreferrer">{t("Scarica il PDF")}</a>
+        <label className="rr-lang" title={t("Lingua in cui leggere la relazione")}>
+          <span>{t("Leggi in")}</span>
+          <select className="rr-btn" value={want} onChange={(e) => pickRead(e.target.value)} aria-label={t("Lingua in cui leggere la relazione")} data-rr-read-lang>
+            {info.langs.map((c) => <option key={c} value={c}>{lab(c)}</option>)}
+          </select>
+        </label>
+        <span className="rr-pdf">
+          <select className="rr-btn rr-pdfsel" value={pdfL} onChange={(e) => { pdfTouched.current = true; setPdfL(e.target.value); }} aria-label={t("Lingua del PDF")} title={t("Lingua del PDF")} data-rr-pdf-lang>
+            {info.langs.map((c) => <option key={c} value={c}>PDF · {lab(c)}</option>)}
+          </select>
+          <a className="rr-btn rr-primary" href={api.shareReportPdfUrl(token, pdfL)} target="_blank" rel="noreferrer" data-rr-pdf>{t("Scarica il PDF")}</a>
+        </span>
         <button className="rr-btn" onClick={onClose}>{t("Torna alla mappa")}</button>
       </header>
-      {!info.langs.includes(lang) && <div className="rr-note">{t("La relazione non è disponibile in questa lingua: è mostrata in {l}.", { l: LANGS.find((l) => l.code === want)?.label ?? want })}</div>}
+      {!info.langs.includes(lang) && want === start && <div className="rr-note">{t("La relazione non è disponibile in questa lingua: è mostrata in {l}.", { l: lab(want) })}</div>}
       <div className="rr-main">
         <nav className={"rr-toc" + (tocOpen ? " open" : "")}>
           <button className="rr-tocbtn" onClick={() => setTocOpen((o) => !o)}>☰ {doc.toc_title ?? t("Indice")}</button>

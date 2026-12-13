@@ -67,6 +67,7 @@ class ShareOut(BaseModel):
     docs_sig: str | None = None
     docs_rev: str | None = None
     docs_at: str | None = None
+    report_lang: str | None = None
 
 
 def _iso(d: dt.datetime | None) -> str | None:
@@ -158,7 +159,9 @@ def list_shares(project_id: int, db: Session = Depends(get_db), user: User = Dep
         select(ShareView).where(ShareView.project_id == project_id)
         .order_by(ShareView.created_at.desc())
     ).all()
-    reps = {r.token: r.langs.split(",") for r in db.scalars(select(ShareReport).where(ShareReport.project_id == project_id)).all()}
+    rr = db.scalars(select(ShareReport).where(ShareReport.project_id == project_id)).all()
+    reps = {r.token: r.langs.split(",") for r in rr}
+    rdl = {r.token: r.default_lang for r in rr}
     fl: dict[str, list[str]] = {}
     for tk, kd in db.execute(select(ShareFile.token, ShareFile.kind).where(ShareFile.project_id == project_id)).all():
         fl.setdefault(tk, []).append(kd)
@@ -176,7 +179,7 @@ def list_shares(project_id: int, db: Session = Depends(get_db), user: User = Dep
                      expires_at=_iso(x.expires_at), has_password=bool(x.pw_hash),
                      opens=ev.get(x.token, {}).get("open", 0), downloads=ev.get(x.token, {}).get("download", 0),
                      last_open=_iso(ev.get(x.token, {}).get("last")),
-                     docs_sig=x.docs_sig, docs_rev=x.docs_rev, docs_at=_iso(x.docs_at)) for x in rows]
+                     docs_sig=x.docs_sig, docs_rev=x.docs_rev, docs_at=_iso(x.docs_at), report_lang=rdl.get(x.token)) for x in rows]
 
 
 class SharePatch(BaseModel):
@@ -185,6 +188,7 @@ class SharePatch(BaseModel):
     password: str | None = Field(default=None, max_length=72)   # "" = togli la password
     docs_sig: str | None = Field(default=None, max_length=64)
     docs_rev: str | None = Field(default=None, max_length=40)
+    default_lang: str | None = Field(default=None, max_length=8)   # lingua della relazione proposta al cliente
 
 
 @router.patch("/shares/{token}", response_model=ShareOut)
@@ -209,6 +213,11 @@ def patch_share(token: str, body: SharePatch, db: Session = Depends(get_db), use
         sv.docs_sig = body.docs_sig; sv.docs_at = _now()
     if "docs_rev" in f:
         sv.docs_rev = body.docs_rev
+    if "default_lang" in f and body.default_lang:
+        rep = db.scalar(select(ShareReport).where(ShareReport.token == token))
+        if not rep or body.default_lang not in rep.langs.split(","):
+            raise HTTPException(422, "Relazione non disponibile in questa lingua")
+        rep.default_lang = body.default_lang
     db.commit(); db.refresh(sv)
     return ShareOut(token=sv.token, name=sv.name, created_at=_iso(sv.created_at), expires_at=_iso(sv.expires_at),
                     has_password=bool(sv.pw_hash), docs_sig=sv.docs_sig, docs_rev=sv.docs_rev, docs_at=_iso(sv.docs_at))

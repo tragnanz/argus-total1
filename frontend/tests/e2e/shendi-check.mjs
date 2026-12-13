@@ -115,7 +115,7 @@ try {
   await vp.screenshot({ path: path.join(SH, "3_link_relazione_it.png") });
   ok((await vp.locator(".rr-chart svg").count()) >= 1 && (await vp.locator(".rr-map").count()) >= 1, "Link: grafici e mappe nella relazione");
   for (const [lg, re] of [["en", /Technical|technical|report/i], ["ru", /[А-Яа-я]{4,}/], ["ar", /[\u0600-\u06FF]{3,}/], ["zh", /[\u4e00-\u9fff]{2,}/]]) {
-    await vp.locator("[data-report-reader] select").selectOption(lg); await vp.waitForTimeout(2500);
+    await vp.locator("[data-rr-read-lang]").selectOption(lg); await vp.waitForTimeout(2500);
     const tx = await vp.locator("[data-report-reader] .rr-body").innerText();
     ok(re.test(tx) && /Dongola/.test(tx), `Link: relazione in ${lg}`);
     if (lg === "ar") ok((await vp.locator("[data-report-reader]").getAttribute("dir")) === "rtl", "Link: arabo da destra a sinistra");
@@ -155,7 +155,7 @@ try {
   const pdfR = await fetch(`${API}/share/${sh.token}/report.pdf?lang=en`);
   const pdfB = Buffer.from(await pdfR.arrayBuffer());
   ok(pdfR.ok && pdfB.subarray(0, 4).toString() === "%PDF", `Link: PDF della relazione in inglese (${Math.round(pdfB.length / 1024)} kB)`);
-  await vp.setViewportSize({ width: 390, height: 844 }); await vp.locator("[data-report-reader] select").selectOption("it"); await vp.waitForTimeout(2000);
+  await vp.setViewportSize({ width: 390, height: 844 }); await vp.locator("[data-rr-read-lang]").selectOption("it"); await vp.waitForTimeout(2000);
   await vp.screenshot({ path: path.join(SH, "5_link_mobile.png") });
   ok(errors.length === 0, `Nessun errore nella pagina${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; await page.screenshot({ path: path.join(SH, "errore.png") }).catch(() => {}); }
