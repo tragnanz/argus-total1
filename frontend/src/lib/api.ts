@@ -132,7 +132,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     let detail = res.statusText;
     try { detail = (await res.json())?.detail ?? detail; } catch { /* */ }
     // Sessione scaduta/assente: torna al login (se non è già una pagina pubblica).
-    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/api/auth")) {
+    if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/api/auth") && !path.startsWith("/api/share/")) {
       clearToken();
       if (!location.pathname.startsWith("/login") && !location.pathname.startsWith("/view")) location.href = "/login";
     }
@@ -238,9 +238,22 @@ export const deleteLayer = (id: number) =>
   req<void>(`/api/layers/${id}`, { method: "DELETE" });
 
 // ---- Link pubblici di sola lettura (multipli per progetto) ----
+// Chiave d'accesso dei link con password: ottenuta una volta con la password, vale per la sessione del browser.
+const shareKeys: Record<string, string> = {};
+export function shareKey(token: string): string {
+  if (shareKeys[token] != null) return shareKeys[token];
+  try { return (shareKeys[token] = sessionStorage.getItem(`argus-share-key:${token}`) ?? ""); } catch { return ""; }
+}
+export async function unlockShare(token: string, password: string): Promise<void> {
+  const r = await req<{ key: string }>(`/api/share/${encodeURIComponent(token)}/unlock`, { method: "POST", body: JSON.stringify({ password }) });
+  shareKeys[token] = r.key;
+  try { sessionStorage.setItem(`argus-share-key:${token}`, r.key); } catch { /* */ }
+}
+const kq = (token: string, sep: "?" | "&") => { const k = shareKey(token); return k ? `${sep}k=${encodeURIComponent(k)}` : ""; };
+const kh = (token: string): Record<string, string> => { const k = shareKey(token); return k ? { "X-Share-Key": k } : {}; };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type ShareFileInfo = { kind: string; name: string; mime: string; size: number; pages: number; updated_at?: string | null };
-export type ShareData = { project: { name: string; crop?: string | null }; areas: any[]; layers: any[]; config?: any;
+export type ShareData = { project: { name: string; crop?: string | null }; areas: any[]; layers: any[]; config?: any; expires_at?: string | null; docs_rev?: string | null;
   report?: { langs: string[]; default_lang: string; revision?: string; updated_at?: string | null } | null; files?: ShareFileInfo[] };
 // Documenti allegati al link (tavole, elementi, schede, computo, KMZ) e mappa informativa (JSON)
 export async function putShareFile(token: string, kind: string, body: Blob, name: string, pages = 0): Promise<{ kind: string; size: number }> {
@@ -251,9 +264,9 @@ export async function putShareFile(token: string, kind: string, body: Blob, name
   return res.json();
 }
 export const shareFileUrl = (token: string, kind: string, download = false) =>
-  `${API_BASE}/api/share/${encodeURIComponent(token)}/files/${kind}${download ? "?download=1" : ""}`;
+  `${API_BASE}/api/share/${encodeURIComponent(token)}/files/${kind}${download ? "?download=1" : ""}${kq(token, download ? "&" : "?")}`;
 export type ShareMapPack = { layers: { id: string; label: string; on?: boolean }[];
-  features: { type: "Feature"; geometry: any; properties: { layer: string; title: string; rows?: [string, string][]; color?: string; kind?: string } }[];
+  features: { type: "Feature"; geometry: any; properties: { layer: string; title: string; rows?: [string, string][]; color?: string; kind?: string; r?: number } }[];
   overlays: { layer: string; image: string; bounds: [[number, number], [number, number]]; legend?: [string, string][] }[] };
 export const fetchShareMap = async (token: string): Promise<ShareMapPack | null> => {
   const r = await fetch(shareFileUrl(token, "map")); return r.ok ? r.json() : null;
@@ -263,10 +276,16 @@ export type ShareReport = { lang: string; langs: string[]; default_lang: string;
 export const putShareReport = (token: string, docs: Record<string, unknown>, default_lang: string, bbox: number[] | null, revision: string) =>
   req<{ langs: string[]; default_lang: string }>(`/api/shares/${encodeURIComponent(token)}/report`, { method: "PUT", body: JSON.stringify({ docs, default_lang, bbox, revision }) });
 export const fetchShareReport = (token: string, lang: string) =>
-  req<ShareReport>(`/api/share/${encodeURIComponent(token)}/report?lang=${encodeURIComponent(lang)}`);
+  req<ShareReport>(`/api/share/${encodeURIComponent(token)}/report?lang=${encodeURIComponent(lang)}`, { headers: kh(token) });
 export const shareReportPdfUrl = (token: string, lang: string) =>
-  `${API_BASE}/api/share/${encodeURIComponent(token)}/report.pdf?lang=${encodeURIComponent(lang)}`;
-export type ShareView = { token: string; name: string; created_at?: string | null; report_langs?: string[] | null; files?: string[] | null };
+  `${API_BASE}/api/share/${encodeURIComponent(token)}/report.pdf?lang=${encodeURIComponent(lang)}${kq(token, "&")}`;
+export type ShareView = { token: string; name: string; created_at?: string | null; report_langs?: string[] | null; files?: string[] | null;
+  expires_at?: string | null; has_password?: boolean; opens?: number; downloads?: number; last_open?: string | null;
+  docs_sig?: string | null; docs_rev?: string | null; docs_at?: string | null };
+export const patchShare = (token: string, body: { name?: string; expires_at?: string | null; password?: string; docs_sig?: string; docs_rev?: string }) =>
+  req<ShareView>(`/api/shares/${encodeURIComponent(token)}`, { method: "PATCH", body: JSON.stringify(body) });
+export type ShareEvent = { kind: "open" | "download" | "read"; what: string; at: string | null };
+export const shareEvents = (token: string) => req<ShareEvent[]>(`/api/shares/${encodeURIComponent(token)}/events`);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const createShareView = (projectId: number, name: string, config: any) =>
   req<ShareView>(`/api/projects/${projectId}/shares`, { method: "POST", body: JSON.stringify({ name, config }) });
@@ -275,15 +294,15 @@ export const listShares = (projectId: number) =>
 export const deleteShare = (token: string) =>
   req<void>(`/api/shares/${encodeURIComponent(token)}`, { method: "DELETE" });
 export const fetchShare = (token: string) =>
-  req<ShareData>(`/api/share/${encodeURIComponent(token)}`);
+  req<ShareData>(`/api/share/${encodeURIComponent(token)}`, { headers: kh(token) });
 
 // ---- Commenti dei clienti sul link di sola lettura ----
-export type ShareComment = { id: number; author: string; body: string; lat: number | null; lng: number | null;
+export type ShareComment = { id: number; author: string; body: string; lat: number | null; lng: number | null; ref?: string | null;
   resolved: boolean; created_at: string | null; token?: string; share_name?: string; seen?: boolean };
 export const listLinkComments = (token: string) =>
-  req<ShareComment[]>(`/api/share/${encodeURIComponent(token)}/comments`);
-export const addLinkComment = (token: string, c: { author: string; body: string; lat?: number | null; lng?: number | null }) =>
-  req<ShareComment>(`/api/share/${encodeURIComponent(token)}/comments`, { method: "POST", body: JSON.stringify(c) });
+  req<ShareComment[]>(`/api/share/${encodeURIComponent(token)}/comments`, { headers: kh(token) });
+export const addLinkComment = (token: string, c: { author: string; body: string; lat?: number | null; lng?: number | null; ref?: string | null }) =>
+  req<ShareComment>(`/api/share/${encodeURIComponent(token)}/comments`, { method: "POST", body: JSON.stringify(c), headers: kh(token) });
 export const listProjectComments = (projectId: number) =>
   req<ShareComment[]>(`/api/projects/${projectId}/comments`);
 export const markCommentsSeen = (projectId: number) =>

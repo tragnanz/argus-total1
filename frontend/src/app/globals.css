@@ -214,3 +214,20 @@ body.mh-basin .hy-basin, body.mh-ditch .hy-ditch { display: none !important; }
   .rr-head .rr-btn { flex: 1 1 auto; padding: 6px 8px; font-size: 12px; text-align: center; }
   .rr-map { height: 260px; }
 }
+
+/* mappa informativa del link: centri e nomi dei pivot solo da vicino */
+.argus-zlow .argus-info-pcentre, .argus-zlow .argus-info-plabel { display: none; }
+.leaflet-tooltip.argus-info-plabel { background: rgba(255,255,255,.88); border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.3); padding: 0 4px; font: 600 10px Inter, system-ui, sans-serif; color: #123524; }
+.leaflet-tooltip.argus-info-plabel::before { display: none; }
+
+/* Stampa della mappa dal link (A3 orizzontale): la mappa prende la misura del foglio (404×281 mm a 96 dpi),
+   con cartiglio, legenda, scala e nord sopra; pannelli e comandi spariscono. */
+.print-sheet { display: none; }
+body.print-map .map-root { right: auto; bottom: auto; width: 1527px; height: 1062px; }
+body.print-map .print-sheet { display: block; position: fixed; left: 0; top: 0; width: 1527px; height: 1062px; z-index: 500; pointer-events: none; }
+@media print {
+  @page { size: A3 landscape; margin: 8mm; }
+  body.print-map .overlay-layer, body.print-map .leaflet-control-zoom, body.print-map .leaflet-popup-pane { display: none !important; }
+  body.print-map .map-root, body.print-map .print-sheet { position: absolute; }
+  body.print-map, body.print-map * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

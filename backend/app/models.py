@@ -154,6 +154,12 @@ class ShareView(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False, default="Vista")
     config: Mapped[str] = mapped_column(Text, nullable=False, default="{}")   # JSON: visibilità del link
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
+    # facoltativi: scadenza, password (bcrypt), firma e revisione del progetto quando si sono allegati i documenti
+    expires_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
+    pw_hash: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    docs_sig: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    docs_rev: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    docs_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class ShareReport(Base):
@@ -216,6 +222,7 @@ class ShareComment(Base):
     body: Mapped[str] = mapped_column(Text, nullable=False)
     lat: Mapped[float | None] = mapped_column(Float, nullable=True)
     lng: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ref: Mapped[str | None] = mapped_column(String(200), nullable=True)      # oggetto della mappa commentato: «livello|nome»
     seen: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     resolved: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
@@ -240,3 +247,19 @@ class ShareFile(Base):
     pages: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+class ShareEvent(Base):
+    """Aperture del link e download dei documenti (per sapere se e quando il cliente li ha guardati).
+    Nessun dato personale: solo un'impronta troncata dell'IP per non contare due volte la stessa visita.
+    Tabella nuova → create_all la crea senza migrazioni."""
+    __tablename__ = "share_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    token: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)          # open | download
+    what: Mapped[str] = mapped_column(String(24), nullable=False, default="")
+    who: Mapped[str] = mapped_column(String(16), nullable=False, default="")
+    at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now(), index=True)

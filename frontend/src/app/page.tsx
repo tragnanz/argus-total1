@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.334";
+const REV = "v0.6.335";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -9783,7 +9783,7 @@ export default function Page() {
       const name = (shareName.trim() || t("Vista {n}", { n: shares.length + 1 }));
       const sv = await api.createShareView(pid, name, { hiddenFields, hiddenPivots, hiddenPipes, source: sourceDrawing({ onlyDrawn: true }) });
       setShareName("");
-      if (shareWithReport && (pivots.length || Object.keys(sysDesigns).length || Object.values(soilStudy).some((x) => x.z || x.props))) await attachReport(sv.token, sv.name);
+      if (shareWithReport && hasReportContent()) await attachReport(sv.token, sv.name);
       if (shareWithReport) await attachDocs(sv.token, sv.name);
       const url = `${window.location.origin}/view/${sv.token}`;
       try { await navigator.clipboard.writeText(url); setMsg(t("Link «{name}» creato e copiato ✓", { name: sv.name })); }
@@ -9793,9 +9793,10 @@ export default function Page() {
   }
   // Relazione tecnica allegata al link, in tutte le lingue: il cliente la legge nella sua
   const [repBusy, setRepBusy] = useState<string>("");
+  const hasReportContent = () => !!(pivots.length || Object.keys(sysDesigns).length || Object.values(soilStudy).some((x) => x.z || x.props));
   async function attachReport(token: string, name: string) {
     if (!projectId) return;
-    if (!pivots.length && !Object.keys(sysDesigns).length) { setMsg(t("Posa prima i pivot sul campo attivo.")); return; }
+    if (!hasReportContent()) { setMsg(t("Posa prima i pivot sul campo attivo.")); return; }
     setRepBusy(token);
     try {
       const docs: Record<string, unknown> = {}; let bbox: number[] | null = null;
@@ -9817,7 +9818,7 @@ export default function Page() {
   function shareMapPack(): api.ShareMapPack {
     const F: api.ShareMapPack["features"] = [], O: api.ShareMapPack["overlays"] = [];
     const L = new Set<string>();
-    const add = (layer: string, geometry: unknown, title: string, rows: [string, string][], color?: string, kind?: string) => { L.add(layer); F.push({ type: "Feature", geometry, properties: { layer, title, rows, color, kind } }); };
+    const add = (layer: string, geometry: unknown, title: string, rows: [string, string][], color?: string, kind?: string, r?: number) => { L.add(layer); F.push({ type: "Feature", geometry, properties: { layer, title, rows, color, kind, ...(r ? { r } : {}) } }); };
     const n0 = (v: number) => fmt(Math.round(v)), n1 = (v: number) => fmt(v, { maximumFractionDigits: 1 });
     // campi: scheda al centro del campo
     for (const f of fields) {
@@ -9836,7 +9837,7 @@ export default function Page() {
         ...(pv.gun ? [["Irrigatore finale", `${n0(pv.gun)} m`] as [string, string]] : []),
         ...(cu ? [["Irrigatori", cu.model] as [string, string], ["Uniformità (CU)", `${n1(cu.CU)} %`] as [string, string]] : []),
         ...(pv.phase ? [["Fase", String(pv.phase)] as [string, string]] : []),
-        ...(f ? [["Campo", f.name] as [string, string]] : [])], "#2563eb", "pivot");
+        ...(f ? [["Campo", f.name] as [string, string]] : [])], "#2563eb", "pivot", pv.r || 0);
     });
     // tubazioni
     pivotLines.forEach((l, i) => {
@@ -9907,9 +9908,35 @@ export default function Page() {
         const zip = new JSZip(); zip.file("doc.kml", kmlForGeoms(items));
         await api.putShareFile(token, "kmz", await zip.generateAsync({ type: "blob", mimeType: "application/vnd.google-earth.kmz" }), `${safe(name)}.kmz`); n++;
       }
+      await api.patchShare(token, { docs_sig: docSig, docs_rev: `Rev ${String(docRev()).padStart(2, "0")}` }).catch(() => { /* */ });
       setMsg(t("Documenti allegati al link «{name}»: {n} ✓", { name, n: String(n) }));
       await refreshShares(projectId);
     } catch (e) { showErr(e); } finally { setRepBusy(""); }
+  }
+  // Documenti del link non più allineati al progetto: si rigenerano tutti come revisione nuova
+  async function regenDocs(token: string, name: string) {
+    if (!projectId) return;
+    const pid = projectId, rev = nextCeresRev();
+    revOverride.current = rev;
+    try {
+      if (hasReportContent()) await attachReport(token, name);
+      await attachDocs(token, name);
+      saveCeresRev(pid, rev);
+      setMsg(t("Documenti del link «{name}» rigenerati: revisione {v} ✓", { name, v: String(rev).padStart(2, "0") }));
+    } finally { revOverride.current = null; }
+  }
+  // Impostazioni del link: scadenza, password, aperture e download
+  const [shareCfg, setShareCfg] = useState<string>("");
+  const [sharePw, setSharePw] = useState("");
+  const [shareEv, setShareEv] = useState<api.ShareEvent[] | null>(null);
+  async function saveShare(token: string, body: Parameters<typeof api.patchShare>[1], ok: string) {
+    if (!projectId) return;
+    try { await api.patchShare(token, body); setMsg(ok); await refreshShares(projectId); } catch (e) { showErr(e); }
+  }
+  async function openShareCfg(token: string) {
+    if (shareCfg === token) { setShareCfg(""); return; }
+    setShareCfg(token); setSharePw(""); setShareEv(null);
+    try { setShareEv(await api.shareEvents(token)); } catch { setShareEv([]); }
   }
   async function removeShare(token: string) {
     if (!projectId) return;
@@ -9950,6 +9977,14 @@ export default function Page() {
     } catch { return ""; }
   }, [fields, canals, roads, watercourses, waterSurface, waterMeta, pivots, pivotLines, hiddenPivotFields, hiddenPipeFields, mmDes, hoursDay]);
   latestSigRef.current = saveSig;
+  // Firma del progetto per i documenti dei link: se cambia, i documenti allegati non sono più aggiornati
+  const docSig = useMemo(() => {
+    let h = 2166136261;
+    const str = saveSig + "|" + (() => { try { return JSON.stringify(sysDesigns); } catch { return ""; } })() + "|"
+      + Object.entries(soilStudy).map(([k, v]) => `${k}:${v.z ? v.z.zones.length : 0}:${v.props ? 1 : 0}:${v.samples?.length ?? 0}`).join(",");
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16);
+  }, [saveSig, sysDesigns, soilStudy]);
 
   // Esegue un salvataggio serializzato: se ne arriva un altro mentre salva, lo
   // mette in coda e lo lancia al termine (nessun salvataggio concorrente).
@@ -16392,15 +16427,55 @@ export default function Page() {
                 <ul className="mt-2 space-y-1">
                   {shares.map((s) => {
                     const url = `${window.location.origin}/view/${s.token}`;
+                    const stale = !!(s.docs_sig && s.docs_sig !== docSig);
+                    const expired = !!(s.expires_at && new Date(s.expires_at + (s.expires_at.endsWith("Z") ? "" : "Z")) < new Date());
+                    const when = (iso?: string | null) => iso ? new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso + "Z").toLocaleString(lang, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+                    const evLab: Record<string, string> = { "open:": t("Aperto il link"), "read:relazione": t("Letta la relazione"), "download:relazione": t("PDF della relazione"),
+                      "download:tavole": t("Tavole di progetto"), "download:elementi": t("Tavole degli elementi"), "download:schede": t("Schede tecniche"), "download:computo": t("Computo metrico"), "download:kmz": "KMZ" };
                     return (
-                      <li key={s.token} className="flex items-center gap-1 text-[12px] bg-panel rounded-lg px-2 py-1">
-                        <span className="flex-1 truncate font-medium text-brand-darker">{s.name}</span>
+                      <li key={s.token} className="bg-panel rounded-lg text-[12px]" data-share-row={s.token}>
+                      <div className="flex items-center gap-1 px-2 py-1">
+                        <span className="flex-1 truncate font-medium text-brand-darker">{s.name}{s.has_password ? " 🔒" : ""}{expired ? ` · ${t("scaduto")}` : ""}</span>
+                        <span className="text-[10px] text-sage-dark shrink-0 tabular-nums" title={s.last_open ? t("Ultima apertura: {d}", { d: when(s.last_open) }) : t("Mai aperto")} data-share-stats>👁 {s.opens ?? 0} · ⬇ {s.downloads ?? 0}</span>
                         {s.report_langs?.length ? <span className="text-[10px] text-brand shrink-0" title={t("Relazione allegata")}>📄 {s.report_langs.length}</span> : null}
                         <button className="text-brand-mid shrink-0 px-1" disabled={!!repBusy} title={s.report_langs?.length ? t("Aggiorna la relazione allegata") : t("Allega la relazione tecnica")} onClick={() => attachReport(s.token, s.name)} data-share-attach>{repBusy === s.token ? "…" : "📄"}</button>
                         <button className="text-brand-mid shrink-0 px-1" disabled={!!repBusy} title={s.files?.length ? t("Aggiorna tavole, schede, computo e mappa del link") : t("Allega tavole, schede, computo e mappa al link")} onClick={() => attachDocs(s.token, s.name)} data-share-docs>{repBusy === s.token ? "…" : s.files?.length ? "📎✓" : "📎"}</button>
                         <button className="text-brand-mid shrink-0 px-1" title={t("Copia link")} onClick={() => { navigator.clipboard?.writeText(url); setMsg(t("Link copiato ✓")); }}>⧉</button>
                         <a className="text-brand-mid shrink-0 px-1" title={t("Apri")} href={url} target="_blank" rel="noreferrer">↗</a>
+                        <button className={"shrink-0 px-1 " + (shareCfg === s.token ? "text-brand" : "text-brand-mid")} title={t("Scadenza, password e aperture")} onClick={() => openShareCfg(s.token)} data-share-cfg>⚙</button>
                         <button className="text-danger shrink-0 px-1" title={t("Elimina link")} onClick={() => removeShare(s.token)}>✕</button>
+                      </div>
+                      {stale && (
+                        <div className="flex items-center gap-1 px-2 pb-1 text-[11px] text-amber-700" data-share-stale>
+                          <span className="flex-1">⚠ {t("Il progetto è cambiato dopo i documenti allegati ({r})", { r: s.docs_rev ?? "" })}</span>
+                          <button className="text-brand-mid font-semibold shrink-0" disabled={!!repBusy} onClick={() => regenDocs(s.token, s.name)} data-share-regen>{repBusy === s.token ? "…" : t("Rigenera")}</button>
+                        </div>
+                      )}
+                      {shareCfg === s.token && (
+                        <div className="border-t border-black/5 px-2 py-2 space-y-2" data-share-settings>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sage-dark w-20 shrink-0">{t("Scadenza")}</span>
+                            <input type="date" className="field-input text-[12px] h-7 py-0 flex-1" data-share-exp
+                              value={s.expires_at ? new Date(s.expires_at + (s.expires_at.endsWith("Z") ? "" : "Z")).toLocaleDateString("sv") : ""}
+                              onChange={(e) => saveShare(s.token, { expires_at: e.target.value ? new Date(e.target.value + "T23:59:59").toISOString() : null }, e.target.value ? t("Scadenza del link salvata ✓") : t("Scadenza tolta ✓"))} />
+                            {s.expires_at && <button className="text-danger shrink-0" onClick={() => saveShare(s.token, { expires_at: null }, t("Scadenza tolta ✓"))}>{t("togli")}</button>}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sage-dark w-20 shrink-0">{t("Password")}</span>
+                            <input type="text" className="field-input text-[12px] h-7 py-0 flex-1" value={sharePw} onChange={(e) => setSharePw(e.target.value)} maxLength={72}
+                              placeholder={s.has_password ? t("impostata: scrivine una nuova per cambiarla") : t("nessuna (almeno 4 caratteri)")} data-share-pw />
+                            <button className="text-brand-mid font-semibold shrink-0" disabled={sharePw.trim().length < 4} onClick={() => { saveShare(s.token, { password: sharePw.trim() }, t("Password del link salvata ✓: comunicala al cliente")); setSharePw(""); }} data-share-pw-save>{t("Salva")}</button>
+                            {s.has_password && <button className="text-danger shrink-0" onClick={() => saveShare(s.token, { password: "" }, t("Password tolta ✓"))}>{t("togli")}</button>}
+                          </div>
+                          <div>
+                            <div className="text-sage-dark mb-0.5">{t("Aperture e download")} · {s.last_open ? t("ultima apertura: {d}", { d: when(s.last_open) }) : t("mai aperto")}</div>
+                            {shareEv == null ? <div className="text-sage-dark">…</div> : !shareEv.length ? <div className="text-sage-dark">{t("Nessuna attività finora.")}</div> : (
+                              <ul className="max-h-36 overflow-auto scroll-soft space-y-0.5" data-share-events>
+                                {shareEv.slice(0, 40).map((e, i) => <li key={i} className="flex gap-2"><span className="text-sage-dark tabular-nums shrink-0">{when(e.at)}</span><span className="truncate">{evLab[`${e.kind}:${e.what}`] ?? `${e.kind} ${e.what}`}</span></li>)}
+                              </ul>)}
+                          </div>
+                        </div>
+                      )}
                       </li>
                     );
                   })}
@@ -16447,6 +16522,7 @@ export default function Page() {
                               onClick={() => patchComment(c.id, { resolved: !c.resolved })}>✓</button>
                             <button className="text-danger shrink-0" title={t("Elimina")} onClick={() => removeComment(c.id)}>✕</button>
                           </div>
+                          {c.ref && <div className="text-[11px] text-brand-mid mt-0.5" data-comment-ref>💬 {(() => { const [l, ...rest] = c.ref.split("|"); return `${t(({ campi: "Campi", pivot: "Pivot", tubazioni: "Tubazioni", acqua: "Acqua e pompaggio", impianti: "Altri impianti", suolo: "Suolo per zone" } as Record<string, string>)[l] ?? l)} · ${rest.join("|")}`; })()}</div>}
                           <div className="text-brand-darker whitespace-pre-wrap break-words mt-0.5">{c.body}</div>
                         </li>
                       ))}

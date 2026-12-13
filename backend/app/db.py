@@ -65,6 +65,15 @@ def _ensure_columns() -> None:
         ocols = {c["name"] for c in insp.get_columns("organizations")}
         if "parent_id" not in ocols:
             stmts.append("ALTER TABLE organizations ADD COLUMN parent_id INTEGER")
+    if "share_views" in tables:
+        vcols = {c["name"] for c in insp.get_columns("share_views")}
+        for col, typ in (("expires_at", "TIMESTAMP"), ("pw_hash", "VARCHAR(200)"), ("docs_sig", "VARCHAR(64)"),
+                         ("docs_rev", "VARCHAR(40)"), ("docs_at", "TIMESTAMP")):
+            if col not in vcols:
+                stmts.append(f"ALTER TABLE share_views ADD COLUMN {col} {typ}")
+    if "share_comments" in tables:
+        if "ref" not in {c["name"] for c in insp.get_columns("share_comments")}:
+            stmts.append("ALTER TABLE share_comments ADD COLUMN ref VARCHAR(200)")
     for s in stmts:
         try:
             with engine.begin() as conn:

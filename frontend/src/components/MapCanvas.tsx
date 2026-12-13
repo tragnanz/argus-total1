@@ -130,8 +130,9 @@ export type MapHandle = {
   setCommentPins: (pins: { lat: number; lng: number; n: number; text: string; done?: boolean }[]) => void;
   // Punti di campionamento del suolo (trascinabili): etichetta, colore della zona, analisi già inserita.
   // Mappa informativa del link per il cliente: oggetti con la loro scheda (popup al clic) e carte in sovrapposizione
-  setInfoLayer: (pack: { features: { geometry: any; properties: { layer: string; title: string; rows?: [string, string][]; color?: string; kind?: string } }[];
-    overlays: { layer: string; image: string; bounds: [[number, number], [number, number]] }[] } | null, visible: Record<string, boolean>, tr: (s: string) => string) => void;
+  setInfoLayer: (pack: { features: { geometry: any; properties: { layer: string; title: string; rows?: [string, string][]; color?: string; kind?: string; r?: number } }[];
+    overlays: { layer: string; image: string; bounds: [[number, number], [number, number]] }[] } | null, visible: Record<string, boolean>, tr: (s: string) => string,
+    onComment?: (o: { layer: string; title: string; lat: number; lng: number }) => void) => void;
   showSamples: (pts: { lat: number; lng: number; label: string; color: string; done?: boolean; tip?: string }[] | null, onMove?: (i: number, lat: number, lng: number) => void) => void;
   // Fonte d'acqua e schema d'impianto (presa, adduttrice, vasca): solo disegno.
   setSourceScheme: (d: { src: number[] | null; line?: number[][] | null; lineKind?: "pipe" | "canal"; branches?: { coords: number[][]; kind: "pipe" | "canal"; label?: string }[];
@@ -501,6 +502,9 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     commentsRef.current = L.layerGroup().addTo(map);
     samplesRef.current = L.layerGroup().addTo(map);
     infoRef.current = L.layerGroup().addTo(map);
+    // mappa informativa del link: centri e nomi dei pivot solo da vicino (da lontano si sovrappongono)
+    const infoZoom = () => map.getContainer().classList.toggle("argus-zlow", map.getZoom() < 15);
+    map.on("zoomend", infoZoom); infoZoom();
     sourceRef.current = L.layerGroup().addTo(map);
 
     // Clic sulla mappa: misura (se attiva) oppure selezione punto (presa/finale).
@@ -1213,19 +1217,41 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           g.addLayer(L.polyline(ll, { color: l.color, weight: l.weight ?? 2, opacity: l.opacity ?? 1, dashArray: l.dashed ? "6,4" : undefined, interactive: false }));
         }
       },
-      setInfoLayer(pack, visible, tr) {
+      setInfoLayer(pack, visible, tr, onComment) {
         const g = infoRef.current; if (!g) return;
         g.clearLayers();
         if (!pack) return;
         const esc = (x: string) => String(x).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[ch] as string));
         const html = (pr: { title: string; rows?: [string, string][] }) => `<div style="font:12px Inter,system-ui,sans-serif;min-width:170px"><div style="font-weight:700;color:#123524;margin-bottom:4px">${esc(pr.title)}</div>`
-          + (pr.rows?.length ? `<table style="border-collapse:collapse;width:100%">${pr.rows.map(([k, v]) => `<tr><td style="color:#5b6b60;padding:1px 8px 1px 0;white-space:nowrap">${esc(tr(k))}</td><td style="text-align:right;font-weight:600;color:#123524">${esc(v)}</td></tr>`).join("")}</table>` : "") + "</div>";
+          + (pr.rows?.length ? `<table style="border-collapse:collapse;width:100%">${pr.rows.map(([k, v]) => `<tr><td style="color:#5b6b60;padding:1px 8px 1px 0;white-space:nowrap">${esc(tr(k))}</td><td style="text-align:right;font-weight:600;color:#123524">${esc(v)}</td></tr>`).join("")}</table>` : "")
+          + (onComment ? `<button data-info-comment style="margin-top:6px;width:100%;border:1px solid #c9d6cd;border-radius:8px;background:#f3f7f4;color:#123524;font:600 11px Inter,system-ui,sans-serif;padding:4px 6px;cursor:pointer">💬 ${esc(tr("Commenta questo oggetto"))}</button>` : "") + "</div>";
+        const hook = (ly: L.Layer, pr: { layer: string; title: string }, at?: [number, number]) => {
+          if (!onComment) return;
+          ly.on("popupopen", (e: L.PopupEvent) => {
+            const b = e.popup.getElement()?.querySelector("[data-info-comment]") as HTMLButtonElement | null;
+            if (!b) return;
+            b.onclick = (ev) => { ev.stopPropagation(); const ll = e.popup.getLatLng(); map0()?.closePopup();
+              onComment({ layer: pr.layer, title: pr.title, lat: at ? at[0] : ll?.lat ?? 0, lng: at ? at[1] : ll?.lng ?? 0 }); };
+          });
+        };
+        const map0 = () => mapRef.current;
         for (const o of pack.overlays) if (visible[o.layer] && o.layer !== "suolo") g.addLayer(L.imageOverlay(o.image, o.bounds as L.LatLngBoundsExpression, { opacity: 0.75, interactive: false }));
         for (const f of pack.features) {
           const pr = f.properties; if (!visible[pr.layer]) continue;
           const col = pr.color || "#1f2d24", gm = f.geometry;
           let ly: L.Layer | null = null;
-          if (gm.type === "Point") {
+          if (gm.type === "Point" && pr.kind === "pivot" && pr.r && pr.r > 0) {
+            // pivot: si clicca su tutto il cerchio; centro e nome compaiono solo da vicino
+            const [x, y] = gm.coordinates;
+            const c = L.circle([y, x], { radius: pr.r, color: col, weight: 0, opacity: 0, fillColor: col, fillOpacity: 0.001, className: `argus-info-${pr.layer}` });
+            if (pr.title || pr.rows?.length) c.bindPopup(html(pr), { maxWidth: 300 });
+            hook(c, pr, [y, x]);
+            g.addLayer(c);
+            const m = L.circleMarker([y, x], { radius: 4, color: "#fff", weight: 1.5, fillColor: col, fillOpacity: 0.95, interactive: false, className: "argus-info-pcentre" });
+            if (pr.title) m.bindTooltip(esc(pr.title), { permanent: true, direction: "top", offset: [0, -4], className: "argus-info-plabel" });
+            g.addLayer(m);
+            continue;
+          } else if (gm.type === "Point") {
             const [x, y] = gm.coordinates;
             const r = pr.kind === "field" ? 7 : pr.kind === "sample" ? 5 : pr.kind === "station" || pr.kind === "source" ? 8 : 6;
             ly = L.circleMarker([y, x], { radius: r, color: "#fff", weight: 2, fillColor: col, fillOpacity: 0.95, className: `argus-info-${pr.layer}` });
@@ -1238,7 +1264,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
             ly = L.polygon(polys.map((p: number[][][]) => p.map((r) => r.map((c) => [c[1], c[0]]))), { color: pr.kind === "zone" ? "#1f2d24" : col, weight: pr.kind === "zone" ? 0.6 : 1.2, fillColor: col, fillOpacity: pr.kind === "zone" ? 0.5 : 0.22, className: `argus-info-${pr.layer}` });
           }
           if (!ly) continue;
-          if (pr.title || pr.rows?.length) (ly as L.Path).bindPopup(html(pr), { maxWidth: 300 });
+          if (pr.title || pr.rows?.length) { (ly as L.Path).bindPopup(html(pr), { maxWidth: 300 }); if (pr.title) hook(ly, pr, gm.type === "Point" ? [gm.coordinates[1], gm.coordinates[0]] : undefined); }
           if (pr.kind === "field" || pr.kind === "sample" || pr.kind === "station") (ly as L.Path).bindTooltip(esc(pr.title), { direction: "top", offset: [0, -6] });
           g.addLayer(ly);
         }

@@ -24,6 +24,9 @@ Commenti dei clienti:
 """
 from __future__ import annotations
 
+import datetime as dt
+import hashlib
+import hmac
 import json
 import secrets
 import threading
@@ -36,8 +39,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Area, Project, ProjectLayer, Share, ShareComment, ShareFile, ShareReport, ShareView, User
-from ..security import get_current_user
+from ..config import settings
+from ..models import Area, Project, ProjectLayer, Share, ShareComment, ShareEvent, ShareFile, ShareReport, ShareView, User
+from ..security import get_current_user, hash_password, verify_password
 from ..access import own_project
 
 router = APIRouter(prefix="/api", tags=["share"])
@@ -55,6 +59,68 @@ class ShareOut(BaseModel):
     created_at: str | None = None
     report_langs: list[str] | None = None
     files: list[str] | None = None
+    expires_at: str | None = None
+    has_password: bool = False
+    opens: int = 0
+    downloads: int = 0
+    last_open: str | None = None
+    docs_sig: str | None = None
+    docs_rev: str | None = None
+    docs_at: str | None = None
+
+
+def _iso(d: dt.datetime | None) -> str | None:
+    return d.isoformat() if d else None
+
+
+def _now() -> dt.datetime:
+    return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+
+
+def _ip(request: Request) -> str:
+    return (request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+            or (request.client.host if request.client else "?"))
+
+
+def _who(request: Request) -> str:
+    """Impronta troncata dell'IP (non reversibile): serve solo a non contare due volte la stessa visita."""
+    return hashlib.sha256((_ip(request) + "|" + settings.jwt_secret).encode()).hexdigest()[:16]
+
+
+def _key_for(sv: ShareView) -> str:
+    """Chiave d'accesso di un link con password: cambia se cambia la password."""
+    return hmac.new(settings.jwt_secret.encode(), f"{sv.token}|{sv.pw_hash}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def _guard(db: Session, token: str, request: Request) -> tuple[int, str]:
+    """Come _share_of, ma per le richieste pubbliche: link scaduto → 410, password mancante o errata → 401."""
+    sv = db.scalar(select(ShareView).where(ShareView.token == token))
+    if sv:
+        if sv.expires_at and _now() > sv.expires_at:
+            raise HTTPException(410, "Link scaduto")
+        if sv.pw_hash:
+            k = request.headers.get("x-share-key") or request.query_params.get("k") or ""
+            if not k or not hmac.compare_digest(k, _key_for(sv)):
+                raise HTTPException(401, "password")
+        return sv.project_id, sv.name
+    return _share_of(db, token)
+
+
+_EV_GAP = {"open": 1800, "download": 600, "read": 1800}
+
+
+def _log(db: Session, project_id: int, token: str, kind: str, what: str, request: Request) -> None:
+    """Registra un'apertura o un download; la stessa visita (stessa impronta) non si conta di nuovo a breve."""
+    try:
+        who = _who(request)
+        since = _now() - dt.timedelta(seconds=_EV_GAP.get(kind, 600))
+        if db.scalar(select(ShareEvent.id).where(ShareEvent.token == token, ShareEvent.kind == kind, ShareEvent.what == what,
+                                                 ShareEvent.who == who, ShareEvent.at >= since).limit(1)):
+            return
+        db.add(ShareEvent(token=token, project_id=project_id, kind=kind, what=what[:24], who=who, at=_now()))
+        db.commit()
+    except Exception:  # noqa: BLE001  (il conteggio non deve mai bloccare il link)
+        db.rollback()
 
 
 # ---- Compat: singolo link legacy (una tantum per progetto) ----
@@ -96,8 +162,86 @@ def list_shares(project_id: int, db: Session = Depends(get_db), user: User = Dep
     fl: dict[str, list[str]] = {}
     for tk, kd in db.execute(select(ShareFile.token, ShareFile.kind).where(ShareFile.project_id == project_id)).all():
         fl.setdefault(tk, []).append(kd)
-    return [ShareOut(token=x.token, name=x.name, created_at=x.created_at.isoformat() if x.created_at else None,
-                     report_langs=reps.get(x.token), files=fl.get(x.token)) for x in rows]
+    ev: dict[str, dict] = {}
+    for tk, kd, at in db.execute(select(ShareEvent.token, ShareEvent.kind, ShareEvent.at).where(ShareEvent.project_id == project_id)).all():
+        e = ev.setdefault(tk, {"open": 0, "download": 0, "last": None})
+        if kd == "open":
+            e["open"] += 1
+            if at and (e["last"] is None or at > e["last"]):
+                e["last"] = at
+        elif kd == "download":
+            e["download"] += 1
+    return [ShareOut(token=x.token, name=x.name, created_at=_iso(x.created_at),
+                     report_langs=reps.get(x.token), files=fl.get(x.token),
+                     expires_at=_iso(x.expires_at), has_password=bool(x.pw_hash),
+                     opens=ev.get(x.token, {}).get("open", 0), downloads=ev.get(x.token, {}).get("download", 0),
+                     last_open=_iso(ev.get(x.token, {}).get("last")),
+                     docs_sig=x.docs_sig, docs_rev=x.docs_rev, docs_at=_iso(x.docs_at)) for x in rows]
+
+
+class SharePatch(BaseModel):
+    name: str | None = Field(default=None, max_length=200)
+    expires_at: dt.datetime | None = None          # null = nessuna scadenza
+    password: str | None = Field(default=None, max_length=72)   # "" = togli la password
+    docs_sig: str | None = Field(default=None, max_length=64)
+    docs_rev: str | None = Field(default=None, max_length=40)
+
+
+@router.patch("/shares/{token}", response_model=ShareOut)
+def patch_share(token: str, body: SharePatch, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Nome, scadenza e password del link; firma e revisione del progetto dei documenti allegati."""
+    sv = db.scalar(select(ShareView).where(ShareView.token == token))
+    if not sv:
+        raise HTTPException(404, "Link non trovato")
+    own_project(db, user, sv.project_id)
+    f = body.model_fields_set
+    if "name" in f and (body.name or "").strip():
+        sv.name = body.name.strip()[:200]
+    if "expires_at" in f:
+        e = body.expires_at
+        sv.expires_at = e.astimezone(dt.timezone.utc).replace(tzinfo=None) if e and e.tzinfo else e
+    if "password" in f:
+        pw = (body.password or "").strip()
+        if pw and len(pw) < 4:
+            raise HTTPException(422, "La password deve avere almeno 4 caratteri")
+        sv.pw_hash = hash_password(pw) if pw else None
+    if "docs_sig" in f:
+        sv.docs_sig = body.docs_sig; sv.docs_at = _now()
+    if "docs_rev" in f:
+        sv.docs_rev = body.docs_rev
+    db.commit(); db.refresh(sv)
+    return ShareOut(token=sv.token, name=sv.name, created_at=_iso(sv.created_at), expires_at=_iso(sv.expires_at),
+                    has_password=bool(sv.pw_hash), docs_sig=sv.docs_sig, docs_rev=sv.docs_rev, docs_at=_iso(sv.docs_at))
+
+
+@router.get("/shares/{token}/events")
+def share_events(token: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Ultime aperture e download del link (dal più recente)."""
+    project_id, _ = _share_of(db, token)
+    own_project(db, user, project_id)
+    rows = db.scalars(select(ShareEvent).where(ShareEvent.token == token).order_by(ShareEvent.at.desc(), ShareEvent.id.desc()).limit(200)).all()
+    return [{"kind": e.kind, "what": e.what, "at": _iso(e.at)} for e in rows]
+
+
+class UnlockIn(BaseModel):
+    password: str = Field(min_length=1, max_length=72)
+
+
+@router.post("/share/{token}/unlock")
+def unlock_share(token: str, body: UnlockIn, request: Request, db: Session = Depends(get_db)):
+    """Password del link → chiave d'accesso (da rimandare come header X-Share-Key o parametro k)."""
+    sv = db.scalar(select(ShareView).where(ShareView.token == token))
+    if not sv:
+        raise HTTPException(404, "Link non valido o revocato")
+    if sv.expires_at and _now() > sv.expires_at:
+        raise HTTPException(410, "Link scaduto")
+    if not sv.pw_hash:
+        return {"key": ""}
+    if not _rate_ok(f"pw|{_ip(request)}|{token}"):
+        raise HTTPException(429, "Troppi tentativi: riprova tra qualche minuto")
+    if not verify_password(body.password, sv.pw_hash):
+        raise HTTPException(403, "Password errata")
+    return {"key": _key_for(sv)}
 
 
 @router.delete("/shares/{token}", status_code=204)
@@ -106,6 +250,8 @@ def delete_share(token: str, db: Session = Depends(get_db), user: User = Depends
     if sv:
         own_project(db, user, sv.project_id)          # 404 se il link è di un'altra organizzazione
         db.delete(sv)
+        for e in db.scalars(select(ShareEvent).where(ShareEvent.token == token)).all():
+            db.delete(e)
         rep = db.scalar(select(ShareReport).where(ShareReport.token == token))
         if rep:
             db.delete(rep)
@@ -116,7 +262,8 @@ def delete_share(token: str, db: Session = Depends(get_db), user: User = Depends
 
 
 @router.get("/share/{token}")
-def get_share(token: str, db: Session = Depends(get_db)):
+def get_share(token: str, request: Request, db: Session = Depends(get_db)):
+    _guard(db, token, request)                 # scaduto → 410, password → 401
     # cerca prima tra i link multipli (con config), poi tra i legacy
     sv = db.scalar(select(ShareView).where(ShareView.token == token))
     config = None
@@ -141,7 +288,10 @@ def get_share(token: str, db: Session = Depends(get_db)):
     rep = db.scalar(select(ShareReport).where(ShareReport.token == token))
     files = db.execute(select(ShareFile.kind, ShareFile.name, ShareFile.mime, ShareFile.size, ShareFile.pages, ShareFile.updated_at)
                        .where(ShareFile.token == token)).all()
+    _log(db, p.id, token, "open", "", request)
     return {
+        "expires_at": _iso(sv.expires_at) if sv else None,
+        "docs_rev": sv.docs_rev if sv else None,
         "project": {"name": p.name, "crop": p.crop},
         "files": [{"kind": k, "name": n, "mime": m, "size": sz, "pages": pg, "updated_at": u.isoformat() if u else None} for k, n, m, sz, pg, u in files],
         "config": config,
@@ -203,6 +353,7 @@ class CommentIn(BaseModel):
     body: str = Field(min_length=1, max_length=2000)
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
+    ref: str | None = Field(default=None, max_length=200)      # oggetto commentato: «livello|nome»
 
 
 class CommentPatch(BaseModel):
@@ -211,7 +362,7 @@ class CommentPatch(BaseModel):
 
 
 def _c_public(c: ShareComment) -> dict:
-    return {"id": c.id, "author": c.author, "body": c.body, "lat": c.lat, "lng": c.lng,
+    return {"id": c.id, "author": c.author, "body": c.body, "lat": c.lat, "lng": c.lng, "ref": c.ref,
             "resolved": bool(c.resolved), "created_at": c.created_at.isoformat() if c.created_at else None}
 
 
@@ -220,8 +371,8 @@ def _c_full(c: ShareComment) -> dict:
 
 
 @router.get("/share/{token}/comments")
-def list_link_comments(token: str, db: Session = Depends(get_db)):
-    _share_of(db, token)
+def list_link_comments(token: str, request: Request, db: Session = Depends(get_db)):
+    _guard(db, token, request)
     rows = db.scalars(select(ShareComment).where(ShareComment.token == token)
                       .order_by(ShareComment.created_at.asc(), ShareComment.id.asc())).all()
     return [_c_public(c) for c in rows]
@@ -229,7 +380,7 @@ def list_link_comments(token: str, db: Session = Depends(get_db)):
 
 @router.post("/share/{token}/comments", status_code=201)
 def add_link_comment(token: str, body: CommentIn, request: Request, db: Session = Depends(get_db)):
-    project_id, share_name = _share_of(db, token)
+    project_id, share_name = _guard(db, token, request)
     text = body.body.strip()
     if not text:
         raise HTTPException(400, "Commento vuoto")
@@ -243,7 +394,8 @@ def add_link_comment(token: str, body: CommentIn, request: Request, db: Session 
     c = ShareComment(project_id=project_id, token=token, share_name=share_name[:200],
                      author=(body.author or "").strip()[:80], body=text,
                      lat=body.lat if body.lng is not None else None,
-                     lng=body.lng if body.lat is not None else None)
+                     lng=body.lng if body.lat is not None else None,
+                     ref=(body.ref or "").strip()[:200] or None)
     db.add(c); db.commit(); db.refresh(c)
     return _c_public(c)
 
@@ -350,8 +502,8 @@ def put_share_report(token: str, body: ReportIn, request: Request, db: Session =
     return {"langs": langs, "default_lang": dl}
 
 
-def _report_of(db: Session, token: str, lang: str | None):
-    _share_of(db, token)                       # 404 se il link non c'è più
+def _report_of(db: Session, token: str, lang: str | None, request: Request):
+    _guard(db, token, request)                 # 404 se il link non c'è più, 410 se scaduto, 401 senza password
     rep = db.scalar(select(ShareReport).where(ShareReport.token == token))
     if not rep:
         raise HTTPException(404, "Nessuna relazione allegata a questo link")
@@ -361,16 +513,18 @@ def _report_of(db: Session, token: str, lang: str | None):
 
 
 @router.get("/share/{token}/report")
-def get_share_report(token: str, lang: str | None = None, db: Session = Depends(get_db)):
-    rep, docs, lg = _report_of(db, token, lang)
+def get_share_report(token: str, request: Request, lang: str | None = None, db: Session = Depends(get_db)):
+    rep, docs, lg = _report_of(db, token, lang, request)
+    _log(db, rep.project_id, token, "read", "relazione", request)
     return {"lang": lg, "langs": list(docs), "default_lang": rep.default_lang, "revision": rep.revision,
             "updated_at": rep.updated_at.isoformat() if rep.updated_at else None, "doc": docs[lg]}
 
 
 @router.get("/share/{token}/report.pdf")
-def get_share_report_pdf(token: str, lang: str | None = None, db: Session = Depends(get_db)):
+def get_share_report_pdf(token: str, request: Request, lang: str | None = None, db: Session = Depends(get_db)):
     from fastapi import Response
-    rep, docs, lg = _report_of(db, token, lang)
+    rep, docs, lg = _report_of(db, token, lang, request)
+    _log(db, rep.project_id, token, "download", "relazione", request)
     stamp = rep.updated_at.isoformat() if rep.updated_at else ""
     with _PDF_LOCK:
         hit = _PDF_CACHE.get((token, lg))
@@ -450,10 +604,10 @@ def delete_share_file(token: str, kind: str, db: Session = Depends(get_db), user
 
 
 @router.get("/share/{token}/files/{kind}")
-def get_share_file(token: str, kind: str, download: int = 0, db: Session = Depends(get_db)):
+def get_share_file(token: str, kind: str, request: Request, download: int = 0, db: Session = Depends(get_db)):
     """Documento allegato al link, pubblico come il link: PDF aperti nel browser (stampabili) o scaricati."""
     from fastapi import Response
-    _share_of(db, token)
+    project_id, _ = _guard(db, token, request)
     f = db.scalar(select(ShareFile).where(ShareFile.token == token, ShareFile.kind == kind))
     if not f:
         raise HTTPException(404, "Documento non allegato a questo link")
@@ -462,4 +616,6 @@ def get_share_file(token: str, kind: str, download: int = 0, db: Session = Depen
     if not fname.lower().endswith("." + ext):
         fname += "." + ext
     disp = "attachment" if download or ext == "kmz" else "inline"
+    if kind != "map":
+        _log(db, project_id, token, "download", kind, request)
     return Response(f.data, media_type=f.mime, headers={"Content-Disposition": f'{disp}; filename="{fname}"', "Cache-Control": "private, max-age=300"})

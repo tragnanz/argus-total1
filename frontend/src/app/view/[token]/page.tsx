@@ -20,6 +20,19 @@ export default function ViewPage({ params }: { params: { token: string } }) {
   const mapApi = useRef<MapHandle | null>(null);
   const [data, setData] = useState<api.ShareData | null>(null);
   const [err, setErr] = useState("");
+  // link protetto da password: si chiede una volta, la chiave resta per la sessione del browser
+  const [locked, setLocked] = useState(false);
+  const [pw, setPw] = useState("");
+  const [pwErr, setPwErr] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+  const [reload, setReload] = useState(0);
+  async function unlock() {
+    if (!pw.trim()) return;
+    setPwBusy(true); setPwErr("");
+    try { await api.unlockShare(params.token, pw.trim()); setPw(""); setLocked(false); setReload((x) => x + 1); }
+    catch (e) { setPwErr(e instanceof api.ApiError && e.status === 403 ? t("Password errata") : translateError(t, e instanceof Error ? e.message : String(e))); }
+    finally { setPwBusy(false); }
+  }
   const [infoOpen, setInfoOpen] = useState(true);   // pannello informazioni richiudibile
   // Telefono: i due pannelli non stanno affiancati; vanno in un menu a scomparsa con due schede
   const [mobile, setMobile] = useState(false);
@@ -39,11 +52,12 @@ export default function ViewPage({ params }: { params: { token: string } }) {
   const [cAuthor, setCAuthor] = useState(() => { try { return window.localStorage.getItem("argus.commentAuthor") ?? ""; } catch { return ""; } });
   const [cBody, setCBody] = useState("");
   const [cPoint, setCPoint] = useState<{ lat: number; lng: number } | null>(null);
+  const [cRef, setCRef] = useState<{ layer: string; title: string } | null>(null);   // oggetto della mappa commentato
   const [picking, setPicking] = useState(false);
   const [cBusy, setCBusy] = useState(false);
   const [cMsg, setCMsg] = useState("");
   const loadComments = () => api.listLinkComments(params.token).then(setComments).catch(() => { /* link non valido: già segnalato */ });
-  useEffect(() => { loadComments(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [params.token]);
+  useEffect(() => { if (data) loadComments(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [params.token, data]);
   // segnaposto dei commenti (+ quello in preparazione) sulla mappa
   useEffect(() => {
     const pins = comments.map((c, i) => ({ c, n: i + 1 })).filter((x) => x.c.lat != null && x.c.lng != null)
@@ -73,8 +87,8 @@ export default function ViewPage({ params }: { params: { token: string } }) {
     setCBusy(true); setCMsg("");
     try {
       try { window.localStorage.setItem("argus.commentAuthor", cAuthor.trim()); } catch { /* */ }
-      await api.addLinkComment(params.token, { author: cAuthor.trim(), body, lat: cPoint?.lat ?? null, lng: cPoint?.lng ?? null });
-      setCBody(""); setCPoint(null); setCMsg(t("Commento inviato ✓"));
+      await api.addLinkComment(params.token, { author: cAuthor.trim(), body, lat: cPoint?.lat ?? null, lng: cPoint?.lng ?? null, ref: cRef ? `${cRef.layer}|${cRef.title}` : null });
+      setCBody(""); setCPoint(null); setCRef(null); setCMsg(t("Commento inviato ✓"));
       await loadComments();
     } catch (e) { setCMsg(translateError(t, e instanceof Error ? e.message : String(e))); } finally { setCBusy(false); }
   }
@@ -92,12 +106,56 @@ export default function ViewPage({ params }: { params: { token: string } }) {
     if (!data?.files?.some((f) => f.kind === "map")) return;
     api.fetchShareMap(params.token).then((p) => { if (!p) return; setPack(p); setVis(Object.fromEntries(p.layers.map((l) => [l.id, l.on !== false]))); }).catch(() => { /* */ });
   }, [data, params.token]);
+  // «Commenta questo oggetto» dalla scheda: il commento si lega all'oggetto e al suo punto
+  const onObjComment = (o: { layer: string; title: string; lat: number; lng: number }) => {
+    setCRef({ layer: o.layer, title: o.title }); setCPoint({ lat: o.lat, lng: o.lng }); setCMsg("");
+    if (mobile) { setMenu(true); setMTab("comm"); } else setCOpen(true);
+    setTimeout(() => (document.querySelector("[data-comment-body]") as HTMLTextAreaElement | null)?.focus(), 60);
+  };
+  const layerLabel = (id: string) => t(pack?.layers.find((l) => l.id === id)?.label ?? ({ campi: "Campi", pivot: "Pivot", tubazioni: "Tubazioni", acqua: "Acqua e pompaggio", impianti: "Altri impianti", suolo: "Suolo per zone" } as Record<string, string>)[id] ?? id);
+  const refLabel = (ref?: string | null) => { if (!ref) return ""; const [l, ...rest] = ref.split("|"); return `${layerLabel(l)} · ${rest.join("|")}`; };
   useEffect(() => {
     if (!pack) return;
     let tries = 0;
-    const iv = setInterval(() => { const m = mapApi.current; if (m || ++tries > 50) { clearInterval(iv); m?.setInfoLayer?.(pack, vis, t); } }, 100);
+    const iv = setInterval(() => { const m = mapApi.current; if (m || ++tries > 50) { clearInterval(iv); m?.setInfoLayer?.(pack, vis, t, onObjComment); } }, 100);
     return () => clearInterval(iv);
-  }, [pack, vis, lang]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pack, vis, lang, mobile]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- Stampa della mappa (A3 orizzontale) con i livelli accesi, legenda, scala, nord e cartiglio ----
+  const [printing, setPrinting] = useState(false);
+  async function printMap() {
+    const m = mapApi.current?.getMap(); if (!m || printing) return;
+    const c0 = m.getCenter(), z0 = m.getZoom(), b0 = m.getBounds();
+    setPrinting(true); setMenu(false); m.closePopup();
+    document.body.classList.add("print-map");
+    await new Promise((r) => setTimeout(r, 60));
+    m.invalidateSize(); m.fitBounds(b0, { animate: false });
+    const L = (await import("leaflet")).default;
+    const sc = L.control.scale({ imperial: false, position: "bottomleft", maxWidth: 220 }).addTo(m);
+    await new Promise((r) => setTimeout(r, 1800));        // piastrelle del satellite alla nuova misura
+    let done = false;
+    const restore = () => {
+      if (done) return; done = true; window.removeEventListener("afterprint", restore);
+      sc.remove(); document.body.classList.remove("print-map"); setPrinting(false);
+      setTimeout(() => { m.invalidateSize(); m.setView(c0, z0, { animate: false }); }, 60);
+    };
+    window.addEventListener("afterprint", restore);
+    window.print();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if (!(window as any).__argusKeepPrint) setTimeout(restore, 400);
+  }
+  const legend = (() => {
+    if (!pack) return [] as [string, string][];
+    const out: [string, string][] = [];
+    for (const l of pack.layers) {
+      if (!vis[l.id]) continue;
+      const f = pack.features.find((x) => x.properties.layer === l.id && x.properties.color);
+      const ov = pack.overlays.find((o) => o.layer === l.id);
+      if (ov?.legend?.length && l.id === "carta_suolo") ov.legend.forEach(([c, k]) => out.push([c, `${t(l.label)}: ${t(k === "scarso" ? "insufficiente" : k)}`]));
+      else out.push([f?.properties.color ?? "#1f2d24", t(l.label)]);
+    }
+    return out;
+  })();
   const DOCS: { kind: string; label: string; icon: string }[] = [
     { kind: "tavole", label: t("Tavole di progetto"), icon: "📐" }, { kind: "elementi", label: t("Tavole degli elementi"), icon: "🔧" },
     { kind: "schede", label: t("Schede tecniche"), icon: "📋" }, { kind: "computo", label: t("Computo metrico"), icon: "🧮" },
@@ -106,9 +164,13 @@ export default function ViewPage({ params }: { params: { token: string } }) {
 
   useEffect(() => {
     api.fetchShare(params.token)
-      .then(setData)
-      .catch((e) => setErr(translateError(t, e instanceof Error ? e.message : String(e))));
-  }, [params.token]);
+      .then((d) => { setData(d); setErr(""); })
+      .catch((e) => {
+        if (e instanceof api.ApiError && e.status === 401) { setLocked(true); return; }
+        if (e instanceof api.ApiError && e.status === 410) { setErr(t("Questo link è scaduto: chiedi un nuovo link a chi ti ha inviato il progetto.")); return; }
+        setErr(translateError(t, e instanceof Error ? e.message : String(e)));
+      });
+  }, [params.token, reload]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Disegna tutto sulla mappa appena i dati e la mappa sono pronti.
   useEffect(() => {
@@ -255,6 +317,8 @@ export default function ViewPage({ params }: { params: { token: string } }) {
                       <p className="text-[10px] text-sage-dark mt-1">{t("Clicca un oggetto sulla mappa per la sua scheda.")}</p>
                     </div>
                   )}
+                  <button className="btn-ghost w-full text-[12px]" onClick={printMap} disabled={printing} data-print-map>🖨 {printing ? t("Preparo la stampa…") : t("Stampa la mappa (A3)")}</button>
+                  {data.expires_at && <p className="text-[10px] text-sage-dark">{t("Link valido fino al {d}", { d: new Date(data.expires_at.endsWith("Z") ? data.expires_at : data.expires_at + "Z").toLocaleDateString(lang, { day: "2-digit", month: "long", year: "numeric" }) })}</p>}
 
                   <div>
                     <div className="text-xs font-semibold text-brand-darker mb-1">{t("Campi")}</div>
@@ -296,16 +360,20 @@ export default function ViewPage({ params }: { params: { token: string } }) {
                             onClick={() => mapApi.current?.flyTo(c.lat as number, c.lng as number, 15)}>📍</button>
                         )}
                       </div>
+                      {c.ref && <div className="text-[11px] text-brand-mid mt-0.5" data-comment-ref>💬 {refLabel(c.ref)}</div>}
                       <div className="text-brand-darker whitespace-pre-wrap break-words mt-0.5">{c.body}</div>
                     </li>
                   ))}
                 </ul>
                 <div className="border-t border-black/5 pt-3 space-y-2">
                   <input value={cAuthor} onChange={(e) => setCAuthor(e.target.value)} maxLength={80} placeholder={t("Il tuo nome")} className="field-input text-sm" />
-                  <textarea value={cBody} onChange={(e) => setCBody(e.target.value)} maxLength={2000} rows={3}
+                  {cRef && <div className="text-[11px] bg-brand/10 text-brand-darker rounded-lg px-2 py-1 flex items-center gap-1" data-comment-target>
+                    <span className="flex-1 truncate">💬 {t("Commento su")}: <b>{refLabel(`${cRef.layer}|${cRef.title}`)}</b></span>
+                    <button className="text-danger shrink-0" onClick={() => { setCRef(null); setCPoint(null); }}>{t("togli")}</button></div>}
+                  <textarea data-comment-body value={cBody} onChange={(e) => setCBody(e.target.value)} maxLength={2000} rows={3}
                     placeholder={t("Scrivi un commento…")} className="field-input text-sm resize-y" />
                   <div className="flex items-center gap-2">
-                    {cPoint ? (
+                    {cRef ? <span className="flex-1" /> : cPoint ? (
                       <span className="text-[11px] text-sage-dark flex-1">📍 {t("Punto sulla mappa")} · <button className="text-danger" onClick={() => setCPoint(null)}>{t("togli")}</button></span>
                     ) : (
                       <button className="btn-ghost flex-1 text-[12px]" onClick={picking ? () => { mapApi.current?.pickPoint(null); setPicking(false); } : startPick}>
@@ -327,6 +395,35 @@ export default function ViewPage({ params }: { params: { token: string } }) {
   return (
     <main>
       <MapCanvas apiRef={mapApi} />
+      {printing && data && (
+        <div className="print-sheet" data-print-sheet>
+          <div className="absolute left-3 top-3 bg-white/95 rounded-md shadow px-3 py-2 max-w-[60%]">
+            <div className="text-[11px] uppercase tracking-wide text-sage-dark">{t("Planimetria di progetto")}</div>
+            <div className="text-[18px] font-bold text-brand-darker leading-tight">{data.project.name}</div>
+          </div>
+          <svg className="absolute right-4 top-3" width="44" height="58" viewBox="0 0 44 58" aria-label="N">
+            <rect x="0" y="0" width="44" height="58" rx="6" fill="rgba(255,255,255,.95)" />
+            <path d="M22 8 L31 38 L22 32 L13 38 Z" fill="#123524" />
+            <text x="22" y="52" textAnchor="middle" fontSize="13" fontWeight="700" fill="#123524">N</text>
+          </svg>
+          {legend.length > 0 && (
+            <div className="absolute left-3 bottom-12 bg-white/95 rounded-md shadow px-3 py-2 text-[11px] text-brand-darker space-y-0.5" data-print-legend>
+              <div className="font-semibold mb-0.5">{t("Legenda")}</div>
+              {legend.map(([c, l], i) => <div key={i} className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded-sm border border-black/20" style={{ background: c }} />{l}</div>)}
+            </div>
+          )}
+          <table className="absolute right-3 bottom-3 bg-white text-[11px] text-brand-darker border border-brand-darker/60 border-collapse shadow" data-print-cartiglio>
+            <tbody>
+              <tr><td className="border border-brand-darker/40 px-2 py-1 text-sage-dark">{t("Progetto")}</td><td className="border border-brand-darker/40 px-2 py-1 font-semibold min-w-[220px]">{data.project.name}</td></tr>
+              <tr><td className="border border-brand-darker/40 px-2 py-1 text-sage-dark">{t("Contenuto")}</td><td className="border border-brand-darker/40 px-2 py-1">{t("Planimetria di progetto")}{legend.length ? ` · ${legend.length} ${t("livelli")}` : ""}</td></tr>
+              <tr><td className="border border-brand-darker/40 px-2 py-1 text-sage-dark">{t("Data")}</td><td className="border border-brand-darker/40 px-2 py-1">{new Date().toLocaleDateString(lang, { day: "2-digit", month: "long", year: "numeric" })}</td></tr>
+              {(data.docs_rev || data.report?.revision) && <tr><td className="border border-brand-darker/40 px-2 py-1 text-sage-dark">{t("Revisione")}</td><td className="border border-brand-darker/40 px-2 py-1">{data.docs_rev || data.report?.revision}</td></tr>}
+              <tr><td className="border border-brand-darker/40 px-2 py-1 text-sage-dark">{t("Formato")}</td><td className="border border-brand-darker/40 px-2 py-1">A3 · {t("immagini satellitari")} Esri</td></tr>
+              <tr><td colSpan={2} className="border border-brand-darker/40 px-2 py-1 text-center font-semibold" style={{ background: "#123524", color: "#fff" }}>Argus Total · Nabu srl — Agrostar Group srl</td></tr>
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="overlay-layer">
         {/* Header adattivo: marchio compatto + nome progetto troncabile + selettore lingua */}
@@ -402,6 +499,20 @@ export default function ViewPage({ params }: { params: { token: string } }) {
           </>
         )}
 
+        {locked && (
+          <div className="absolute inset-0 z-[60] bg-black/45 flex items-center justify-center p-4" data-view-locked>
+            <form className="widget w-full max-w-sm p-5 space-y-3" onSubmit={(e) => { e.preventDefault(); unlock(); }}>
+              <div className="text-base font-semibold text-brand-darker">🔒 {t("Link protetto da password")}</div>
+              <p className="text-[12px] text-sage-dark">{t("Inserisci la password che ti è stata data insieme al link.")}</p>
+              <input type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} className="field-input text-sm" placeholder={t("Password")} data-view-pw />
+              {pwErr && <p className="text-[12px] text-danger">{pwErr}</p>}
+              <div className="flex items-center gap-2">
+                <span className="flex-1">{langSel("field-input h-9 text-sm w-[8rem]")}</span>
+                <button className="btn-primary" disabled={pwBusy || !pw.trim()} type="submit">{pwBusy ? "…" : t("Apri")}</button>
+              </div>
+            </form>
+          </div>
+        )}
         {repOpen && data?.report && <ReportReader token={params.token} info={data.report} onClose={() => setRepOpen(false)} />}
         <div className="absolute bottom-1 left-3 text-[11px] text-white/80 z-10 pointer-events-none">Argus Total · by Nabu srl — Agrostar Group srl</div>
       </div>
