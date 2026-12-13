@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.333";
+const REV = "v0.6.334";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -7458,7 +7458,8 @@ export default function Page() {
   // out: per il PDF di progetto (relazione + tavole) il PDF non si scarica ma torna al chiamante
   // Elaborati del progetto: codice ARGUS-<id>-TAV-01 … come il riferimento Mercurius
   type TvKind = "plan" | "pipe" | "elec" | "can" | "dr" | "phase" | "det" | "wk" | "sch" | "cmp";
-  type TavOut = { blob?: Blob; kinds?: TvKind[]; codes?: string[]; titles?: string[]; lang?: Lang; full?: boolean; defer?: boolean; build?: () => Promise<Blob> };
+  type TavOut = { blob?: Blob; kinds?: TvKind[]; codes?: string[]; titles?: string[]; lang?: Lang; full?: boolean; defer?: boolean; build?: () => Promise<Blob>;
+    buildParts?: () => Promise<Partial<Record<"tavole" | "elementi" | "schede" | "computo", { blob: Blob; pages: number }>>> };
   const elabCode = (pid: number, kind: TvKind, n: number) => `ARGUS-${pid}-${kind === "sch" ? "SCH" : kind === "cmp" ? "CMP" : "TAV"}-${String(n).padStart(2, "0")}`;
   async function downloadTavole(out?: TavOut) {
     if (!projectId || (!pivots.length && !pivotLines.some((l) => l.kind === "pipe"))) { setMsg(t("Posa prima i pivot sul campo attivo.")); return; }
@@ -7471,7 +7472,7 @@ export default function Page() {
       try { const b = await (await fetch("/argusmark.png")).blob(); logo = await new Promise<string>((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = rej; fr.readAsDataURL(b); }); } catch { logo = null; }
       const lng: Lang = (["it", "en", "fr", "es", "pt", "de", "af", "ms", "id"] as Lang[]).includes(pdfLang) ? pdfLang : "en";
       const rev = docRev();
-      const { sheets, sheetsA, sheetsB, wkMeta, common, kinds, codes, titles, cname: wkCli, rev: wkRev, date: wkDate } = inLang(lng, () => {
+      const { sheets, sheetsA, sheetsB, sheetsT, sheetDet, sheetSch, sheetCmp, wkMeta, common, kinds, codes, titles, cname: wkCli, rev: wkRev, date: wkDate } = inLang(lng, () => {
         const n0 = (x: number) => fx(Math.round(x)), n1 = (x: number) => fx(x, { maximumFractionDigits: 1 }), n2 = (x: number) => fx(x, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const LLf = (q: number[]): LL => [q[1], q[0]];
         const pname = projects.find((x) => x.id === pid)?.name || "Argus Total", cname = clients.find((c) => c.id === clientId)?.name || "—";
@@ -7833,13 +7834,16 @@ export default function Page() {
         const wkMeta = kept.map((x, i) => (x[0] === "wk" ? { job: wkJobs[x[2]!], code: codes[i], tav: titles[i].split(" · ")[0] } : null)).filter(Boolean) as { job: { type: string; ctx: Record<string, unknown>; name: string }; code: string; tav: string }[];
         void iWk; void iTail;
         const sheets = [...sheetsA, ...sheetsB];
-        return { sheets, sheetsA, sheetsB, wkMeta, common, kinds, codes, titles, cname, rev, date: new Date().toISOString().slice(0, 10) };
+        const sheetsT = kept.filter((x) => x[1] && !["det", "sch", "cmp"].includes(x[0])).map((x) => x[1]!);
+        const sheetDet = kept.filter((x) => x[0] === "det" && x[1]).map((x) => x[1]!);
+        const sheetSch = kept.filter((x) => x[0] === "sch" && x[1]).map((x) => x[1]!), sheetCmp = kept.filter((x) => x[0] === "cmp" && x[1]).map((x) => x[1]!);
+        return { sheets, sheetsA, sheetsB, sheetsT, sheetDet, sheetSch, sheetCmp, wkMeta, common, kinds, codes, titles, cname, rev, date: new Date().toISOString().slice(0, 10) };
       });
       void sheets;
       if (out) { out.kinds = kinds; out.codes = codes; out.titles = titles; out.lang = lng; }
-      // le tavole di Argus, poi i disegni delle opere di Ceres (A3, con il loro computo dei materiali), poi schede e computo
-      const buildAll = async (): Promise<Blob> => {
-        const parts: ArrayBuffer[] = [await (await TV.buildTavole(sheetsA, common)).arrayBuffer()];
+      // disegni delle opere di Ceres (A3, con il loro computo dei materiali)
+      const buildWk = async (): Promise<ArrayBuffer[]> => {
+        const parts: ArrayBuffer[] = [];
         if (wkMeta.length) {
           const WK = await import("@/lib/ceres-wk/wk.js");
           const I = (await import("@/lib/ceres-wk/i18n.json")).default as Record<string, Record<string, string>>;
@@ -7855,14 +7859,33 @@ export default function Page() {
             try { parts.push(WK.wkPdf(sh, meta).output("arraybuffer")); } catch (e) { console.error(e); }
           }
         }
-        if (sheetsB.length) parts.push(await (await TV.buildTavole(sheetsB, common)).arrayBuffer());
-        if (parts.length === 1) return new Blob([parts[0]], { type: "application/pdf" });
+        return parts;
+      };
+      const merge = async (parts: ArrayBuffer[]): Promise<{ blob: Blob; pages: number }> => {
         const { PDFDocument } = await import("pdf-lib");
         const outDoc = await PDFDocument.load(parts[0]);
         for (const b of parts.slice(1)) { const d2 = await PDFDocument.load(b); (await outDoc.copyPages(d2, d2.getPageIndices())).forEach((pg) => outDoc.addPage(pg)); }
-        return new Blob([await outDoc.save()], { type: "application/pdf" });
+        return { blob: new Blob([await outDoc.save()], { type: "application/pdf" }), pages: outDoc.getPageCount() };
       };
-      if (out?.defer) { out.build = buildAll; return; }
+      // le tavole di Argus, poi i disegni delle opere di Ceres, poi schede e computo
+      const buildAll = async (): Promise<Blob> => {
+        const parts: ArrayBuffer[] = [await (await TV.buildTavole(sheetsA, common)).arrayBuffer(), ...(await buildWk())];
+        if (sheetsB.length) parts.push(await (await TV.buildTavole(sheetsB, common)).arrayBuffer());
+        if (parts.length === 1) return new Blob([parts[0]], { type: "application/pdf" });
+        return (await merge(parts)).blob;
+      };
+      // le stesse pagine divise per il link del cliente: tavole di progetto, tavole degli elementi
+      // (particolari costruttivi e disegni delle opere), schede tecniche, computo
+      const buildParts = async () => {
+        const o: Partial<Record<"tavole" | "elementi" | "schede" | "computo", { blob: Blob; pages: number }>> = {};
+        if (sheetsT.length) o.tavole = await merge([await (await TV.buildTavole(sheetsT, common)).arrayBuffer()]);
+        const el = [...(sheetDet.length ? [await (await TV.buildTavole(sheetDet, common)).arrayBuffer()] : []), ...(await buildWk())];
+        if (el.length) o.elementi = await merge(el);
+        if (sheetSch.length) o.schede = await merge([await (await TV.buildTavole(sheetSch, common)).arrayBuffer()]);
+        if (sheetCmp.length) o.computo = await merge([await (await TV.buildTavole(sheetCmp, common)).arrayBuffer()]);
+        return o;
+      };
+      if (out?.defer) { out.build = buildAll; out.buildParts = buildParts; return; }
       const blob = await buildAll();
       if (out) { out.blob = blob; return; }
       const pname = (projects.find((x) => x.id === pid)?.name || "Argus").replace(/[^\w\-]+/g, "_");
@@ -9760,7 +9783,8 @@ export default function Page() {
       const name = (shareName.trim() || t("Vista {n}", { n: shares.length + 1 }));
       const sv = await api.createShareView(pid, name, { hiddenFields, hiddenPivots, hiddenPipes, source: sourceDrawing({ onlyDrawn: true }) });
       setShareName("");
-      if (shareWithReport && (pivots.length || Object.keys(sysDesigns).length)) await attachReport(sv.token, sv.name);
+      if (shareWithReport && (pivots.length || Object.keys(sysDesigns).length || Object.values(soilStudy).some((x) => x.z || x.props))) await attachReport(sv.token, sv.name);
+      if (shareWithReport) await attachDocs(sv.token, sv.name);
       const url = `${window.location.origin}/view/${sv.token}`;
       try { await navigator.clipboard.writeText(url); setMsg(t("Link «{name}» creato e copiato ✓", { name: sv.name })); }
       catch { setMsg(t("Link «{name}» creato ✓", { name: sv.name })); }
@@ -9786,6 +9810,104 @@ export default function Page() {
       const rv = `Rev ${String(docRev()).padStart(2, "0")}`;
       const r = await api.putShareReport(token, docs, pdfLang, bbox, rv);
       setMsg(t("Relazione allegata al link «{name}» in {n} lingue ✓", { name, n: r.langs.length }));
+      await refreshShares(projectId);
+    } catch (e) { showErr(e); } finally { setRepBusy(""); }
+  }
+  // Mappa informativa del link: oggetti geolocalizzati con la loro scheda (cliccando sulla mappa del cliente)
+  function shareMapPack(): api.ShareMapPack {
+    const F: api.ShareMapPack["features"] = [], O: api.ShareMapPack["overlays"] = [];
+    const L = new Set<string>();
+    const add = (layer: string, geometry: unknown, title: string, rows: [string, string][], color?: string, kind?: string) => { L.add(layer); F.push({ type: "Feature", geometry, properties: { layer, title, rows, color, kind } }); };
+    const n0 = (v: number) => fmt(Math.round(v)), n1 = (v: number) => fmt(v, { maximumFractionDigits: 1 });
+    // campi: scheda al centro del campo
+    for (const f of fields) {
+      if (f.hidden) continue;
+      const ring = f.geom.coordinates[0], cx = ring.reduce((a, q) => a + q[0], 0) / ring.length, cy = ring.reduce((a, q) => a + q[1], 0) / ring.length;
+      const sys = fieldIrrSys(f), crops = cropsOfField(f).map((c) => t(c.label)).join(", ");
+      add("campi", { type: "Point", coordinates: [cx, cy] }, f.name, [["Superficie", `${n1(polyAreaM2(f.geom.coordinates) / 10000)} ha`], ["Colture", crops], ...(sys ? [["Impianto", t(({ pivot: "Pivot", lineari: "Lineari", rotoloni: "Rotoloni", goccia: "Goccia" } as Record<string, string>)[sys] ?? sys)] as [string, string]] : [])], "#1f2d24", "field");
+    }
+    // pivot
+    pivots.forEach((pv, i) => {
+      const cu = (() => { try { return pivotCU(pv); } catch { return null; } })();
+      const f = fields.find((x) => x.id === pv.field);
+      add("pivot", { type: "Point", coordinates: [pv.lng, pv.lat] }, pv.label || `P${i + 1}`, [
+        ["Raggio", `${n0(pv.r)} m`], ["Superficie irrigata", `${n1(pvAreaM2(pv) / 10000)} ha`], ["Portata", `${n1(pivotFlow(pv))} l/s`],
+        ...(pv.deg && pv.deg < 360 ? [["Settore", `${n0(pv.deg)}°`] as [string, string]] : []),
+        ...(pv.gun ? [["Irrigatore finale", `${n0(pv.gun)} m`] as [string, string]] : []),
+        ...(cu ? [["Irrigatori", cu.model] as [string, string], ["Uniformità (CU)", `${n1(cu.CU)} %`] as [string, string]] : []),
+        ...(pv.phase ? [["Fase", String(pv.phase)] as [string, string]] : []),
+        ...(f ? [["Campo", f.name] as [string, string]] : [])], "#2563eb", "pivot");
+    });
+    // tubazioni
+    pivotLines.forEach((l, i) => {
+      if (l.kind !== "pipe" || l.coords.length < 2) return;
+      const len = l.coords.reduce((a, q, k, c) => a + (k ? distM(c[k - 1], q) : 0), 0);
+      const dn = l.dn?.length ? Math.max(...l.dn) : 0, q = l.qs?.length ? Math.max(...l.qs) : 0;
+      add("tubazioni", { type: "LineString", coordinates: l.coords }, `${t("Tubazione")} ${i + 1}`, [["Lunghezza", `${n0(len)} m`], ...(dn ? [["Diametro", `DN ${dn}`] as [string, string]] : []), ...(q ? [["Portata", `${n1(q)} l/s`] as [string, string]] : [])], "#0f2a6b", "pipe");
+    });
+    // fonte e stazioni di pompaggio
+    if (srcPt) add("acqua", { type: "Point", coordinates: [srcPt[0], srcPt[1]] }, t("Presa"), [["Fonte", t(({ fiume: "Fiume", canale: "Canale", lago: "Lago", invaso: "Invaso", pozzo: "Pozzo" } as Record<string, string>)[srcType] ?? srcType)], ...(srcQmax > 0 ? [["Portata disponibile", `${n0(srcQmax)} l/s`] as [string, string]] : [])], "#0891b2", "source");
+    try {
+      for (const st of pumpStationsList()) if (st.pt) add("acqua", { type: "Point", coordinates: [st.pt[0], st.pt[1]] }, st.name, [["Portata", `${n1(st.qLs)} l/s`], ["Prevalenza", `${n0(st.head)} m`], ["Potenza", `${n1(st.kW)} kW`], ["Pompe", `${st.nDuty} + ${Math.max(0, st.nTot - st.nDuty)}`], ...(st.pick ? [["Modello", st.pick.model] as [string, string]] : [])], "#7c3aed", "station");
+    } catch { /* schema della fonte non calcolabile: niente stazioni */ }
+    // altri impianti (goccia, lineari, rotoloni, antibrina): settori e linee
+    try {
+      const it = sysDrawItems();
+      for (const pg of it.polys) add("impianti", { type: "Polygon", coordinates: [pg.ring] }, pg.label ?? t("Impianto"), [], pg.color, "sys");
+      for (const ln of it.lines) add("impianti", ln.parts ? { type: "MultiLineString", coordinates: ln.parts } : { type: "LineString", coordinates: ln.coords }, "", [], ln.color, "sysline");
+    } catch { /* */ }
+    // suolo: zone omogenee e punti di campionamento degli studi salvati
+    for (const [k, st] of Object.entries(soilStudy)) {
+      if (!st.z) continue;
+      const f = k.startsWith("d:") ? null : fieldOfKey(k);
+      if (!k.startsWith("d:") && (!f || st.gk !== geomKey(f.geom))) continue;
+      const rows = studyRows(st);
+      O.push({ layer: "suolo", image: st.z.image, bounds: st.z.bounds, legend: st.z.zones.map((z) => [st.z!.colors[z.zone - 1], `Z${z.zone}`] as [string, string]) });
+      for (const ft of st.z.features) {
+        const r = rows.find((x) => x.z.zone === ft.properties.zone);
+        add("suolo", ft.geometry, `${t("Zona")} ${ft.properties.zone}${f ? ` · ${f.name}` : ""}`, r ? [
+          ["Superficie", `${n1(r.z.area_ha)} ha`], ...(r.so.ph != null ? [["pH", n1(r.so.ph)] as [string, string]] : []),
+          ...(r.so.soc != null ? [["Carbonio organico", `${n1(r.so.soc)} g/kg`] as [string, string]] : []),
+          ...(r.taw != null ? [["Acqua disponibile", `${n0(r.taw)} mm/m`] as [string, string]] : []),
+          ["Infiltrazione di base", `${n0(r.inf)} mm/h`], ["Dose irrigua", `${r.dose} %`]] : [], st.z.colors[ft.properties.zone - 1], "zone");
+      }
+      for (const x of st.samples) add("suolo", { type: "Point", coordinates: [x.lon, x.lat] }, x.id, [["Zona", `Z${x.zone}`], ["Campione", t("campione composto: 10–15 carotaggi 0–30 cm entro 15 m dal punto")]], "#111827", "sample");
+    }
+    if (soilArea) O.push({ layer: "carta_suolo", image: soilArea.d.image, bounds: soilArea.d.bounds, legend: ["ottimo", "buono", "discreto", "scarso"].map((c) => [soilArea.d.summary.colors[c], c] as [string, string]) });
+    if (soilArea) L.add("carta_suolo");
+    // canali e corsi d'acqua sono già disegnati dal link; qui la loro scheda
+    canals.forEach((c, i) => { if (c.hidden || !c.geojson?.coordinates?.length) return; const cs = c.geojson.coordinates as number[][];
+      add("acqua", { type: "LineString", coordinates: cs }, `${t("Canale")} ${i + 1}`, [["Lunghezza", `${n0(cs.reduce((a, q, k) => a + (k ? distM(cs[k - 1], q) : 0), 0))} m`]], "#0ea5e9", "canal"); });
+    const LAB: Record<string, string> = { campi: "Campi", pivot: "Pivot", tubazioni: "Tubazioni", acqua: "Acqua e pompaggio", impianti: "Altri impianti", suolo: "Suolo per zone", carta_suolo: "Carta consigliata del suolo" };
+    const order = ["campi", "pivot", "tubazioni", "acqua", "impianti", "suolo", "carta_suolo"];
+    return { layers: order.filter((x) => L.has(x)).map((id) => ({ id, label: LAB[id], on: id !== "carta_suolo" })), features: F, overlays: O };
+  }
+  // Allega al link: mappa informativa, tavole di progetto, tavole degli elementi, schede tecniche, computo e KMZ
+  async function attachDocs(token: string, name: string) {
+    if (!projectId) return;
+    setRepBusy(token);
+    try {
+      setMsg(t("Preparo la mappa informativa…"));
+      const pack = shareMapPack();
+      await api.putShareFile(token, "map", new Blob([JSON.stringify(pack)], { type: "application/json" }), "mappa.json");
+      let n = 1;
+      if (pivots.length || pivotLines.some((l) => l.kind === "pipe")) {
+        setMsg(t("Preparo le tavole…"));
+        const tav: TavOut = { full: true, defer: true }; await downloadTavole(tav);
+        if (tav.buildParts) {
+          const parts = await tav.buildParts();
+          const nm: Record<string, string> = { tavole: t("Tavole di progetto"), elementi: t("Tavole degli elementi"), schede: t("Schede tecniche"), computo: t("Computo metrico") };
+          for (const [k, v] of Object.entries(parts)) { if (!v) continue; await api.putShareFile(token, k, v.blob, `${safe(nm[k])}.pdf`, v.pages); n++; }
+        }
+      }
+      // KMZ del progetto: campi e pivot
+      const items = [...fields.filter((f) => !f.hidden).map((f) => ({ name: f.name, geom: f.geom as ExportGeom })),
+        ...pivots.map((pv, i) => ({ name: pv.label || `P${i + 1}`, geom: { type: "Polygon", coordinates: [Array.from({ length: 73 }, (_, k) => { const th = (k * 5 * Math.PI) / 180, kx = 111320 * Math.cos((pv.lat * Math.PI) / 180); return [pv.lng + (Math.sin(th) * pv.r) / kx, pv.lat + (Math.cos(th) * pv.r) / 110540]; })] } as ExportGeom }))];
+      if (items.length) {
+        const zip = new JSZip(); zip.file("doc.kml", kmlForGeoms(items));
+        await api.putShareFile(token, "kmz", await zip.generateAsync({ type: "blob", mimeType: "application/vnd.google-earth.kmz" }), `${safe(name)}.kmz`); n++;
+      }
+      setMsg(t("Documenti allegati al link «{name}»: {n} ✓", { name, n: String(n) }));
       await refreshShares(projectId);
     } catch (e) { showErr(e); } finally { setRepBusy(""); }
   }
@@ -16265,7 +16387,7 @@ export default function Page() {
               </div>
               <label className="flex items-center gap-1.5 text-[11px] text-sage-dark mt-1" data-share-report>
                 <input type="checkbox" checked={shareWithReport} onChange={(e) => setShareWithReport(e.target.checked)} />
-                {t("Allega la relazione tecnica, leggibile nel link in tutte le lingue")}</label>
+                {t("Allega relazione, tavole, schede, computo e mappa informativa")}</label>
               {shares.length > 0 && (
                 <ul className="mt-2 space-y-1">
                   {shares.map((s) => {
@@ -16275,6 +16397,7 @@ export default function Page() {
                         <span className="flex-1 truncate font-medium text-brand-darker">{s.name}</span>
                         {s.report_langs?.length ? <span className="text-[10px] text-brand shrink-0" title={t("Relazione allegata")}>📄 {s.report_langs.length}</span> : null}
                         <button className="text-brand-mid shrink-0 px-1" disabled={!!repBusy} title={s.report_langs?.length ? t("Aggiorna la relazione allegata") : t("Allega la relazione tecnica")} onClick={() => attachReport(s.token, s.name)} data-share-attach>{repBusy === s.token ? "…" : "📄"}</button>
+                        <button className="text-brand-mid shrink-0 px-1" disabled={!!repBusy} title={s.files?.length ? t("Aggiorna tavole, schede, computo e mappa del link") : t("Allega tavole, schede, computo e mappa al link")} onClick={() => attachDocs(s.token, s.name)} data-share-docs>{repBusy === s.token ? "…" : s.files?.length ? "📎✓" : "📎"}</button>
                         <button className="text-brand-mid shrink-0 px-1" title={t("Copia link")} onClick={() => { navigator.clipboard?.writeText(url); setMsg(t("Link copiato ✓")); }}>⧉</button>
                         <a className="text-brand-mid shrink-0 px-1" title={t("Apri")} href={url} target="_blank" rel="noreferrer">↗</a>
                         <button className="text-danger shrink-0 px-1" title={t("Elimina link")} onClick={() => removeShare(s.token)}>✕</button>

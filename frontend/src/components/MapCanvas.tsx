@@ -129,6 +129,9 @@ export type MapHandle = {
   pickPoint: (cb: ((lat: number, lng: number) => void) | null) => void;
   setCommentPins: (pins: { lat: number; lng: number; n: number; text: string; done?: boolean }[]) => void;
   // Punti di campionamento del suolo (trascinabili): etichetta, colore della zona, analisi già inserita.
+  // Mappa informativa del link per il cliente: oggetti con la loro scheda (popup al clic) e carte in sovrapposizione
+  setInfoLayer: (pack: { features: { geometry: any; properties: { layer: string; title: string; rows?: [string, string][]; color?: string; kind?: string } }[];
+    overlays: { layer: string; image: string; bounds: [[number, number], [number, number]] }[] } | null, visible: Record<string, boolean>, tr: (s: string) => string) => void;
   showSamples: (pts: { lat: number; lng: number; label: string; color: string; done?: boolean; tip?: string }[] | null, onMove?: (i: number, lat: number, lng: number) => void) => void;
   // Fonte d'acqua e schema d'impianto (presa, adduttrice, vasca): solo disegno.
   setSourceScheme: (d: { src: number[] | null; line?: number[][] | null; lineKind?: "pipe" | "canal"; branches?: { coords: number[][]; kind: "pipe" | "canal"; label?: string }[];
@@ -251,6 +254,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const pickRef = useRef<((lat: number, lng: number) => void) | null>(null);
   const commentsRef = useRef<L.LayerGroup | null>(null);
   const samplesRef = useRef<L.LayerGroup | null>(null);
+  const infoRef = useRef<L.LayerGroup | null>(null);
   const sourceRef = useRef<L.LayerGroup | null>(null);
   const designRef = useRef<L.LayerGroup | null>(null);   // lineari, rotoloni, goccia
   // Etichette dei pivot (superficie · portata): visibili solo se il cerchio a
@@ -496,6 +500,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     map.on("moveend", () => { weRef.current?.render(); });
     commentsRef.current = L.layerGroup().addTo(map);
     samplesRef.current = L.layerGroup().addTo(map);
+    infoRef.current = L.layerGroup().addTo(map);
     sourceRef.current = L.layerGroup().addTo(map);
 
     // Clic sulla mappa: misura (se attiva) oppure selezione punto (presa/finale).
@@ -1206,6 +1211,36 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         for (const l of d.lines) {
           const ll = l.parts ? l.parts.map((pp) => pp.map((q) => [q[1], q[0]] as [number, number])) : l.coords.map((q) => [q[1], q[0]] as [number, number]);
           g.addLayer(L.polyline(ll, { color: l.color, weight: l.weight ?? 2, opacity: l.opacity ?? 1, dashArray: l.dashed ? "6,4" : undefined, interactive: false }));
+        }
+      },
+      setInfoLayer(pack, visible, tr) {
+        const g = infoRef.current; if (!g) return;
+        g.clearLayers();
+        if (!pack) return;
+        const esc = (x: string) => String(x).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[ch] as string));
+        const html = (pr: { title: string; rows?: [string, string][] }) => `<div style="font:12px Inter,system-ui,sans-serif;min-width:170px"><div style="font-weight:700;color:#123524;margin-bottom:4px">${esc(pr.title)}</div>`
+          + (pr.rows?.length ? `<table style="border-collapse:collapse;width:100%">${pr.rows.map(([k, v]) => `<tr><td style="color:#5b6b60;padding:1px 8px 1px 0;white-space:nowrap">${esc(tr(k))}</td><td style="text-align:right;font-weight:600;color:#123524">${esc(v)}</td></tr>`).join("")}</table>` : "") + "</div>";
+        for (const o of pack.overlays) if (visible[o.layer] && o.layer !== "suolo") g.addLayer(L.imageOverlay(o.image, o.bounds as L.LatLngBoundsExpression, { opacity: 0.75, interactive: false }));
+        for (const f of pack.features) {
+          const pr = f.properties; if (!visible[pr.layer]) continue;
+          const col = pr.color || "#1f2d24", gm = f.geometry;
+          let ly: L.Layer | null = null;
+          if (gm.type === "Point") {
+            const [x, y] = gm.coordinates;
+            const r = pr.kind === "field" ? 7 : pr.kind === "sample" ? 5 : pr.kind === "station" || pr.kind === "source" ? 8 : 6;
+            ly = L.circleMarker([y, x], { radius: r, color: "#fff", weight: 2, fillColor: col, fillOpacity: 0.95, className: `argus-info-${pr.layer}` });
+          } else if (gm.type === "LineString" || gm.type === "MultiLineString") {
+            const ll = gm.type === "LineString" ? [gm.coordinates.map((c: number[]) => [c[1], c[0]])] : gm.coordinates.map((p: number[][]) => p.map((c) => [c[1], c[0]]));
+            ly = pr.kind === "sysline" ? L.polyline(ll, { color: col, weight: 1.5, opacity: 0.9, interactive: false, className: `argus-info-${pr.layer}` })
+              : L.polyline(ll, { color: col, weight: 9, opacity: 0.001, className: `argus-info-${pr.layer}` });             // linea già disegnata: qui solo la scheda al clic
+          } else if (gm.type === "Polygon" || gm.type === "MultiPolygon") {
+            const polys = gm.type === "Polygon" ? [gm.coordinates] : gm.coordinates;
+            ly = L.polygon(polys.map((p: number[][][]) => p.map((r) => r.map((c) => [c[1], c[0]]))), { color: pr.kind === "zone" ? "#1f2d24" : col, weight: pr.kind === "zone" ? 0.6 : 1.2, fillColor: col, fillOpacity: pr.kind === "zone" ? 0.5 : 0.22, className: `argus-info-${pr.layer}` });
+          }
+          if (!ly) continue;
+          if (pr.title || pr.rows?.length) (ly as L.Path).bindPopup(html(pr), { maxWidth: 300 });
+          if (pr.kind === "field" || pr.kind === "sample" || pr.kind === "station") (ly as L.Path).bindTooltip(esc(pr.title), { direction: "top", offset: [0, -6] });
+          g.addLayer(ly);
         }
       },
       showSamples(pts, onMove) {

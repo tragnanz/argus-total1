@@ -36,7 +36,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Area, Project, ProjectLayer, Share, ShareComment, ShareReport, ShareView, User
+from ..models import Area, Project, ProjectLayer, Share, ShareComment, ShareFile, ShareReport, ShareView, User
 from ..security import get_current_user
 from ..access import own_project
 
@@ -54,6 +54,7 @@ class ShareOut(BaseModel):
     name: str
     created_at: str | None = None
     report_langs: list[str] | None = None
+    files: list[str] | None = None
 
 
 # ---- Compat: singolo link legacy (una tantum per progetto) ----
@@ -92,8 +93,11 @@ def list_shares(project_id: int, db: Session = Depends(get_db), user: User = Dep
         .order_by(ShareView.created_at.desc())
     ).all()
     reps = {r.token: r.langs.split(",") for r in db.scalars(select(ShareReport).where(ShareReport.project_id == project_id)).all()}
+    fl: dict[str, list[str]] = {}
+    for tk, kd in db.execute(select(ShareFile.token, ShareFile.kind).where(ShareFile.project_id == project_id)).all():
+        fl.setdefault(tk, []).append(kd)
     return [ShareOut(token=x.token, name=x.name, created_at=x.created_at.isoformat() if x.created_at else None,
-                     report_langs=reps.get(x.token)) for x in rows]
+                     report_langs=reps.get(x.token), files=fl.get(x.token)) for x in rows]
 
 
 @router.delete("/shares/{token}", status_code=204)
@@ -105,6 +109,8 @@ def delete_share(token: str, db: Session = Depends(get_db), user: User = Depends
         rep = db.scalar(select(ShareReport).where(ShareReport.token == token))
         if rep:
             db.delete(rep)
+        for f in db.scalars(select(ShareFile).where(ShareFile.token == token)).all():
+            db.delete(f)
         db.commit()
         _pdf_drop(token)
 
@@ -133,8 +139,11 @@ def get_share(token: str, db: Session = Depends(get_db)):
     areas = db.scalars(select(Area).where(Area.project_id == p.id)).all()
     layers = db.scalars(select(ProjectLayer).where(ProjectLayer.project_id == p.id)).all()
     rep = db.scalar(select(ShareReport).where(ShareReport.token == token))
+    files = db.execute(select(ShareFile.kind, ShareFile.name, ShareFile.mime, ShareFile.size, ShareFile.pages, ShareFile.updated_at)
+                       .where(ShareFile.token == token)).all()
     return {
         "project": {"name": p.name, "crop": p.crop},
+        "files": [{"kind": k, "name": n, "mime": m, "size": sz, "pages": pg, "updated_at": u.isoformat() if u else None} for k, n, m, sz, pg, u in files],
         "config": config,
         "report": {"langs": rep.langs.split(","), "default_lang": rep.default_lang, "revision": rep.revision,
                    "updated_at": rep.updated_at.isoformat() if rep.updated_at else None} if rep else None,
@@ -398,3 +407,59 @@ def get_share_report_pdf(token: str, lang: str | None = None, db: Session = Depe
             _PDF_CACHE[(token, lg)] = (stamp, pdf)
     name = f"relazione_{lg}.pdf"
     return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{name}"'})
+
+
+
+# ---------------- Documenti allegati al link (tavole, schede, computo, KMZ, mappa informativa) ----------------
+FILE_KINDS = {"tavole": "application/pdf", "elementi": "application/pdf", "schede": "application/pdf", "computo": "application/pdf",
+              "kmz": "application/vnd.google-earth.kmz", "map": "application/json"}
+_FILE_MAX = 60_000_000
+
+
+@router.put("/shares/{token}/files/{kind}")
+async def put_share_file(token: str, kind: str, request: Request, name: str = "", pages: int = 0,
+                         db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Allega (o sostituisce) un documento al link: il corpo della richiesta è il file stesso."""
+    if kind not in FILE_KINDS:
+        raise HTTPException(422, "Tipo di documento non previsto")
+    project_id, _ = _share_of(db, token)
+    own_project(db, user, project_id)
+    if int(request.headers.get("content-length") or 0) > _FILE_MAX:
+        raise HTTPException(413, "File troppo grande")
+    data = await request.body()
+    if not data or len(data) > _FILE_MAX:
+        raise HTTPException(413 if data else 422, "File troppo grande" if data else "File vuoto")
+    if FILE_KINDS[kind] == "application/pdf" and not data.startswith(b"%PDF"):
+        raise HTTPException(422, "Non è un PDF")
+    f = db.scalar(select(ShareFile).where(ShareFile.token == token, ShareFile.kind == kind))
+    if not f:
+        f = ShareFile(token=token, project_id=project_id, kind=kind, data=b"")
+        db.add(f)
+    f.data = data; f.size = len(data); f.mime = FILE_KINDS[kind]; f.name = (name or kind)[:200]; f.pages = max(0, int(pages))
+    db.commit()
+    return {"kind": kind, "size": len(data)}
+
+
+@router.delete("/shares/{token}/files/{kind}", status_code=204)
+def delete_share_file(token: str, kind: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    project_id, _ = _share_of(db, token)
+    own_project(db, user, project_id)
+    f = db.scalar(select(ShareFile).where(ShareFile.token == token, ShareFile.kind == kind))
+    if f:
+        db.delete(f); db.commit()
+
+
+@router.get("/share/{token}/files/{kind}")
+def get_share_file(token: str, kind: str, download: int = 0, db: Session = Depends(get_db)):
+    """Documento allegato al link, pubblico come il link: PDF aperti nel browser (stampabili) o scaricati."""
+    from fastapi import Response
+    _share_of(db, token)
+    f = db.scalar(select(ShareFile).where(ShareFile.token == token, ShareFile.kind == kind))
+    if not f:
+        raise HTTPException(404, "Documento non allegato a questo link")
+    ext = {"application/pdf": "pdf", "application/json": "json", "application/vnd.google-earth.kmz": "kmz"}.get(f.mime, "bin")
+    fname = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in (f.name or kind))
+    if not fname.lower().endswith("." + ext):
+        fname += "." + ext
+    disp = "attachment" if download or ext == "kmz" else "inline"
+    return Response(f.data, media_type=f.mime, headers={"Content-Disposition": f'{disp}; filename="{fname}"', "Cache-Control": "private, max-age=300"})

@@ -100,6 +100,8 @@ try {
   await page.locator('button:has-text("Crea link")').click();
   await page.waitForFunction(() => /Relazione allegata al link/.test(document.body.innerText), null, { timeout: 300000 });
   const tAtt = (Date.now() - tl) / 1000;
+  await page.waitForFunction(() => /Documenti allegati al link/.test(document.body.innerText), null, { timeout: 300000 });
+  console.log("  " + (await page.locator("body").innerText()).match(/Documenti allegati al link[^\n]*/)?.[0]);
   const shares = await fetch(`${API}/projects/${p.id}/shares`, { headers: { Authorization: `Bearer ${tok}` } }).then((r) => r.json());
   const sh = shares[0];
   ok((sh?.report_langs?.length ?? 0) >= 18, `Link: relazione allegata in ${sh?.report_langs?.length ?? 0} lingue (${tAtt.toFixed(0)} s)`);
@@ -119,6 +121,37 @@ try {
     if (lg === "ar") ok((await vp.locator("[data-report-reader]").getAttribute("dir")) === "rtl", "Link: arabo da destra a sinistra");
   }
   await vp.screenshot({ path: path.join(SH, "4_link_relazione_zh.png") });
+  // documenti e mappa informativa del link
+  const sd = await fetch(`${API}/share/${sh.token}`).then((r) => r.json());
+  const kinds = (sd.files ?? []).map((f) => f.kind);
+  ok(["map", "tavole", "schede", "computo", "kmz"].every((k) => kinds.includes(k)), `Link: file allegati ${kinds.join(", ")}`);
+  for (const f of sd.files ?? []) {
+    const r = await fetch(`${API}/share/${sh.token}/files/${f.kind}`); const b = Buffer.from(await r.arrayBuffer());
+    const good = f.mime === "application/pdf" ? b.subarray(0, 4).toString() === "%PDF" : f.kind === "kmz" ? b.subarray(0, 2).toString() === "PK" : !!JSON.parse(b.toString()).layers;
+    ok(r.ok && good && b.length === f.size, `Link: ${f.kind} ${f.pages ? f.pages + " pag., " : ""}${Math.round(b.length / 1024)} kB, ${r.headers.get("content-disposition")}`);
+  }
+  await vp.locator("[data-report-reader] button").first().click().catch(() => {});
+  await vp.keyboard.press("Escape").catch(() => {});
+  await vp.goto(`${URL}/view/${sh.token}`); await vp.waitForTimeout(4000);
+  const docs = await vp.locator("[data-view-doc]").evaluateAll((els) => els.map((e) => e.getAttribute("data-view-doc")));
+  ok(docs.includes("relazione") && docs.includes("tavole") && docs.includes("kmz"), `Vista: documenti ${docs.join(", ")}`);
+  const href = await vp.locator('[data-view-doc="tavole"] a').first().getAttribute("href");
+  ok(/\/files\/tavole$/.test(href ?? ""), `Vista: «Apri» tavole → ${href}`);
+  const layers = await vp.locator("[data-view-layer]").evaluateAll((els) => els.map((e) => e.getAttribute("data-view-layer")));
+  ok(layers.length >= 2, `Vista: livelli ${layers.join(", ")}`);
+  const nInfo = await vp.evaluate(() => document.querySelectorAll(".leaflet-interactive").length);
+  await vp.locator('[data-view-layer="pivot"] input').uncheck().catch(() => {}); await vp.waitForTimeout(500);
+  const nOff = await vp.evaluate(() => document.querySelectorAll(".leaflet-interactive").length);
+  ok(nOff < nInfo, `Vista: spegnendo i pivot gli oggetti passano da ${nInfo} a ${nOff}`);
+  await vp.locator('[data-view-layer="pivot"] input').check().catch(() => {}); await vp.waitForTimeout(500);
+  const mk = vp.locator("path.leaflet-interactive.argus-info-pivot").first();
+  if (await mk.count()) { await mk.click({ force: true }); await vp.waitForTimeout(600); }
+  const pop = await vp.locator(".leaflet-popup-content").innerText().catch(() => "");
+  console.log("  popup: " + pop.replace(/\s+/g, " ").slice(0, 200));
+  ok(/ m\b/.test(pop) && /l\/s/.test(pop) && /\(CU\)/.test(pop), "Vista: scheda del pivot con raggio, portata e CU");
+  await vp.screenshot({ path: path.join(SH, "6_link_mappa_info.png") });
+  await vp.locator("[data-open-report]").click();
+  await vp.locator("[data-report-reader] .rr-ch").first().waitFor({ timeout: 60000 });
   const pdfR = await fetch(`${API}/share/${sh.token}/report.pdf?lang=en`);
   const pdfB = Buffer.from(await pdfR.arrayBuffer());
   ok(pdfR.ok && pdfB.subarray(0, 4).toString() === "%PDF", `Link: PDF della relazione in inglese (${Math.round(pdfB.length / 1024)} kB)`);

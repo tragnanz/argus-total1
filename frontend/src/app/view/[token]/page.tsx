@@ -85,6 +85,24 @@ export default function ViewPage({ params }: { params: { token: string } }) {
   };
 
   const fmtHa = (n?: number | null) => (n == null ? "?" : `${fmt(Math.round(n))} ha`);
+  // mappa informativa (oggetti con la loro scheda) e livelli accesi
+  const [pack, setPack] = useState<api.ShareMapPack | null>(null);
+  const [vis, setVis] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    if (!data?.files?.some((f) => f.kind === "map")) return;
+    api.fetchShareMap(params.token).then((p) => { if (!p) return; setPack(p); setVis(Object.fromEntries(p.layers.map((l) => [l.id, l.on !== false]))); }).catch(() => { /* */ });
+  }, [data, params.token]);
+  useEffect(() => {
+    if (!pack) return;
+    let tries = 0;
+    const iv = setInterval(() => { const m = mapApi.current; if (m || ++tries > 50) { clearInterval(iv); m?.setInfoLayer?.(pack, vis, t); } }, 100);
+    return () => clearInterval(iv);
+  }, [pack, vis, lang]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const DOCS: { kind: string; label: string; icon: string }[] = [
+    { kind: "tavole", label: t("Tavole di progetto"), icon: "📐" }, { kind: "elementi", label: t("Tavole degli elementi"), icon: "🔧" },
+    { kind: "schede", label: t("Schede tecniche"), icon: "📋" }, { kind: "computo", label: t("Computo metrico"), icon: "🧮" },
+    { kind: "kmz", label: t("Progetto per Google Earth (KMZ)"), icon: "🌍" }];
+  const fmtSize = (b: number) => (b > 1e6 ? `${fmt(b / 1e6, { maximumFractionDigits: 1 })} MB` : `${fmt(Math.max(1, Math.round(b / 1e3)))} kB`);
 
   useEffect(() => {
     api.fetchShare(params.token)
@@ -203,6 +221,40 @@ export default function ViewPage({ params }: { params: { token: string } }) {
                     {stat(t("Pivot"), nPivots)}
                     {stat(t("Area irrigata"), netHa != null ? fmtHa(netHa) : "—")}
                   </div>
+
+                  {(data.report || (data.files ?? []).some((f) => f.kind !== "map")) && (
+                    <div data-view-docs>
+                      <div className="text-xs font-semibold text-brand-darker mb-1">{t("Documenti di progetto")}</div>
+                      <ul className="space-y-1">
+                        {data.report && (
+                          <li className="text-sm bg-panel rounded-lg px-2 py-1.5 flex items-center gap-2" data-view-doc="relazione">
+                            <span className="flex-1 min-w-0 truncate">📄 {t("Relazione tecnica")}</span>
+                            <button className="text-brand-mid text-[12px] shrink-0" onClick={() => setRepOpen(true)}>{t("Leggi")}</button>
+                            <a className="text-brand-mid text-[12px] shrink-0" href={api.shareReportPdfUrl(params.token, lang)} target="_blank" rel="noreferrer">PDF</a>
+                          </li>)}
+                        {DOCS.map((d) => { const f = data.files?.find((x) => x.kind === d.kind); if (!f) return null; const pdf = f.mime === "application/pdf"; return (
+                          <li key={d.kind} className="text-sm bg-panel rounded-lg px-2 py-1.5 flex items-center gap-2" data-view-doc={d.kind}>
+                            <span className="flex-1 min-w-0 truncate">{d.icon} {d.label} <span className="text-[11px] text-sage-dark">· {f.pages ? `${f.pages} ${t("pag.")} · ` : ""}{fmtSize(f.size)}</span></span>
+                            {pdf && <a className="text-brand-mid text-[12px] shrink-0" href={api.shareFileUrl(params.token, d.kind)} target="_blank" rel="noreferrer" title={t("Apri nel browser per leggere o stampare")}>{t("Apri")}</a>}
+                            <a className="text-brand-mid text-[12px] shrink-0" href={api.shareFileUrl(params.token, d.kind, true)}>{t("Scarica")}</a>
+                          </li>); })}
+                      </ul>
+                      <p className="text-[10px] text-sage-dark mt-1">{t("I PDF si aprono nel browser: da lì si possono stampare.")}{data.report?.revision ? ` · ${data.report.revision}` : ""}</p>
+                    </div>
+                  )}
+
+                  {pack && pack.layers.length > 0 && (
+                    <div data-view-layers>
+                      <div className="text-xs font-semibold text-brand-darker mb-1">{t("Sulla mappa")}</div>
+                      <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+                        {pack.layers.map((l) => (
+                          <label key={l.id} className="flex items-center gap-1.5 text-[12px] text-brand-darker" data-view-layer={l.id}>
+                            <input type="checkbox" checked={!!vis[l.id]} onChange={(e) => setVis((v) => ({ ...v, [l.id]: e.target.checked }))} />{t(l.label)}
+                          </label>))}
+                      </div>
+                      <p className="text-[10px] text-sage-dark mt-1">{t("Clicca un oggetto sulla mappa per la sua scheda.")}</p>
+                    </div>
+                  )}
 
                   <div>
                     <div className="text-xs font-semibold text-brand-darker mb-1">{t("Campi")}</div>

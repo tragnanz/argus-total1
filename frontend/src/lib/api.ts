@@ -239,8 +239,25 @@ export const deleteLayer = (id: number) =>
 
 // ---- Link pubblici di sola lettura (multipli per progetto) ----
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type ShareFileInfo = { kind: string; name: string; mime: string; size: number; pages: number; updated_at?: string | null };
 export type ShareData = { project: { name: string; crop?: string | null }; areas: any[]; layers: any[]; config?: any;
-  report?: { langs: string[]; default_lang: string; revision?: string; updated_at?: string | null } | null };
+  report?: { langs: string[]; default_lang: string; revision?: string; updated_at?: string | null } | null; files?: ShareFileInfo[] };
+// Documenti allegati al link (tavole, elementi, schede, computo, KMZ) e mappa informativa (JSON)
+export async function putShareFile(token: string, kind: string, body: Blob, name: string, pages = 0): Promise<{ kind: string; size: number }> {
+  const tok = getToken();
+  const res = await fetch(`${API_BASE}/api/shares/${encodeURIComponent(token)}/files/${kind}?name=${encodeURIComponent(name)}&pages=${pages}`,
+    { method: "PUT", body, headers: { "Content-Type": body.type || "application/octet-stream", ...(tok ? { Authorization: `Bearer ${tok}` } : {}) } });
+  if (!res.ok) { let d = res.statusText; try { d = (await res.json())?.detail ?? d; } catch { /* */ } throw new Error(d); }
+  return res.json();
+}
+export const shareFileUrl = (token: string, kind: string, download = false) =>
+  `${API_BASE}/api/share/${encodeURIComponent(token)}/files/${kind}${download ? "?download=1" : ""}`;
+export type ShareMapPack = { layers: { id: string; label: string; on?: boolean }[];
+  features: { type: "Feature"; geometry: any; properties: { layer: string; title: string; rows?: [string, string][]; color?: string; kind?: string } }[];
+  overlays: { layer: string; image: string; bounds: [[number, number], [number, number]]; legend?: [string, string][] }[] };
+export const fetchShareMap = async (token: string): Promise<ShareMapPack | null> => {
+  const r = await fetch(shareFileUrl(token, "map")); return r.ok ? r.json() : null;
+};
 // Relazione tecnica allegata al link (tutte le lingue)
 export type ShareReport = { lang: string; langs: string[]; default_lang: string; revision?: string; updated_at?: string | null; doc: any };
 export const putShareReport = (token: string, docs: Record<string, unknown>, default_lang: string, bbox: number[] | null, revision: string) =>
@@ -249,7 +266,7 @@ export const fetchShareReport = (token: string, lang: string) =>
   req<ShareReport>(`/api/share/${encodeURIComponent(token)}/report?lang=${encodeURIComponent(lang)}`);
 export const shareReportPdfUrl = (token: string, lang: string) =>
   `${API_BASE}/api/share/${encodeURIComponent(token)}/report.pdf?lang=${encodeURIComponent(lang)}`;
-export type ShareView = { token: string; name: string; created_at?: string | null; report_langs?: string[] | null };
+export type ShareView = { token: string; name: string; created_at?: string | null; report_langs?: string[] | null; files?: string[] | null };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const createShareView = (projectId: number, name: string, config: any) =>
   req<ShareView>(`/api/projects/${projectId}/shares`, { method: "POST", body: JSON.stringify({ name, config }) });
