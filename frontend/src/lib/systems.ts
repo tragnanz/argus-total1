@@ -165,7 +165,10 @@ function rowIntervals(poly: P[], x: number, d: number): [number, number][] {
 }
 // rowSp: interfila del sesto (m); headland: capezzagna lungo il bordo (m). Con rowSp i filari
 // sono generati paralleli alle ali, a passo rowSp, e assegnati ai settori.
-export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az: number | null; rowSp?: number; headland?: number }): { fieldHa: number; sectors: DripSector[]; submains: LL[][]; subLen: number; az: number; rows: DripRow[]; rowLen: number } {
+// Rete di un settore: valvola in testa ai filari (sulla dorsale lungo la capezzagna), collettore lungo i
+// filari fino all'ultima secondaria del settore, metri di secondaria del settore.
+export type DripNet = { i: number; valve: LL; collector: LL[]; collLen: number; subLen: number; subN: number };
+export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az: number | null; rowSp?: number; headland?: number }): { fieldHa: number; sectors: DripSector[]; submains: LL[][]; subLen: number; az: number; rows: DripRow[]; rowLen: number; nets: DripNet[]; main: LL[]; mainLen: number } {
   const f = frameOf(ring, o.az);
   const fieldM2 = areaM2(f.poly);
   // Settori: strisce di pari superficie lungo x
@@ -209,5 +212,27 @@ export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az
       }
     }
   }
-  return { fieldHa: fieldM2 / 10000, sectors, submains, subLen, az: f.az, rows, rowLen };
+  // rete: per ogni settore il collettore al centro della striscia, dalla testata (y minima del campo
+  // a quella x, più metà capezzagna) all'ultima secondaria; la dorsale unisce le valvole lungo la testata
+  const subYs: number[] = []; for (let y = ymin + step / 2; y < ymax; y += step) subYs.push(y);
+  const nets: DripNet[] = [];
+  const hl0 = Math.max(2, (o.headland ?? 0) / 2);
+  for (let k = 0; k < n; k++) {
+    const xc = (cuts[k] + cuts[k + 1]) / 2;
+    const iv = scan(f.poly, xc); if (!iv.length) continue;
+    const y0 = iv[0][0] + Math.min(hl0, (iv[0][1] - iv[0][0]) / 4);
+    let yTop = y0, subL = 0, subN = 0;
+    const swapped = f.poly.map((p) => [p[1], p[0]] as P);
+    for (const y of subYs) {
+      for (const [a, b] of scan(swapped, y)) {
+        const lo = Math.max(a, cuts[k]), hi = Math.min(b, cuts[k + 1]);
+        if (hi - lo > 1) { subL += hi - lo; subN++; yTop = Math.max(yTop, y); }
+      }
+    }
+    nets.push({ i: k + 1, valve: f.fromRot([xc, y0]), collector: [f.fromRot([xc, y0]), f.fromRot([xc, yTop])], collLen: Math.max(0, yTop - y0), subLen: subL, subN });
+  }
+  // dorsale: lungo la testata, da una valvola all'altra (seguendo il bordo basso del campo)
+  const mainPts: P[] = nets.map((nt) => f.toRot(nt.valve));
+  let mainLen = 0; for (let i = 1; i < mainPts.length; i++) mainLen += Math.hypot(mainPts[i][0] - mainPts[i - 1][0], mainPts[i][1] - mainPts[i - 1][1]);
+  return { fieldHa: fieldM2 / 10000, sectors, submains, subLen, az: f.az, rows, rowLen, nets, main: mainPts.map(f.fromRot), mainLen };
 }

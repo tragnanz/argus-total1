@@ -83,7 +83,7 @@ def plan_png(features: list[dict], px_w: int = 2400, px_h: int = 1560) -> bytes 
     lat0 = (ls0 + ln0) / 2
     k = 1.0 / max(0.1, math.cos(math.radians(lat0)))     # metri → metri Mercator
 
-    order = {"campo": 0, "impronta": 1, "tubazione": 2, "cavo": 3, "attrezzatura": 4, "impianto": 5}
+    order = {"zona": -1, "campo": 0, "impronta": 1, "tubazione": 2, "cavo": 3, "attrezzatura": 4, "impianto": 5, "campione": 6}
     for f in sorted(features, key=lambda f: order.get((f.get("properties") or {}).get("tipo"), 9)):
         pr = f.get("properties") or {}; g = f.get("geometry") or {}; t = pr.get("tipo"); c = g.get("coordinates")
         try:
@@ -93,6 +93,26 @@ def plan_png(features: list[dict], px_w: int = 2400, px_h: int = 1560) -> bytes 
                 if pr.get("nome"):
                     mx = sum(p[0] for p in pts) / len(pts); my = sum(p[1] for p in pts) / len(pts)
                     ax.text(mx, my, pr["nome"], color="white", fontsize=7, ha="center", va="center", zorder=9, path_effects=halo, alpha=0.9)
+            elif t == "zona" and g.get("type") in ("Polygon", "MultiPolygon"):
+                # zone omogenee del suolo: riempimento col colore della zona, etichetta sul pezzo più grande
+                polys = c if g["type"] == "MultiPolygon" else [c]
+                best = None
+                for poly in polys:
+                    pts = [_merc(p[0], p[1]) for p in poly[0]]
+                    ax.add_patch(MplPoly(pts, closed=True, facecolor=pr.get("colore") or "#888888", edgecolor="#1f2d24", lw=0.4, alpha=0.6, zorder=1.5))
+                    for hole in poly[1:]:
+                        ax.add_patch(MplPoly([_merc(p[0], p[1]) for p in hole], closed=True, fill=False, edgecolor="#1f2d24", lw=0.3, zorder=1.6))
+                    xs_ = [p[0] for p in pts]; ys_ = [p[1] for p in pts]
+                    a2 = (max(xs_) - min(xs_)) * (max(ys_) - min(ys_))
+                    if best is None or a2 > best[0]:
+                        best = (a2, sum(xs_) / len(xs_), sum(ys_) / len(ys_))
+                if best and pr.get("nome"):
+                    ax.text(best[1], best[2], pr["nome"], color="white", fontsize=8, ha="center", va="center", zorder=9, weight="bold", path_effects=halo)
+            elif t == "campione" and g.get("type") == "Point":
+                x, y = _merc(c[0], c[1])
+                ax.add_patch(Circle((x, y), w * 0.005, facecolor="#111827", edgecolor="white", lw=1.2, zorder=8))
+                if pr.get("nome"):
+                    ax.text(x + w * 0.007, y, pr["nome"], color="white", fontsize=7, ha="left", va="center", zorder=9, weight="bold", path_effects=halo)
             elif t == "tubazione" and g.get("type") == "LineString":
                 pts = [_merc(p[0], p[1]) for p in c]
                 ax.plot([p[0] for p in pts], [p[1] for p in pts], color="#20AAE2", lw=2.4, zorder=4, solid_capstyle="round")

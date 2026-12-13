@@ -85,6 +85,19 @@ try {
   ok(await pg.locator("[data-zone-row]").count() === 3, "Zone ritrovate dopo il ricaricamento");
   ok((await pg.locator("[data-sample-row]").first().locator('[data-lab="ph"]').inputValue().catch(() => "")) === "7,2", "Analisi ritrovate dopo il ricaricamento");
   // cambio lingua: le classi si traducono
+  // relazione tecnica: serve un impianto (goccia salvata sul campo), poi capitolo «Suolo per zone»
+  await pg.locator('button[title="Impianti"]').first().click(); await pg.waitForTimeout(800);
+  await pg.locator("button", { hasText: /^Goccia$/ }).first().click(); await pg.waitForTimeout(1500);
+  await pg.locator("button", { hasText: /^Salva sul campo$/ }).first().click(); await pg.waitForTimeout(1500);
+  await pg.locator('[title="Esporta"], button:has-text("Esporta")').first().click(); await pg.waitForTimeout(1000);
+  const [rel] = await Promise.all([pg.waitForEvent("download", { timeout: 180000 }), pg.locator('button:has-text("Relazione tecnica per il cliente")').click()]);
+  const fs = await import("node:fs"), cp = await import("node:child_process");
+  const rp = path.join(SH, "relazione_suolo.pdf"); fs.copyFileSync(await rel.path(), rp);
+  const tx = cp.execFileSync("pdftotext", ["-layout", rp, "-"]).toString();
+  const i0 = tx.indexOf("Suolo per zone", tx.indexOf("Suolo per zone") + 10);
+  console.log("---- relazione, suolo ----\n" + tx.slice(i0, i0 + 2600) + "\n--------------------------");
+  ok(i0 > 0 && /zone omogenee e punti di campionamento/.test(tx), "Relazione: capitolo Suolo per zone con la carta");
+  ok(/Z1-A/.test(tx) && /Turno al picco/.test(tx) && /P₂O₅|P2O5/.test(tx), "Relazione: punti, turno e concimazione per zona");
   ok(!errs.length, `Nessun errore di pagina${errs.length ? ": " + errs.join(" | ") : ""}`);
 } catch (e) { ok(false, String(e)); await pg.screenshot({ path: path.join(SH, "soil_err.png") }); }
 await b.close();

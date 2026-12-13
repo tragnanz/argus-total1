@@ -24,3 +24,21 @@ def test_edge_cover_clouds_are_none():
     ndvi = np.full((n, n), np.nan)
     out = edge_cover_from_ndvi(ndvi, 0.0, n * res, res, [{"r": 300}], [(n * res / 2, n * res / 2)])
     assert all(v is None for v in out["pivots"][0]["sectors"])
+
+
+def test_edge_picks_irrigation_season_scene():
+    """Fra le scene dell'anno si usa quella con i pivot verdi (stagione irrigua), non l'ultima."""
+    import numpy as np
+    from analysis.pivot_ndvi import pivots_edge_cover
+
+    class C:
+        def search_scenes(self, bbox, d0, d1, max_cloud=20, limit=100):
+            return [{"date": "2026-11-20", "cloud": 1}, {"date": "2026-07-15", "cloud": 3}]
+        def fetch_bands(self, bbox, epsg, w, h, day):
+            a = np.zeros((7, h, w), "float32"); a[6] = 4
+            red, nir = (0.04, 0.45) if day.startswith("2026-07") else (0.12, 0.16)
+            a[2] = red; a[4] = nir
+            return a
+    r = pivots_edge_cover(C(), [{"lat": 45.0, "lng": 10.0, "r": 300}])
+    assert r["date"] == "2026-07-15" and r["candidates"] == 2
+    assert all(v == 1.0 for v in r["pivots"][0]["sectors"])           # in estate attorno è tutto verde

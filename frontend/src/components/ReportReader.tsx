@@ -75,8 +75,10 @@ function FigureMap({ fc }: { fc: Any }) {
       map = L.map(ref.current, { scrollWheelZoom: false, attributionControl: true });
       const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Imagery © Esri" }).addTo(map);
       const g = L.geoJSON(fc, {
-        style: (f: Any) => { const s = STY[f?.properties?.tipo] ?? { color: "#ffffff", weight: 1.5 }; return { color: s.color, weight: s.weight ?? 1.5, dashArray: s.dash, fillColor: s.fill ?? s.color, fillOpacity: s.fill && s.fill !== "transparent" ? 0.25 : 0 }; },
-        pointToLayer: (_f: Any, ll: Any) => L.circleMarker(ll, { radius: 6, color: "#fff", weight: 2, fillColor: "#E11D48", fillOpacity: 1 }),
+        style: (f: Any) => {
+          if (f?.properties?.tipo === "zona") return { color: "#1f2d24", weight: 0.6, fillColor: f.properties.colore ?? "#888", fillOpacity: 0.55 };   // zone omogenee del suolo
+          const s = STY[f?.properties?.tipo] ?? { color: "#ffffff", weight: 1.5 }; return { color: s.color, weight: s.weight ?? 1.5, dashArray: s.dash, fillColor: s.fill ?? s.color, fillOpacity: s.fill && s.fill !== "transparent" ? 0.25 : 0 }; },
+        pointToLayer: (f: Any, ll: Any) => L.circleMarker(ll, { radius: 6, color: "#fff", weight: 2, fillColor: f?.properties?.tipo === "campione" ? "#111827" : "#E11D48", fillOpacity: 1 }),
         onEachFeature: (f: Any, ly: Any) => {
           const p = f?.properties ?? {};
           const lab = [p.nome ?? p.impianto ?? p.tipo, p.portata_ls ? `${p.portata_ls} l/s` : "", p.DN ? `DN ${p.DN}` : "", p.raggio_m ? `R ${p.raggio_m} m` : "", p.kwp ? `${p.kwp} kWp` : ""].filter(Boolean).join(" · ");
@@ -129,7 +131,7 @@ export default function ReportReader({ token, info, onClose }: { token: string; 
     }
     if (b.chart) { fig++; return <figure key={i} className="rr-fig"><Chart spec={b.chart} /><figcaption>{doc.figure_label ?? t("Figura")} {fig} – {b.caption ?? ""}</figcaption></figure>; }
     if (b.figure) {
-      const fc = b.figure === "site" ? doc.site : doc.plan;
+      const fc = b.figure === "site" ? doc.site : b.figure === "plan" ? doc.plan : doc[b.figure];
       if (!fc?.features?.length) return null;
       fig++;
       return <figure key={i} className="rr-fig"><FigureMap fc={{ type: "FeatureCollection", features: fc.features }} /><figcaption>{doc.figure_label ?? t("Figura")} {fig} – {b.caption ?? ""}</figcaption></figure>;

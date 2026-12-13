@@ -74,11 +74,16 @@ def pivots_ndvi(client, pivots: list[dict], days: int = 120, max_cloud: float = 
     return {"date": sc["date"], "cloud": sc.get("cloud"), "res_m": round(res, 1), "pivots": out, "source": "Sentinel-2 L2A (Copernicus)"}
 
 
-def pivots_edge_cover(client, pivots: list[dict], days: int = 120, max_cloud: float = 30.0,
-                      ring: tuple[float, float] = (20.0, 300.0), green: float = 0.4) -> dict:
+def pivots_edge_cover(client, pivots: list[dict], days: int = 365, max_cloud: float = 20.0,
+                      ring: tuple[float, float] = (20.0, 300.0), green: float = 0.4, candidates: int = 6) -> dict:
     """Quota di superficie verde (NDVI ≥ green) fuori dal bordo di ogni pivot, per 36 settori da 10°
     (azimut da nord, orari), nella fascia ring = (da, a) metri oltre il raggio. None dove la scena non
-    ha pixel validi (nuvole, ombre)."""
+    ha pixel validi (nuvole, ombre).
+
+    L'effetto bordo conta nella stagione irrigua: fra le scene poco nuvolose dell'ultimo anno (fino a
+    «candidates», distribuite nel tempo) si sceglie quella con i pivot più verdi e più pixel validi
+    attorno, non semplicemente l'ultima (d'inverno attorno sarebbe tutto «secco»)."""
+    from concurrent.futures import ThreadPoolExecutor
     if not pivots:
         raise ValueError("Nessun pivot.")
     lons = [p["lng"] for p in pivots]; lats = [p["lat"] for p in pivots]
@@ -97,15 +102,40 @@ def pivots_edge_cover(client, pivots: list[dict], days: int = 120, max_cloud: fl
     scenes = client.search_scenes([a[0], a[1], b[0], b[1]], str(today - dt.timedelta(days=days)), str(today), max_cloud=max_cloud)
     if not scenes:
         raise ValueError(f"Nessuna scena Sentinel-2 con nuvolosità ≤ {int(max_cloud)}% negli ultimi {days} giorni.")
-    sc = scenes[0]
-    arr = client.fetch_bands([minx, miny, maxx, maxy], epsg, w, h, sc["date"])
-    bands = {k: arr[i].astype("float64") for i, k in enumerate(BANDS)}
-    ndvi = compute_index("ndvi", bands)
-    if arr.shape[0] > 6:
-        scl = np.rint(arr[6]).astype(int)
-        ndvi = np.where(np.isin(scl, list(SCL_BAD)), np.nan, ndvi)
+    scenes = sorted(scenes, key=lambda s: s["date"])
+    if len(scenes) > candidates:
+        idx = np.unique(np.round(np.linspace(0, len(scenes) - 1, candidates)).astype(int))
+        scenes = [scenes[i] for i in idx]
+    xs = minx + (np.arange(w) + 0.5) * res; ys = maxy - (np.arange(h) + 0.5) * res
+    X, Y = np.meshgrid(xs, ys)
+    inside = np.zeros((h, w), bool); around = np.zeros((h, w), bool)
+    for p, (cx, cy) in zip(pivots, xy):
+        d = np.hypot(X - cx, Y - cy); r = float(p["r"])
+        inside |= d <= r * 0.9; around |= (d >= r + ring[0]) & (d <= r + ring[1])
+
+    def one(sc):
+        try:
+            arr = client.fetch_bands([minx, miny, maxx, maxy], epsg, w, h, sc["date"])
+        except Exception:  # noqa: BLE001 — una scena fallita non ferma la scelta
+            return sc, None, -1.0
+        bands = {k: arr[i].astype("float64") for i, k in enumerate(BANDS)}
+        ndvi = compute_index("ndvi", bands)
+        if arr.shape[0] > 6:
+            scl = np.rint(arr[6]).astype(int)
+            ndvi = np.where(np.isin(scl, list(SCL_BAD)), np.nan, ndvi)
+        v_in = ndvi[inside & np.isfinite(ndvi)]
+        valid = float(np.isfinite(ndvi[around]).mean()) if around.any() else 0.0
+        score = (float(np.median(v_in)) if v_in.size else 0.0) * valid
+        return sc, ndvi, score
+
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        res_list = list(ex.map(one, scenes))
+    sc, ndvi, score = max(res_list, key=lambda t: t[2])
+    if ndvi is None:
+        raise ValueError("Scene Sentinel-2 non leggibili in questo momento.")
     return edge_cover_from_ndvi(ndvi, minx, maxy, res, pivots, xy, ring, green) | {
-        "date": sc["date"], "cloud": sc.get("cloud"), "res_m": round(res, 1), "source": "Sentinel-2 L2A (Copernicus)"}
+        "date": sc["date"], "cloud": sc.get("cloud"), "res_m": round(res, 1), "source": "Sentinel-2 L2A (Copernicus)",
+        "pivot_ndvi": round(score, 2), "candidates": len(scenes)}
 
 
 def edge_cover_from_ndvi(ndvi, minx: float, maxy: float, res: float, pivots: list[dict], xy: list[tuple[float, float]],

@@ -56,6 +56,17 @@ try {
   ok(num(row("Piante").split("(")[0]) === pl, `Goccia: stesse piante del campo (${row("Piante")})`);
   ok(/5,4 mm/.test(row("Fabbisogno di punta")), `Goccia: fabbisogno ${row("Fabbisogno di punta")} (ET₀ 7 × Kc 0,7 / 0,9 = 5,4)`);
   ok(!(await page.locator("[data-drip-crop]").count()), "Goccia: nessuna scelta di coltura o sesto nell'impianto");
+  // settori, valvole e collettori; computo dei materiali
+  const secs = await page.locator("[data-drip-sector]").evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+  console.log("  Settori → " + secs.join(" | "));
+  ok(secs.length >= 2 && secs.every((x) => /\d+ × \d/.test(x) && /DN \d+/.test(x)), `Goccia: settori con valvole e collettore (${secs.length})`);
+  const bom = await page.locator("[data-drip-bom]").innerText();
+  ok(/Ala gocciolante/.test(bom) && /Valvole di settore/.test(bom) && /Dorsale/.test(bom), "Goccia: computo dei materiali");
+  await page.locator("[data-drip-valve]").selectOption({ index: 3 });                 // 2" (fino a 27 m³/h)
+  await page.waitForTimeout(800);
+  const secs2 = await page.locator("[data-drip-sector]").evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+  ok(secs2.every((x) => /× 2"/.test(x)), `Goccia: valvole da 2" scelte (${secs2[0]})`);
+  await page.locator("[data-drip-valve]").selectOption({ index: 0 });
   await page.screenshot({ path: path.join(SH, "drip_vite.png") });
   // 2b · antibrina sullo stesso vigneto: sovrachioma, minima −3,3 °C, calmo → 3,3 mm/h (FAO tab. 7.7)
   await page.locator("[data-frost-tab]").click(); await page.waitForTimeout(1500);
@@ -69,6 +80,8 @@ try {
   ok(qF > 165 && qF < 185, `Antibrina: portata ≈ 3,3 mm/h × 19 ha = 175 l/s (${qF} l/s), tutta insieme`);
   const rows2 = await page.evaluate(() => [...document.querySelectorAll(".leaflet-overlay-pane path")].filter((p) => p.getAttribute("stroke") === "#0ea5e9").reduce((a, p) => a + (p.getAttribute("d") || "").split("M").length - 1, 0));
   ok(rows2 >= 24 && rows2 <= 28, `Antibrina: linee disegnate sulla mappa ${rows2} (atteso ≈ 26)`);
+  const fw = (await page.locator("[data-frost-water]").innerText().catch(() => "")).replace(/\s+/g, " ");
+  ok(/6\.3\d\d m³\/notte/.test(fw) && (await page.locator("[data-frost-verdict]").getAttribute("data-frost-verdict")) === "short" && /non indicata/.test(fw), `Antibrina: acqua per notte senza fonte indicata («${fw.slice(0, 160)}»)`);
   // con brezza la stessa minima chiede 3,8 mm/h (FAO tab. 7.8)
   await page.locator("[data-frost-box]").locator("xpath=ancestor::div[contains(@class,'space-y-2')][1]").locator("select").first().selectOption("1"); await page.waitForTimeout(1200);
   fr = await fbox();
