@@ -122,6 +122,12 @@ try {
   console.log("---- relazione, suolo ----\n" + tx.slice(i0, i0 + 2600) + "\n--------------------------");
   ok(i0 > 0 && /zone omogenee e punti di campionamento/.test(tx), "Relazione: capitolo Suolo per zone con la carta");
   ok(/Z1-A/.test(tx) && /Turno al picco/.test(tx) && /P₂O₅|P2O5/.test(tx), "Relazione: punti, turno e concimazione per zona");
+  // la stessa relazione in inglese
+  await pg.locator("label", { hasText: "Lingua della stampa" }).locator("select").selectOption("en");
+  const [relEn] = await Promise.all([pg.waitForEvent("download", { timeout: 180000 }), pg.locator('button:has-text("Relazione tecnica per il cliente")').click()]);
+  const rpe = path.join(SH, "relazione_suolo_en.pdf"); fs.copyFileSync(await relEn.path(), rpe);
+  const txe = cp.execFileSync("pdftotext", ["-layout", rpe, "-"]).toString();
+  ok(/Soil by zones/.test(txe) && /Peak interval/.test(txe) && !/Suolo per zone/.test(txe), "Relazione in inglese: capitolo del suolo tradotto");
   ok(!errs.length, `Nessun errore di pagina${errs.length ? ": " + errs.join(" | ") : ""}`);
 } catch (e) { ok(false, String(e)); await pg.screenshot({ path: path.join(SH, "soil_err.png") }); }
 await b.close();

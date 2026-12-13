@@ -2953,6 +2953,8 @@ const EN: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Lagging behind the field: {z}. Check water, fertiliser and runoff in those zones.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "No zone is lagging: all follow the field average.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "Mean NDVI of each zone in the Sentinel-2 scenes of the last {g} days; dashed = field average. A zone lags if in the latest scene it is more than 0.07 below the field and below also in the three most recent.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "The field soil, from the SoilGrids database (ISRIC, 250 m, 0-30 cm layer, one point), has sand {s}%, silt {l}% and clay {a}%: USDA class «{u}», «{k}» in the project classification. With the Saxton equations the available water is {taw} mm per metre of soil; the assumed basic infiltration rate is {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "The project site is located at coordinates {lat}, {lon} (WGS84). The area is a single plot with a gross surface of {g} ha, of which {ha} ha irrigated.",
 };
 
 const FR: Dict = {
@@ -5868,6 +5870,8 @@ const FR: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "En retard par rapport au champ : {z}. Vérifiez eau, engrais et ruissellement dans ces zones.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Aucune zone en retard : toutes suivent la moyenne du champ.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "NDVI moyen de chaque zone dans les scènes Sentinel-2 des {g} derniers jours ; pointillé = moyenne du champ. Une zone est en retard si dans la dernière scène elle est à plus de 0,07 sous le champ et en dessous aussi dans les trois plus récentes.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "Le sol des parcelles, issu de la base SoilGrids (ISRIC, 250 m, couche 0-30 cm, un point), contient sable {s} %, limon {l} % et argile {a} % : classe USDA «{u}», «{k}» dans la classification du projet. Avec les équations de Saxton, la réserve utile est de {taw} mm par mètre de sol ; l'infiltration de base retenue est de {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "Le site du projet se trouve aux coordonnées {lat}, {lon} (WGS84). La zone est une seule parcelle d'une surface brute de {g} ha, dont {ha} ha irrigués.",
 };
 
 const ES: Dict = {
@@ -8783,6 +8787,8 @@ const ES: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Retrasadas respecto al campo: {z}. Revise agua, abono y escorrentía en esas zonas.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Ninguna zona retrasada: todas siguen la media del campo.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "NDVI medio de cada zona en las escenas Sentinel-2 de los últimos {g} días; discontinua = media del campo. Una zona va retrasada si en la última escena está más de 0,07 por debajo del campo y también por debajo en las tres más recientes.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "El suelo de las parcelas, de la base de datos SoilGrids (ISRIC, 250 m, capa 0-30 cm, un punto), tiene arena {s}%, limo {l}% y arcilla {a}%: clase USDA «{u}», «{k}» en la clasificación del proyecto. Con las ecuaciones de Saxton el agua disponible es de {taw} mm por metro de suelo; la infiltración básica asumida es de {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "El emplazamiento del proyecto se encuentra en las coordenadas {lat}, {lon} (WGS84). El área es una sola parcela con una superficie bruta de {g} ha, de las cuales {ha} ha de regadío.",
 };
 
 const PT: Dict = {
@@ -11698,6 +11704,8 @@ const PT: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Atrasadas em relação ao campo: {z}. Verifique água, adubo e escoamento nessas zonas.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Nenhuma zona atrasada: todas seguem a média do campo.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "NDVI médio de cada zona nas cenas Sentinel-2 dos últimos {g} dias; tracejado = média do campo. Uma zona está atrasada se na última cena estiver mais de 0,07 abaixo do campo e também abaixo nas três mais recentes.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "O solo dos talhões, da base de dados SoilGrids (ISRIC, 250 m, camada 0-30 cm, um ponto), tem areia {s}%, limo {l}% e argila {a}%: classe USDA «{u}», «{k}» na classificação do projeto. Com as equações de Saxton a água disponível é de {taw} mm por metro de solo; a infiltração básica assumida é de {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "O local do projeto situa-se nas coordenadas {lat}, {lon} (WGS84). A área é uma só parcela com uma superfície bruta de {g} ha, dos quais {ha} ha regados.",
 };
 
 const RO: Dict = {
@@ -14615,6 +14623,8 @@ const RO: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Rămase în urmă față de câmp: {z}. Verificați apa, îngrășământul și scurgerile în acele zone.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Nicio zonă rămasă în urmă: toate urmează media câmpului.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "NDVI mediu al fiecărei zone în scenele Sentinel-2 din ultimele {g} zile; linie întreruptă = media câmpului. O zonă rămâne în urmă dacă în ultima scenă e cu peste 0,07 sub câmp și sub el și în ultimele trei.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "Solul parcelelor, din baza de date SoilGrids (ISRIC, 250 m, strat 0-30 cm, un punct), are nisip {s}%, praf {l}% și argilă {a}%: clasa USDA «{u}», «{k}» în clasificarea proiectului. Cu ecuațiile Saxton apa disponibilă este de {taw} mm pe metru de sol; infiltrația de bază considerată este de {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "Amplasamentul proiectului se află la coordonatele {lat}, {lon} (WGS84). Zona este o singură parcelă cu o suprafață brută de {g} ha, din care {ha} ha irigate.",
 };
 
 const KK: Dict = {
@@ -17532,6 +17542,8 @@ const KK: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Алқаптан артта қалған: {z}. Сол аймақтарда суды, тыңайтқышты және ағынды тексеріңіз.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Артта қалған аймақ жоқ: бәрі алқаптың орташасына сай.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "Соңғы {g} күндегі Sentinel-2 суреттеріндегі әр аймақтың орташа NDVI; үзік сызық = алқап орташасы. Соңғы суретте алқаптан 0,07-ден көп төмен және соңғы үшеуінде де төмен болса, аймақ артта қалған.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "Алқаптардың топырағы SoilGrids деректер базасы бойынша (ISRIC, 250 м, 0-30 см қабат, бір нүкте): құм {s}%, шаң {l}% және саз {a}%; USDA сыныбы «{u}», жоба жіктемесінде «{k}». Сакстон теңдеулері бойынша қолжетімді су топырақтың әр метріне {taw} мм; қабылданған негізгі сіңіру {i} мм/сағ.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "Жоба орны {lat}, {lon} (WGS84) координаттарында орналасқан. Аумақ — жалпы ауданы {g} га бір учаске, оның {ha} гасы суарылады.",
 };
 
 const AR: Dict = {
@@ -20447,6 +20459,8 @@ const AR: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "متأخرة عن الحقل: {z}. تحقق من الماء والسماد والجريان السطحي في تلك المناطق.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "لا توجد منطقة متأخرة: كلها تتبع متوسط الحقل.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "متوسط NDVI لكل منطقة في مشاهد Sentinel-2 لآخر {g} يوماً؛ الخط المتقطع = متوسط الحقل. تكون المنطقة متأخرة إذا كانت في آخر مشهد أقل من الحقل بأكثر من 0.07 وأقل منه أيضاً في آخر ثلاثة مشاهد.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "تربة الحقول، من قاعدة بيانات SoilGrids (ISRIC، 250 م، الطبقة 0-30 سم، نقطة واحدة)، تحتوي على رمل {s}% وطمي {l}% وطين {a}%: صنف USDA «{u}»، و«{k}» في تصنيف المشروع. وفق معادلات Saxton يبلغ الماء المتاح {taw} مم لكل متر من التربة؛ ومعدل الارتشاح الأساسي المعتمد {i} مم/ساعة.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "يقع موقع المشروع عند الإحداثيات {lat}، {lon} (WGS84). المنطقة قطعة واحدة بمساحة إجمالية {g} هكتار، منها {ha} هكتار مروية.",
 };
 
 const ZH: Dict = {
@@ -23364,6 +23378,8 @@ const ZH: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "落后于田块平均：{z}。请检查这些分区的水分、肥料和径流。",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "没有落后的分区：都跟随田块平均。",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "最近 {g} 天 Sentinel-2 影像中各分区的平均 NDVI；虚线 = 田块平均。若某分区在最近一景低于田块 0.07 以上且最近三景也都偏低，则判定为落后。",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "地块土壤来自 SoilGrids 数据库（ISRIC，250 m，0-30 cm 土层，1 个点），含砂粒 {s}%、粉粒 {l}%、黏粒 {a}%：USDA 质地类别「{u}」，项目分类为「{k}」。按 Saxton 方程，有效水量为每米土层 {taw} mm；采用的基本入渗率为 {i} mm/h。",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "项目位于坐标 {lat}，{lon}（WGS84）。该区域为一个地块，总面积 {g} 公顷，其中灌溉面积 {ha} 公顷。",
 };
 
 const HU: Dict = {
@@ -26281,6 +26297,8 @@ const HU: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Lemaradt a táblához képest: {z}. Ellenőrizze a vizet, a tápanyagot és a lefolyást ezekben a zónákban.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Nincs lemaradó zóna: mind a tábla átlagát követi.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "Az egyes zónák átlagos NDVI-je az elmúlt {g} nap Sentinel-2 felvételein; szaggatott = a tábla átlaga. Egy zóna lemaradt, ha a legutóbbi felvételen több mint 0,07-dal a tábla alatt van, és a legutóbbi háromban is alatta.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "A táblák talaja a SoilGrids adatbázis szerint (ISRIC, 250 m, 0-30 cm réteg, egy pont): homok {s}%, iszap {l}% és agyag {a}%; USDA osztály «{u}», a projekt besorolásában «{k}». A Saxton-egyenletekkel a hasznos víz {taw} mm talajméterenként; a feltételezett alap beszivárgás {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "A projekt helyszíne a {lat}, {lon} koordinátákon található (WGS84). A terület egyetlen tábla, bruttó {g} ha, ebből {ha} ha öntözött.",
 };
 
 const ID: Dict = {
@@ -29198,6 +29216,8 @@ const ID: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Tertinggal dari lahan: {z}. Periksa air, pupuk, dan limpasan di zona tersebut.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Tidak ada zona yang tertinggal: semua mengikuti rata-rata lahan.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "NDVI rata-rata tiap zona pada citra Sentinel-2 {g} hari terakhir; putus-putus = rata-rata lahan. Zona tertinggal jika pada citra terakhir lebih dari 0,07 di bawah lahan dan juga di bawah pada tiga citra terbaru.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "Tanah lahan, dari basis data SoilGrids (ISRIC, 250 m, lapisan 0-30 cm, satu titik), memiliki pasir {s}%, debu {l}% dan liat {a}%: kelas USDA «{u}», «{k}» dalam klasifikasi proyek. Dengan persamaan Saxton air tersedia adalah {taw} mm per meter tanah; laju infiltrasi dasar yang diasumsikan {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "Lokasi proyek berada pada koordinat {lat}, {lon} (WGS84). Area ini satu bidang dengan luas kotor {g} ha, {ha} ha di antaranya diairi.",
 };
 
 const DE: Dict = {
@@ -32109,6 +32129,8 @@ const DE: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Zurück gegenüber dem Feld: {z}. Wasser, Dünger und Abfluss in diesen Zonen prüfen.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Keine Zone im Rückstand: alle folgen dem Feldmittel.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "Mittlerer NDVI jeder Zone in den Sentinel-2-Szenen der letzten {g} Tage; gestrichelt = Feldmittel. Eine Zone ist im Rückstand, wenn sie in der letzten Szene mehr als 0,07 unter dem Feld liegt und auch in den drei jüngsten darunter.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "Der Boden der Felder, aus der Datenbank SoilGrids (ISRIC, 250 m, Schicht 0-30 cm, ein Punkt), hat Sand {s}%, Schluff {l}% und Ton {a}%: USDA-Klasse «{u}», «{k}» in der Projektklassifikation. Nach den Saxton-Gleichungen beträgt das verfügbare Wasser {taw} mm pro Meter Boden; die angenommene Basisinfiltration beträgt {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "Der Projektstandort liegt bei den Koordinaten {lat}, {lon} (WGS84). Die Fläche ist ein einziger Schlag mit einer Bruttofläche von {g} ha, davon {ha} ha bewässert.",
 };
 
 const PL: Dict = {
@@ -35022,6 +35044,8 @@ const PL: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Opóźnione względem pola: {z}. Sprawdź wodę, nawóz i spływ w tych strefach.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Żadna strefa nie jest opóźniona: wszystkie idą za średnią pola.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "Średni NDVI każdej strefy na scenach Sentinel-2 z ostatnich {g} dni; przerywana = średnia pola. Strefa jest opóźniona, jeśli na ostatniej scenie jest ponad 0,07 poniżej pola i poniżej także na trzech najnowszych.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "Gleba pól, według bazy SoilGrids (ISRIC, 250 m, warstwa 0-30 cm, jeden punkt), zawiera piasek {s}%, pył {l}% i ił {a}%: klasa USDA «{u}», «{k}» w klasyfikacji projektu. Według równań Saxtona woda dostępna wynosi {taw} mm na metr gleby; przyjęta podstawowa infiltracja to {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "Teren projektu znajduje się we współrzędnych {lat}, {lon} (WGS84). Obszar to jedna działka o powierzchni brutto {g} ha, z czego {ha} ha nawadnianych.",
 };
 
 const BG: Dict = {
@@ -37935,6 +37959,8 @@ const BG: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Изоставащи спрямо полето: {z}. Проверете вода, тор и оттичане в тези зони.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Няма изоставаща зона: всички следват средното за полето.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "Среден NDVI на всяка зона в сцените Sentinel-2 от последните {g} дни; пунктир = средно за полето. Зоната изостава, ако в последната сцена е с над 0,07 под полето и под него и в трите най-нови.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "Почвата на полетата, по базата данни SoilGrids (ISRIC, 250 м, слой 0-30 см, една точка), съдържа пясък {s}%, прах {l}% и глина {a}%: клас по USDA «{u}», «{k}» в класификацията на проекта. По уравненията на Saxton достъпната вода е {taw} мм на метър почва; приетата базова инфилтрация е {i} мм/ч.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "Обектът на проекта се намира на координати {lat}, {lon} (WGS84). Площта е един парцел с брутна площ {g} ха, от които {ha} ха напоявани.",
 };
 
 const RU: Dict = {
@@ -40848,6 +40874,8 @@ const RU: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Отстают от поля: {z}. Проверьте воду, удобрения и сток в этих зонах.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Отстающих зон нет: все идут по среднему поля.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "Средний NDVI каждой зоны на снимках Sentinel-2 за последние {g} дней; пунктир — среднее поля. Зона отстаёт, если на последнем снимке она ниже поля более чем на 0,07 и ниже также на трёх последних.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "Почва полей по базе данных SoilGrids (ISRIC, 250 м, слой 0-30 см, одна точка) содержит песок {s}%, пыль {l}% и глину {a}%: класс USDA «{u}», «{k}» в классификации проекта. По уравнениям Saxton доступная влага составляет {taw} мм на метр почвы; принятая базовая впитываемость {i} мм/ч.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "Участок проекта расположен в координатах {lat}, {lon} (WGS84). Площадь — один участок общей площадью {g} га, из них {ha} га орошаемых.",
 };
 
 const AF: Dict = {
@@ -43761,6 +43789,8 @@ const AF: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Agter by die land: {z}. Kontroleer water, kunsmis en afloop in daardie sones.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Geen sone is agter nie: almal volg die land se gemiddeld.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "Gemiddelde NDVI van elke sone in die Sentinel-2-tonele van die afgelope {g} dae; stippel = land se gemiddeld. 'n Sone is agter as dit in die jongste toneel meer as 0,07 onder die land is en ook onder in die drie jongstes.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "Die grond van die lande, uit die SoilGrids-databasis (ISRIC, 250 m, laag 0-30 cm, een punt), het sand {s}%, slik {l}% en klei {a}%: USDA-klas «{u}», «{k}» in die projekklassifikasie. Met die Saxton-vergelykings is die beskikbare water {taw} mm per meter grond; die aanvaarde basiese infiltrasie is {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "Die projekterrein lê by koördinate {lat}, {lon} (WGS84). Die gebied is 'n enkele perseel met 'n bruto oppervlakte van {g} ha, waarvan {ha} ha besproei word.",
 };
 
 const MS: Dict = {
@@ -46674,6 +46704,8 @@ const MS: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Ketinggalan berbanding ladang: {z}. Periksa air, baja dan air larian di zon tersebut.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Tiada zon ketinggalan: semua mengikut purata ladang.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "NDVI purata setiap zon dalam imej Sentinel-2 {g} hari terakhir; putus-putus = purata ladang. Zon ketinggalan jika dalam imej terkini lebih 0.07 di bawah ladang dan juga di bawah dalam tiga imej terbaharu.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "Tanah ladang, daripada pangkalan data SoilGrids (ISRIC, 250 m, lapisan 0-30 cm, satu titik), mengandungi pasir {s}%, kelodak {l}% dan liat {a}%: kelas USDA «{u}», «{k}» dalam klasifikasi projek. Dengan persamaan Saxton air tersedia ialah {taw} mm setiap meter tanah; kadar resapan asas yang diandaikan ialah {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "Tapak projek terletak pada koordinat {lat}, {lon} (WGS84). Kawasan ini satu lot dengan keluasan kasar {g} ha, daripadanya {ha} ha diairi.",
 };
 
 const VI: Dict = {
@@ -49587,6 +49619,8 @@ const VI: Dict = {
   "In ritardo rispetto al campo: {z}. Controlla acqua, concime e ruscellamento in quelle zone.": "Chậm hơn so với ruộng: {z}. Kiểm tra nước, phân bón và chảy tràn ở các vùng đó.",
   "Nessuna zona in ritardo: tutte seguono la media del campo.": "Không vùng nào chậm: tất cả theo sát trung bình ruộng.",
   "NDVI medio di ogni zona nelle scene Sentinel-2 degli ultimi {g} giorni; tratteggio = media del campo. Una zona è in ritardo se nell'ultima scena è oltre 0,07 sotto il campo e sotto anche nelle tre più recenti.": "NDVI trung bình mỗi vùng trong các cảnh Sentinel-2 {g} ngày qua; nét đứt = trung bình ruộng. Một vùng bị chậm nếu ở cảnh mới nhất thấp hơn ruộng trên 0,07 và cũng thấp hơn ở ba cảnh gần nhất.",
+  "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.": "Đất của các thửa, theo cơ sở dữ liệu SoilGrids (ISRIC, 250 m, tầng 0-30 cm, một điểm), có cát {s}%, limon {l}% và sét {a}%: cấp USDA «{u}», «{k}» theo phân loại của dự án. Theo phương trình Saxton, nước hữu hiệu là {taw} mm trên mỗi mét đất; tốc độ thấm cơ bản giả định là {i} mm/h.",
+  "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati.": "Khu vực dự án nằm tại tọa độ {lat}, {lon} (WGS84). Khu vực là một thửa duy nhất với tổng diện tích {g} ha, trong đó {ha} ha được tưới.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

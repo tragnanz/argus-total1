@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.332";
+const REV = "v0.6.333";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -7010,8 +7010,15 @@ export default function Page() {
         R.push({ cat: cD, item: tx("Ali gocciolanti"), qty: Math.round(r.latM), unit: "m", note: r.tree ? `${fx(r.lines)} ${tx("ali per filare")}` : `${tx("Interfila delle ali (m)")} ${fx(p.latSp)}` });
         R.push({ cat: cD, item: tx("Gocciolatori"), qty: Math.round(r.emitters), unit: tx("n."), note: `${fx(p.emQ)} l/h · ${fx(p.emSp)} m` });
         R.push({ cat: cD, item: tx("Condotte secondarie"), qty: Math.round(r.subLen), unit: "m", note: `DN ${r.dnSub}` });
-        R.push({ cat: cD, item: tx("Gruppo di filtrazione e testata"), qty: 1, unit: tx("n."), note: `${fx(Math.round(r.qLs))} l/s · ${tx("Prevalenza all'ingresso del campo")} ${fx(Math.round(r.head))} m` });
-        R.push({ cat: cD, item: tx("Valvole di settore"), qty: r.nSec, unit: tx("n."), note: `${fx(Math.round(r.qLs))} l/s ${tx("per settore")}` });
+        R.push({ cat: cD, item: tx("Raccordi di partenza e tappi di fine ala"), qty: r.starts, unit: tx("n."), note: `+ ${fx(r.starts)}` });
+        for (const [dn, m] of [...r.collBy.entries()].sort((a, b) => a[0] - b[0])) R.push({ cat: cD, item: `${tx("Collettori")} DN ${dn}`, qty: Math.round(m), unit: "m" });
+        R.push({ cat: cD, item: tx("Dorsale"), qty: Math.round(r.mainLen), unit: "m", note: `DN ${r.dnMain}` });
+        for (const [dn, n] of r.valvesBy.entries()) R.push({ cat: cD, item: `${tx("Valvole di settore")} ${dn}`, qty: n, unit: tx("n.") });
+        R.push({ cat: cD, item: tx("Sfiati (uno per collettore) e scarichi di fine secondaria"), qty: r.nets.length + r.subN, unit: tx("n.") });
+        if (r.media) R.push({ cat: cD, item: tx("Filtri a graniglia 48\""), qty: r.media, unit: tx("n.") });
+        R.push({ cat: cD, item: `${tx("Filtri a dischi 120 mesh")} ${r.disc.dn}`, qty: r.disc.n, unit: tx("n."), note: `${fx(Math.round(r.qMax))} m³/h · ${tx("Prevalenza all'ingresso del campo")} ${fx(Math.round(r.head))} m` });
+        R.push({ cat: cD, item: tx("Iniettore di fertirrigazione"), qty: 1, unit: tx("n."), note: `${fx(Math.round(r.injLh))} l/h` });
+        R.push({ cat: cD, item: tx("Serbatoio del concime"), qty: 1, unit: tx("n."), note: `${fx(r.tankL)} l` });
       }
     }
     if (!common) return R;
@@ -7923,7 +7930,7 @@ export default function Page() {
         ] });
         // 2 — Inquadramento geografico
         ch.push({ title: tx("Inquadramento geografico"), blocks: [
-          { p: tx("Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area comprende {nf} appezzamenti per una superficie lorda di {g} ha, di cui {ha} ha irrigati.", { lat: dms(lat, "N", "S"), lon: dms(lon, "E", "W"), nf: fx(fieldsShown.length), g: n1(gross), ha: n1(VM.ha) }) },
+          { p: tx(fieldsShown.length === 1 ? "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area è un solo appezzamento con una superficie lorda di {g} ha, di cui {ha} ha irrigati." : "Il sito di progetto si trova alle coordinate {lat}, {lon} (WGS84). L'area comprende {nf} appezzamenti per una superficie lorda di {g} ha, di cui {ha} ha irrigati.", { lat: dms(lat, "N", "S"), lon: dms(lon, "E", "W"), nf: fx(fieldsShown.length), g: n1(gross), ha: n1(VM.ha) }) },
           { figure: "site", caption: tx("Inquadramento dell'area di progetto su ortofoto") },
           { table: { header: [tx("Campo"), tx("Superficie lorda") + " (ha)", tx("Superficie irrigata") + " (ha)", tx("Pivot")], widths: [40, 20, 20, 20],
             rows: fieldsShown.map((f) => { const pv = pivots.filter((p) => p.field === f.id); return [f.name, n1(ringAreaHa(f.geom.coordinates)), n1(pv.reduce((a, p) => a + pvAreaM2(p) / 10000, 0)), fx(pv.length)]; }) } },
@@ -7955,7 +7962,7 @@ export default function Page() {
           c3.push({ chart: { x: months12, y: "mm", y2: "°C", bars: [{ name: tx("Pioggia") + " (mm)", values: rain.map((v) => Math.round(v * 10) / 10) }],
             lines: [{ name: "ET₀ (mm)", values: eto }, { name: "T max (°C)", values: M.tmax, axis: "y2", dash: true, color: "#F59E0B" }, { name: "T min (°C)", values: M.tmin, axis: "y2", dash: true, color: "#E11D48" }] },
             caption: tx("Dati meteorologici del sito: pioggia ed ET₀ mensili, temperature massime e minime ({src})", { src: srcClim }) });
-          c3.push({ table: { header: [tx("Mese"), "T max (°C)", "T min (°C)", tx("UR") + " (%)", tx("Vento") + " (m/s)", "Rs (MJ/m²·g)", tx("Pioggia") + " (mm)", "ET₀ (mm/g)", "ET₀ (mm)"], widths: [12, 11, 11, 10, 11, 12, 11, 11, 11],
+          c3.push({ table: { header: [tx("Mese"), "T max (°C)", "T min (°C)", tx("UR") + " (%)", tx("Vento") + " (m/s)", `Rs (MJ/m²·${L === "it" ? "g" : tx("gg")})`, tx("Pioggia") + " (mm)", `ET₀ (mm/${L === "it" ? "g" : tx("gg")})`, "ET₀ (mm)"], widths: [12, 11, 11, 10, 11, 12, 11, 11, 11],
             rows: [...months12.map((mo, i) => [mo, n1(M.tmax[i]), n1(M.tmin[i]), n0(M.rh[i]), n1(M.wind[i]), n1(M.rs[i]), n1(rain[i]), n1(etoD[i]), n0(eto[i])]),
               [tx("Anno"), n1(M.tmax.reduce((a, x) => a + x, 0) / 12), n1(M.tmin.reduce((a, x) => a + x, 0) / 12), n0(M.rh.reduce((a, x) => a + x, 0) / 12), n1(M.wind.reduce((a, x) => a + x, 0) / 12), n1(M.rs.reduce((a, x) => a + x, 0) / 12), n0(rY), n1(eY / 365), n0(eY)]] },
             caption: tx("Dati meteorologici mensili del sito ({src}); UR = umidità relativa, Rs = radiazione solare globale", { src: srcClim }) });
@@ -8419,12 +8426,12 @@ export default function Page() {
             return [{ h: tx("Fertirrigazione") },
               { p: tx("Il concime liquido ({p}, {n}% di N, {r} kg/l) è iniettato nella mandata di ogni pivot con una pompa dosatrice, distribuito su un giro intero: {d} kg di N per ettaro a intervento, {t} interventi per stagione. Un intervento su tutti i pivot richiede {l} l di prodotto; il serbatoio previsto è di {v} l.", { p: tx(pr?.label ?? "Altro prodotto"), n: n0(fert.n), r: n2(fert.rho), d: n0(fert.dose), t: n0(fert.times), l: n0(FC.lAll), v: n0(FC.tank) }) },
               { table: { header: [tx("Pivot"), "ha", tx("Prodotto") + " (l)", tx("Durata del giro") + " (h)", tx("Pompa") + " (l/h)", "N (mg/l)"], rows: FC.rows.map((r) => [r.names.join(", "), n1(r.ha), n0(r.l), n0(r.T), n1(r.lh), n0(r.ppm)]) } }]; })()),
-          ...(soilSat ? [{ h: tx("Suolo") }, { p: tx("Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, {n} punti), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.", { n: String(soilSat.n), s: n0(soilSat.sand), l: n0(soilSat.silt), a: n0(soilSat.clay), u: soilSat.usda, k: tx(soilOf(soilSat.key).label).toLowerCase(), taw: n0(soilSat.taw_mm_m), i: n1(infiltration) }) }] : []),
+          ...(soilSat ? [{ h: tx("Suolo") }, { p: tx(soilSat.n === 1 ? "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, un punto), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h." : "Il suolo dei campi, dalla banca dati SoilGrids (ISRIC, 250 m, strato 0-30 cm, {n} punti), ha sabbia {s}%, limo {l}% e argilla {a}%: classe USDA «{u}», «{k}» nella classificazione del progetto. Con le equazioni di Saxton l'acqua disponibile è di {taw} mm per metro di suolo; l'assorbimento di base assunto è di {i} mm/h.", { n: String(soilSat.n), s: n0(soilSat.sand), l: n0(soilSat.silt), a: n0(soilSat.clay), u: soilSat.usda, k: tx(soilOf(soilSat.key).label).toLowerCase(), taw: n0(soilSat.taw_mm_m), i: n1(infiltration) }) }] : []),
           ...((() => { const IP = irrigProgram(); if (!IP) return [];
             const ml = (i: number) => { try { return new Date(2026, i, 15).toLocaleString(L, { month: "long" }); } catch { return String(i + 1); } };
             return [{ h: tx("Programma irriguo mese per mese") },
               { p: tx("Programma per il pivot più grande (P{n}, {r} m; giro al 100% del timer in {h} h). La dose per giro è la minore fra l'acqua facilmente disponibile ({raw} mm: {taw} mm/m × {z} m di radici × {p}), la dose che il terreno assorbe senza ruscellamento in punta ({d}) e il fabbisogno di una settimana, e non scende sotto la dose al 100% del timer.", { n: String(pivots.indexOf(IP.pv) + 1), r: n0(IP.pv.r), h: n1(IP.T100), raw: n0(IP.RAW), taw: n0(IP.taw), z: n1(rootDepth), p: fx(rawP), d: Number.isFinite(IP.dRun) ? `${n1(IP.dRun)} mm` : tx("senza limite") }) },
-              { table: { header: [tx("Mese"), tx("Fabbisogno lordo") + " (mm/g)", tx("Ore di marcia") + " (h/g)", tx("Dose per giro") + " (mm)", tx("Timer") + " (%)", tx("Durata del giro") + " (h)", tx("Giri a settimana")],
+              { table: { header: [tx("Mese"), tx("Fabbisogno lordo") + ` (mm/${L === "it" ? "g" : tx("gg")})`, tx("Ore di marcia") + ` (h/${L === "it" ? "g" : tx("gg")})`, tx("Dose per giro") + " (mm)", tx("Timer") + " (%)", tx("Durata del giro") + " (h)", tx("Giri a settimana")],
                 rows: IP.rows.filter((r) => r.G > 0).map((r) => [ml(r.m), n1(r.G), n1(r.h), n0(r.D), n0(r.timer), n0(r.T), n1(r.perWeek)]) } },
               ...(IP.simul < pivots.length ? [{ p: tx("Con {q} l/s disponibili alla fonte lavorano insieme {s} pivot su {n}: i pivot si alternano a turni.", { q: n0(srcQmax), s: String(IP.simul), n: String(pivots.length) }) }] : [])]; })()),
         ] });
@@ -8443,7 +8450,8 @@ export default function Page() {
               const warns = soilWarnings(pr.props);
               sb.push({ p: tx("Proprietà del suolo stimate senza campioni dalla banca dati {s} (risoluzione {r} m, strato {d}){t}.", { s: pr.source, r: String(pr.res_m), d: pr.depth, t: pr.texture_usda ? tx(", tessitura USDA «{u}»", { u: pr.texture_usda }) : "" }) });
               sb.push({ table: { header: [tx("Proprietà"), pr.depth, pr.depth_sub, tx("classe")], widths: [40, 20, 20, 20],
-                rows: SOIL_ROWS.filter((r) => pr.props[r.k]).map((r) => { const v = pr.props[r.k], c = r.cls?.(v.mean); return [tx(r.label), `${fx(v.mean, { maximumFractionDigits: r.dig })}${SOIL_UNIT[v.unit] ?? ` ${v.unit}`}`, v.sub != null ? fx(v.sub, { maximumFractionDigits: r.dig }) : "–", c ? tx(c[0]) : ""]; }) } });
+                rows: SOIL_ROWS.filter((r) => pr.props[r.k]).map((r) => { const v = pr.props[r.k], c = r.cls?.(v.mean), u = (SOIL_UNIT[v.unit] ?? ` ${v.unit}`).trim();
+                  return [u ? `${tx(r.label)} (${u})` : tx(r.label), fx(v.mean, { maximumFractionDigits: r.dig }), v.sub != null ? fx(v.sub, { maximumFractionDigits: r.dig }) : "–", c ? tx(c[0]) : ""]; }) } });
               if (warns.length) sb.push({ bullets: warns.map((w) => tx(w)) });
             }
             if (st.z) {
@@ -9113,8 +9121,14 @@ export default function Page() {
         const p = d.p as DripP, r = calcDrip(f, p);
         R.push({ codice: "ARGUS-ALA-GOCCIOLANTE", quantita: Math.round(r.latM), unita: "m", descrizione: `Ala gocciolante, gocciolatori ${it(p.emQ, 1)} l/h ogni ${it(p.emSp, 2)} m` });
         R.push(...pipeRows(r.dnSub, r.subLen, "condotte secondarie"));
-        R.push({ codice: "ARGUS-FILTRAZIONE", quantita: 1, unita: "pz", descrizione: `Gruppo di filtrazione e testata, ${it(r.qLs)} l/s` });
-        R.push({ codice: "ARGUS-VALVOLA-SETTORE", quantita: r.nSec, unita: "pz", descrizione: "Valvola di settore" });
+        for (const [dn, m] of [...r.collBy.entries()].sort((a, b) => a[0] - b[0])) R.push(...pipeRows(dn, Math.round(m), "collettori"));
+        R.push(...pipeRows(r.dnMain, Math.round(r.mainLen), "dorsale in testata"));
+        R.push({ codice: "ARGUS-RACCORDO-ALA", quantita: r.starts * 2, unita: "pz", descrizione: "Raccordi di partenza e tappi di fine ala" });
+        for (const [dn, n] of r.valvesBy.entries()) R.push({ codice: "ARGUS-VALVOLA-SETTORE", quantita: n, unita: "pz", descrizione: `Valvola di settore ${dn}` });
+        R.push({ codice: "ARGUS-SFIATO", quantita: r.nets.length + r.subN, unita: "pz", descrizione: "Sfiati dei collettori e scarichi di fine secondaria" });
+        if (r.media) R.push({ codice: "ARGUS-FILTRO-GRANIGLIA", quantita: r.media, unita: "pz", descrizione: "Filtro a graniglia 48\"" });
+        R.push({ codice: "ARGUS-FILTRO-DISCHI", quantita: r.disc.n, unita: "pz", descrizione: `Filtro a dischi 120 mesh ${r.disc.dn}, ${it(r.qMax, 1)} m³/h` });
+        R.push({ codice: "ARGUS-FERTIRRIGAZIONE", quantita: 1, unita: "pz", descrizione: `Iniettore di fertirrigazione ${it(r.injLh)} l/h e serbatoio da ${it(r.tankL)} l` });
         add(`Goccia · ${f.name}`, R);
       }
     }
