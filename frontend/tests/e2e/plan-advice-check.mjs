@@ -14,14 +14,14 @@ async function call(p, body, tok, method = "POST") {
 }
 const EMAIL = process.env.ARGUS_EMAIL || "plan-check@argus.test", PASS = "Password123!";
 const tok = (await call("/auth/login", { email: EMAIL, password: PASS }).catch(() => call("/auth/register", { email: EMAIL, password: PASS, organization_name: "Plan" }))).access_token;
-// campo 1.500 × 300 m ruotato di 60° (lato lungo verso ENE), vicino a Foggia
+// campo 1.500 × 800 m ruotato di 60° (lato lungo verso ENE), vicino a Foggia
 const lat0 = 41.46, lng0 = 15.55, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540, a = 60 * Math.PI / 180;
 const P = (x, y) => { const X = x * Math.cos(a) + y * Math.sin(a), Y = -x * Math.sin(a) + y * Math.cos(a); return [lng0 + X / kx, lat0 + Y / ky]; };
-const AREA = [P(0, 0), P(300, 0), P(300, 1500), P(0, 1500), P(0, 0)].map(([x, y]) => [x, y]);
+const AREA = [P(0, 0), P(800, 0), P(800, 1500), P(0, 1500), P(0, 0)].map(([x, y]) => [x, y]);
 const RUN = String(Date.now() % 100000), CN = `Vigne ${RUN}`, PN = `Vigneto ${RUN}`;
 const cl = await call("/clients", { name: CN }, tok);
 const p = await call("/projects", { name: PN, client_id: cl.id }, tok);
-await call("/areas", { project_id: p.id, name: "Vigna lunga", geojson: { type: "Polygon", coordinates: [AREA] }, area_ha: 45 }, tok);
+await call("/areas", { project_id: p.id, name: "Vigna lunga", geojson: { type: "Polygon", coordinates: [AREA] }, area_ha: 120 }, tok);
 // vento del sito (come lo salva l'app dopo NASA POWER): da ovest-nordovest, 4,2 m/s di media
 const wind = [4.6, 4.8, 4.7, 4.3, 3.9, 3.7, 3.8, 3.7, 3.8, 4.1, 4.4, 4.6], wdir = [290, 295, 300, 290, 285, 280, 300, 305, 300, 295, 290, 288];
 const z = Array(12).fill(1);
@@ -58,6 +58,13 @@ try {
   ok(/Filari spezzati da \d+ capezzagne interne larghe 6 m/.test(al2) && segMax <= 300, `Filari spezzati: tratto più lungo ${segMax} m`);
   const rows1 = await page.locator("[data-plan-box]").innerText();
   ok(rows0 !== rows1, "Tabella dei filari aggiornata (meno superficie a filari)");
+  const bl = await adv("blocks"); console.log("  blocchi: " + bl.replace(/\s+/g, " "));
+  ok(/largo \d+ m di traverso/.test(bl), "Blocchi: larghezza del campo di traverso ai filari");
+  if (await page.locator("[data-advice-lanes]").count()) {
+    await page.locator("[data-advice-lanes]").click(); await page.waitForTimeout(1500);
+    const bl2 = await adv("blocks"); console.log("  dopo: " + bl2.replace(/\s+/g, " "));
+    ok(/Campo diviso in blocchi di circa [\d,]+ ha da \d+ strade parallele/.test(bl2), "Campo diviso in blocchi");
+  }
   await page.locator("[data-advice-headland]").click(); await page.waitForTimeout(800);
   ok(/sufficienti/.test(await adv("headland")), "Capezzagna portata a 8 m");
   await page.locator("[data-advice-wbshow]").check(); await page.waitForTimeout(1500);

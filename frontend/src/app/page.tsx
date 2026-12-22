@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.340";
+const REV = "v0.6.341";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10345,7 +10345,7 @@ export default function Page() {
   // Separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna.
   // L'impianto (goccia, pivot, …) legge i filari da qui.
   type FieldPlan = { crop: string; rowSp: number; plantSp: number; headland: number; az: number | null;
-    harvest?: "man" | "mec"; alleyL?: number; alleyW?: number; wbH?: number; wbShow?: boolean };
+    harvest?: "man" | "mec"; alleyL?: number; alleyW?: number; laneL?: number; laneW?: number; wbH?: number; wbShow?: boolean };
   const [fieldPlans, setFieldPlans] = useState<Record<string, FieldPlan>>({});   // chiave: come sysDesigns
   // impianto irriguo salvato sul campo (uno solo): pivot posati oppure lineari / rotoloni / goccia
   const fieldIrrSys = (f: Field): "pivot" | "lineari" | "rotoloni" | "goccia" | null =>
@@ -10369,9 +10369,9 @@ export default function Page() {
   // filari del campo (calcolo puro, in cache per campo e piano)
   const rowsCache = useRef(new Map<string, ReturnType<typeof dripLayout>>());
   const planRows = (f: Field, pl: FieldPlan) => {
-    const key = JSON.stringify([ringOf(f), pl.rowSp, pl.headland, pl.az, pl.alleyL ?? 0, pl.alleyW ?? 0]);
+    const key = JSON.stringify([ringOf(f), pl.rowSp, pl.headland, pl.az, pl.alleyL ?? 0, pl.alleyW ?? 0, pl.laneL ?? 0, pl.laneW ?? 0]);
     let L = rowsCache.current.get(key);
-    if (!L) { L = dripLayout(ringOf(f), { latMax: 1e6, nSectors: 1, az: pl.az, rowSp: pl.rowSp, headland: pl.headland, alleyL: pl.alleyL, alleyW: pl.alleyW }); if (rowsCache.current.size > 200) rowsCache.current.clear(); rowsCache.current.set(key, L); }
+    if (!L) { L = dripLayout(ringOf(f), { latMax: 1e6, nSectors: 1, az: pl.az, rowSp: pl.rowSp, headland: pl.headland, alleyL: pl.alleyL, alleyW: pl.alleyW, laneL: pl.laneL, laneW: pl.laneW }); if (rowsCache.current.size > 200) rowsCache.current.clear(); rowsCache.current.set(key, L); }
     const plants = L.rows.reduce((a, r) => a + Math.floor(r.len / pl.plantSp) + 1, 0);
     return { ...L, plants, plantedHa: (L.rowLen * pl.rowSp) / 10000 };
   };
@@ -10495,7 +10495,7 @@ export default function Page() {
     const hd = Math.max(1, Math.min(24, hoursDay));
     const auto = Math.max(1, Math.floor(hd / Math.max(0.1, hSec)));
     const nSec = p.sectors > 0 ? p.sectors : auto;
-    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: pl ? pl.az : p.az, rowSp: pl ? rowSp : undefined, headland: pl ? pl.headland : 0, alleyL: pl?.alleyL, alleyW: pl?.alleyW });
+    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: pl ? pl.az : p.az, rowSp: pl ? rowSp : undefined, headland: pl ? pl.headland : 0, alleyL: pl?.alleyL, alleyW: pl?.alleyW, laneL: pl?.laneL, laneW: pl?.laneW });
     // filari: metri di filare per settore, piante sulla fila
     const secRow = new Map<number, number>(); for (const r of L.rows) secRow.set(r.sector, (secRow.get(r.sector) ?? 0) + r.len);
     const plants = tree ? L.rows.reduce((a, r) => a + Math.floor(r.len / plantSp) + 1, 0) : 0;
@@ -10624,6 +10624,7 @@ export default function Page() {
     for (const f of fields) { if (f.hidden) continue; const pl = planOf(f); if (!pl) continue;
       const R = planRows(f, pl); if (R.rows.length) lines.push({ coords: [], parts: R.rows.map((row) => row.ll), color: "#5b4214", weight: 1, opacity: 0.45 });
       if (R.alleys.length) lines.push({ coords: [], parts: R.alleys, color: "#b45309", weight: 2, dashed: true, opacity: 0.9 });
+      if (R.lanes.length) lines.push({ coords: [], parts: R.lanes, color: "#b45309", weight: 3, dashed: true, opacity: 0.9 });
       if (pl.wbShow) { const W = wbOf(f, pl);
         if (W?.main.length) lines.push({ coords: [], parts: W.main, color: "#166534", weight: 5, opacity: 0.85 });
         if (W?.sec.length) lines.push({ coords: [], parts: W.sec, color: "#22c55e", weight: 3, opacity: 0.85 }); } }
@@ -10708,6 +10709,14 @@ export default function Page() {
     // 2. capezzagne interne
     const needAlleys = !pl.alleyL && segMax > rule.L * 1.1;
     const RA = needAlleys ? planRows(f, { ...pl, alleyL: rule.L, alleyW: rule.W }) : null;
+    // 3. blocchi: strade parallele ai filari, a passo uguale a quello delle capezzagne interne (blocchi quadrati)
+    const hl2 = Math.max(0, pl.headland);
+    const alleyStep = (R.spanY - 2 * hl2) / ((pl.alleyL ? R.alleyN : 0) + 1);
+    const laneStep = Math.max(100, Math.round((pl.alleyL ? alleyStep : rule.L) / 10) * 10);
+    const widthX = R.spanX - 2 * hl2;
+    const needLanes = !pl.laneL && widthX > laneStep * 1.5;
+    const RL = needLanes ? planRows(f, { ...pl, laneL: laneStep, laneW: rule.W }) : null;
+    const blockHa = (a: number, b: number) => (a * b) / 10000;
     // 4. frangivento
     const W = wbOf(f, pl);
     const PO = POLLIN[pl.crop];
@@ -10739,6 +10748,19 @@ export default function Page() {
             {t("Filari lunghi fino a {m} m: con raccolta {h} conviene non superare circa {l} m fra due capezzagne. Spezzandoli con {n} capezzagne interne larghe {w} m perdi {ha} ha di filari.", { m: n0(segMax), h: hv === "mec" ? t("meccanica") : t("manuale"), l: n0(rule.L), n: fmt(RA.alleyN), w: n1(rule.W), ha: n1(Math.max(0, R.plantedHa - RA.plantedHa)) })}{" "}
             {act(t("Spezza i filari"), () => setPlan({ ...pl, alleyL: rule.L, alleyW: rule.W }), "data-advice-alleys")}</>)
           : t("Filari entro {l} m: per la raccolta {h} non serve spezzarli.", { l: n0(rule.L), h: hv === "mec" ? t("meccanica") : t("manuale") })}
+        </> })}
+        {item({ k: "blocks", ok: !needLanes, title: t("Divisione in blocchi"), children: <>
+          {pl.laneL ? (<>
+            {t("Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.", { a: n1(blockHa((widthX) / (R.laneN + 1), Math.min(R.spanY - 2 * hl2, alleyStep))), n: fmt(R.laneN), w: n1(pl.laneW ?? rule.W) })}{" "}
+            {act(t("Togli"), () => setPlan({ ...pl, laneL: undefined, laneW: undefined }), "data-advice-lanes-off")}
+            <div className="grid grid-cols-2 gap-2 mt-1">
+              <label>{t("Distanza fra le strade (m)")}<NumInput type="number" min={50} max={3000} step={10} value={pl.laneL} onChange={(e) => { const x = Number(e.target.value); if (x >= 50) setPlan({ ...pl, laneL: Math.min(3000, x) }); }} className="field-input mt-0.5 py-0.5 text-[12px]" /></label>
+              <label>{t("Larghezza (m)")}<NumInput type="number" min={3} max={20} step={0.5} value={pl.laneW ?? rule.W} onChange={(e) => { const x = Number(e.target.value); if (x >= 3) setPlan({ ...pl, laneW: Math.min(20, x) }); }} className="field-input mt-0.5 py-0.5 text-[12px]" /></label>
+            </div></>)
+          : needLanes && RL ? (<>
+            {t("Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.", { x: n0(widthX), n: fmt(RL.laneN), d: n0(widthX / (RL.laneN + 1)), w: n1(rule.W), a: n1(blockHa(widthX / (RL.laneN + 1), Math.min(R.spanY - 2 * hl2, alleyStep))), q: pl.alleyL ? t(", quadrati con le capezzagne interne") : "", ha: n1(Math.max(0, R.plantedHa - RL.plantedHa)) })}{" "}
+            {act(t("Dividi in blocchi"), () => setPlan({ ...pl, laneL: laneStep, laneW: rule.W }), "data-advice-lanes")}</>)
+          : t("Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.", { x: n0(widthX) })}
         </> })}
         {item({ k: "headland", ok: pl.headland >= rule.HL, title: t("Capezzagna di testata"), children: <>
           {pl.headland >= rule.HL ? t("{w} m: sufficienti per girare con le macchine della raccolta {h}.", { w: n1(pl.headland), h: hv === "mec" ? t("meccanica") : t("manuale") })

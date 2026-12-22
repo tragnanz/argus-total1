@@ -3068,6 +3068,13 @@ const EN: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Delete all {n} pivots and their pipes?",
   "Elimina tutti i pivot": "Delete all pivots",
   "Pivot eliminati ✓": "Pivots deleted ✓",
+  "Divisione in blocchi": "Division into blocks",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Field divided into blocks of about {a} ha by {n} roads parallel to the rows, {w} m wide.",
+  "Distanza fra le strade (m)": "Distance between roads (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "The field is {x} m wide across the rows: with {n} roads parallel to the rows about every {d} m, {w} m wide, you divide it into blocks of about {a} ha{q}. You lose {ha} ha of rows.",
+  ", quadrati con le capezzagne interne": ", square with the cross alleys",
+  "Dividi in blocchi": "Divide into blocks",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Field {x} m wide across the rows: no need to divide it into blocks.",
 };
 
 const FR: Dict = {
@@ -6098,6 +6105,13 @@ const FR: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Supprimer les {n} pivots et leurs conduites ?",
   "Elimina tutti i pivot": "Supprimer tous les pivots",
   "Pivot eliminati ✓": "Pivots supprimés ✓",
+  "Divisione in blocchi": "Division en blocs",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Champ divisé en blocs d'environ {a} ha par {n} chemins parallèles aux rangs, larges de {w} m.",
+  "Distanza fra le strade (m)": "Distance entre les chemins (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "Le champ fait {x} m de large en travers des rangs : avec {n} chemins parallèles aux rangs tous les {d} m environ, larges de {w} m, vous le divisez en blocs d'environ {a} ha{q}. Vous perdez {ha} ha de rangs.",
+  ", quadrati con le capezzagne interne": ", carrés avec les allées transversales",
+  "Dividi in blocchi": "Diviser en blocs",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Champ de {x} m de large en travers des rangs : inutile de le diviser en blocs.",
 };
 
 const ES: Dict = {
@@ -9128,6 +9142,13 @@ const ES: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "¿Eliminar los {n} pívots y sus tuberías?",
   "Elimina tutti i pivot": "Eliminar todos los pívots",
   "Pivot eliminati ✓": "Pívots eliminados ✓",
+  "Divisione in blocchi": "División en bloques",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Campo dividido en bloques de unas {a} ha por {n} caminos paralelos a las filas, de {w} m de ancho.",
+  "Distanza fra le strade (m)": "Distancia entre caminos (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "El campo mide {x} m de ancho en sentido transversal a las filas: con {n} caminos paralelos a las filas cada unos {d} m, de {w} m de ancho, lo divide en bloques de unas {a} ha{q}. Pierde {ha} ha de filas.",
+  ", quadrati con le capezzagne interne": ", cuadrados con las calles transversales",
+  "Dividi in blocchi": "Dividir en bloques",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Campo de {x} m de ancho en sentido transversal a las filas: no hace falta dividirlo en bloques.",
 };
 
 const PT: Dict = {
@@ -12158,6 +12179,13 @@ const PT: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Eliminar os {n} pivôs e as respetivas tubagens?",
   "Elimina tutti i pivot": "Eliminar todos os pivôs",
   "Pivot eliminati ✓": "Pivôs eliminados ✓",
+  "Divisione in blocchi": "Divisão em blocos",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Campo dividido em blocos de cerca de {a} ha por {n} caminhos paralelos às linhas, com {w} m de largura.",
+  "Distanza fra le strade (m)": "Distância entre caminhos (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "O campo tem {x} m de largura na transversal das linhas: com {n} caminhos paralelos às linhas a cada cerca de {d} m, com {w} m de largura, divide-o em blocos de cerca de {a} ha{q}. Perde {ha} ha de linhas.",
+  ", quadrati con le capezzagne interne": ", quadrados com as ruas transversais",
+  "Dividi in blocchi": "Dividir em blocos",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Campo com {x} m de largura na transversal das linhas: não é preciso dividi-lo em blocos.",
 };
 
 const RO: Dict = {
@@ -15190,6 +15218,13 @@ const RO: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Ștergeți toate cele {n} pivoturi și conductele lor?",
   "Elimina tutti i pivot": "Șterge toate pivoturile",
   "Pivot eliminati ✓": "Pivoturi șterse ✓",
+  "Divisione in blocchi": "Împărțire în parcele",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Câmp împărțit în parcele de circa {a} ha de {n} drumuri paralele cu rândurile, late de {w} m.",
+  "Distanza fra le strade (m)": "Distanța dintre drumuri (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "Câmpul are {x} m lățime transversal pe rânduri: cu {n} drumuri paralele cu rândurile la circa {d} m, late de {w} m, îl împărțiți în parcele de circa {a} ha{q}. Pierdeți {ha} ha de rânduri.",
+  ", quadrati con le capezzagne interne": ", pătrate cu aleile transversale",
+  "Dividi in blocchi": "Împarte în parcele",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Câmp de {x} m lățime transversal pe rânduri: nu e nevoie de împărțire în parcele.",
 };
 
 const KK: Dict = {
@@ -18222,6 +18257,13 @@ const KK: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Барлық {n} пивотты және олардың құбырларын жою керек пе?",
   "Elimina tutti i pivot": "Барлық пивотты жою",
   "Pivot eliminati ✓": "Пивоттар жойылды ✓",
+  "Divisione in blocchi": "Блоктарға бөлу",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Алқап ені {w} м қатарларға параллель {n} жолмен шамамен {a} га блоктарға бөлінген.",
+  "Distanza fra le strade (m)": "Жолдар арасындағы қашықтық (м)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "Алқаптың қатарларға көлденең ені {x} м: ені {w} м, шамамен әр {d} м сайын қатарларға параллель {n} жолмен оны шамамен {a} га блоктарға бөлесіз{q}. {ha} га қатар жоғалады.",
+  ", quadrati con le capezzagne interne": ", көлденең жолдармен шаршы",
+  "Dividi in blocchi": "Блоктарға бөлу",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Алқаптың қатарларға көлденең ені {x} м: блоктарға бөлудің қажеті жоқ.",
 };
 
 const AR: Dict = {
@@ -21252,6 +21294,13 @@ const AR: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "حذف جميع المحاور الـ{n} وأنابيبها؟",
   "Elimina tutti i pivot": "حذف جميع المحاور",
   "Pivot eliminati ✓": "تم حذف المحاور ✓",
+  "Divisione in blocchi": "التقسيم إلى قطع",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "الحقل مقسّم إلى قطع بمساحة نحو {a} هكتار بواسطة {n} طرق موازية للصفوف بعرض {w} م.",
+  "Distanza fra le strade (m)": "المسافة بين الطرق (م)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "عرض الحقل {x} م عرضيًا على الصفوف: بـ {n} طرق موازية للصفوف كل نحو {d} م وبعرض {w} م تقسمه إلى قطع بمساحة نحو {a} هكتار{q}. تفقد {ha} هكتار من الصفوف.",
+  ", quadrati con le capezzagne interne": "، مربعة مع الممرات العرضية",
+  "Dividi in blocchi": "التقسيم إلى قطع",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "عرض الحقل {x} م عرضيًا على الصفوف: لا حاجة لتقسيمه إلى قطع.",
 };
 
 const ZH: Dict = {
@@ -24284,6 +24333,13 @@ const ZH: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "删除全部 {n} 台中心支轴及其管道？",
   "Elimina tutti i pivot": "删除全部中心支轴",
   "Pivot eliminati ✓": "中心支轴已删除 ✓",
+  "Divisione in blocchi": "划分地块",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "地块由 {n} 条平行于种植行、宽 {w} 米的道路划分为约 {a} 公顷的小区。",
+  "Distanza fra le strade (m)": "道路间距（米）",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "地块横跨种植行方向宽 {x} 米：用 {n} 条平行于种植行、约每 {d} 米一条、宽 {w} 米的道路，可将其划分为约 {a} 公顷的小区{q}。损失 {ha} 公顷种植行。",
+  ", quadrati con le capezzagne interne": "，与横向作业道构成方块",
+  "Dividi in blocchi": "划分小区",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "地块横跨种植行方向宽 {x} 米：无需划分小区。",
 };
 
 const HU: Dict = {
@@ -27316,6 +27372,13 @@ const HU: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Törli mind a(z) {n} pivotot és a csöveiket?",
   "Elimina tutti i pivot": "Összes pivot törlése",
   "Pivot eliminati ✓": "Pivotok törölve ✓",
+  "Divisione in blocchi": "Felosztás táblarészekre",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "A tábla kb. {a} ha-os részekre osztva {n} db, a sorokkal párhuzamos, {w} m széles úttal.",
+  "Distanza fra le strade (m)": "Utak távolsága (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "A tábla a sorokra merőlegesen {x} m széles: {n} db, a sorokkal párhuzamos, kb. {d} m-enként futó, {w} m széles úttal kb. {a} ha-os részekre osztható{q}. {ha} ha sor vész el.",
+  ", quadrati con le capezzagne interne": ", a keresztutakkal négyzetesen",
+  "Dividi in blocchi": "Felosztás részekre",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "A tábla a sorokra merőlegesen {x} m széles: nem kell részekre osztani.",
 };
 
 const ID: Dict = {
@@ -30348,6 +30411,13 @@ const ID: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Hapus semua {n} pivot beserta pipanya?",
   "Elimina tutti i pivot": "Hapus semua pivot",
   "Pivot eliminati ✓": "Pivot dihapus ✓",
+  "Divisione in blocchi": "Pembagian blok",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Lahan dibagi menjadi blok sekitar {a} ha oleh {n} jalan sejajar barisan selebar {w} m.",
+  "Distanza fra le strade (m)": "Jarak antar jalan (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "Lahan selebar {x} m melintang barisan: dengan {n} jalan sejajar barisan setiap sekitar {d} m selebar {w} m, lahan terbagi menjadi blok sekitar {a} ha{q}. Anda kehilangan {ha} ha barisan.",
+  ", quadrati con le capezzagne interne": ", persegi dengan jalan lintang",
+  "Dividi in blocchi": "Bagi menjadi blok",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Lahan selebar {x} m melintang barisan: tidak perlu dibagi menjadi blok.",
 };
 
 const DE: Dict = {
@@ -33374,6 +33444,13 @@ const DE: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Alle {n} Pivots und ihre Leitungen löschen?",
   "Elimina tutti i pivot": "Alle Pivots löschen",
   "Pivot eliminati ✓": "Pivots gelöscht ✓",
+  "Divisione in blocchi": "Aufteilung in Blöcke",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Feld durch {n} Wege parallel zu den Reihen, {w} m breit, in Blöcke von etwa {a} ha geteilt.",
+  "Distanza fra le strade (m)": "Abstand der Wege (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "Das Feld ist quer zu den Reihen {x} m breit: mit {n} Wegen parallel zu den Reihen etwa alle {d} m, {w} m breit, teilen Sie es in Blöcke von etwa {a} ha{q}. Es gehen {ha} ha Reihen verloren.",
+  ", quadrati con le capezzagne interne": ", quadratisch mit den Querwegen",
+  "Dividi in blocchi": "In Blöcke teilen",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Feld quer zu den Reihen {x} m breit: keine Aufteilung in Blöcke nötig.",
 };
 
 const PL: Dict = {
@@ -36402,6 +36479,13 @@ const PL: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Usunąć wszystkie {n} pivoty i ich rurociągi?",
   "Elimina tutti i pivot": "Usuń wszystkie pivoty",
   "Pivot eliminati ✓": "Pivoty usunięte ✓",
+  "Divisione in blocchi": "Podział na kwatery",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Pole podzielone na kwatery o pow. ok. {a} ha przez {n} drogi równoległe do rzędów, szerokie na {w} m.",
+  "Distanza fra le strade (m)": "Odległość między drogami (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "Pole ma {x} m szerokości w poprzek rzędów: {n} drogami równoległymi do rzędów co ok. {d} m, szerokimi na {w} m, dzielisz je na kwatery o pow. ok. {a} ha{q}. Tracisz {ha} ha rzędów.",
+  ", quadrati con le capezzagne interne": ", kwadratowe z drogami poprzecznymi",
+  "Dividi in blocchi": "Podziel na kwatery",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Pole ma {x} m szerokości w poprzek rzędów: nie trzeba dzielić go na kwatery.",
 };
 
 const BG: Dict = {
@@ -39430,6 +39514,13 @@ const BG: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Да се изтрият ли всички {n} пивота и тръбите им?",
   "Elimina tutti i pivot": "Изтрий всички пивоти",
   "Pivot eliminati ✓": "Пивотите са изтрити ✓",
+  "Divisione in blocchi": "Разделяне на парцели",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Полето е разделено на парцели от около {a} ха с {n} пътя, успоредни на редовете, широки {w} м.",
+  "Distanza fra le strade (m)": "Разстояние между пътищата (м)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "Полето е широко {x} м напречно на редовете: с {n} пътя, успоредни на редовете, през около {d} м, широки {w} м, го разделяте на парцели от около {a} ха{q}. Губите {ha} ха редове.",
+  ", quadrati con le capezzagne interne": ", квадратни с напречните пътеки",
+  "Dividi in blocchi": "Раздели на парцели",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Поле, широко {x} м напречно на редовете: не е нужно да се разделя на парцели.",
 };
 
 const RU: Dict = {
@@ -42458,6 +42549,13 @@ const RU: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Удалить все {n} пивотов и их трубопроводы?",
   "Elimina tutti i pivot": "Удалить все пивоты",
   "Pivot eliminati ✓": "Пивоты удалены ✓",
+  "Divisione in blocchi": "Разбивка на кварталы",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Поле разбито на кварталы около {a} га {n} дорогами, параллельными рядам, шириной {w} м.",
+  "Distanza fra le strade (m)": "Расстояние между дорогами (м)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "Ширина поля поперёк рядов {x} м: {n} дорогами, параллельными рядам, примерно через {d} м, шириной {w} м, вы делите его на кварталы около {a} га{q}. Теряется {ha} га рядов.",
+  ", quadrati con le capezzagne interne": ", квадратные с поперечными проездами",
+  "Dividi in blocchi": "Разбить на кварталы",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Ширина поля поперёк рядов {x} м: разбивать на кварталы не нужно.",
 };
 
 const AF: Dict = {
@@ -45486,6 +45584,13 @@ const AF: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Skrap al {n} spilpunte en hul pype?",
   "Elimina tutti i pivot": "Skrap alle spilpunte",
   "Pivot eliminati ✓": "Spilpunte geskrap ✓",
+  "Divisione in blocchi": "Indeling in blokke",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Land in blokke van sowat {a} ha verdeel deur {n} paaie parallel aan die rye, {w} m breed.",
+  "Distanza fra le strade (m)": "Afstand tussen paaie (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "Die land is {x} m breed dwars oor die rye: met {n} paaie parallel aan die rye ongeveer elke {d} m, {w} m breed, verdeel jy dit in blokke van sowat {a} ha{q}. Jy verloor {ha} ha rye.",
+  ", quadrati con le capezzagne interne": ", vierkantig met die dwarspaaie",
+  "Dividi in blocchi": "Verdeel in blokke",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Land {x} m breed dwars oor die rye: dit hoef nie in blokke verdeel te word nie.",
 };
 
 const MS: Dict = {
@@ -48514,6 +48619,13 @@ const MS: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Padam kesemua {n} pivot dan paipnya?",
   "Elimina tutti i pivot": "Padam semua pivot",
   "Pivot eliminati ✓": "Pivot dipadam ✓",
+  "Divisione in blocchi": "Pembahagian blok",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Ladang dibahagi kepada blok kira-kira {a} ha oleh {n} jalan selari dengan barisan, selebar {w} m.",
+  "Distanza fra le strade (m)": "Jarak antara jalan (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "Ladang selebar {x} m melintang barisan: dengan {n} jalan selari dengan barisan kira-kira setiap {d} m, selebar {w} m, anda membahagikannya kepada blok kira-kira {a} ha{q}. Anda kehilangan {ha} ha barisan.",
+  ", quadrati con le capezzagne interne": ", segi empat sama dengan lorong melintang",
+  "Dividi in blocchi": "Bahagikan kepada blok",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Ladang selebar {x} m melintang barisan: tidak perlu dibahagikan kepada blok.",
 };
 
 const VI: Dict = {
@@ -51542,6 +51654,13 @@ const VI: Dict = {
   "Eliminare tutti i {n} pivot e le loro tubazioni?": "Xóa toàn bộ {n} pivot và đường ống của chúng?",
   "Elimina tutti i pivot": "Xóa tất cả pivot",
   "Pivot eliminati ✓": "Đã xóa pivot ✓",
+  "Divisione in blocchi": "Chia lô",
+  "Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.": "Thửa được chia thành các lô khoảng {a} ha bằng {n} đường song song với hàng, rộng {w} m.",
+  "Distanza fra le strade (m)": "Khoảng cách giữa các đường (m)",
+  "Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.": "Thửa rộng {x} m theo chiều ngang hàng: với {n} đường song song với hàng, khoảng mỗi {d} m, rộng {w} m, bạn chia thành các lô khoảng {a} ha{q}. Mất {ha} ha hàng trồng.",
+  ", quadrati con le capezzagne interne": ", hình vuông cùng các đường ngang",
+  "Dividi in blocchi": "Chia lô",
+  "Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.": "Thửa rộng {x} m theo chiều ngang hàng: không cần chia lô.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
