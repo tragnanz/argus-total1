@@ -3065,6 +3065,9 @@ const EN: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Two or more pollinator varieties with staggered male bloom: one plant every 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "One pollinator variety every 8–10 plants if male and female bloom do not overlap.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "With self-incompatible varieties: about 10% pollinator plants spread across the field.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Delete all {n} pivots and their pipes?",
+  "Elimina tutti i pivot": "Delete all pivots",
+  "Pivot eliminati ✓": "Pivots deleted ✓",
 };
 
 const FR: Dict = {
@@ -6092,6 +6095,9 @@ const FR: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Deux variétés pollinisatrices ou plus à floraison mâle échelonnée : un plant tous les 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Une variété pollinisatrice tous les 8–10 plants si les floraisons mâle et femelle ne coïncident pas.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Avec des variétés autoincompatibles : environ 10 % de plants pollinisateurs répartis dans le champ.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Supprimer les {n} pivots et leurs conduites ?",
+  "Elimina tutti i pivot": "Supprimer tous les pivots",
+  "Pivot eliminati ✓": "Pivots supprimés ✓",
 };
 
 const ES: Dict = {
@@ -9119,6 +9125,9 @@ const ES: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Dos o más variedades polinizadoras con floración masculina escalonada: una planta cada 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Una variedad polinizadora cada 8–10 plantas si la floración masculina no coincide con la femenina.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Con variedades autoincompatibles: alrededor del 10 % de plantas polinizadoras repartidas en el campo.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "¿Eliminar los {n} pívots y sus tuberías?",
+  "Elimina tutti i pivot": "Eliminar todos los pívots",
+  "Pivot eliminati ✓": "Pívots eliminados ✓",
 };
 
 const PT: Dict = {
@@ -12146,6 +12155,9 @@ const PT: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Duas ou mais variedades polinizadoras com floração masculina escalonada: uma planta a cada 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Uma variedade polinizadora a cada 8–10 plantas se a floração masculina não coincidir com a feminina.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Com variedades autoincompatíveis: cerca de 10% de plantas polinizadoras distribuídas pelo campo.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Eliminar os {n} pivôs e as respetivas tubagens?",
+  "Elimina tutti i pivot": "Eliminar todos os pivôs",
+  "Pivot eliminati ✓": "Pivôs eliminados ✓",
 };
 
 const RO: Dict = {
@@ -15175,6 +15187,9 @@ const RO: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Două sau mai multe soiuri polenizatoare cu înflorire masculă eșalonată: o plantă la 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Un soi polenizator la 8–10 plante dacă înflorirea masculă nu coincide cu cea femelă.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "La soiurile autoincompatibile: circa 10% plante polenizatoare distribuite în câmp.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Ștergeți toate cele {n} pivoturi și conductele lor?",
+  "Elimina tutti i pivot": "Șterge toate pivoturile",
+  "Pivot eliminati ✓": "Pivoturi șterse ✓",
 };
 
 const KK: Dict = {
@@ -18204,6 +18219,9 @@ const KK: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Аталық гүлдеуі сатылы екі не одан көп тозаңдандырғыш сорт: әр 8–10 өсімдікке біреу.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Аталық және аналық гүлдеу сәйкес келмесе, әр 8–10 өсімдікке бір тозаңдандырғыш сорт.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Өздігінен тозаңданбайтын сорттарда: алқапқа таратылған шамамен 10% тозаңдандырғыш өсімдік.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Барлық {n} пивотты және олардың құбырларын жою керек пе?",
+  "Elimina tutti i pivot": "Барлық пивотты жою",
+  "Pivot eliminati ✓": "Пивоттар жойылды ✓",
 };
 
 const AR: Dict = {
@@ -21231,6 +21249,9 @@ const AR: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "صنفان ملقِّحان أو أكثر بإزهار ذكري متدرج: نبتة كل 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "صنف ملقِّح كل 8–10 نباتات إذا لم يتزامن الإزهار الذكري مع الأنثوي.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "مع الأصناف غير المتوافقة ذاتيًا: نحو 10% نباتات ملقِّحة موزعة في الحقل.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "حذف جميع المحاور الـ{n} وأنابيبها؟",
+  "Elimina tutti i pivot": "حذف جميع المحاور",
+  "Pivot eliminati ✓": "تم حذف المحاور ✓",
 };
 
 const ZH: Dict = {
@@ -24260,6 +24281,9 @@ const ZH: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "两个或以上雄花期错开的授粉品种：每 8–10 株一株。",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "若雄花与雌花花期不重叠，每 8–10 株配一株授粉品种。",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "自交不亲和品种：田间均匀分布约 10% 的授粉树。",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "删除全部 {n} 台中心支轴及其管道？",
+  "Elimina tutti i pivot": "删除全部中心支轴",
+  "Pivot eliminati ✓": "中心支轴已删除 ✓",
 };
 
 const HU: Dict = {
@@ -27289,6 +27313,9 @@ const HU: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Két vagy több beporzó fajta lépcsőzetes porzós virágzással: 8–10 növényenként egy.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "8–10 növényenként egy beporzó fajta, ha a porzós és a termős virágzás nem esik egybe.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Önmeddő fajtáknál: a táblán elosztva kb. 10% beporzó növény.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Törli mind a(z) {n} pivotot és a csöveiket?",
+  "Elimina tutti i pivot": "Összes pivot törlése",
+  "Pivot eliminati ✓": "Pivotok törölve ✓",
 };
 
 const ID: Dict = {
@@ -30318,6 +30345,9 @@ const ID: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Dua atau lebih varietas penyerbuk dengan pembungaan jantan bertahap: satu tanaman setiap 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Satu varietas penyerbuk setiap 8–10 tanaman jika pembungaan jantan dan betina tidak bersamaan.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Dengan varietas yang tidak kompatibel sendiri: sekitar 10% tanaman penyerbuk tersebar di lahan.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Hapus semua {n} pivot beserta pipanya?",
+  "Elimina tutti i pivot": "Hapus semua pivot",
+  "Pivot eliminati ✓": "Pivot dihapus ✓",
 };
 
 const DE: Dict = {
@@ -33341,6 +33371,9 @@ const DE: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Zwei oder mehr Befruchtersorten mit gestaffelter männlicher Blüte: eine Pflanze alle 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Eine Befruchtersorte alle 8–10 Pflanzen, wenn männliche und weibliche Blüte nicht zusammenfallen.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Bei selbstunverträglichen Sorten: etwa 10 % Befruchterpflanzen im Feld verteilt.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Alle {n} Pivots und ihre Leitungen löschen?",
+  "Elimina tutti i pivot": "Alle Pivots löschen",
+  "Pivot eliminati ✓": "Pivots gelöscht ✓",
 };
 
 const PL: Dict = {
@@ -36366,6 +36399,9 @@ const PL: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Dwie lub więcej odmian zapylających o rozłożonym kwitnieniu męskim: jedna roślina co 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Jedna odmiana zapylająca co 8–10 roślin, jeśli kwitnienie męskie nie pokrywa się z żeńskim.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Przy odmianach samoniezgodnych: ok. 10% roślin zapylających rozmieszczonych na polu.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Usunąć wszystkie {n} pivoty i ich rurociągi?",
+  "Elimina tutti i pivot": "Usuń wszystkie pivoty",
+  "Pivot eliminati ✓": "Pivoty usunięte ✓",
 };
 
 const BG: Dict = {
@@ -39391,6 +39427,9 @@ const BG: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Два или повече сорта опрашители с разсрочен мъжки цъфтеж: едно растение на 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Един сорт опрашител на 8–10 растения, ако мъжкият и женският цъфтеж не съвпадат.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "При самонесъвместими сортове: около 10% растения опрашители, разпределени в полето.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Да се изтрият ли всички {n} пивота и тръбите им?",
+  "Elimina tutti i pivot": "Изтрий всички пивоти",
+  "Pivot eliminati ✓": "Пивотите са изтрити ✓",
 };
 
 const RU: Dict = {
@@ -42416,6 +42455,9 @@ const RU: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Два и более сорта-опылителя с растянутым мужским цветением: одно растение на 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Один сорт-опылитель на 8–10 растений, если мужское и женское цветение не совпадают.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Для самобесплодных сортов: около 10% растений-опылителей, распределённых по полю.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Удалить все {n} пивотов и их трубопроводы?",
+  "Elimina tutti i pivot": "Удалить все пивоты",
+  "Pivot eliminati ✓": "Пивоты удалены ✓",
 };
 
 const AF: Dict = {
@@ -45441,6 +45483,9 @@ const AF: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Twee of meer bestuiwerkultivars met verspreide manlike blom: een plant elke 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Een bestuiwerkultivar elke 8–10 plante as manlike en vroulike blom nie saamval nie.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Met self-onverenigbare kultivars: sowat 10% bestuiwerplante oor die land versprei.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Skrap al {n} spilpunte en hul pype?",
+  "Elimina tutti i pivot": "Skrap alle spilpunte",
+  "Pivot eliminati ✓": "Spilpunte geskrap ✓",
 };
 
 const MS: Dict = {
@@ -48466,6 +48511,9 @@ const MS: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Dua atau lebih varieti pendebunga dengan pembungaan jantan berperingkat: satu pokok setiap 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Satu varieti pendebunga setiap 8–10 pokok jika pembungaan jantan dan betina tidak serentak.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Bagi varieti tidak serasi sendiri: kira-kira 10% pokok pendebunga tersebar di ladang.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Padam kesemua {n} pivot dan paipnya?",
+  "Elimina tutti i pivot": "Padam semua pivot",
+  "Pivot eliminati ✓": "Pivot dipadam ✓",
 };
 
 const VI: Dict = {
@@ -51491,6 +51539,9 @@ const VI: Dict = {
   "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.": "Hai giống thụ phấn trở lên có thời gian nở hoa đực so le: một cây mỗi 8–10.",
   "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.": "Một giống thụ phấn mỗi 8–10 cây nếu hoa đực và hoa cái không nở cùng lúc.",
   "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.": "Với giống tự bất hợp: khoảng 10% cây thụ phấn phân bố trong thửa.",
+  "Eliminare tutti i {n} pivot e le loro tubazioni?": "Xóa toàn bộ {n} pivot và đường ống của chúng?",
+  "Elimina tutti i pivot": "Xóa tất cả pivot",
+  "Pivot eliminati ✓": "Đã xóa pivot ✓",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

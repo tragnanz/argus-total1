@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.339";
+const REV = "v0.6.340";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1426,6 +1426,7 @@ export default function Page() {
   const lastSavedSigRef = useRef("");
   const latestSigRef = useRef("");
   const suppressAutosaveRef = useRef(false);
+  const emptiedRef = useRef(new Set<string>());   // tipi svuotati dall'utente dopo il caricamento
   const fieldToAreaRef = useRef<Map<number, number>>(new Map());   // ultimo salvataggio: id campo front-end → id area DB
   // visibilità dei livelli sulla mappa (accendi/spegni dal widget sinistro)
   const [layerVis, setLayerVis] = useState({ fields: true, macro: true, canal: true, layout: true, water: true, strade: true });
@@ -2077,6 +2078,7 @@ export default function Page() {
   async function openProject(pid: number) {
     histPaused.current = true;            // il caricamento non entra nella cronologia
     suppressAutosaveRef.current = true;   // non salvare durante il caricamento (evita di sovrascrivere il progetto)
+    emptiedRef.current.clear();
     clearAllFields();
     setCanals([]); setRoads([]); setWatercourses([]); wcRef.current = []; mapApi.current?.clearWater(); mapApi.current?.cancelWater(); setWaterPreview(false); setWaterSurface([]); setWaterMeta(null); setGuided(null); setPivots([]); setPivotLines([]); setHiddenPivotFields(new Set()); setHiddenPipeFields(new Set());
     setVariants([]);
@@ -2323,6 +2325,13 @@ export default function Page() {
   function zoomToPipesOfField(fid: number) {
     const first = pivotLines.find((l) => l.kind === "pipe" && (l.field ?? -1) === fid);
     if (first?.coords?.length) zoomToCoords(first.coords);
+  }
+  function removeAllPivots() {
+    if (!pivots.length) return;
+    if (!confirm(t("Eliminare tutti i {n} pivot e le loro tubazioni?", { n: fmt(pivots.length) }))) return;
+    setPivots([]); setPivotLines([]); setPivotSel({ mode: "none", idx: -1 }); setGuided(null);
+    setFields((fs) => fs.map((f) => (f.lay || f.layGeo ? { ...f, lay: null, layGeo: null } : f)));
+    setMsg(t("Pivot eliminati ✓"));
   }
   function removePivotsOfField(fid: number) {
     const mp = pivots.filter((p) => (p.field ?? -1) !== fid);          // -1 = pivot senza campo
@@ -3597,11 +3606,12 @@ export default function Page() {
       //    rimpiazzano solo per i tipi effettivamente riscritti: così un tipo
       //    momentaneamente vuoto in memoria NON cancella quello salvato.
       const rewritten = new Set<string>();
-      if (canals.length) { rewritten.add("canals"); rewritten.add("canal"); }
-      if (roads.length) rewritten.add("roads");
-      if (watercourses.length) rewritten.add("waters");
+      const em = emptiedRef.current;
+      if (canals.length || em.has("canals")) { rewritten.add("canals"); rewritten.add("canal"); }
+      if (roads.length || em.has("roads")) rewritten.add("roads");
+      if (watercourses.length || em.has("waters")) rewritten.add("waters");
       if (hasStyle) rewritten.add("styles");
-      if (pivots.length) rewritten.add("pivots");
+      if (pivots.length || em.has("pivots")) rewritten.add("pivots");
       // Si rilegge lo stato ATTUALE del server invece di fidarsi della fotografia
       // iniziale: si tiene solo quello appena creato e si elimina tutto il resto.
       // Così un eventuale doppione rimasto da prima sparisce al primo salvataggio.
@@ -4178,7 +4188,8 @@ export default function Page() {
       // corsi d'acqua: prima quelli spuntati nell'elenco, altrimenti quello selezionato sulla mappa
       if (waterCheck.size) { waterBulkRemove([...waterCheck]); return true; }
       if (waterSelRef.current.idx != null && !waterEditRef.current) { removeWater(waterSelRef.current.idx); return true; }
-      if (pivotSel.mode === "group" || pipeSel.mode === "group") { setMsg(t("Clicca ancora l'elemento da eliminare: il primo clic seleziona il gruppo.")); return true; }
+      if (pivotSel.mode === "group" && pivots.length) { removeAllPivots(); return true; }
+      if (pipeSel.mode === "group") { setMsg(t("Clicca ancora l'elemento da eliminare: il primo clic seleziona il gruppo.")); return true; }
       return false;
     },
     esc: () => {
@@ -10020,6 +10031,17 @@ export default function Page() {
     } catch { return ""; }
   }, [fields, canals, roads, watercourses, waterSurface, waterMeta, pivots, pivotLines, hiddenPivotFields, hiddenPipeFields, mmDes, hoursDay]);
   latestSigRef.current = saveSig;
+  // Tipi svuotati DALL'UTENTE (non durante un caricamento): al salvataggio il loro layer va cancellato,
+  // altrimenti alla riapertura ricomparirebbero (un tipo vuoto per altri motivi non cancella quello salvato).
+  const prevLens = useRef<Record<string, number>>({ pivots: 0, canals: 0, roads: 0, waters: 0 });
+  useEffect(() => {
+    const cur: Record<string, number> = { pivots: pivots.length, canals: canals.length, roads: roads.length, waters: watercourses.length };
+    for (const k of Object.keys(cur)) {
+      if (cur[k] > 0) emptiedRef.current.delete(k);
+      else if (prevLens.current[k] > 0 && !suppressAutosaveRef.current) emptiedRef.current.add(k);
+    }
+    prevLens.current = cur;
+  }, [pivots.length, canals.length, roads.length, watercourses.length]);
   // Firma del progetto per i documenti dei link: se cambia, i documenti allegati non sono più aggiornati
   const docSig = useMemo(() => {
     let h = 2166136261;
@@ -14345,6 +14367,7 @@ export default function Page() {
                   <b className="text-brand-darker text-sm">{t("Gruppo pivot")} · {pivots.length}</b>
                   <p className="text-[11px] text-sage-dark mt-1">{t("Sulla mappa: 2° clic su un pivot per modificarlo singolarmente.")}</p>
                   <button className="btn-ghost w-full mt-2" onClick={applyRadiusToAll}>{t("Applica raggio {r} m a tutti", { r: pivotR })}</button>
+                  <button className="btn-ghost w-full mt-1 text-danger" onClick={removeAllPivots} data-del-all-pivots>{t("Elimina tutti i pivot")}</button>
                   {renderGroupPivotTools()}
                   <label className="flex items-center gap-2 text-xs text-sage-dark mt-2">
                     <input type="checkbox" checked={pivotLabels} onChange={(e) => setPivotLabels(e.target.checked)} />
