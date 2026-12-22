@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.337";
+const REV = "v0.6.338";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -15035,8 +15035,8 @@ export default function Page() {
               const ss = soilSat?.run_mmh != null ? soilSat : null;
               const prop = ss ? ss.run_mmh! : soilOf(soilKey).inf;
               return (
-                <div className="flex items-start gap-2 mt-1 text-[11px] text-sage-dark" data-runoff>
-                  <span className="leading-snug">
+                <div className="mt-1 text-[11px] leading-snug text-sage-dark" data-runoff>
+                  <span>
                     {ss ? (<>
                       {t("Il campo inizia a ruscellare oltre")} <b className="text-brand-darker tabular-nums">{fmt(prop, { maximumFractionDigits: 1 })} mm/h</b>{" "}
                       <span className="opacity-90">({t("suolo {u}: Ks {ks} mm/h, intervallo di campo {lo}–{hi} mm/h", { u: ss.usda, ks: fmt(ss.ks_mmh ?? 0, { maximumFractionDigits: 1 }), lo: fmt(ss.run_lo ?? 0, { maximumFractionDigits: 1 }), hi: fmt(ss.run_hi ?? 0, { maximumFractionDigits: 1 }) })}
@@ -15048,7 +15048,7 @@ export default function Page() {
                     </>)}
                   </span>
                   {Math.abs(infiltration - prop) > 0.05 && (
-                    <button className="text-brand-mid underline shrink-0"
+                    <button className="text-brand-mid underline ml-1 whitespace-nowrap"
                       onClick={() => { infTouched.current = false; setInfiltration(prop); }}>
                       {t("Usa il valore consigliato")}
                     </button>
@@ -15056,13 +15056,16 @@ export default function Page() {
                 </div>
               );
             })()}
-            <div className="mt-1.5 text-[11px] leading-snug rounded-lg bg-panel px-2 py-1.5" data-damage>
-              <b className="text-brand-darker">{t("Danni da ruscellamento oltre {x} mm/h al bordo del pivot", { x: fmt(dmgRate, { maximumFractionDigits: 1 }) })}</b>
-              <span className="text-sage-dark"> · {t("il suolo assorbe {i} mm/h e le depressioni del terreno trattengono {s} mm{p}; al giro più veloce ({v} m/min) l'acqua in più scorre via solo oltre questa intensità.", {
+            <details className="mt-1.5 text-[11px] leading-snug rounded-lg bg-panel px-2 py-1.5 group" data-damage>
+              <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center gap-1.5 select-none">
+                <span className="text-sage-dark transition-transform group-open:rotate-90">▸</span>
+                <b className="text-brand-darker">{t("Danni da ruscellamento oltre {x} mm/h al bordo del pivot", { x: fmt(dmgRate, { maximumFractionDigits: 1 }) })}</b>
+              </summary>
+              <span className="block text-sage-dark mt-1 pl-4">{t("il suolo assorbe {i} mm/h e le depressioni del terreno trattengono {s} mm{p}; al giro più veloce ({v} m/min) l'acqua in più scorre via solo oltre questa intensità.", {
                 i: fmt(infiltration, { maximumFractionDigits: 1 }), s: fmt(surfStore, { maximumFractionDigits: 1 }),
                 p: soilSat?.slope_pct != null ? ` (${t("pendenza {p}%", { p: fmt(soilSat.slope_pct, { maximumFractionDigits: 1 }) })})` : "", v: fmt(v100, { maximumFractionDigits: 1 }) })}
                 {tolF > 0 ? ` ${t("Si tollera che il {f}% della dose si sposti in superficie dentro il campo senza fare danni.", { f: fmt(Math.round(tolF * 100)) })}` : ""}</span>
-            </div>
+            </details>
             <div className="flex items-center justify-between mt-2 text-xs">
               <span>{t("Raggio consigliato")}: <b>{recRadius} m</b></span>
               <button className="text-brand-mid" onClick={() => setPivotR(recRadius)}>{t("Usa raggio consigliato")}</button>
