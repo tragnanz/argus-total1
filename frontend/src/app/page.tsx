@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.338";
+const REV = "v0.6.339";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -7342,9 +7342,9 @@ export default function Page() {
   // ET₀ di punta del sito (media del mese più caldo, FAO-56) per allineare il parametro di progetto
   const siteEt0Peak = (() => { const d = projSettings().site_climate?.data; return d?.eto_day?.length === 12 ? Math.max(...d.eto_day) : null; })();
   const et0Hint = () => siteEt0Peak != null && Math.abs(siteEt0Peak - et0Peak) >= 0.15 ? (
-    <button type="button" className="text-[10px] text-left text-sky-700 hover:underline mt-0.5" onClick={() => setEt0Peak(Math.round(siteEt0Peak * 10) / 10)}
-      title={t("ET₀ FAO-56 Penman-Monteith del mese di punta, dai normali climatici NASA POWER del sito")}>
-      {t("Sito: {v} mm/g · usa questo valore", { v: fmt(siteEt0Peak, { maximumFractionDigits: 1 }) })}</button>) : null;
+    <button type="button" className="block text-[10px] text-left text-sky-700 hover:underline mt-0.5 whitespace-nowrap" onClick={() => setEt0Peak(Math.round(siteEt0Peak * 10) / 10)}
+      title={`${t("ET₀ FAO-56 Penman-Monteith del mese di punta, dai normali climatici NASA POWER del sito")} · ${t("Usa il valore consigliato")}`} data-et0-site>
+      {t("Sito: {v} mm/g", { v: fmt(siteEt0Peak, { maximumFractionDigits: 1 }) })}</button>) : null;
   // La revisione successiva per Mercurius (stesso riferimento, revisione più alta)
   const nextCeresRev = () => Math.max(1, Math.round(Number((projects.find((x) => x.id === projectId)?.settings as { ceres_rev?: number } | undefined)?.ceres_rev ?? 0)) + 1);
   // Revisione dei documenti: l'ultima esportata; durante il pacchetto ZIP quella nuova, uguale per PDF, .xlsx e .ceres.
@@ -12854,7 +12854,7 @@ export default function Page() {
       { k: "dn", ok: !!hydra, warn: hasPipes, label: t("Diametri della rete"), hint: t("Calcola i diametri nella pagina Tubazioni"), tab: "accessori" },
       { k: "pumps", ok: pumpsOk, label: t("Pompe"), hint: t("Scegli le pompe Caprari nella pagina Pompaggio"), tab: "pompaggio" },
       { k: "climate", ok: !!st.site_climate, warn: true, label: t("Clima del sito"), hint: t("Si scarica da solo all'apertura del progetto (NASA POWER)") },
-      { k: "et0", ok: !!st.site_climate && etOk, warn: true, label: t("ET₀ di punta"), hint: siteEt0Peak != null ? t("Sito: {v} mm/g · usa questo valore", { v: fmt(siteEt0Peak, { maximumFractionDigits: 1 }) }) : t("Allinea l'ET₀ di punta al clima del sito"), tab: "irrigazione" },
+      { k: "et0", ok: !!st.site_climate && etOk, warn: true, label: t("ET₀ di punta"), hint: siteEt0Peak != null ? t("Sito: {v} mm/g", { v: fmt(siteEt0Peak, { maximumFractionDigits: 1 }) }) : t("Allinea l'ET₀ di punta al clima del sito"), tab: "irrigazione" },
       { k: "export", ok: exported, label: t("Pacchetto di progetto"), hint: t("Esporta relazione, tavole e computo"), tab: "export" },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -15011,7 +15011,7 @@ export default function Page() {
 
           <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3">
             <SectionHead title={t("Dimensione pivot consigliata")} help={t("Dal suolo del campo, dalla pendenza e dall'ET₀ di punta stima il raggio massimo del pivot perché l'intensità di pioggia al bordo non superi la soglia oltre la quale il ruscellamento fa danni (assorbimento del suolo più l'acqua trattenuta dalle depressioni del terreno). Il valore è usato come raggio di default nella pagina Impianti.")} />
-            <div className="flex gap-2 items-end">
+            <div className="flex gap-2 items-start">
               <label className="text-xs text-sage-dark flex-1 basis-0 min-w-0">{t("Tipo di suolo")}
                 <select className="field-input mt-1 w-full px-2" value={soilKey}
                   onChange={(e) => { setSoilKey(e.target.value); infTouched.current = false; setInfiltration(soilOf(e.target.value).inf); }}>
