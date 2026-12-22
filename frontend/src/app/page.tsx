@@ -19,7 +19,7 @@ import { buildXlsx } from "@/lib/xlsx";
 import { Dxf, toUtm, utmZone } from "@/lib/dxf";
 import { designCanal, canalEarthworks, LININGS, lining, pivotUniformity, cuGrade, SPRINKLERS, solarMonths, solarDesignWorstMonth, pvPerf, riverBalance, type LiningId, type CanalSection, type CuResult } from "@/lib/hydro";
 import type { LL, RGB, TvSheet, TvCommon, TvPivot, TvLine, TvPoint, TvColItem, TvTrenchItem, TvDraw, TvTech } from "@/lib/tavole";
-import { linearLayout, reelLayout, dripLayout, type LL as SysLL } from "@/lib/systems";
+import { linearLayout, reelLayout, dripLayout, windbreakGrid, type LL as SysLL } from "@/lib/systems";
 import { localFrame, capSectors, stationSpot, sectorNet, primTree, treeFlows, pipeSize as pipeSizeLib, type SPivot } from "@/lib/sectors";
 import type {
   Area, Client, Polygon, Project, Scene, ColorScale, SuitMeta, SuitWeights,
@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.336";
+const REV = "v0.6.337";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -108,6 +108,39 @@ const TREE: Record<string, TreeSpec> = {
   susino: { row: 4.5, plant: 2.5, lines: 1, emSp: 0.75, emQ: 2 },
   agrumi: { row: 5, plant: 3, lines: 2, emSp: 0.8, emQ: 2 },
 };
+// Consigli di impianto per gruppo di coltura (solo consigli): raccolta, tratto massimo del filare fra due
+// capezzagne (L), larghezza delle capezzagne interne (W) e di testata (HL) per girare con le macchine.
+type TreeGroup = "vite" | "uvatavola" | "olivo" | "superint" | "guscio" | "frutta";
+const TREE_GROUP: Record<string, TreeGroup> = {
+  vite_vino: "vite", vite_tavola: "uvatavola", olivo: "olivo", olivo_int: "olivo", olivo_sint: "superint",
+  mandorlo: "guscio", nocciolo: "guscio", noce: "guscio", pistacchio: "guscio",
+  melo: "frutta", pero: "frutta", pesco: "frutta", albicocco: "frutta", ciliegio: "frutta", susino: "frutta", agrumi: "frutta" };
+type HarvestRule = { L: number; W: number; HL: number };
+const HARVEST: Record<TreeGroup, { def: "man" | "mec"; man: HarvestRule; mec: HarvestRule | null }> = {
+  vite: { def: "mec", man: { L: 120, W: 5, HL: 6 }, mec: { L: 300, W: 6, HL: 8 } },
+  uvatavola: { def: "man", man: { L: 120, W: 5, HL: 6 }, mec: null },
+  olivo: { def: "mec", man: { L: 150, W: 6, HL: 7 }, mec: { L: 250, W: 7, HL: 9 } },
+  superint: { def: "mec", man: { L: 150, W: 6, HL: 7 }, mec: { L: 300, W: 7, HL: 10 } },
+  guscio: { def: "mec", man: { L: 200, W: 6, HL: 8 }, mec: { L: 350, W: 8, HL: 10 } },
+  frutta: { def: "man", man: { L: 150, W: 6, HL: 7 }, mec: { L: 200, W: 6, HL: 8 } },
+};
+// impollinazione: 1 impollinatore ogni «every» piante (consiglio, da verificare con la varietà)
+const POLLIN: Record<string, { txt: string; every: number }> = {
+  mandorlo: { txt: "Se la varietà non è autofertile: almeno due varietà intercompatibili a filari alterni (un filare impollinatore ogni 2–3) e 2–3 arnie/ha in fioritura.", every: 3 },
+  melo: { txt: "Impollinatori a fioritura contemporanea: una pianta ogni 8–10 sulla fila (o un filare ogni 5–6) e 2–3 arnie/ha.", every: 9 },
+  pero: { txt: "Impollinatori a fioritura contemporanea: una pianta ogni 8–10 sulla fila (o un filare ogni 5–6) e 2–3 arnie/ha.", every: 9 },
+  ciliegio: { txt: "Verifica l'autofertilità della varietà: se non è autofertile, un filare di varietà intercompatibile ogni 3–4.", every: 4 },
+  susino: { txt: "Verifica l'autofertilità della varietà: se non è autofertile, un filare di varietà intercompatibile ogni 3–4.", every: 4 },
+  albicocco: { txt: "Verifica l'autofertilità della varietà: se non è autofertile, un filare di varietà intercompatibile ogni 3–4.", every: 4 },
+  pistacchio: { txt: "Pianta dioica: un maschio ogni 8–10 femmine, distribuiti in modo uniforme e meglio sul lato sopravvento.", every: 9 },
+  nocciolo: { txt: "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.", every: 9 },
+  noce: { txt: "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.", every: 9 },
+  olivo: { txt: "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.", every: 10 },
+  olivo_int: { txt: "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.", every: 10 },
+};
+const WB_PLANT_M = 2;      // frangivento: una pianta ogni 2 m sulla fila
+const WB_STRIP_M = 4;      // larghezza della fascia occupata dal frangivento (m)
+const wbFactor = (u: number) => (u >= 5 ? 8 : u >= 3.5 ? 10 : u >= 2 ? 15 : 0);   // distanza fra principali in altezze (0 = solo perimetro)
 const DRIP_EFF = 0.9;      // efficienza della goccia
 const HEADLAND_M = 6;      // capezzagna di testata predefinita (m)
 const PIVOT_WET_W = 40;   // larghezza bagnata del pacchetto irriguo (m), assunzione
@@ -5532,6 +5565,16 @@ export default function Page() {
     return { peak, windFrom: d.wdir?.[peak] ?? null, windSpeed: d.wind?.[peak] ?? null, ai: d.aridity_index ?? null };
   }, [siteClimNow]);
   const edgeMaxU = maxUpliftFromAridity(edgeClim.ai);
+  // Vento dominante dell'anno (media vettoriale delle direzioni mensili pesata sulla velocità) e mese più ventoso
+  const windDom = useMemo(() => {
+    const d = siteClimNow; if (!d?.wdir?.length || !d.wind?.length) return null;
+    const rad = Math.PI / 180; let sx = 0, sy = 0, su = 0;
+    d.wdir.forEach((a, i) => { const u = d.wind[i] ?? 0; sx += u * Math.sin(a * rad); sy += u * Math.cos(a * rad); su += u; });
+    if (su <= 0) return null;
+    const mi = d.wind.indexOf(Math.max(...d.wind));
+    return { dir: ((Math.atan2(sx, sy) / rad) + 360) % 360, mean: su / d.wind.length, steady: Math.hypot(sx, sy) / su,
+      maxU: d.wind[mi], maxDir: d.wdir[mi] ?? null, maxMonth: mi };
+  }, [siteClimNow]);
   const edgeMap = useMemo(() => {
     const m = new Map<string, EdgeResult>();
     const irrigated = fields.filter((f) => !f.hidden && sysDesigns[sysKey(f)]).map((f) => f.geom.coordinates[0] as number[][]);
@@ -10279,7 +10322,8 @@ export default function Page() {
   // ---- PROGETTAZIONE DEI CAMPI ----
   // Separata dall'impianto irriguo: coltura, sesto d'impianto, orientamento dei filari e capezzagna.
   // L'impianto (goccia, pivot, …) legge i filari da qui.
-  type FieldPlan = { crop: string; rowSp: number; plantSp: number; headland: number; az: number | null };
+  type FieldPlan = { crop: string; rowSp: number; plantSp: number; headland: number; az: number | null;
+    harvest?: "man" | "mec"; alleyL?: number; alleyW?: number; wbH?: number; wbShow?: boolean };
   const [fieldPlans, setFieldPlans] = useState<Record<string, FieldPlan>>({});   // chiave: come sysDesigns
   // impianto irriguo salvato sul campo (uno solo): pivot posati oppure lineari / rotoloni / goccia
   const fieldIrrSys = (f: Field): "pivot" | "lineari" | "rotoloni" | "goccia" | null =>
@@ -10303,11 +10347,23 @@ export default function Page() {
   // filari del campo (calcolo puro, in cache per campo e piano)
   const rowsCache = useRef(new Map<string, ReturnType<typeof dripLayout>>());
   const planRows = (f: Field, pl: FieldPlan) => {
-    const key = JSON.stringify([ringOf(f), pl.rowSp, pl.headland, pl.az]);
+    const key = JSON.stringify([ringOf(f), pl.rowSp, pl.headland, pl.az, pl.alleyL ?? 0, pl.alleyW ?? 0]);
     let L = rowsCache.current.get(key);
-    if (!L) { L = dripLayout(ringOf(f), { latMax: 1e6, nSectors: 1, az: pl.az, rowSp: pl.rowSp, headland: pl.headland }); if (rowsCache.current.size > 200) rowsCache.current.clear(); rowsCache.current.set(key, L); }
+    if (!L) { L = dripLayout(ringOf(f), { latMax: 1e6, nSectors: 1, az: pl.az, rowSp: pl.rowSp, headland: pl.headland, alleyL: pl.alleyL, alleyW: pl.alleyW }); if (rowsCache.current.size > 200) rowsCache.current.clear(); rowsCache.current.set(key, L); }
     const plants = L.rows.reduce((a, r) => a + Math.floor(r.len / pl.plantSp) + 1, 0);
     return { ...L, plants, plantedHa: (L.rowLen * pl.rowSp) / 10000 };
+  };
+  // Maglia frangivento consigliata per il campo (dal vento dominante del sito e dall'altezza delle piante)
+  const wbCache = useRef(new Map<string, ReturnType<typeof windbreakGrid> & { dMain: number; dSec: number; k: number }>());
+  const wbOf = (f: Field, pl: FieldPlan) => {
+    if (!windDom) return null;
+    const H = Math.max(3, pl.wbH ?? 12), k = wbFactor(windDom.mean);
+    const dMain = k * H, dSec = dMain * (windDom.steady < 0.5 ? 1 : 2.5);     // vento variabile: maglia quadrata
+    const key = JSON.stringify([ringOf(f), Math.round(windDom.dir), dMain, dSec]);
+    let g = wbCache.current.get(key);
+    if (!g) { g = { ...windbreakGrid(ringOf(f), windDom.dir, dMain, k ? dSec : 0), dMain, dSec: k ? dSec : 0, k }; if (wbCache.current.size > 100) wbCache.current.clear(); wbCache.current.set(key, g); }
+    const len = g.mainLen + g.secLen;
+    return { ...g, H, len, plants: Math.round(len / WB_PLANT_M), areaHa: (len * WB_STRIP_M) / 10000 };
   };
   // ---- FASI DI REALIZZAZIONE ----
   // Pivot e sistemi dei campi si dividono in N fasi di superficie simile,
@@ -10417,7 +10473,7 @@ export default function Page() {
     const hd = Math.max(1, Math.min(24, hoursDay));
     const auto = Math.max(1, Math.floor(hd / Math.max(0.1, hSec)));
     const nSec = p.sectors > 0 ? p.sectors : auto;
-    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: pl ? pl.az : p.az, rowSp: pl ? rowSp : undefined, headland: pl ? pl.headland : 0 });
+    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: pl ? pl.az : p.az, rowSp: pl ? rowSp : undefined, headland: pl ? pl.headland : 0, alleyL: pl?.alleyL, alleyW: pl?.alleyW });
     // filari: metri di filare per settore, piante sulla fila
     const secRow = new Map<number, number>(); for (const r of L.rows) secRow.set(r.sector, (secRow.get(r.sector) ?? 0) + r.len);
     const plants = tree ? L.rows.reduce((a, r) => a + Math.floor(r.len / plantSp) + 1, 0) : 0;
@@ -10544,7 +10600,11 @@ export default function Page() {
     };
     // filari dei campi progettati (pagina Campi), sotto all'impianto
     for (const f of fields) { if (f.hidden) continue; const pl = planOf(f); if (!pl) continue;
-      const R = planRows(f, pl); if (R.rows.length) lines.push({ coords: [], parts: R.rows.map((row) => row.ll), color: "#5b4214", weight: 1, opacity: 0.45 }); }
+      const R = planRows(f, pl); if (R.rows.length) lines.push({ coords: [], parts: R.rows.map((row) => row.ll), color: "#5b4214", weight: 1, opacity: 0.45 });
+      if (R.alleys.length) lines.push({ coords: [], parts: R.alleys, color: "#b45309", weight: 2, dashed: true, opacity: 0.9 });
+      if (pl.wbShow) { const W = wbOf(f, pl);
+        if (W?.main.length) lines.push({ coords: [], parts: W.main, color: "#166534", weight: 5, opacity: 0.85 });
+        if (W?.sec.length) lines.push({ coords: [], parts: W.sec, color: "#22c55e", weight: 3, opacity: 0.85 }); } }
     // effetto bordo: archi esposti controvento (arancio) e frangivento proposto (verde tratteggiato)
     if ((edgeShow && tab === "impianti" && irrigSys === "pivot") || windbreak) for (const p of pivots) {
       const e = edgeOf(p); if (!e || !e.arcs.length) continue;
@@ -10569,7 +10629,15 @@ export default function Page() {
     const it = sysDrawItems();
     m.setDesign?.(it.polys.length || it.lines.length ? it : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sysDesigns, fieldPlans, frostDesigns, frostP, edgeMap, edgeShow, windbreak, pivots, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang]);
+  }, [sysDesigns, fieldPlans, frostDesigns, frostP, edgeMap, edgeShow, windbreak, pivots, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang, windDom]);
+  // Pagina Campi con un campo a filari: serve il vento del sito per la maglia frangivento
+  const windAsked = useRef("");
+  useEffect(() => {
+    if (tab !== "campi" || !projectId || siteClimNow?.wdir?.length) return;
+    if (!fields.some((f) => planOf(f)) || windAsked.current === String(projectId)) return;
+    windAsked.current = String(projectId); siteClimateCached();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, projectId, fieldPlans, siteClimNow]);
   // Apre i parametri salvati quando si passa a un campo che ne ha.
   useEffect(() => {
     if (!active) return;
@@ -10595,6 +10663,85 @@ export default function Page() {
     setDripP((p) => ({ ...p, lines: sp.lines, emSp: sp.emSp, emQ: sp.emQ, latMax: Math.max(p.latMax, 100) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, fieldPlans]);
+  // Consigli di impianto del campo a filari (solo consigli, si applicano con un clic):
+  // orientamento, capezzagne interne per la raccolta, capezzagna di testata, maglia frangivento, impollinazione.
+  function renderPlanAdvice(f: Field, pl: FieldPlan, R: ReturnType<typeof planRows>, setPlan: (np: FieldPlan | null) => void) {
+    const n0 = (x: number) => fmt(Math.round(x));
+    const n1 = (x: number) => fmt(x, { maximumFractionDigits: 1 });
+    const grp = TREE_GROUP[pl.crop] ?? "frutta", HV = HARVEST[grp];
+    const hv: "man" | "mec" = pl.harvest === "mec" && HV.mec ? "mec" : pl.harvest === "man" ? "man" : HV.def;
+    const rule = (hv === "mec" && HV.mec) ? HV.mec : HV.man;
+    const segMax = R.rows.reduce((a, r) => Math.max(a, r.len), 0);
+    const segMean = R.rowLen / Math.max(1, R.rows.length);
+    const card = (d: number) => [t("N"), t("NE"), t("E"), t("SE"), t("S"), t("SO"), t("O"), t("NO")][Math.round(((d % 360) + 360) % 360 / 45) % 8];
+    // funzione, non componente: i campi numerici dentro non si rimontano a ogni tasto
+    const item = ({ ok, title, children, k }: { ok: boolean; title: string; children: React.ReactNode; k: string }) => (
+      <div key={k} className={"rounded-lg px-2.5 py-2 text-[11px] leading-snug " + (ok ? "bg-panel" : "bg-amber-50 border border-amber-200")} data-advice={k}>
+        <div className="font-semibold text-brand-darker mb-0.5">{ok ? "✓ " : "💡 "}{title}</div>{children}</div>);
+    const act = (label: string, on: () => void, attr: string) => <button type="button" className="text-brand-dark font-semibold hover:underline" onClick={on} {...{ [attr]: "" }}>{label}</button>;
+    // 1. orientamento
+    const azN = ((R.az % 180) + 180) % 180, dev = Math.min(azN, 180 - azN);
+    const wide = (grp === "olivo" || grp === "guscio") && pl.rowSp >= 5;
+    const RN = dev > 20 && !wide ? planRows(f, { ...pl, az: 0 }) : null;
+    // 2. capezzagne interne
+    const needAlleys = !pl.alleyL && segMax > rule.L * 1.1;
+    const RA = needAlleys ? planRows(f, { ...pl, alleyL: rule.L, alleyW: rule.W }) : null;
+    // 4. frangivento
+    const W = wbOf(f, pl);
+    const PO = POLLIN[pl.crop];
+    const months = Array.from({ length: 12 }, (_, i) => { try { return new Date(2026, i, 15).toLocaleString(lang, { month: "long" }); } catch { return String(i + 1); } });
+    return (
+      <div className="space-y-1.5 pt-1" data-plan-advice>
+        <div className="text-[12px] font-semibold text-brand-darker">{t("Consigli di impianto")}</div>
+        {item({ k: "orient", ok: dev <= 20 || wide, title: t("Orientamento dei filari"), children: <>
+          {dev <= 20 ? t("Filari quasi nord–sud ({a}°): luce uniforme sulle due facce della chioma.", { a: n0(R.az) })
+            : wide ? t("Con sesti larghi l'orientamento conta poco: meglio seguire il lato lungo del campo per avere filari più lunghi.")
+            : <>{t("Filari a {a}°: per le forme a parete conviene nord–sud (±20°), con luce uniforme sulle due facce.", { a: n0(R.az) })}
+              {RN && <> {t("Nord–sud: {n} filari, lunghezza media {m} m (ora {m0} m).", { n: fmt(RN.rows.length), m: n0(RN.rowLen / Math.max(1, RN.rows.length)), m0: n0(segMean) })}</>}{" "}
+              {act(t("Usa nord–sud"), () => setPlan({ ...pl, az: 0 }), "data-advice-ns")}</>}
+        </> })}
+        {item({ k: "alleys", ok: !needAlleys, title: t("Raccolta e capezzagne interne"), children: <>
+          <div className="flex items-center gap-2 mb-1">
+            <span>{t("Raccolta")}</span>
+            <select className="field-input py-0 h-6 text-[11px] w-auto" value={hv} onChange={(e) => setPlan({ ...pl, harvest: e.target.value as "man" | "mec" })} data-advice-harvest>
+              <option value="man">{t("manuale")}</option>{HV.mec && <option value="mec">{t("meccanica")}</option>}</select>
+          </div>
+          {pl.alleyL ? (<>
+            {t("Filari spezzati da {n} capezzagne interne larghe {w} m: tratto più lungo {m} m.", { n: fmt(R.alleyN), w: n1(pl.alleyW ?? rule.W), m: n0(segMax) })}{" "}
+            {act(t("Togli"), () => setPlan({ ...pl, alleyL: undefined, alleyW: undefined }), "data-advice-alleys-off")}
+            <div className="grid grid-cols-2 gap-2 mt-1">
+              <label>{t("Tratto massimo (m)")}<NumInput type="number" min={30} max={2000} step={10} value={pl.alleyL} onChange={(e) => { const x = Number(e.target.value); if (x >= 30) setPlan({ ...pl, alleyL: Math.min(2000, x) }); }} className="field-input mt-0.5 py-0.5 text-[12px]" /></label>
+              <label>{t("Larghezza (m)")}<NumInput type="number" min={3} max={20} step={0.5} value={pl.alleyW ?? rule.W} onChange={(e) => { const x = Number(e.target.value); if (x >= 3) setPlan({ ...pl, alleyW: Math.min(20, x) }); }} className="field-input mt-0.5 py-0.5 text-[12px]" /></label>
+            </div></>)
+          : needAlleys && RA ? (<>
+            {t("Filari lunghi fino a {m} m: con raccolta {h} conviene non superare circa {l} m fra due capezzagne. Spezzandoli con {n} capezzagne interne larghe {w} m perdi {ha} ha di filari.", { m: n0(segMax), h: hv === "mec" ? t("meccanica") : t("manuale"), l: n0(rule.L), n: fmt(RA.alleyN), w: n1(rule.W), ha: n1(Math.max(0, R.plantedHa - RA.plantedHa)) })}{" "}
+            {act(t("Spezza i filari"), () => setPlan({ ...pl, alleyL: rule.L, alleyW: rule.W }), "data-advice-alleys")}</>)
+          : t("Filari entro {l} m: per la raccolta {h} non serve spezzarli.", { l: n0(rule.L), h: hv === "mec" ? t("meccanica") : t("manuale") })}
+        </> })}
+        {item({ k: "headland", ok: pl.headland >= rule.HL, title: t("Capezzagna di testata"), children: <>
+          {pl.headland >= rule.HL ? t("{w} m: sufficienti per girare con le macchine della raccolta {h}.", { w: n1(pl.headland), h: hv === "mec" ? t("meccanica") : t("manuale") })
+            : <>{t("{w} m: per girare con le macchine della raccolta {h} servono almeno {m} m.", { w: n1(pl.headland), h: hv === "mec" ? t("meccanica") : t("manuale"), m: n0(rule.HL) })}{" "}
+              {act(t("Usa {m} m", { m: n0(rule.HL) }), () => setPlan({ ...pl, headland: rule.HL }), "data-advice-headland")}</>}
+        </> })}
+        {item({ k: "windbreak", ok: !!W && W.k === 0, title: t("Frangivento"), children: <>
+          {!windDom ? t("Leggo il vento del sito (NASA POWER)…") : W && (<>
+            <div>{t("Vento dominante da {d}° ({c}), media {u} m/s; più forte a {mo}: {um} m/s da {d2}°.", { d: n0(windDom.dir), c: card(windDom.dir), u: n1(windDom.mean), mo: months[windDom.maxMonth], um: n1(windDom.maxU), d2: windDom.maxDir == null ? "–" : n0(windDom.maxDir) })}</div>
+            <div className="flex items-center gap-2 my-1">
+              <label className="flex items-center gap-1">{t("Altezza delle piante (m)")}<NumInput type="number" min={3} max={30} step={1} value={W.H} onChange={(e) => { const x = Number(e.target.value); if (x >= 3) setPlan({ ...pl, wbH: Math.min(30, x) }); }} className="field-input py-0 h-6 text-[11px] w-14" data-advice-wbh /></label>
+              <label className="flex items-center gap-1 ml-auto"><input type="checkbox" checked={!!pl.wbShow} onChange={(e) => setPlan({ ...pl, wbShow: e.target.checked })} data-advice-wbshow />{t("Mostra sulla mappa")}</label>
+            </div>
+            {W.k === 0 ? t("Vento debole: basta una fascia sul bordo sopravvento.")
+              : t("Maglia consigliata: principali perpendicolari al vento ogni {d} m (≈{k} volte l'altezza), secondarie parallele ogni {s} m.", { d: n0(W.dMain), k: String(W.k), s: n0(W.dSec) })}
+            {windDom.steady < 0.5 && W.k > 0 && <> {t("Vento variabile nell'anno: maglia quadrata.")}</>}
+            <div className="mt-0.5">{t("Totale {km} km · circa {n} piante (una ogni {p} m) · fascia occupata {ha} ha. Lascia almeno {r} m fra frangivento e primo filare.", { km: n1(W.len / 1000), n: fmt(W.plants), p: String(WB_PLANT_M), ha: n1(W.areaHa), r: n0(W.H / 2) })}</div>
+          </>)}
+        </> })}
+        {PO && item({ k: "pollin", ok: false, title: t("Impollinazione"), children: <>
+            {t(PO.txt)} {t("Su questo campo: circa {n} piante impollinatrici.", { n: fmt(Math.round(R.plants / PO.every)) })}
+          </> })}
+        <p className="text-[10px] text-sage-dark">{t("Sono consigli: verificali con l'agronomo e con le macchine che userai.")}</p>
+      </div>);
+  }
   // Pagina Campi: progettazione del campo (coltura, sesto, filari), separata dall'impianto irriguo.
   function renderFieldPlan() {
     const n1 = (x: number) => fmt(x, { maximumFractionDigits: 1 });
@@ -10647,6 +10794,7 @@ export default function Page() {
           </tbody></table>
           <p className="text-[10px] text-sage-dark leading-snug">{t("Filari paralleli a passo d'interfila, al netto della capezzagna lungo i bordi. L'impianto a goccia che li irriga si progetta nella pagina Impianti.")}{" "}
             <button type="button" className="text-brand-dark hover:underline" onClick={() => { setIrrigSys("goccia"); goTab("impianti"); }}>{t("Progetta la goccia")}</button></p>
+          {renderPlanAdvice(active, pl, R, setPlan)}
         </>) : (
           <p className="text-[10px] text-sage-dark leading-snug">{t("Seminativo: nessun filare. L'impianto (pivot, lineari, rotoloni o goccia) si progetta nella pagina Impianti.")}</p>
         )}

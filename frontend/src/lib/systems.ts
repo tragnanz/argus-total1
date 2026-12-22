@@ -168,7 +168,9 @@ function rowIntervals(poly: P[], x: number, d: number): [number, number][] {
 // Rete di un settore: valvola in testa ai filari (sulla dorsale lungo la capezzagna), collettore lungo i
 // filari fino all'ultima secondaria del settore, metri di secondaria del settore.
 export type DripNet = { i: number; valve: LL; collector: LL[]; collLen: number; subLen: number; subN: number };
-export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az: number | null; rowSp?: number; headland?: number }): { fieldHa: number; sectors: DripSector[]; submains: LL[][]; subLen: number; az: number; rows: DripRow[]; rowLen: number; nets: DripNet[]; main: LL[]; mainLen: number } {
+// alleyL: lunghezza massima del filare fra due capezzagne (m); oltre, i filari si spezzano con
+// capezzagne interne trasversali larghe alleyW, equidistanti sulla lunghezza del campo.
+export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az: number | null; rowSp?: number; headland?: number; alleyL?: number; alleyW?: number }): { fieldHa: number; sectors: DripSector[]; submains: LL[][]; subLen: number; az: number; rows: DripRow[]; rowLen: number; nets: DripNet[]; main: LL[]; mainLen: number; alleys: LL[][]; alleyN: number } {
   const f = frameOf(ring, o.az);
   const fieldM2 = areaM2(f.poly);
   // Settori: strisce di pari superficie lungo x
@@ -202,13 +204,37 @@ export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az
     }
   }
   const rows: DripRow[] = []; let rowLen = 0;
+  const alleys: LL[][] = []; let alleyN = 0;
   if (o.rowSp && o.rowSp > 0) {
     const hl = Math.max(0, o.headland ?? 0);
+    // capezzagne interne: posizioni lungo i filari (y), equidistanti fra le testate
+    const ay: number[] = [];
+    const aw = Math.max(2, o.alleyW ?? 6) / 2;
+    if (o.alleyL && o.alleyL > 0) {
+      const y0a = ymin + hl, y1a = ymax - hl, S = y1a - y0a;
+      const n = S > o.alleyL ? Math.ceil(S / o.alleyL) - 1 : 0;
+      for (let k = 1; k <= n; k++) ay.push(y0a + (k * S) / (n + 1));
+      alleyN = n;
+      const sw = f.poly.map((p) => [p[1], p[0]] as P);
+      for (const y of ay) for (const [a, b] of scan(sw, y)) if (b - a > 2 * hl + 2) alleys.push([f.fromRot([a + hl, y]), f.fromRot([b - hl, y])]);
+    }
     for (let x = xmin + hl + o.rowSp / 2; x <= xmax - hl; x += o.rowSp) {
       let sec = 1; for (let k = 1; k < cuts.length - 1; k++) if (x > cuts[k]) sec = k + 1;
       for (const [y0, y1] of rowIntervals(f.poly, x, hl)) {
-        if (y1 - y0 < 3) continue;
-        rows.push({ ll: [f.fromRot([x, y0]), f.fromRot([x, y1])], len: y1 - y0, sector: sec }); rowLen += y1 - y0;
+        let segs: [number, number][] = [[y0, y1]];
+        for (const yc of ay) {
+          const nx: [number, number][] = [];
+          for (const [a, b] of segs) {
+            if (yc + aw <= a || yc - aw >= b) { nx.push([a, b]); continue; }
+            if (yc - aw > a) nx.push([a, yc - aw]);
+            if (yc + aw < b) nx.push([yc + aw, b]);
+          }
+          segs = nx;
+        }
+        for (const [a, b] of segs) {
+          if (b - a < 3) continue;
+          rows.push({ ll: [f.fromRot([x, a]), f.fromRot([x, b])], len: b - a, sector: sec }); rowLen += b - a;
+        }
       }
     }
   }
@@ -234,5 +260,34 @@ export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az
   // dorsale: lungo la testata, da una valvola all'altra (seguendo il bordo basso del campo)
   const mainPts: P[] = nets.map((nt) => f.toRot(nt.valve));
   let mainLen = 0; for (let i = 1; i < mainPts.length; i++) mainLen += Math.hypot(mainPts[i][0] - mainPts[i - 1][0], mainPts[i][1] - mainPts[i - 1][1]);
-  return { fieldHa: fieldM2 / 10000, sectors, submains, subLen, az: f.az, rows, rowLen, nets, main: mainPts.map(f.fromRot), mainLen };
+  return { fieldHa: fieldM2 / 10000, sectors, submains, subLen, az: f.az, rows, rowLen, nets, main: mainPts.map(f.fromRot), mainLen, alleys, alleyN };
+}
+
+// Maglia frangivento consigliata (solo come consiglio). windFrom: direzione di provenienza del vento
+// dominante (° da nord). Principali: perpendicolari al vento, sul bordo sopravvento e poi ogni dMain
+// verso valle; secondarie: parallele al vento, sui bordi laterali e ogni dSec.
+export type WindbreakGrid = { main: LL[][]; sec: LL[][]; mainLen: number; secLen: number };
+export function windbreakGrid(ring: LL[], windFrom: number, dMain: number, dSec: number): WindbreakGrid {
+  const f = frameOf(ring, windFrom);            // y verso la provenienza del vento (sopravvento = y massima)
+  const pts = f.poly, n = pts.length;
+  let a2 = 0; for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; a2 += p[0] * q[1] - q[0] * p[1]; }
+  const ccw = a2 > 0;
+  const main: LL[][] = [], sec: LL[][] = []; let mainLen = 0, secLen = 0;
+  // bordi: normale esterna verso il vento → principale; di fianco → secondaria
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], q = pts[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy);
+    if (L < 5) continue;
+    const nx = (ccw ? dy : -dy) / L, ny = (ccw ? -dx : dx) / L;   // normale esterna
+    if (ny > 0.6) { main.push([f.fromRot(p), f.fromRot(q)]); mainLen += L; }
+    else if (Math.abs(nx) > 0.8) { sec.push([f.fromRot(p), f.fromRot(q)]); secLen += L; }
+  }
+  const ys = pts.map((p) => p[1]), xs = pts.map((p) => p[0]);
+  const ymin = Math.min(...ys), ymax = Math.max(...ys), xmin = Math.min(...xs), xmax = Math.max(...xs);
+  const sw = pts.map((p) => [p[1], p[0]] as P);
+  if (dMain > 0) for (let y = ymax - dMain; y > ymin + 0.3 * dMain; y -= dMain)
+    for (const [a, b] of scan(sw, y)) if (b - a > 10) { main.push([f.fromRot([a, y]), f.fromRot([b, y])]); mainLen += b - a; }
+  if (dSec > 0) { const W = xmax - xmin, k = Math.max(0, Math.round(W / dSec) - 1);
+    for (let i = 1; i <= k; i++) { const x = xmin + (i * W) / (k + 1);
+      for (const [a, b] of scan(pts, x)) if (b - a > 10) { sec.push([f.fromRot([x, a]), f.fromRot([x, b])]); secLen += b - a; } } }
+  return { main, sec, mainLen, secLen };
 }
