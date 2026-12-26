@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.341";
+const REV = "v0.6.342";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10703,9 +10703,26 @@ export default function Page() {
         <div className="font-semibold text-brand-darker mb-0.5">{ok ? "✓ " : "💡 "}{title}</div>{children}</div>);
     const act = (label: string, on: () => void, attr: string) => <button type="button" className="text-brand-dark font-semibold hover:underline" onClick={on} {...{ [attr]: "" }}>{label}</button>;
     // 1. orientamento
-    const azN = ((R.az % 180) + 180) % 180, dev = Math.min(azN, 180 - azN);
     const wide = (grp === "olivo" || grp === "guscio") && pl.rowSp >= 5;
-    const RN = dev > 20 && !wide ? planRows(f, { ...pl, az: 0 }) : null;
+    // tre orientamenti a confronto: nord–sud (luce), parallelo al vento dominante, lato lungo (filari più lunghi)
+    const ax180 = (a: number) => ((Math.round(a) % 180) + 180) % 180;
+    const dAz = (a: number, b: number) => { const d = Math.abs(ax180(a) - ax180(b)); return Math.min(d, 180 - d); };
+    const windy = !!windDom && (windDom.mean >= 3.5 || windDom.maxU >= 5);
+    const strongWind = !!windDom && (windDom.mean >= 5 || windDom.maxU >= 7);
+    const windAz = windDom && windDom.steady >= 0.5 ? ax180(windDom.dir) : null;
+    const RLong = planRows(f, { ...pl, az: null });
+    const opts: { k: "ns" | "wind" | "long"; az: number; R: ReturnType<typeof planRows> }[] = [
+      { k: "ns", az: 0, R: planRows(f, { ...pl, az: 0 }) },
+      ...(windAz != null ? [{ k: "wind" as const, az: windAz, R: planRows(f, { ...pl, az: windAz }) }] : []),
+      { k: "long", az: ax180(RLong.az), R: RLong }];
+    // consiglio: sesti larghi → lato lungo (o vento se ventoso); forme a parete → nord–sud, ma col vento forte e costante prevale il vento
+    const recK: "ns" | "wind" | "long" = wide ? (windy && windAz != null ? "wind" : "long")
+      : (strongWind && windAz != null && dAz(windAz, 0) > 30 ? "wind" : "ns");
+    const rec = opts.find((o) => o.k === recK) ?? opts[0];
+    const orientOk = dAz(R.az, rec.az) <= 20;
+    const optLab = { ns: t("Nord–sud"), wind: t("Parallelo al vento"), long: t("Lato lungo") };
+    const optWhy = { ns: t("luce uniforme sulle due facce della chioma"), wind: t("meno rotture di germogli e chiome, più aria fra i filari e meno malattie"), long: t("filari più lunghi, meno testate e meno tempi morti in campo") };
+    const slope = soilSat?.slope_pct ?? null;
     // 2. capezzagne interne
     const needAlleys = !pl.alleyL && segMax > rule.L * 1.1;
     const RA = needAlleys ? planRows(f, { ...pl, alleyL: rule.L, alleyW: rule.W }) : null;
@@ -10724,12 +10741,21 @@ export default function Page() {
     return (
       <div className="space-y-1.5 pt-1" data-plan-advice>
         <div className="text-[12px] font-semibold text-brand-darker">{t("Consigli di impianto")}</div>
-        {item({ k: "orient", ok: dev <= 20 || wide, title: t("Orientamento dei filari"), children: <>
-          {dev <= 20 ? t("Filari quasi nord–sud ({a}°): luce uniforme sulle due facce della chioma.", { a: n0(R.az) })
-            : wide ? t("Con sesti larghi l'orientamento conta poco: meglio seguire il lato lungo del campo per avere filari più lunghi.")
-            : <>{t("Filari a {a}°: per le forme a parete conviene nord–sud (±20°), con luce uniforme sulle due facce.", { a: n0(R.az) })}
-              {RN && <> {t("Nord–sud: {n} filari, lunghezza media {m} m (ora {m0} m).", { n: fmt(RN.rows.length), m: n0(RN.rowLen / Math.max(1, RN.rows.length)), m0: n0(segMean) })}</>}{" "}
-              {act(t("Usa nord–sud"), () => setPlan({ ...pl, az: 0 }), "data-advice-ns")}</>}
+        {item({ k: "orient", ok: orientOk, title: t("Orientamento dei filari"), children: <>
+          <div>{t("Consigliato: {o} ({a}°) — {w}.", { o: optLab[rec.k], a: n0(rec.az), w: optWhy[rec.k] })}{" "}
+            {recK === "wind" && !wide ? t("Il vento del sito è forte e costante: qui conta più della luce.")
+              : recK === "ns" && windAz != null && windy ? t("Il vento del sito arriva da {d}°: se i danni da vento contano più della luce, scegli i filari paralleli al vento.", { d: n0(windDom!.dir) })
+              : wide ? t("Con sesti larghi la luce conta poco.") : ""}</div>
+          <table className="w-full mt-1 text-[11px] tabular-nums" data-orient-table>
+            <tbody>{opts.map((o) => { const cur = dAz(R.az, o.az) <= 3; return (
+              <tr key={o.k} className={cur ? "font-semibold text-brand-darker" : ""}>
+                <td className="py-0.5 pr-1">{o.k === recK ? "★ " : ""}{optLab[o.k]}</td>
+                <td className="text-right pr-2">{n0(o.az)}°</td>
+                <td className="text-right pr-2">{t("{n} filari", { n: fmt(o.R.rows.length) })}</td>
+                <td className="text-right pr-2">{t("media {m} m", { m: n0(o.R.rowLen / Math.max(1, o.R.rows.length)) })}</td>
+                <td className="text-right w-12">{cur ? t("attuale") : act(t("Usa"), () => setPlan({ ...pl, az: o.k === "long" ? null : o.az }), `data-advice-${o.k}`)}</td>
+              </tr>); })}</tbody></table>
+          {slope != null && slope >= 8 && <div className="mt-1">{t("Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.", { p: n1(slope) })}</div>}
         </> })}
         {item({ k: "alleys", ok: !needAlleys, title: t("Raccolta e capezzagne interne"), children: <>
           <div className="flex items-center gap-2 mb-1">

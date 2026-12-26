@@ -40,7 +40,7 @@ try {
   await page.locator("[data-field-crop]").selectOption("vite_vino"); await page.waitForTimeout(2500);
   ok(await page.locator("[data-plan-advice]").isVisible(), "Consigli di impianto nello stesso pannello Campi");
   const o = await adv("orient"); console.log("  orientamento: " + o.replace(/\s+/g, " "));
-  ok(/Filari a \d+°/.test(o) && /Usa nord–sud/.test(o), "Orientamento: filari sul lato lungo (~60°), consiglio nord–sud");
+  ok(/Consigliato: (Nord–sud|Parallelo al vento) \(\d+°\)/.test(o) && /Lato lungo\s*60°/.test(o) && /attuale/.test(o), "Orientamento: tre opzioni a confronto (nord–sud, vento, lato lungo), attuale sul lato lungo");
   const al = await adv("alleys"); console.log("  raccolta: " + al.replace(/\s+/g, " "));
   ok(/Filari lunghi fino a/.test(al) && /300 m/.test(al) && /Spezza i filari/.test(al), "Vendemmia meccanica: filari oltre 300 m, consiglio di spezzarli");
   const hd = await adv("headland"); console.log("  testata: " + hd.replace(/\s+/g, " "));
@@ -70,7 +70,7 @@ try {
   await page.locator("[data-advice-wbshow]").check(); await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(SH, "p1_consigli_vite.png") });
   await page.locator("[data-advice-ns]").click(); await page.waitForTimeout(1500);
-  ok(/Filari quasi nord–sud/.test(await adv("orient")), "Usa nord–sud: filari riorientati");
+  const o2 = await adv("orient"); ok(/Nord–sud\s*0°[^\n]*attuale/.test(o2.replace(/\n/g, " ").replace(/\s+/g, " ")) || /Nord–sud 0° .*? attuale/.test(o2.replace(/\s+/g, " ")), "Usa nord–sud: filari riorientati");
   await page.locator("[data-field-crop]").selectOption("mandorlo"); await page.waitForTimeout(2000);
   const po = await adv("pollin"); console.log("  impollinazione: " + po.replace(/\s+/g, " "));
   ok(/autofertile/.test(po) && /circa [\d.]+ piante impollinatrici/.test(po), "Mandorlo: consiglio di impollinazione con il numero di piante");
