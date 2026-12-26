@@ -27,7 +27,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.342";
+const REV = "v0.6.343";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10746,6 +10746,11 @@ export default function Page() {
             {recK === "wind" && !wide ? t("Il vento del sito è forte e costante: qui conta più della luce.")
               : recK === "ns" && windAz != null && windy ? t("Il vento del sito arriva da {d}°: se i danni da vento contano più della luce, scegli i filari paralleli al vento.", { d: n0(windDom!.dir) })
               : wide ? t("Con sesti larghi la luce conta poco.") : ""}</div>
+          {windDom && <div className="mt-1" data-orient-wind>💨 {t("Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:", { u: n1(windDom.mean), um: n1(windDom.maxU) })}{" "}
+            {windDom.steady < 0.5 ? t("direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.")
+              : strongWind ? t("vento forte, va considerato: filari paralleli al vento (da {d}°).", { d: n0(windDom.dir) })
+              : windy ? t("vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.")
+              : t("vento debole, per l'orientamento si può non considerare.")}</div>}
           <table className="w-full mt-1 text-[11px] tabular-nums" data-orient-table>
             <tbody>{opts.map((o) => { const cur = dAz(R.az, o.az) <= 3; return (
               <tr key={o.k} className={cur ? "font-semibold text-brand-darker" : ""}>

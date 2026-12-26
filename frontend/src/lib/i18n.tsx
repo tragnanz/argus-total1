@@ -3090,6 +3090,11 @@ const EN: Dict = {
   "attuale": "current",
   "Usa": "Use",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Mean slope {p}%: above 8–10% keep rows along the contour lines (across the slope) and grass the inter-row against erosion.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Mean wind {u} m/s at 2 m, windiest month {um} m/s:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "direction changes through the year, orienting rows on the wind helps little: better protect with windbreaks.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "strong wind, take it into account: rows parallel to the wind (from {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "moderate wind, consider it if the crop or training system suffers from wind (young shoots, tall systems, hail nets); otherwise light comes first.",
+  "vento debole, per l'orientamento si può non considerare.": "light wind, it can be ignored for orientation.",
 };
 
 const FR: Dict = {
@@ -6142,6 +6147,11 @@ const FR: Dict = {
   "attuale": "actuel",
   "Usa": "Utiliser",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Pente moyenne {p} % : au-delà de 8–10 % gardez les rangs le long des courbes de niveau (en travers de la pente) et enherbez l'inter-rang contre l'érosion.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Vent moyen {u} m/s à 2 m, mois le plus venteux {um} m/s :",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "direction variable dans l'année, orienter les rangs sur le vent sert peu : mieux vaut protéger avec des brise-vent.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "vent fort, à prendre en compte : rangs parallèles au vent (du {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "vent modéré, à prendre en compte si la culture ou le mode de conduite souffre du vent (jeunes pousses, conduites hautes, filets paragrêle) ; sinon la lumière prime.",
+  "vento debole, per l'orientamento si può non considerare.": "vent faible, on peut l'ignorer pour l'orientation.",
 };
 
 const ES: Dict = {
@@ -9194,6 +9204,11 @@ const ES: Dict = {
   "attuale": "actual",
   "Usa": "Usar",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Pendiente media {p} %: por encima del 8–10 % mantenga las filas a lo largo de las curvas de nivel (transversales a la pendiente) y cubra la calle con hierba contra la erosión.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Viento medio {u} m/s a 2 m, mes más ventoso {um} m/s:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "dirección variable a lo largo del año, orientar las filas al viento sirve de poco: mejor proteger con cortavientos.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "viento fuerte, hay que tenerlo en cuenta: filas paralelas al viento (de {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "viento moderado, a tener en cuenta si el cultivo o el sistema de conducción sufre con el viento (brotes jóvenes, sistemas altos, mallas antigranizo); si no, prima la luz.",
+  "vento debole, per l'orientamento si può non considerare.": "viento débil, se puede ignorar para la orientación.",
 };
 
 const PT: Dict = {
@@ -12246,6 +12261,11 @@ const PT: Dict = {
   "attuale": "atual",
   "Usa": "Usar",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Declive médio {p}%: acima de 8–10% mantenha as linhas segundo as curvas de nível (transversais ao declive) e enrelve a entrelinha contra a erosão.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Vento médio {u} m/s a 2 m, mês mais ventoso {um} m/s:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "direção variável ao longo do ano, orientar as linhas ao vento serve de pouco: melhor proteger com quebra-ventos.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "vento forte, deve ser considerado: linhas paralelas ao vento (de {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "vento moderado, a considerar se a cultura ou o sistema de condução sofre com o vento (rebentos jovens, sistemas altos, redes anti-granizo); caso contrário prevalece a luz.",
+  "vento debole, per l'orientamento si può non considerare.": "vento fraco, pode ser ignorado na orientação.",
 };
 
 const RO: Dict = {
@@ -15300,6 +15320,11 @@ const RO: Dict = {
   "attuale": "actual",
   "Usa": "Folosește",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Pantă medie {p}%: peste 8–10% țineți rândurile pe curbele de nivel (transversal pe pantă) și înierbați intervalul contra eroziunii.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Vânt mediu {u} m/s la 2 m, luna cea mai vântoasă {um} m/s:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "direcție variabilă în cursul anului, orientarea rândurilor după vânt ajută puțin: mai bine protejați cu perdele.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "vânt puternic, trebuie luat în calcul: rânduri paralele cu vântul (din {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "vânt moderat, de luat în calcul dacă cultura sau forma de conducere suferă din cauza vântului (lăstari tineri, sisteme înalte, plase antigrindină); altfel prevalează lumina.",
+  "vento debole, per l'orientamento si può non considerare.": "vânt slab, poate fi ignorat la orientare.",
 };
 
 const KK: Dict = {
@@ -18354,6 +18379,11 @@ const KK: Dict = {
   "attuale": "қазіргі",
   "Usa": "Қолдану",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Орташа еңіс {p}%: 8–10%-дан жоғары болса, қатарларды горизонтальдар бойымен (еңіске көлденең) жүргізіп, эрозияға қарсы қатар аралығын шөппен жабыңыз.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Орташа жел {u} м/с (2 м биіктікте), ең желді ай {um} м/с:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "жыл бойы бағыты өзгермелі, қатарларды желге бағыттаудың пайдасы аз: желден қорғайтын белдеулер жақсырақ.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "жел күшті, ескеру керек: қатарлар желге параллель ({d}° жақтан).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "жел орташа, дақыл не қалыптау түрі желден зардап шексе ескеріңіз (жас өркендер, биік жүйелер, бұршақтан қорғайтын торлар); әйтпесе жарық маңыздырақ.",
+  "vento debole, per l'orientamento si può non considerare.": "жел әлсіз, бағыттау кезінде ескермеуге болады.",
 };
 
 const AR: Dict = {
@@ -21406,6 +21436,11 @@ const AR: Dict = {
   "attuale": "الحالي",
   "Usa": "استخدام",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "متوسط الانحدار {p}%: فوق 8–10% أبقِ الصفوف على خطوط الكنتور (عرضيًا على الانحدار) وازرع العشب بين الصفوف ضد التعرية.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "متوسط الرياح {u} م/ث على ارتفاع 2 م، وأكثر الشهور رياحًا {um} م/ث:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "الاتجاه متغير خلال السنة، توجيه الصفوف مع الرياح قليل الفائدة: الأفضل الحماية بمصدات الرياح.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "رياح قوية، يجب أخذها في الحسبان: صفوف موازية للرياح (من {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "رياح معتدلة، تؤخذ في الحسبان إذا كان المحصول أو نظام التربية يتأثر بالرياح (أفرع فتية، أنظمة عالية، شباك البَرَد)؛ وإلا فالأولوية للضوء.",
+  "vento debole, per l'orientamento si può non considerare.": "رياح ضعيفة، يمكن تجاهلها في التوجيه.",
 };
 
 const ZH: Dict = {
@@ -24460,6 +24495,11 @@ const ZH: Dict = {
   "attuale": "当前",
   "Usa": "使用",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "平均坡度 {p}%：超过 8–10% 时种植行宜沿等高线（横向于坡度），并在行间种草以防侵蚀。",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "平均风速 {u} 米/秒（2 米高），风最大月份 {um} 米/秒：",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "全年风向多变，按风向布置种植行作用不大：最好用防风林防护。",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "风力强，必须考虑：种植行顺风布置（来自 {d}°）。",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "风力中等，若作物或树形怕风（嫩梢、高架树形、防雹网）应考虑；否则以光照为先。",
+  "vento debole, per l'orientamento si può non considerare.": "风力弱，确定行向时可不考虑。",
 };
 
 const HU: Dict = {
@@ -27514,6 +27554,11 @@ const HU: Dict = {
   "attuale": "jelenlegi",
   "Usa": "Használ",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Átlagos lejtés {p}%: 8–10% felett a sorokat a szintvonalak mentén (a lejtőre merőlegesen) érdemes vezetni, a sorközt pedig füvesíteni az erózió ellen.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Átlagos szél {u} m/s 2 m-en, a legszelesebb hónapban {um} m/s:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "az év során változó irány, a sorokat a szélhez igazítani keveset ér: jobb szélfogóval védeni.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "erős szél, figyelembe kell venni: sorok a széllel párhuzamosan ({d}° felől).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "mérsékelt szél, akkor vegye figyelembe, ha a növény vagy a művelésmód érzékeny a szélre (fiatal hajtások, magas művelés, jégvédő háló); egyébként a fény az elsődleges.",
+  "vento debole, per l'orientamento si può non considerare.": "gyenge szél, a sorirányhoz figyelmen kívül hagyható.",
 };
 
 const ID: Dict = {
@@ -30568,6 +30613,11 @@ const ID: Dict = {
   "attuale": "saat ini",
   "Usa": "Gunakan",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Kemiringan rata-rata {p}%: di atas 8–10% buat barisan mengikuti garis kontur (melintang lereng) dan tanami rumput di antara barisan untuk mencegah erosi.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Angin rata-rata {u} m/s pada 2 m, bulan paling berangin {um} m/s:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "arah berubah sepanjang tahun, mengarahkan barisan sesuai angin kurang bermanfaat: lebih baik lindungi dengan penahan angin.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "angin kuat, perlu diperhitungkan: barisan sejajar angin (dari {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "angin sedang, perhitungkan jika tanaman atau sistem budidaya rentan terhadap angin (tunas muda, sistem tinggi, jaring anti hujan es); jika tidak, cahaya lebih utama.",
+  "vento debole, per l'orientamento si può non considerare.": "angin lemah, dapat diabaikan untuk orientasi.",
 };
 
 const DE: Dict = {
@@ -33616,6 +33666,11 @@ const DE: Dict = {
   "attuale": "aktuell",
   "Usa": "Verwenden",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Mittlere Hangneigung {p} %: über 8–10 % die Reihen entlang der Höhenlinien (quer zum Hang) führen und die Fahrgasse gegen Erosion begrünen.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Mittlerer Wind {u} m/s in 2 m, windigster Monat {um} m/s:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "Richtung wechselt im Jahresverlauf, die Reihen nach dem Wind auszurichten bringt wenig: besser mit Windschutz schützen.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "starker Wind, zu berücksichtigen: Reihen parallel zum Wind (aus {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "mäßiger Wind, berücksichtigen, wenn Kultur oder Erziehungsform windempfindlich ist (junge Triebe, hohe Erziehung, Hagelnetze); sonst hat das Licht Vorrang.",
+  "vento debole, per l'orientamento si può non considerare.": "schwacher Wind, für die Ausrichtung vernachlässigbar.",
 };
 
 const PL: Dict = {
@@ -36666,6 +36721,11 @@ const PL: Dict = {
   "attuale": "obecne",
   "Usa": "Użyj",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Średni spadek {p}%: powyżej 8–10% prowadź rzędy wzdłuż poziomic (w poprzek stoku) i zadarniaj międzyrzędzia przeciw erozji.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Średni wiatr {u} m/s na 2 m, najbardziej wietrzny miesiąc {um} m/s:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "kierunek zmienny w ciągu roku, ustawienie rzędów według wiatru niewiele daje: lepiej chronić pasami wiatrochronnymi.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "silny wiatr, trzeba go uwzględnić: rzędy równolegle do wiatru (z {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "umiarkowany wiatr, uwzględnij, jeśli uprawa lub forma prowadzenia jest wrażliwa na wiatr (młode pędy, wysokie formy, siatki przeciwgradowe); w przeciwnym razie ważniejsze jest światło.",
+  "vento debole, per l'orientamento si può non considerare.": "słaby wiatr, przy wyborze kierunku można go pominąć.",
 };
 
 const BG: Dict = {
@@ -39716,6 +39776,11 @@ const BG: Dict = {
   "attuale": "текущо",
   "Usa": "Използвай",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Среден наклон {p}%: над 8–10% водете редовете по хоризонталите (напречно на склона) и затревете междуредията срещу ерозия.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Среден вятър {u} м/с на 2 м, най-ветровит месец {um} м/с:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "посоката се мени през годината, ориентирането на редовете по вятъра помага малко: по-добре защитете с ветрозащитни пояси.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "силен вятър, трябва да се отчете: редове успоредно на вятъра (от {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "умерен вятър, отчетете го, ако културата или формировката страда от вятъра (млади леторасти, високи формировки, противоградови мрежи); иначе водеща е светлината.",
+  "vento debole, per l'orientamento si può non considerare.": "слаб вятър, при ориентацията може да се пренебрегне.",
 };
 
 const RU: Dict = {
@@ -42766,6 +42831,11 @@ const RU: Dict = {
   "attuale": "текущее",
   "Usa": "Применить",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Средний уклон {p}%: при уклоне выше 8–10% ведите ряды по горизонталям (поперёк склона) и залужайте междурядья против эрозии.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Средний ветер {u} м/с на высоте 2 м, самый ветреный месяц {um} м/с:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "направление меняется в течение года, ориентировать ряды по ветру мало толку: лучше защитить ветрозащитными полосами.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "сильный ветер, его нужно учитывать: ряды параллельно ветру (с {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "умеренный ветер, учитывайте его, если культура или формировка страдает от ветра (молодые побеги, высокие формировки, противоградовые сетки); иначе важнее свет.",
+  "vento debole, per l'orientamento si può non considerare.": "слабый ветер, при выборе направления можно не учитывать.",
 };
 
 const AF: Dict = {
@@ -45816,6 +45886,11 @@ const AF: Dict = {
   "attuale": "huidig",
   "Usa": "Gebruik",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Gemiddelde helling {p}%: bo 8–10% hou die rye langs die kontoerlyne (dwars oor die helling) en plant gras tussen die rye teen erosie.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Gemiddelde wind {u} m/s op 2 m, winderigste maand {um} m/s:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "rigting wissel deur die jaar, om die rye op die wind te oriënteer help min: beskerm eerder met windskerms.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "sterk wind, neem dit in ag: rye parallel aan die wind (uit {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "matige wind, neem dit in ag as die gewas of opleistelsel onder wind ly (jong lote, hoë stelsels, haelnette); andersins kom lig eerste.",
+  "vento debole, per l'orientamento si può non considerare.": "ligte wind, kan vir oriëntasie geïgnoreer word.",
 };
 
 const MS: Dict = {
@@ -48866,6 +48941,11 @@ const MS: Dict = {
   "attuale": "semasa",
   "Usa": "Guna",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Kecerunan purata {p}%: melebihi 8–10%, buat barisan mengikut garis kontur (melintang cerun) dan tanam rumput di antara barisan untuk mencegah hakisan.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Angin purata {u} m/s pada 2 m, bulan paling berangin {um} m/s:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "arah berubah sepanjang tahun, mengarahkan barisan mengikut angin kurang membantu: lebih baik lindungi dengan penghadang angin.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "angin kuat, perlu diambil kira: barisan selari dengan angin (dari {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "angin sederhana, ambil kira jika tanaman atau sistem latihan terjejas oleh angin (pucuk muda, sistem tinggi, jaring hujan batu); jika tidak, cahaya lebih utama.",
+  "vento debole, per l'orientamento si può non considerare.": "angin lemah, boleh diabaikan untuk orientasi.",
 };
 
 const VI: Dict = {
@@ -51916,6 +51996,11 @@ const VI: Dict = {
   "attuale": "hiện tại",
   "Usa": "Dùng",
   "Pendenza media {p}%: oltre l'8–10% conviene tenere i filari lungo le curve di livello (di traverso alla pendenza) e inerbire l'interfila contro l'erosione.": "Độ dốc trung bình {p}%: trên 8–10% nên bố trí hàng theo đường đồng mức (cắt ngang dốc) và trồng cỏ giữa hàng để chống xói mòn.",
+  "Vento medio {u} m/s a 2 m, mese più ventoso {um} m/s:": "Gió trung bình {u} m/s ở độ cao 2 m, tháng gió mạnh nhất {um} m/s:",
+  "direzione variabile durante l'anno, orientare i filari sul vento serve a poco: meglio proteggere con i frangivento.": "hướng gió thay đổi trong năm, bố trí hàng theo gió ít tác dụng: tốt hơn là bảo vệ bằng đai chắn gió.",
+  "vento forte, va considerato: filari paralleli al vento (da {d}°).": "gió mạnh, cần tính đến: hàng song song với gió (từ {d}°).",
+  "vento moderato, da considerare se la coltura o la forma di allevamento soffre il vento (germogli giovani, impianti alti, reti antigrandine); altrimenti prevale la luce.": "gió vừa, nên tính đến nếu cây trồng hoặc kiểu tạo hình chịu ảnh hưởng của gió (chồi non, giàn cao, lưới chống mưa đá); nếu không, ưu tiên ánh sáng.",
+  "vento debole, per l'orientamento si può non considerare.": "gió yếu, có thể bỏ qua khi chọn hướng hàng.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

@@ -41,6 +41,9 @@ try {
   ok(await page.locator("[data-plan-advice]").isVisible(), "Consigli di impianto nello stesso pannello Campi");
   const o = await adv("orient"); console.log("  orientamento: " + o.replace(/\s+/g, " "));
   ok(/Consigliato: (Nord–sud|Parallelo al vento) \(\d+°\)/.test(o) && /Lato lungo\s*60°/.test(o) && /attuale/.test(o), "Orientamento: tre opzioni a confronto (nord–sud, vento, lato lungo), attuale sul lato lungo");
+  const ow = await page.locator("[data-orient-wind]").innerText().catch(() => "");
+  console.log("  vento: " + ow.replace(/\s+/g, " "));
+  ok(/Vento medio [\d,]+ m\/s a 2 m/.test(ow) && /(debole|moderato|forte|variabile)/.test(ow), "Orientamento: consiglio se considerare il vento in base al vento medio");
   const al = await adv("alleys"); console.log("  raccolta: " + al.replace(/\s+/g, " "));
   ok(/Filari lunghi fino a/.test(al) && /300 m/.test(al) && /Spezza i filari/.test(al), "Vendemmia meccanica: filari oltre 300 m, consiglio di spezzarli");
   const hd = await adv("headland"); console.log("  testata: " + hd.replace(/\s+/g, " "));
