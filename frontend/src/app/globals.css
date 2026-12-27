@@ -236,3 +236,5 @@ body.print-map .print-sheet { display: block; position: fixed; left: 0; top: 0; 
   body.print-map .map-root, body.print-map .print-sheet { position: absolute; }
   body.print-map, body.print-map * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.leaflet-tooltip.argus-excl-label { background: rgba(220,38,38,.85); color: #fff; border: 0; box-shadow: none; padding: 0 5px; font: 600 10px Inter, system-ui, sans-serif; }
+.leaflet-tooltip.argus-excl-label::before { display: none; }

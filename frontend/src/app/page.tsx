@@ -20,6 +20,7 @@ import { Dxf, toUtm, utmZone } from "@/lib/dxf";
 import { designCanal, canalEarthworks, LININGS, lining, pivotUniformity, cuGrade, SPRINKLERS, solarMonths, solarDesignWorstMonth, pvPerf, riverBalance, type LiningId, type CanalSection, type CuResult } from "@/lib/hydro";
 import type { LL, RGB, TvSheet, TvCommon, TvPivot, TvLine, TvPoint, TvColItem, TvTrenchItem, TvDraw, TvTech } from "@/lib/tavole";
 import { linearLayout, reelLayout, dripLayout, windbreakGrid, type LL as SysLL } from "@/lib/systems";
+import { splitByLine, splitEqualPlan, ringCentroid, pointInRing, ringAreaM2, type LL as GLL } from "@/lib/geomsplit";
 import { localFrame, capSectors, stationSpot, sectorNet, primTree, treeFlows, pipeSize as pipeSizeLib, type SPivot } from "@/lib/sectors";
 import type {
   Area, Client, Polygon, Project, Scene, ColorScale, SuitMeta, SuitWeights,
@@ -27,7 +28,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.343";
+const REV = "v0.6.344";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -148,6 +149,7 @@ const PIVOT_WET_W = 40;   // larghezza bagnata del pacchetto irriguo (m), assunz
 // Schede del pannello destro, in ordine progressivo del flusso di progetto.
 // "Analisi" raggruppa satellite + idoneità + macro-aree in un'unica finestra.
 const TABS: { key: string; label: string }[] = [
+  { key: "geometria", label: "Geometria" },
   { key: "analisi", label: "Analisi" },
   { key: "rilievo", label: "Rilievo" },
   { key: "campi", label: "Campi" },
@@ -246,6 +248,7 @@ type Field = {
   style?: { color?: string; fillColor?: string; fillOpacity?: number };   // stile perimetro/riempimento
   level?: "area" | "campo";            // AREA = disegnata/importata dall'utente; CAMPO = generata dal sistema dopo l'analisi
   score?: number;                      // idoneità media (solo per i CAMPO generati dall'analisi)
+  excl?: { name: string; geom: Polygon }[];   // aree escluse disegnate a mano (case, boschetti, tare): pivot e filari le evitano
 };
 
 // Wrapper front-end con visibilità per-oggetto e proprietario (campo) per il
@@ -1297,8 +1300,10 @@ const IcoNavInfo = () => (<svg {...navProps}><circle cx="12" cy="12" r="9" /><pa
 const IcoNavFinanza = () => (<svg {...navProps}><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></svg>);
 // filari: tre righe parallele con le piante
 const IcoNavCampi = () => (<svg {...navProps}><path d="M5 4v16M12 4v16M19 4v16" /><circle cx="5" cy="8" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="16" r="1.3" /></svg>);
+// geometria: poligono con un taglio e una zona esclusa
+const IcoNavGeometria = () => (<svg {...navProps}><path d="M4 6l7-3 9 5-2 11-12 2z" /><path d="M8 4.5 14 20" strokeDasharray="2 2" /><path d="M14 9l3 1-1 3-3-1z" /></svg>);
 const TAB_ICONS = {
-  campi: IcoNavCampi, analisi: IcoNavAnalisi, rilievo: IcoNavRilievo, drenaggio: IcoNavDrenaggio, impianti: IcoNavImpianti, terra: IcoNavTerra,
+  geometria: IcoNavGeometria, campi: IcoNavCampi, analisi: IcoNavAnalisi, rilievo: IcoNavRilievo, drenaggio: IcoNavDrenaggio, impianti: IcoNavImpianti, terra: IcoNavTerra,
   fonte: IcoNavFonte, accessori: IcoNavAccessori, pompaggio: IcoNavPompaggio, solare: IcoNavSolare, strade: IcoNavStrade, irrigazione: IcoNavIrrigazione, export: IcoNavExport,
   informazioni: IcoNavInfo, finanza: IcoNavFinanza,
 };
@@ -2113,6 +2118,7 @@ export default function Page() {
         if (f.savedId != null && styleLayer?.scores?.[f.savedId] != null) f.score = styleLayer.scores[f.savedId];
         if (f.savedId != null && styleLayer?.hiddenFields?.[f.savedId]) f.hidden = true;
         if (f.savedId != null && f.parentId == null && styleLayer?.folders?.[f.savedId]) f.folder = String(styleLayer.folders[f.savedId]);
+        if (f.savedId != null && Array.isArray(styleLayer?.excl?.[f.savedId])) f.excl = styleLayer.excl[f.savedId];
       }
       // Ripristina i gruppi pivot nascosti (per id area → id campo front-end).
       if (styleLayer?.hiddenPivots) {
@@ -3579,6 +3585,7 @@ export default function Page() {
       const hiddenPivots: Record<number, boolean> = {};
       const hiddenPipes: Record<number, boolean> = {};
       const folders: Record<number, string> = {};
+      const excls: Record<number, { name: string; geom: Polygon }[]> = {};
       for (const f of fields) {
         const aid = fieldToArea.get(f.id); if (aid == null) continue;
         if (f.style) styles[aid] = f.style;
@@ -3586,11 +3593,12 @@ export default function Page() {
         if (f.score != null) scores[aid] = f.score;
         if (f.hidden) hiddenFields[aid] = true;
         if (f.folder && f.parentId == null) folders[aid] = f.folder;
+        if (f.excl?.length) excls[aid] = f.excl;
       }
       for (const fid of hiddenPivotFields) { const aid = fieldToArea.get(fid); if (aid != null) hiddenPivots[aid] = true; }
       for (const fid of hiddenPipeFields) { const aid = fieldToArea.get(fid); if (aid != null) hiddenPipes[aid] = true; }
-      const hasStyle = !!(Object.keys(styles).length || Object.keys(levels).length || Object.keys(scores).length || Object.keys(hiddenFields).length || Object.keys(hiddenPivots).length || Object.keys(hiddenPipes).length || Object.keys(folders).length);
-      if (hasStyle) newLayerIds.push((await api.createLayer({ project_id: pid, kind: "styles", name: t("Stili"), data: { byArea: styles, levels, scores, hiddenFields, hiddenPivots, hiddenPipes, folders } })).id);
+      const hasStyle = !!(Object.keys(styles).length || Object.keys(levels).length || Object.keys(scores).length || Object.keys(hiddenFields).length || Object.keys(hiddenPivots).length || Object.keys(hiddenPipes).length || Object.keys(folders).length || Object.keys(excls).length);
+      if (hasStyle) newLayerIds.push((await api.createLayer({ project_id: pid, kind: "styles", name: t("Stili"), data: { byArea: styles, levels, scores, hiddenFields, hiddenPivots, hiddenPipes, folders, excl: excls } })).id);
 
       if (pivots.length) {
         const mp = pivots.map((p) => ({ ...p, field: ownerArea(p.field) ?? undefined }));
@@ -4598,6 +4606,8 @@ export default function Page() {
       ...roads.filter((r) => r.kind !== "service" && !r.hidden).map((r) => ({ geojson: { type: "LineString", coordinates: r.coords }, width_m: r.width_m, clear_m: pivClearRoad })),
       ...canals.map((c) => ({ geojson: { type: "LineString", coordinates: c.geojson.coordinates }, width_m: canalWidth, clear_m: pivClearWater })),
       ...waterItems,
+      // aree escluse disegnate a mano nei campi: i pivot non ci vanno sopra
+      ...fields.flatMap((f) => (f.excl ?? []).map((e) => ({ geojson: { type: "Polygon", coordinates: e.geom.coordinates }, width_m: 0, clear_m: 0 }))),
     ];
     return items.length ? items : null;
   }
@@ -10017,7 +10027,7 @@ export default function Page() {
   const saveSig = useMemo(() => {
     try {
       return JSON.stringify([
-        fields.map((f) => [f.name, f.parentId ?? 0, f.level ?? "", f.score ?? 0, f.style ?? 0, f.hidden ? 1 : 0, f.geom.coordinates[0]]),
+        fields.map((f) => [f.name, f.parentId ?? 0, f.level ?? "", f.score ?? 0, f.style ?? 0, f.hidden ? 1 : 0, f.geom.coordinates[0], f.excl ?? 0]),
         canals.map((c) => [c.owner ?? 0, c.hidden ? 1 : 0, c.geojson.coordinates]),
         roads.map((r) => [r.id, r.owner ?? 0, r.hidden ? 1 : 0, r.width_m, r.coords]),
         watercourses.map((w) => [w.owner ?? 0, w.hidden ? 1 : 0, w.kind, w.mean_width_m ?? 0, w.length_m ?? 0]),
@@ -10369,9 +10379,10 @@ export default function Page() {
   // filari del campo (calcolo puro, in cache per campo e piano)
   const rowsCache = useRef(new Map<string, ReturnType<typeof dripLayout>>());
   const planRows = (f: Field, pl: FieldPlan) => {
-    const key = JSON.stringify([ringOf(f), pl.rowSp, pl.headland, pl.az, pl.alleyL ?? 0, pl.alleyW ?? 0, pl.laneL ?? 0, pl.laneW ?? 0]);
+    const holes = (f.excl ?? []).map((e) => e.geom.coordinates[0] as SysLL[]);
+    const key = JSON.stringify([ringOf(f), pl.rowSp, pl.headland, pl.az, pl.alleyL ?? 0, pl.alleyW ?? 0, pl.laneL ?? 0, pl.laneW ?? 0, holes]);
     let L = rowsCache.current.get(key);
-    if (!L) { L = dripLayout(ringOf(f), { latMax: 1e6, nSectors: 1, az: pl.az, rowSp: pl.rowSp, headland: pl.headland, alleyL: pl.alleyL, alleyW: pl.alleyW, laneL: pl.laneL, laneW: pl.laneW }); if (rowsCache.current.size > 200) rowsCache.current.clear(); rowsCache.current.set(key, L); }
+    if (!L) { L = dripLayout(ringOf(f), { latMax: 1e6, nSectors: 1, az: pl.az, rowSp: pl.rowSp, headland: pl.headland, alleyL: pl.alleyL, alleyW: pl.alleyW, laneL: pl.laneL, laneW: pl.laneW, holes }); if (rowsCache.current.size > 200) rowsCache.current.clear(); rowsCache.current.set(key, L); }
     const plants = L.rows.reduce((a, r) => a + Math.floor(r.len / pl.plantSp) + 1, 0);
     return { ...L, plants, plantedHa: (L.rowLen * pl.rowSp) / 10000 };
   };
@@ -10495,7 +10506,7 @@ export default function Page() {
     const hd = Math.max(1, Math.min(24, hoursDay));
     const auto = Math.max(1, Math.floor(hd / Math.max(0.1, hSec)));
     const nSec = p.sectors > 0 ? p.sectors : auto;
-    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: pl ? pl.az : p.az, rowSp: pl ? rowSp : undefined, headland: pl ? pl.headland : 0, alleyL: pl?.alleyL, alleyW: pl?.alleyW, laneL: pl?.laneL, laneW: pl?.laneW });
+    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: pl ? pl.az : p.az, rowSp: pl ? rowSp : undefined, headland: pl ? pl.headland : 0, alleyL: pl?.alleyL, alleyW: pl?.alleyW, laneL: pl?.laneL, laneW: pl?.laneW, holes: (f.excl ?? []).map((e) => e.geom.coordinates[0] as SysLL[]) });
     // filari: metri di filare per settore, piante sulla fila
     const secRow = new Map<number, number>(); for (const r of L.rows) secRow.set(r.sector, (secRow.get(r.sector) ?? 0) + r.len);
     const plants = tree ? L.rows.reduce((a, r) => a + Math.floor(r.len / plantSp) + 1, 0) : 0;
@@ -10653,6 +10664,10 @@ export default function Page() {
     m.setDesign?.(it.polys.length || it.lines.length ? it : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sysDesigns, fieldPlans, frostDesigns, frostP, edgeMap, edgeShow, windbreak, pivots, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang, windDom]);
+  // aree escluse dei campi sulla mappa (tratteggio rosso), per i campi visibili
+  useEffect(() => {
+    mapApi.current?.setExclusions?.(fields.filter((f) => !f.hidden).flatMap((f) => (f.excl ?? []).map((e) => ({ ring: e.geom.coordinates[0], label: e.name }))));
+  }, [fields]);
   // Pagina Campi con un campo a filari: serve il vento del sito per la maglia frangivento
   const windAsked = useRef("");
   useEffect(() => {
@@ -10815,6 +10830,107 @@ export default function Page() {
             {t(PO.txt)} {t("Su questo campo: circa {n} piante impollinatrici.", { n: fmt(Math.round(R.plants / PO.every)) })}
           </> })}
         <p className="text-[10px] text-sage-dark">{t("Sono consigli: verificali con l'agronomo e con le macchine che userai.")}</p>
+      </div>);
+  }
+  // ---- GEOMETRIA: aree escluse disegnate a mano e divisione dei campi in sottocampi ----
+  const [splitAlong, setSplitAlong] = useState(2);
+  const [splitAcross, setSplitAcross] = useState(1);
+  function addExclusion() {
+    if (!active) return needField();
+    const fid = active.id;
+    setMsg(t("Disegna sulla mappa l'area da escludere: clic sui vertici, clic sul primo punto per chiudere."));
+    mapApi.current?.drawShape("Polygon", (coords) => {
+      const ring = [...coords, coords[0]];
+      setFields((fs) => fs.map((f) => f.id === fid ? { ...f, excl: [...(f.excl ?? []), { name: `${t("Esclusa")} ${(f.excl?.length ?? 0) + 1}`, geom: { type: "Polygon", coordinates: [ring] } as Polygon }] } : f));
+      setMsg(t("Area esclusa aggiunta ✓: pivot e filari la eviteranno."));
+    });
+  }
+  function removeExclusion(fid: number, i: number) {
+    setFields((fs) => fs.map((f) => f.id === fid ? { ...f, excl: (f.excl ?? []).filter((_, k) => k !== i) } : f));
+  }
+  function renameExclusion(fid: number, i: number) {
+    const f = fields.find((x) => x.id === fid); const e = f?.excl?.[i]; if (!e) return;
+    const name = prompt(t("Nome dell'area esclusa"), e.name); if (!name || name === e.name) return;
+    setFields((fs) => fs.map((x) => x.id === fid ? { ...x, excl: (x.excl ?? []).map((y, k) => (k === i ? { ...y, name } : y)) } : x));
+  }
+  // Sostituisce il campo con i suoi pezzi: stesse regole, stile, cartella, coltura e sesto; le aree escluse
+  // passano al pezzo che le contiene; i pivot del campo vanno riposati.
+  // cutOther: taglia un'area esclusa con gli stessi tagli, così ogni pezzo va al sottocampo che lo contiene
+  function replaceWithPieces(f: Field, rings: number[][][], cutOther?: (r: GLL[]) => GLL[][]) {
+    if (rings.length < 2) { setMsg(t("Il taglio non attraversa il campo: disegna una linea che entri ed esca dal campo.")); return; }
+    if (fields.some((x) => x.parentId === f.id)) { setMsg(t("Il campo ha poligoni figli: staccali o dividili prima.")); return; }
+    if (pivots.some((p) => p.field === f.id) && !confirm(t("«{name}» ha dei pivot: dividendolo vanno riposati. Eliminarli e dividere?", { name: f.name }))) return;
+    const k = sysKey(f), plan = fieldPlans[k], crops = fieldCrops[cropFKey(f)];
+    const news: Field[] = rings.map((r, i) => {
+      const id = nextId.current++;
+      const ex = (f.excl ?? []).flatMap((e) => {
+        const parts = cutOther ? cutOther(e.geom.coordinates[0] as GLL[]) : [e.geom.coordinates[0] as GLL[]];
+        const mine = parts.filter((q) => ringAreaM2(q) > 1 && pointInRing(ringCentroid(q), r as GLL[]));
+        return mine.map((q, j) => ({ name: parts.length > 1 && mine.length > 1 ? `${e.name} (${j + 1})` : e.name, geom: { type: "Polygon", coordinates: [q] } as Polygon }));
+      });
+      return { id, name: `${f.name} – ${i + 1}`, geom: { type: "Polygon", coordinates: [r] } as Polygon, settings: f.settings, style: f.style,
+        parentId: f.parentId, folder: f.folder, level: f.level ?? "area", ...(ex.length ? { excl: ex } : {}) };
+    });
+    setFields((fs) => { const idx = fs.findIndex((x) => x.id === f.id); const arr = [...fs.slice(0, idx), ...news, ...fs.slice(idx + 1)]; renderFields(arr, news[0].id); return arr; });
+    setActiveId(news[0].id);
+    setPivots((ps) => ps.filter((p) => p.field !== f.id));
+    setPivotLines((ls) => ls.filter((l) => l.field !== f.id));
+    if (plan) setFieldPlans((m) => { const o = { ...m }; for (const n of news) o[`f${n.id}`] = plan; return o; });
+    if (crops) setFieldCrops((m) => { const o = { ...m }; for (const n of news) o[`f${n.id}`] = crops; return o; });
+    if (f.savedId != null && projectId) { const pid = projectId; api.deleteArea(f.savedId).then(() => refreshAreas(pid)).catch(() => { /* */ }); }
+    setMsg(t("«{name}» diviso in {n} sottocampi ✓", { name: f.name, n: String(news.length) }));
+  }
+  function splitActiveEqual() {
+    if (!active) return needField();
+    const n = Math.max(1, splitAlong) * Math.max(1, splitAcross); if (n < 2) return;
+    const plan = splitEqualPlan(active.geom.coordinates[0] as GLL[], splitAlong, splitAcross);
+    replaceWithPieces(active, plan.pieces, plan.cutOther);
+  }
+  function splitActiveLine() {
+    if (!active) return needField();
+    const f = active;
+    setMsg(t("Disegna sulla mappa la linea di taglio da un lato all'altro del campo: conta la retta dal primo all'ultimo punto."));
+    mapApi.current?.drawShape("Line", (coords) => replaceWithPieces(f, splitByLine(f.geom.coordinates[0] as GLL[], coords as GLL[]),
+      (r) => splitByLine(r, coords as GLL[])));
+  }
+  function renderGeometry() {
+    if (!active) return <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>;
+    const n1 = (x: number) => fmt(x, { maximumFractionDigits: 1 });
+    const gross = polyAreaM2(active.geom.coordinates) / 10000;
+    const exs = (active.excl ?? []).map((e) => ({ ...e, ha: polyAreaM2(e.geom.coordinates) / 10000 }));
+    const exHa = exs.reduce((a, e) => a + e.ha, 0);
+    const pieces = Math.max(1, splitAlong) * Math.max(1, splitAcross);
+    return (
+      <div className="space-y-3" data-geometry>
+        <p className="text-[11px] text-sage-dark">{t("Campo")}: <b className="text-brand-darker">{active.name}</b></p>
+        <div className="space-y-1.5">
+          <div className="text-[12px] font-semibold text-brand-darker">{t("Aree escluse")}</div>
+          <p className="text-[11px] text-sage-dark leading-snug">{t("Disegna sulla mappa le parti del campo da non usare (case, boschetti, rocce, tare): i pivot non ci vanno sopra e i filari si fermano a una capezzagna di distanza.")}</p>
+          <button className="btn-primary w-full" onClick={addExclusion} data-geo-excl-add>{t("Disegna area esclusa")}</button>
+          {exs.length > 0 && (
+            <ul className="space-y-1" data-geo-excl-list>
+              {exs.map((e, i) => (
+                <li key={i} className="flex items-center gap-2 text-[12px] bg-panel rounded-lg px-2 py-1">
+                  <span className="inline-block w-3 h-3 rounded-sm border border-red-600 bg-red-600/25 shrink-0" />
+                  <button className="flex-1 min-w-0 truncate text-left text-brand-darker hover:underline" onClick={() => renameExclusion(active.id, i)} title={t("Rinomina")}>{e.name}</button>
+                  <span className="text-sage-dark tabular-nums shrink-0">{n1(e.ha)} ha</span>
+                  <button className="text-danger shrink-0 px-1" title={t("Rimuovi")} onClick={() => removeExclusion(active.id, i)} data-geo-excl-del>✕</button>
+                </li>))}
+            </ul>)}
+          <div className="text-[11px] text-sage-dark tabular-nums" data-geo-net>{t("Superficie lorda {g} ha · esclusa {e} ha · netta {n} ha", { g: n1(gross), e: n1(exHa), n: n1(Math.max(0, gross - exHa)) })}</div>
+        </div>
+        <div className="space-y-1.5 border-t border-black/5 pt-3">
+          <div className="text-[12px] font-semibold text-brand-darker">{t("Dividi in sottocampi")}</div>
+          <p className="text-[11px] text-sage-dark leading-snug">{t("Il campo viene sostituito dai sottocampi, con le stesse regole, coltura e sesto; le aree escluse passano al sottocampo che le contiene. I pivot già posati vanno riposati.")}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-[11px] text-sage-dark">{t("Parti lungo il lato lungo")}
+              <NumInput type="number" min={1} max={20} step={1} value={splitAlong} onChange={(e) => setSplitAlong(Math.max(1, Math.min(20, Math.round(Number(e.target.value) || 1))))} className="field-input mt-0.5 py-1 text-sm" data-geo-along /></label>
+            <label className="text-[11px] text-sage-dark">{t("Parti di traverso")}
+              <NumInput type="number" min={1} max={20} step={1} value={splitAcross} onChange={(e) => setSplitAcross(Math.max(1, Math.min(20, Math.round(Number(e.target.value) || 1))))} className="field-input mt-0.5 py-1 text-sm" data-geo-across /></label>
+          </div>
+          <button className="btn-primary w-full" disabled={pieces < 2} onClick={splitActiveEqual} data-geo-split-eq>{t("Dividi in {n} parti uguali (circa {a} ha l'una)", { n: String(pieces), a: n1(gross / pieces) })}</button>
+          <button className="btn-ghost w-full" onClick={splitActiveLine} data-geo-split-line>{t("Taglia con una linea")}</button>
+        </div>
       </div>);
   }
   // Pagina Campi: progettazione del campo (coltura, sesto, filari), separata dall'impianto irriguo.
@@ -16191,6 +16307,11 @@ export default function Page() {
             <SectionHead title={t("Stazione di pompaggio")} help={t("Dimensionamento consigliato della stazione di pompaggio in base alla potenza: numero e potenza delle pompe, scorte, potenza installata e consumo annuo di energia. Usa portate e fabbisogno della pagina Irrigazione, la prevalenza calcolata nella pagina Tubazioni e il clima del sito mese per mese.")} />
             {renderTapList()}
             {renderPumpStation()}
+          </section>
+
+          <section hidden={tab !== "geometria"}>
+            <SectionHead title={t("Geometria")} help={t("Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.")} />
+            {renderGeometry()}
           </section>
 
           <section hidden={tab !== "campi"}>

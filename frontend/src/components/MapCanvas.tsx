@@ -156,6 +156,10 @@ export type MapHandle = {
   endCanalEdit: () => void;
   drawCanalManual: (cb: (coords: number[][]) => void) => void;
   drawPipeManual: (cb: (coords: number[][]) => void, snap?: number[][], snapLines?: number[][][]) => void;
+  // disegno generico: un poligono o una linea, restituiti alla callback (aree escluse, tagli dei campi)
+  drawShape: (kind: "Polygon" | "Line", cb: (coords: number[][]) => void) => void;
+  // aree escluse dei campi (tratteggio rosso, non cliccabili)
+  setExclusions: (polys: { ring: number[][]; label?: string }[]) => void;
   drawUndo: () => void;      // rimuove l'ultimo punto tracciato
   drawFinish: () => void;    // chiude/conclude il tracciato in corso
   drawCancel: () => void;    // annulla e chiude la modalità disegno
@@ -287,7 +291,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const waterRef = useRef<L.LayerGroup | null>(null);
   const waterClearRef = useRef<(() => void) | null>(null);
   const waterPreviewRef = useRef<L.FeatureGroup | null>(null);
-  const drawModeRef = useRef<"river" | "canal" | "basin" | "canal-manual" | "road-manual" | "pipe-manual" | null>(null);
+  const drawModeRef = useRef<"river" | "canal" | "basin" | "canal-manual" | "road-manual" | "pipe-manual" | "shape" | null>(null);
   const roadsRef = useRef<L.LayerGroup | null>(null);
   const dropsRef = useRef<L.LayerGroup | null>(null);
   const powerRef = useRef<L.LayerGroup | null>(null);
@@ -313,6 +317,8 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const weRef = useRef<{ pts: number[][]; mode: "move" | "add" | "del"; opts: any; render: () => void } | null>(null);
   const canalManualCbRef = useRef<((coords: number[][]) => void) | null>(null);
+  const shapeCbRef = useRef<((coords: number[][]) => void) | null>(null);
+  const userExclRef = useRef<L.LayerGroup | null>(null);
   const pipeManualCbRef = useRef<((coords: number[][]) => void) | null>(null);
   const pipeSnapRef = useRef<{ pts: number[][]; lines: number[][][] }>({ pts: [], lines: [] });
   const pickCbRef = useRef<((lon: number, lat: number) => void) | null>(null);
@@ -502,6 +508,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     commentsRef.current = L.layerGroup().addTo(map);
     samplesRef.current = L.layerGroup().addTo(map);
     infoRef.current = L.layerGroup().addTo(map);
+    userExclRef.current = L.layerGroup().addTo(map);
     // mappa informativa del link: centri e nomi dei pivot solo da vicino (da lontano si sovrappongono)
     const infoZoom = () => map.getContainer().classList.toggle("argus-zlow", map.getZoom() < 15);
     map.on("zoomend", infoZoom); infoZoom();
@@ -570,6 +577,17 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     map.on("pm:create", (e: any) => {
       const layer = e.layer;
       const dm = drawModeRef.current;
+      if (dm === "shape") {                             // disegno generico (aree escluse, tagli)
+        let lls = (layer.getLatLngs?.() || []) as any[];
+        if (Array.isArray(lls[0])) lls = lls[0];
+        const coords = lls.map((p: any) => [p.lng, p.lat]);
+        try { map.removeLayer(layer); } catch { /* */ }
+        drawModeRef.current = null;
+        try { (map as any).pm.disableDraw(); } catch { /* */ }
+        const cb = shapeCbRef.current; shapeCbRef.current = null;
+        if (coords.length >= 2) cb?.(coords);
+        return;
+      }
       if (dm === "canal-manual") {                     // canale tracciato a mano
         const lls = (layer.getLatLngs?.() || []) as any[];
         const coords = lls.map((p: any) => [p.lng, p.lat]);
@@ -787,6 +805,21 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         const map = mapRef.current; if (!map) return;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (map as any).pm.enableDraw("Polygon", { allowSelfIntersection: false });
+      },
+      drawShape(kind, cb) {
+        const map = mapRef.current; if (!map) return;
+        drawModeRef.current = "shape"; shapeCbRef.current = cb;
+        try { (map as any).pm.enableDraw(kind, { allowSelfIntersection: false }); } catch { /* */ }
+      },
+      setExclusions(polys) {
+        const g = userExclRef.current; if (!g) return;
+        g.clearLayers();
+        for (const p of polys) {
+          if (p.ring.length < 3) continue;
+          const ly = L.polygon(toLatLng(p.ring), { color: "#dc2626", weight: 2, dashArray: "6 4", fillColor: "#dc2626", fillOpacity: 0.22, interactive: false, className: "argus-excl" });
+          if (p.label) ly.bindTooltip(p.label, { permanent: true, direction: "center", className: "argus-excl-label" });
+          g.addLayer(ly);
+        }
       },
       setFields(fields, activeId, hidden = []) {
         const map = mapRef.current, grp = fieldsGroupRef.current;

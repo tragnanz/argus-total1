@@ -171,7 +171,7 @@ export type DripNet = { i: number; valve: LL; collector: LL[]; collLen: number; 
 // alleyL: lunghezza massima del filare fra due capezzagne (m); oltre, i filari si spezzano con
 // capezzagne interne trasversali larghe alleyW, equidistanti sulla lunghezza del campo.
 // laneL: distanza fra le strade parallele ai filari che dividono il campo in blocchi (larghe laneW).
-export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az: number | null; rowSp?: number; headland?: number; alleyL?: number; alleyW?: number; laneL?: number; laneW?: number }): { fieldHa: number; sectors: DripSector[]; submains: LL[][]; subLen: number; az: number; rows: DripRow[]; rowLen: number; nets: DripNet[]; main: LL[]; mainLen: number; alleys: LL[][]; alleyN: number; lanes: LL[][]; laneN: number; spanX: number; spanY: number } {
+export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az: number | null; rowSp?: number; headland?: number; alleyL?: number; alleyW?: number; laneL?: number; laneW?: number; holes?: LL[][] }): { fieldHa: number; sectors: DripSector[]; submains: LL[][]; subLen: number; az: number; rows: DripRow[]; rowLen: number; nets: DripNet[]; main: LL[]; mainLen: number; alleys: LL[][]; alleyN: number; lanes: LL[][]; laneN: number; spanX: number; spanY: number } {
   const f = frameOf(ring, o.az);
   const fieldM2 = areaM2(f.poly);
   // Settori: strisce di pari superficie lungo x
@@ -230,11 +230,27 @@ export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az
       laneN = n;
       for (const x of ax) for (const [a, b] of scan(f.poly, x)) if (b - a > 2 * hl + 2) lanes.push([f.fromRot([x, a + hl]), f.fromRot([x, b - hl])]);
     }
+    // aree escluse dentro il campo: i filari si fermano a una capezzagna di distanza
+    const hp = (o.holes ?? []).filter((h) => h.length >= 3).map((h) => {
+      const n = h.length - (h[0][0] === h[h.length - 1][0] && h[0][1] === h[h.length - 1][1] ? 1 : 0);
+      return h.slice(0, n).map(f.toRot);
+    });
+    const holeIv = (x: number): [number, number][] => {
+      const iv: [number, number][] = [];
+      for (const q of hp) for (const xx of [x - hl, x, x + hl]) for (const [a, b] of scan(q, xx)) iv.push([a - hl, b + hl]);
+      return iv;
+    };
     for (let x = xmin + hl + o.rowSp / 2; x <= xmax - hl; x += o.rowSp) {
       if (ax.some((xc) => Math.abs(x - xc) < lw)) continue;
+      const hiv = hp.length ? holeIv(x) : [];
       let sec = 1; for (let k = 1; k < cuts.length - 1; k++) if (x > cuts[k]) sec = k + 1;
       for (const [y0, y1] of rowIntervals(f.poly, x, hl)) {
         let segs: [number, number][] = [[y0, y1]];
+        for (const [h0, h1] of hiv) {
+          const nx: [number, number][] = [];
+          for (const [a, b] of segs) { if (h1 <= a || h0 >= b) { nx.push([a, b]); continue; } if (h0 > a) nx.push([a, h0]); if (h1 < b) nx.push([h1, b]); }
+          segs = nx;
+        }
         for (const yc of ay) {
           const nx: [number, number][] = [];
           for (const [a, b] of segs) {
