@@ -77,6 +77,15 @@ try {
   console.log("  messaggio: " + (b2.match(/[^\n]*sottocampi ✓|Il taglio non attraversa[^\n]*/) || [""])[0]);
   ok(/diviso in \d+ sottocampi ✓/.test(b2), `Taglio con una linea su «${actName}»`);
   await page.screenshot({ path: path.join(SH, "g2_divisi.png") });
+  // punti e note sulla mappa
+  await page.locator("[data-geo-note-add]").click(); await page.waitForTimeout(300);
+  await page.mouse.click(fb2.x + fb2.width * 0.6, fb2.y + fb2.height * 0.3); await page.waitForTimeout(600);
+  await page.locator("[data-geo-note-title]").fill("Pozzo esistente");
+  await page.locator("[data-geo-note-text]").fill("Portata da verificare\nprofondità 40 m"); await page.waitForTimeout(800);
+  const lbl = await page.locator(".argus-note-label").first().innerText().catch(() => "");
+  ok(/Pozzo esistente/.test(lbl) && /Portata da verificare/.test(lbl), `Punto sulla mappa con titolo e nota: «${lbl.replace(/\s+/g, " ")}»`);
+  ok(await page.locator(".argus-note-pin").count() === 1, "Segnaposto sulla mappa");
+  await page.screenshot({ path: path.join(SH, "g3_nota.png") });
   // salvataggio: aree e area esclusa nel progetto
   await page.waitForTimeout(6000);
   const areas = await call(`/projects/${p.id}/areas`, null, tok, "GET");
@@ -87,6 +96,9 @@ try {
   const ex = st ? Object.values(st.data?.excl || {}).flat() : [];
   const exNames = Object.values(st?.data?.excl || {}).map((arr) => arr.map((e) => e.name).join("+"));
   ok(ex.length >= 2 && ex.every((e) => /Esclusa 1/.test(e.name)), `Area esclusa a cavallo del taglio divisa fra i sottocampi: ${exNames.join(" | ")}`);
+  const pj = await call(`/projects/${p.id}`, null, tok, "GET");
+  const mn = pj.settings?.map_notes || [];
+  ok(mn.length === 1 && mn[0].title === "Pozzo esistente" && /40 m/.test(mn[0].note), `Punto salvato nel progetto: ${mn.map((n) => n.title).join(", ")}`);
   ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; }
 await browser.close();

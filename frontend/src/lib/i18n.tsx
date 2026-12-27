@@ -3116,6 +3116,12 @@ const EN: Dict = {
   "Taglia con una linea": "Cut with a line",
   "Geometria": "Geometry",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Before the analysis: draw the areas to exclude inside the fields and split fields into subfields, in equal parts or with a cut line.",
+  "Clicca sulla mappa dove mettere il punto.": "Click on the map where to place the point.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Point added ✓: write title and note in the panel; drag it on the map to move it.",
+  "Punti e note": "Points and notes",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Mark points on the map with a title and a note (a well, an access, an issue to check). Drag them to move them; they also appear in the client link.",
+  "Aggiungi un punto sulla mappa": "Add a point on the map",
+  "Centra sulla mappa": "Centre on the map",
 };
 
 const FR: Dict = {
@@ -6194,6 +6200,12 @@ const FR: Dict = {
   "Taglia con una linea": "Couper avec une ligne",
   "Geometria": "Géométrie",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Avant l'analyse : dessinez les zones à exclure dans les champs et divisez les champs en sous-champs, en parties égales ou avec une ligne de coupe.",
+  "Clicca sulla mappa dove mettere il punto.": "Cliquez sur la carte à l'endroit du point.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Point ajouté ✓ : écrivez titre et note dans le panneau ; faites-le glisser sur la carte pour le déplacer.",
+  "Punti e note": "Points et notes",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Marquez sur la carte des points avec un titre et une note (un puits, un accès, un problème à vérifier). Ils se déplacent par glisser et apparaissent aussi dans le lien client.",
+  "Aggiungi un punto sulla mappa": "Ajouter un point sur la carte",
+  "Centra sulla mappa": "Centrer sur la carte",
 };
 
 const ES: Dict = {
@@ -9272,6 +9284,12 @@ const ES: Dict = {
   "Taglia con una linea": "Cortar con una línea",
   "Geometria": "Geometría",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Antes del análisis: dibuje las áreas a excluir dentro de los campos y divida los campos en subcampos, en partes iguales o con una línea de corte.",
+  "Clicca sulla mappa dove mettere il punto.": "Haga clic en el mapa donde colocar el punto.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Punto añadido ✓: escriba título y nota en el panel; arrástrelo en el mapa para moverlo.",
+  "Punti e note": "Puntos y notas",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Marque en el mapa puntos con un título y una nota (un pozo, un acceso, un problema por revisar). Se arrastran para moverlos y aparecen también en el enlace del cliente.",
+  "Aggiungi un punto sulla mappa": "Añadir un punto en el mapa",
+  "Centra sulla mappa": "Centrar en el mapa",
 };
 
 const PT: Dict = {
@@ -12350,6 +12368,12 @@ const PT: Dict = {
   "Taglia con una linea": "Cortar com uma linha",
   "Geometria": "Geometria",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Antes da análise: desenhe as áreas a excluir dentro dos campos e divida os campos em subcampos, em partes iguais ou com uma linha de corte.",
+  "Clicca sulla mappa dove mettere il punto.": "Clique no mapa onde colocar o ponto.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Ponto adicionado ✓: escreva título e nota no painel; arraste-o no mapa para o mover.",
+  "Punti e note": "Pontos e notas",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Marque no mapa pontos com título e nota (um poço, um acesso, um problema a verificar). Arrastam-se para os mover e aparecem também no link do cliente.",
+  "Aggiungi un punto sulla mappa": "Adicionar um ponto no mapa",
+  "Centra sulla mappa": "Centrar no mapa",
 };
 
 const RO: Dict = {
@@ -15430,6 +15454,12 @@ const RO: Dict = {
   "Taglia con una linea": "Taie cu o linie",
   "Geometria": "Geometrie",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Înainte de analiză: desenați zonele de exclus din câmpuri și împărțiți câmpurile în subcâmpuri, în părți egale sau cu o linie de tăiere.",
+  "Clicca sulla mappa dove mettere il punto.": "Faceți clic pe hartă unde doriți punctul.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Punct adăugat ✓: scrieți titlul și nota în panou; trageți-l pe hartă pentru a-l muta.",
+  "Punti e note": "Puncte și note",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Marcați pe hartă puncte cu titlu și notă (un puț, un acces, o problemă de verificat). Se mută prin tragere și apar și în linkul pentru client.",
+  "Aggiungi un punto sulla mappa": "Adaugă un punct pe hartă",
+  "Centra sulla mappa": "Centrează pe hartă",
 };
 
 const KK: Dict = {
@@ -18510,6 +18540,12 @@ const KK: Dict = {
   "Taglia con una linea": "Сызықпен кесу",
   "Geometria": "Геометрия",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Талдаудан бұрын: алқаптардағы шығарылатын аумақтарды сызыңыз және алқаптарды тең бөліктерге не кесу сызығымен ішкі алқаптарға бөліңіз.",
+  "Clicca sulla mappa dove mettere il punto.": "Нүктені қоятын жерді картада басыңыз.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Нүкте қосылды ✓: тақырып пен ескертпені панельге жазыңыз; жылжыту үшін картада сүйреңіз.",
+  "Punti e note": "Нүктелер мен ескертпелер",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Картада тақырыбы мен ескертпесі бар нүктелер белгілеңіз (құдық, кіреберіс, тексерілетін мәселе). Оларды сүйреп жылжытуға болады, клиентке арналған сілтемеде де көрінеді.",
+  "Aggiungi un punto sulla mappa": "Картаға нүкте қосу",
+  "Centra sulla mappa": "Картада ортаға келтіру",
 };
 
 const AR: Dict = {
@@ -21588,6 +21624,12 @@ const AR: Dict = {
   "Taglia con una linea": "القطع بخط",
   "Geometria": "الهندسة",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "قبل التحليل: ارسم المناطق المستبعدة داخل الحقول وقسّم الحقول إلى حقول فرعية، بأجزاء متساوية أو بخط قطع.",
+  "Clicca sulla mappa dove mettere il punto.": "انقر على الخريطة حيث تريد وضع النقطة.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "أُضيفت النقطة ✓: اكتب العنوان والملاحظة في اللوحة؛ اسحبها على الخريطة لنقلها.",
+  "Punti e note": "نقاط وملاحظات",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "ضع على الخريطة نقاطًا بعنوان وملاحظة (بئر، مدخل، مشكلة للتحقق). تُنقل بالسحب وتظهر أيضًا في رابط العميل.",
+  "Aggiungi un punto sulla mappa": "إضافة نقطة على الخريطة",
+  "Centra sulla mappa": "التوسيط على الخريطة",
 };
 
 const ZH: Dict = {
@@ -24668,6 +24710,12 @@ const ZH: Dict = {
   "Taglia con una linea": "用线切割",
   "Geometria": "几何",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "分析之前：在地块内绘制排除区，并按等份或用切割线将地块分割为子地块。",
+  "Clicca sulla mappa dove mettere il punto.": "在地图上点击要放置点的位置。",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "已添加点 ✓：在面板中填写标题和备注；在地图上拖动可移动。",
+  "Punti e note": "点位与备注",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "在地图上标记带标题和备注的点（水井、出入口、待核实的问题）。可拖动移动，也会显示在客户链接中。",
+  "Aggiungi un punto sulla mappa": "在地图上添加点",
+  "Centra sulla mappa": "在地图上居中",
 };
 
 const HU: Dict = {
@@ -27748,6 +27796,12 @@ const HU: Dict = {
   "Taglia con una linea": "Vágás vonallal",
   "Geometria": "Geometria",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Az elemzés előtt: rajzolja meg a táblákon belüli kizárt területeket, és ossza fel a táblákat résztáblákra, egyenlő részekre vagy vágóvonallal.",
+  "Clicca sulla mappa dove mettere il punto.": "Kattintson a térképen oda, ahová a pontot teszi.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Pont hozzáadva ✓: írja be a címet és a megjegyzést a panelen; húzza a térképen az áthelyezéshez.",
+  "Punti e note": "Pontok és megjegyzések",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Jelöljön a térképen pontokat címmel és megjegyzéssel (kút, bejárat, ellenőrizendő probléma). Húzással mozgathatók, és az ügyféllinkben is megjelennek.",
+  "Aggiungi un punto sulla mappa": "Pont hozzáadása a térképen",
+  "Centra sulla mappa": "Középre a térképen",
 };
 
 const ID: Dict = {
@@ -30828,6 +30882,12 @@ const ID: Dict = {
   "Taglia con una linea": "Potong dengan garis",
   "Geometria": "Geometri",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Sebelum analisis: gambar area yang dikecualikan di dalam lahan dan bagi lahan menjadi sublahan, dalam bagian yang sama atau dengan garis potong.",
+  "Clicca sulla mappa dove mettere il punto.": "Klik di peta tempat titik akan diletakkan.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Titik ditambahkan ✓: tulis judul dan catatan di panel; seret di peta untuk memindahkannya.",
+  "Punti e note": "Titik dan catatan",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Tandai titik di peta dengan judul dan catatan (sumur, akses, masalah yang perlu diperiksa). Dapat diseret untuk dipindah dan juga tampil di tautan klien.",
+  "Aggiungi un punto sulla mappa": "Tambah titik di peta",
+  "Centra sulla mappa": "Pusatkan di peta",
 };
 
 const DE: Dict = {
@@ -33902,6 +33962,12 @@ const DE: Dict = {
   "Taglia con una linea": "Mit einer Linie schneiden",
   "Geometria": "Geometrie",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Vor der Analyse: auszuschließende Flächen in den Feldern zeichnen und Felder in Teilfelder teilen, in gleiche Teile oder mit einer Schnittlinie.",
+  "Clicca sulla mappa dove mettere il punto.": "Klicken Sie auf der Karte, wo der Punkt hin soll.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Punkt hinzugefügt ✓: Titel und Notiz im Bereich eintragen; zum Verschieben auf der Karte ziehen.",
+  "Punti e note": "Punkte und Notizen",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Markieren Sie Punkte mit Titel und Notiz auf der Karte (ein Brunnen, eine Zufahrt, ein zu prüfendes Problem). Sie lassen sich ziehen und erscheinen auch im Kundenlink.",
+  "Aggiungi un punto sulla mappa": "Punkt auf der Karte hinzufügen",
+  "Centra sulla mappa": "Auf der Karte zentrieren",
 };
 
 const PL: Dict = {
@@ -36978,6 +37044,12 @@ const PL: Dict = {
   "Taglia con una linea": "Przetnij linią",
   "Geometria": "Geometria",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Przed analizą: narysuj obszary wykluczone wewnątrz pól i podziel pola na podpola, na równe części lub linią cięcia.",
+  "Clicca sulla mappa dove mettere il punto.": "Kliknij na mapie miejsce punktu.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Dodano punkt ✓: wpisz tytuł i notatkę w panelu; przeciągnij go na mapie, aby przesunąć.",
+  "Punti e note": "Punkty i notatki",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Zaznacz na mapie punkty z tytułem i notatką (studnia, dojazd, problem do sprawdzenia). Można je przeciągać i pojawiają się też w linku dla klienta.",
+  "Aggiungi un punto sulla mappa": "Dodaj punkt na mapie",
+  "Centra sulla mappa": "Wyśrodkuj na mapie",
 };
 
 const BG: Dict = {
@@ -40054,6 +40126,12 @@ const BG: Dict = {
   "Taglia con una linea": "Отрежи с линия",
   "Geometria": "Геометрия",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Преди анализа: начертайте зоните за изключване в полетата и разделете полетата на подполета, на равни части или с линия на рязане.",
+  "Clicca sulla mappa dove mettere il punto.": "Щракнете върху картата, където да е точката.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Точката е добавена ✓: напишете заглавие и бележка в панела; плъзнете я по картата, за да я преместите.",
+  "Punti e note": "Точки и бележки",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Отбележете на картата точки със заглавие и бележка (кладенец, достъп, проблем за проверка). Местят се с плъзгане и се виждат и във връзката за клиента.",
+  "Aggiungi un punto sulla mappa": "Добави точка на картата",
+  "Centra sulla mappa": "Центрирай на картата",
 };
 
 const RU: Dict = {
@@ -43130,6 +43208,12 @@ const RU: Dict = {
   "Taglia con una linea": "Разрезать линией",
   "Geometria": "Геометрия",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Перед анализом: нарисуйте исключаемые зоны внутри полей и разделите поля на подполя — на равные части или линией разреза.",
+  "Clicca sulla mappa dove mettere il punto.": "Щёлкните на карте там, где поставить точку.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Точка добавлена ✓: впишите заголовок и заметку в панели; перетащите её на карте, чтобы переместить.",
+  "Punti e note": "Точки и заметки",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Отмечайте на карте точки с заголовком и заметкой (колодец, подъезд, проблема для проверки). Их можно перетаскивать, они видны и в ссылке для клиента.",
+  "Aggiungi un punto sulla mappa": "Добавить точку на карте",
+  "Centra sulla mappa": "Центрировать на карте",
 };
 
 const AF: Dict = {
@@ -46206,6 +46290,12 @@ const AF: Dict = {
   "Taglia con una linea": "Sny met 'n lyn",
   "Geometria": "Geometrie",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Voor die ontleding: teken die gebiede om uit te sluit binne die lande en verdeel lande in sublande, in gelyke dele of met 'n snylyn.",
+  "Clicca sulla mappa dove mettere il punto.": "Klik op die kaart waar die punt moet kom.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Punt bygevoeg ✓: skryf titel en nota in die paneel; sleep dit op die kaart om dit te skuif.",
+  "Punti e note": "Punte en notas",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Merk punte op die kaart met 'n titel en 'n nota ('n put, 'n toegang, 'n probleem om na te gaan). Sleep hulle om te skuif; hulle verskyn ook in die kliëntskakel.",
+  "Aggiungi un punto sulla mappa": "Voeg 'n punt op die kaart by",
+  "Centra sulla mappa": "Sentreer op die kaart",
 };
 
 const MS: Dict = {
@@ -49282,6 +49372,12 @@ const MS: Dict = {
   "Taglia con una linea": "Potong dengan garis",
   "Geometria": "Geometri",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Sebelum analisis: lukis kawasan yang dikecualikan di dalam ladang dan bahagikan ladang kepada subladang, dalam bahagian sama atau dengan garis potong.",
+  "Clicca sulla mappa dove mettere il punto.": "Klik pada peta tempat titik diletakkan.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Titik ditambah ✓: tulis tajuk dan nota dalam panel; seret pada peta untuk mengalihkannya.",
+  "Punti e note": "Titik dan nota",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Tandakan titik pada peta dengan tajuk dan nota (perigi, laluan masuk, masalah untuk disemak). Boleh diseret untuk dialihkan dan turut muncul dalam pautan pelanggan.",
+  "Aggiungi un punto sulla mappa": "Tambah titik pada peta",
+  "Centra sulla mappa": "Pusatkan pada peta",
 };
 
 const VI: Dict = {
@@ -52358,6 +52454,12 @@ const VI: Dict = {
   "Taglia con una linea": "Cắt bằng một đường",
   "Geometria": "Hình học",
   "Prima dell'analisi: disegna le aree da escludere dentro i campi e dividi i campi in sottocampi, in parti uguali o con una linea di taglio.": "Trước khi phân tích: vẽ các vùng cần loại trừ trong thửa và chia thửa thành thửa con, theo phần bằng nhau hoặc bằng đường cắt.",
+  "Clicca sulla mappa dove mettere il punto.": "Nhấp vào bản đồ tại vị trí đặt điểm.",
+  "Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo.": "Đã thêm điểm ✓: nhập tiêu đề và ghi chú trong bảng; kéo trên bản đồ để di chuyển.",
+  "Punti e note": "Điểm và ghi chú",
+  "Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.": "Đánh dấu điểm trên bản đồ kèm tiêu đề và ghi chú (giếng, lối vào, vấn đề cần kiểm tra). Có thể kéo để di chuyển và cũng hiển thị trong liên kết cho khách hàng.",
+  "Aggiungi un punto sulla mappa": "Thêm điểm trên bản đồ",
+  "Centra sulla mappa": "Căn giữa trên bản đồ",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

@@ -28,7 +28,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.344";
+const REV = "v0.6.345";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -9943,8 +9943,10 @@ export default function Page() {
     // canali e corsi d'acqua sono già disegnati dal link; qui la loro scheda
     canals.forEach((c, i) => { if (c.hidden || !c.geojson?.coordinates?.length) return; const cs = c.geojson.coordinates as number[][];
       add("acqua", { type: "LineString", coordinates: cs }, `${t("Canale")} ${i + 1}`, [["Lunghezza", `${n0(cs.reduce((a, q, k) => a + (k ? distM(cs[k - 1], q) : 0), 0))} m`]], "#0ea5e9", "canal"); });
-    const LAB: Record<string, string> = { campi: "Campi", pivot: "Pivot", tubazioni: "Tubazioni", acqua: "Acqua e pompaggio", impianti: "Altri impianti", suolo: "Suolo per zone", carta_suolo: "Carta consigliata del suolo" };
-    const order = ["campi", "pivot", "tubazioni", "acqua", "impianti", "suolo", "carta_suolo"];
+    // punti e note della pagina Geometria
+    for (const n of mapNotes) add("note", { type: "Point", coordinates: [n.lng, n.lat] }, n.title || t("Punto"), n.note ? [["Nota", n.note]] : [], n.color, "note");
+    const LAB: Record<string, string> = { campi: "Campi", pivot: "Pivot", tubazioni: "Tubazioni", acqua: "Acqua e pompaggio", impianti: "Altri impianti", suolo: "Suolo per zone", carta_suolo: "Carta consigliata del suolo", note: "Punti e note" };
+    const order = ["note", "campi", "pivot", "tubazioni", "acqua", "impianti", "suolo", "carta_suolo"];
     return { layers: order.filter((x) => L.has(x)).map((id) => ({ id, label: LAB[id], on: id !== "carta_suolo" })), features: F, overlays: O };
   }
   // Allega al link: mappa informativa, tavole di progetto, tavole degli elementi, schede tecniche, computo e KMZ
@@ -10833,6 +10835,24 @@ export default function Page() {
       </div>);
   }
   // ---- GEOMETRIA: aree escluse disegnate a mano e divisione dei campi in sottocampi ----
+  // punti e note sulla mappa (di progetto, salvati nelle impostazioni)
+  type MapNote = { id: number; lat: number; lng: number; title: string; note: string; color: string };
+  const NOTE_COLORS = ["#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#2563eb", "#7c3aed"];
+  const [mapNotes, setMapNotes] = useState<MapNote[]>([]);
+  const [noteOpen, setNoteOpen] = useState<number | null>(null);
+  function addNote() {
+    setMsg(t("Clicca sulla mappa dove mettere il punto."));
+    mapApi.current?.pickPoint((lat, lng) => {
+      setMapNotes((ns) => { const id = (ns.reduce((a, n) => Math.max(a, n.id), 0) || 0) + 1;
+        setNoteOpen(id); return [...ns, { id, lat, lng, title: `${t("Punto")} ${id}`, note: "", color: NOTE_COLORS[(id - 1) % NOTE_COLORS.length] }]; });
+      setMsg(t("Punto aggiunto ✓: scrivi titolo e nota nel pannello; trascinalo sulla mappa per spostarlo."));
+    });
+  }
+  const setNote = (id: number, patch: Partial<MapNote>) => setMapNotes((ns) => ns.map((n) => (n.id === id ? { ...n, ...patch } : n)));
+  useEffect(() => {
+    mapApi.current?.setNotes?.(mapNotes, { onMove: (id, lat, lng) => setNote(id, { lat, lng }), onClick: (id) => { setNoteOpen(id); setTab("geometria"); setRightMin(false); } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapNotes]);
   const [splitAlong, setSplitAlong] = useState(2);
   const [splitAcross, setSplitAcross] = useState(1);
   function addExclusion() {
@@ -10893,8 +10913,38 @@ export default function Page() {
     mapApi.current?.drawShape("Line", (coords) => replaceWithPieces(f, splitByLine(f.geom.coordinates[0] as GLL[], coords as GLL[]),
       (r) => splitByLine(r, coords as GLL[])));
   }
+  function renderNotes() {
+    const c5 = (x: number) => x.toFixed(5);
+    return (
+      <div className="space-y-1.5 border-t border-black/5 pt-3" data-geo-notes>
+        <div className="text-[12px] font-semibold text-brand-darker">{t("Punti e note")}</div>
+        <p className="text-[11px] text-sage-dark leading-snug">{t("Segna sulla mappa punti con un titolo e una nota (un pozzo, un accesso, un problema da verificare). Si trascinano per spostarli e compaiono anche nel link per il cliente.")}</p>
+        <button className="btn-primary w-full" onClick={addNote} data-geo-note-add>{t("Aggiungi un punto sulla mappa")}</button>
+        {mapNotes.length > 0 && (
+          <ul className="space-y-1" data-geo-note-list>
+            {mapNotes.map((n) => (
+              <li key={n.id} className="bg-panel rounded-lg px-2 py-1 text-[12px]" data-geo-note={n.id}>
+                <div className="flex items-center gap-2">
+                  <span className="inline-block w-3 h-3 rounded-full shrink-0" style={{ background: n.color }} />
+                  <button className="flex-1 min-w-0 truncate text-left text-brand-darker" onClick={() => setNoteOpen(noteOpen === n.id ? null : n.id)}>{n.title || t("Punto")}</button>
+                  <button className="text-brand-mid shrink-0 px-1" title={t("Centra sulla mappa")} onClick={() => mapApi.current?.flyTo(n.lat, n.lng, 17)}>⌖</button>
+                  <button className="text-danger shrink-0 px-1" title={t("Rimuovi")} onClick={() => setMapNotes((ns) => ns.filter((x) => x.id !== n.id))} data-geo-note-del>✕</button>
+                </div>
+                {noteOpen === n.id && (
+                  <div className="space-y-1 mt-1">
+                    <input className="field-input py-1 text-sm" value={n.title} maxLength={80} placeholder={t("Titolo")} onChange={(e) => setNote(n.id, { title: e.target.value })} data-geo-note-title />
+                    <textarea className="field-input py-1 text-sm" rows={3} maxLength={1000} value={n.note} placeholder={t("Nota")} onChange={(e) => setNote(n.id, { note: e.target.value })} data-geo-note-text />
+                    <div className="flex items-center gap-1.5">
+                      {NOTE_COLORS.map((c) => <button key={c} className={"w-4 h-4 rounded-full border-2 " + (n.color === c ? "border-brand-darker" : "border-white")} style={{ background: c }} onClick={() => setNote(n.id, { color: c })} aria-label={c} />)}
+                      <span className="ml-auto text-[10px] text-sage-dark tabular-nums">{c5(n.lat)}, {c5(n.lng)}</span>
+                    </div>
+                  </div>)}
+              </li>))}
+          </ul>)}
+      </div>);
+  }
   function renderGeometry() {
-    if (!active) return <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>;
+    if (!active) return <div className="space-y-3"><p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>{renderNotes()}</div>;
     const n1 = (x: number) => fmt(x, { maximumFractionDigits: 1 });
     const gross = polyAreaM2(active.geom.coordinates) / 10000;
     const exs = (active.excl ?? []).map((e) => ({ ...e, ha: polyAreaM2(e.geom.coordinates) / 10000 }));
@@ -10931,6 +10981,7 @@ export default function Page() {
           <button className="btn-primary w-full" disabled={pieces < 2} onClick={splitActiveEqual} data-geo-split-eq>{t("Dividi in {n} parti uguali (circa {a} ha l'una)", { n: String(pieces), a: n1(gross / pieces) })}</button>
           <button className="btn-ghost w-full" onClick={splitActiveLine} data-geo-split-line>{t("Taglia con una linea")}</button>
         </div>
+        {renderNotes()}
       </div>);
   }
   // Pagina Campi: progettazione del campo (coltura, sesto, filari), separata dall'impianto irriguo.
@@ -11533,6 +11584,8 @@ export default function Page() {
     setEdgeOn(edg?.on ?? true); setWindbreak(!!edg?.windbreak); setEdgeSat(edg?.sat && typeof edg.sat === "object" && edg.sat.by ? edg.sat : null);
     const sst = (st as { soil_study?: Record<string, SoilStudy> }).soil_study;
     setSoilStudy(sst && typeof sst === "object" ? Object.fromEntries(Object.entries(sst).filter(([, v]) => v && typeof v.gk === "string" && Array.isArray(v.samples))) : {});
+    const mn = (st as { map_notes?: MapNote[] }).map_notes;
+    setMapNotes(Array.isArray(mn) ? mn.filter((n) => n && Number.isFinite(n.lat) && Number.isFinite(n.lng)).map((n) => ({ id: n.id, lat: n.lat, lng: n.lng, title: String(n.title ?? ""), note: String(n.note ?? ""), color: n.color || "#dc2626" })) : []);
     const frs = (st as { frost?: Record<string, FrostP> }).frost;
     setFrostDesigns(frs && typeof frs === "object" ? Object.fromEntries(Object.entries(frs).filter(([, v]) => v && (v.kind === "sopra" || v.kind === "sotto")).map(([k, v]) => [k, { ...FROST_DEF, ...v }])) : {});
     projSaved.current = "";   // il primo salvataggio allinea le chiavi mancanti
@@ -11549,7 +11602,7 @@ export default function Page() {
       frost: Object.fromEntries(Object.entries(frostDesigns).filter(([k]) => k.startsWith("a"))),
       edge: { on: edgeOn, windbreak, sat: edgeSat },
       soil_study: Object.fromEntries(Object.entries(soilStudy).filter(([k]) => k.startsWith("a") || k.startsWith("d:"))),
-      power: { pts: powerPts, lvMax, gates: roadGates } };
+      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
     const pid = projectId;
@@ -11561,7 +11614,7 @@ export default function Page() {
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife]);
+    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);

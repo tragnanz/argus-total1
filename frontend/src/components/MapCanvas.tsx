@@ -160,6 +160,9 @@ export type MapHandle = {
   drawShape: (kind: "Polygon" | "Line", cb: (coords: number[][]) => void) => void;
   // aree escluse dei campi (tratteggio rosso, non cliccabili)
   setExclusions: (polys: { ring: number[][]; label?: string }[]) => void;
+  // punti e note sulla mappa: segnaposto trascinabili con titolo e testo
+  setNotes: (notes: { id: number; lat: number; lng: number; title: string; note: string; color: string }[],
+    cbs?: { onMove?: (id: number, lat: number, lng: number) => void; onClick?: (id: number) => void }) => void;
   drawUndo: () => void;      // rimuove l'ultimo punto tracciato
   drawFinish: () => void;    // chiude/conclude il tracciato in corso
   drawCancel: () => void;    // annulla e chiude la modalità disegno
@@ -319,6 +322,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const canalManualCbRef = useRef<((coords: number[][]) => void) | null>(null);
   const shapeCbRef = useRef<((coords: number[][]) => void) | null>(null);
   const userExclRef = useRef<L.LayerGroup | null>(null);
+  const notesRef = useRef<L.LayerGroup | null>(null);
   const pipeManualCbRef = useRef<((coords: number[][]) => void) | null>(null);
   const pipeSnapRef = useRef<{ pts: number[][]; lines: number[][][] }>({ pts: [], lines: [] });
   const pickCbRef = useRef<((lon: number, lat: number) => void) | null>(null);
@@ -509,6 +513,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     samplesRef.current = L.layerGroup().addTo(map);
     infoRef.current = L.layerGroup().addTo(map);
     userExclRef.current = L.layerGroup().addTo(map);
+    notesRef.current = L.layerGroup().addTo(map);
     // mappa informativa del link: centri e nomi dei pivot solo da vicino (da lontano si sovrappongono)
     const infoZoom = () => map.getContainer().classList.toggle("argus-zlow", map.getZoom() < 15);
     map.on("zoomend", infoZoom); infoZoom();
@@ -810,6 +815,21 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         const map = mapRef.current; if (!map) return;
         drawModeRef.current = "shape"; shapeCbRef.current = cb;
         try { (map as any).pm.enableDraw(kind, { allowSelfIntersection: false }); } catch { /* */ }
+      },
+      setNotes(notes, cbs) {
+        const g = notesRef.current; if (!g) return;
+        g.clearLayers();
+        const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+        for (const n of notes) {
+          const icon = L.divIcon({ className: "argus-note-icon", iconSize: [22, 30], iconAnchor: [11, 29],
+            html: `<div class="argus-note-pin" style="background:${n.color}"><span></span></div>` });
+          const m = L.marker([n.lat, n.lng], { icon, draggable: !!cbs?.onMove, keyboard: false, riseOnHover: true });
+          const short = n.note.length > 80 ? n.note.slice(0, 78) + "…" : n.note;
+          m.bindTooltip(`<b>${esc(n.title)}</b>${short ? `<br>${esc(short).replace(/\n/g, "<br>")}` : ""}`, { permanent: true, direction: "right", offset: [10, -16], className: "argus-note-label" });
+          if (cbs?.onMove) m.on("dragend", () => { const ll = m.getLatLng(); cbs.onMove!(n.id, ll.lat, ll.lng); });
+          if (cbs?.onClick) m.on("click", () => cbs.onClick!(n.id));
+          g.addLayer(m);
+        }
       },
       setExclusions(polys) {
         const g = userExclRef.current; if (!g) return;
