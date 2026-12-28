@@ -55,6 +55,16 @@ try {
   if (n) {
     const det = await page.locator("[data-dam-detail]").innerText();
     console.log("  D1: " + det.replace(/\s*\n\s*/g, " | "));
+    ok(/(pieno a fine \w+|arriva al \d+% nella stagione delle piogge)/.test(det) && /% della pioggia sul bacino/.test(det) && /CN \d+/.test(det), "Riempimento: mese in cui si riempie o percentuale, deflusso dal terreno e dalla pendenza");
+    ok(await page.locator("[data-dam-fill] .rounded-sm").count() === 12, "Grafico dell'invaso mese per mese");
+    const c1 = Number((/deflusso (0,\d+)/.exec(det) || [])[1]?.replace(",", "."));
+    await page.locator("[data-dam-soil]").selectOption("clay");
+    await page.locator("[data-dam-run]").click(); await page.waitForTimeout(800);
+    await page.waitForFunction(() => !/Ricerca in corso/.test(document.querySelector("[data-dam-run]")?.textContent || ""), null, { timeout: 120000 });
+    await page.waitForTimeout(500);
+    const det2 = await page.locator("[data-dam-detail]").innerText();
+    const c2 = Number((/deflusso (0,\d+)/.exec(det2) || [])[1]?.replace(",", "."));
+    ok(c2 > c1, `Terreno argilloso: più deflusso (${c1} → ${c2})`);
     ok(/Diga in terra: acqua alta/.test(det) && /Invaso: [\d.]+ m³/.test(det) && /Terra del rilevato/.test(det), "Scheda del sito con diga, invaso e terra");
     const cov = await page.locator("[data-dam-cover]").allInnerTexts();
     ok(cov.length === n, `Copertura del fabbisogno per ogni sito: ${cov.join(", ")}`);

@@ -36,6 +36,8 @@ class DamsIn(BaseModel):
     need_m3: Optional[float] = Field(default=None, ge=0, le=1e10)
     need_months: Optional[list[int]] = Field(default=None, max_length=12)
     need_peak_m3_day: Optional[float] = Field(default=None, ge=0, le=1e9)
+    need_month_m3: Optional[list[float]] = Field(default=None, min_length=12, max_length=12)
+    soil: str = Field(default="loam", pattern="^(sand|loam|clay|rock)$")
 
 
 @router.post("/dams")
@@ -63,7 +65,9 @@ def dams(body: DamsIn, client=Depends(get_client), user: User = Depends(get_curr
         need = {"m3": round(body.need_m3), "mm": round(body.need_m3 / max(ha, 0.01) / 10.0, 1), "ha": round(ha, 2),
                 "weeks": max(1, round(days / 7)), "kc": None, "eff": body.eff, "month_from": mons[0], "month_to": mons[-1],
                 "peak_mm_day": round((body.need_peak_m3_day or 0) / max(ha, 0.01) / 10.0, 2),
-                "eto_window_mm": round(sum(eto[m - 1] for m in mons), 1), "source": "fields"}
+                "eto_window_mm": round(sum(eto[m - 1] for m in mons), 1), "source": "fields",
+                "month_m3": [float(x) for x in body.need_month_m3] if body.need_month_m3 else
+                [body.need_m3 * md[k] / days if (k + 1) in mons else 0.0 for k in range(12)]}
     elif body.weeks > 0:
         from analysis.dams import service_need
         ha = body.ha
@@ -76,7 +80,7 @@ def dams(body: DamsIn, client=Depends(get_client), user: User = Depends(get_curr
         out = find_dam_sites(client, fields, radius_m=body.radius_m, max_h=body.max_h, max_len_m=body.max_len_m,
                              min_catch_ha=body.min_catch_ha, max_catch_km2=body.max_catch_km2,
                              runoff_c=body.runoff_c, n_sites=body.n_sites, need_m3_ha=body.need_m3_ha,
-                             climate=clim, need=need)
+                             climate=clim, need=need, soil=body.soil)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(502, f"Errore ricerca siti per dighe: {e}")
     out["rain_month_mm"] = [round(float(v), 1) for v in (clim or {}).get("rain_month_mm") or []]

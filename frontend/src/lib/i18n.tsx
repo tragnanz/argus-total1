@@ -3212,6 +3212,19 @@ const EN: Dict = {
   "Giorni di scorta": "Days of storage",
   "Tutta la stagione dei campi": "Whole season of the fields",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p}% of the season's water evaporates: a deeper reservoir (Calculation parameters) loses less.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Reservoir at month end (average year, with irrigation withdrawals)",
+  "afflusso": "inflow",
+  "Terreno del bacino (deflusso)": "Catchment soil (runoff)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Fill estimated month by month: catchment runoff with the SCS Curve Number method from each month's rain, the mean catchment slope and the soil; runoff and rain on the water surface enter the reservoir, evaporation and irrigation withdrawals leave it, the surplus spills. Average year, after two start-up years.",
+  "pieno a fine {m}": "fills in {m}",
+  "arriva al {p}% nella stagione delle piogge": "reaches {p}% in the rainy season",
+  "{p}% della pioggia sul bacino": "{p}% of the rain on the catchment",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Spills {v} in an average year: a spillway is needed.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Sandy, high infiltration (group A)",
+  "Medio impasto (gruppo B)": "Medium loam (group B)",
+  "Argilloso o crostoso (gruppo C)": "Clayey or crusted (group C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Rocky, shallow or compacted (group D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Runoff coefficient (0 = from soil and slope)",
 };
 
 const FR: Dict = {
@@ -6386,6 +6399,19 @@ const FR: Dict = {
   "Giorni di scorta": "Jours de réserve",
   "Tutta la stagione dei campi": "Toute la saison des champs",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p} % de l'eau de la saison s'évapore : un bassin plus profond (Paramètres de calcul) en perd moins.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Retenue en fin de mois (année moyenne, avec les prélèvements pour l'irrigation)",
+  "afflusso": "apport",
+  "Terreno del bacino (deflusso)": "Sol du bassin (ruissellement)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Remplissage estimé mois par mois : ruissellement du bassin par la méthode SCS Curve Number à partir de la pluie de chaque mois, de la pente moyenne du bassin et du sol ; dans la retenue entrent le ruissellement et la pluie sur le plan d'eau, sortent l'évaporation et les prélèvements d'irrigation, le surplus déverse. Année moyenne, après deux ans de mise en eau.",
+  "pieno a fine {m}": "se remplit en {m}",
+  "arriva al {p}% nella stagione delle piogge": "atteint {p} % pendant la saison des pluies",
+  "{p}% della pioggia sul bacino": "{p} % de la pluie sur le bassin",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Déverse {v} en année moyenne : il faut un déversoir.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Sableux, forte infiltration (groupe A)",
+  "Medio impasto (gruppo B)": "Limoneux moyen (groupe B)",
+  "Argilloso o crostoso (gruppo C)": "Argileux ou encroûté (groupe C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Rocheux, superficiel ou compacté (groupe D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Coefficient de ruissellement (0 = d'après le sol et la pente)",
 };
 
 const ES: Dict = {
@@ -9560,6 +9586,19 @@ const ES: Dict = {
   "Giorni di scorta": "Días de reserva",
   "Tutta la stagione dei campi": "Toda la temporada de los campos",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Se evapora el {p} % del agua de la temporada: una balsa más profunda (Parámetros de cálculo) pierde menos.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Embalse a fin de mes (año medio, con las extracciones para riego)",
+  "afflusso": "aporte",
+  "Terreno del bacino (deflusso)": "Suelo de la cuenca (escorrentía)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Llenado estimado mes a mes: escorrentía de la cuenca con el método SCS Curve Number a partir de la lluvia de cada mes, la pendiente media de la cuenca y el suelo; en el embalse entran la escorrentía y la lluvia sobre la lámina, salen la evaporación y las extracciones para riego, el excedente vierte. Año medio, tras dos años de arranque.",
+  "pieno a fine {m}": "se llena en {m}",
+  "arriva al {p}% nella stagione delle piogge": "llega al {p} % en la temporada de lluvias",
+  "{p}% della pioggia sul bacino": "{p} % de la lluvia sobre la cuenca",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Vierte {v} en un año medio: hace falta un aliviadero.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Arenoso, infiltra mucho (grupo A)",
+  "Medio impasto (gruppo B)": "Franco medio (grupo B)",
+  "Argilloso o crostoso (gruppo C)": "Arcilloso o encostrado (grupo C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Rocoso, somero o compactado (grupo D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Coeficiente de escorrentía (0 = según suelo y pendiente)",
 };
 
 const PT: Dict = {
@@ -12734,6 +12773,19 @@ const PT: Dict = {
   "Giorni di scorta": "Dias de reserva",
   "Tutta la stagione dei campi": "Toda a época dos campos",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Evapora-se {p}% da água da época: um reservatório mais profundo (Parâmetros de cálculo) perde menos.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Albufeira no fim do mês (ano médio, com as captações para rega)",
+  "afflusso": "afluência",
+  "Terreno del bacino (deflusso)": "Solo da bacia (escoamento)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Enchimento estimado mês a mês: escoamento da bacia pelo método SCS Curve Number a partir da chuva de cada mês, do declive médio da bacia e do solo; na albufeira entram o escoamento e a chuva sobre o plano de água, saem a evaporação e as captações para rega, o excedente descarrega. Ano médio, após dois anos de arranque.",
+  "pieno a fine {m}": "enche em {m}",
+  "arriva al {p}% nella stagione delle piogge": "chega a {p}% na época das chuvas",
+  "{p}% della pioggia sul bacino": "{p}% da chuva sobre a bacia",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Descarrega {v} num ano médio: é preciso um descarregador.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Arenoso, infiltra muito (grupo A)",
+  "Medio impasto (gruppo B)": "Franco médio (grupo B)",
+  "Argilloso o crostoso (gruppo C)": "Argiloso ou com crosta (grupo C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Rochoso, delgado ou compactado (grupo D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Coeficiente de escoamento (0 = pelo solo e declive)",
 };
 
 const RO: Dict = {
@@ -15910,6 +15962,19 @@ const RO: Dict = {
   "Giorni di scorta": "Zile de rezervă",
   "Tutta la stagione dei campi": "Tot sezonul câmpurilor",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Se evaporă {p}% din apa sezonului: un bazin mai adânc (Parametri de calcul) pierde mai puțin.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Acumularea la sfârșitul lunii (an mediu, cu prelevările pentru irigare)",
+  "afflusso": "aport",
+  "Terreno del bacino (deflusso)": "Solul bazinului (scurgere)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Umplere estimată lună de lună: scurgerea din bazin cu metoda SCS Curve Number din ploaia fiecărei luni, panta medie a bazinului și sol; în acumulare intră scurgerea și ploaia pe luciul apei, ies evaporarea și prelevările pentru irigare, surplusul deversează. An mediu, după doi ani de pornire.",
+  "pieno a fine {m}": "se umple în {m}",
+  "arriva al {p}% nella stagione delle piogge": "ajunge la {p}% în sezonul ploios",
+  "{p}% della pioggia sul bacino": "{p}% din ploaia pe bazin",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Deversează {v} într-un an mediu: e nevoie de un deversor.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Nisipos, infiltrare mare (grupa A)",
+  "Medio impasto (gruppo B)": "Lutos mediu (grupa B)",
+  "Argilloso o crostoso (gruppo C)": "Argilos sau cu crustă (grupa C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Stâncos, subțire sau compactat (grupa D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Coeficient de scurgere (0 = din sol și pantă)",
 };
 
 const KK: Dict = {
@@ -19086,6 +19151,19 @@ const KK: Dict = {
   "Giorni di scorta": "Қор күндері",
   "Tutta la stagione dei campi": "Алқаптардың бүкіл маусымы",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Маусым суының {p}% буланады: тереңірек тоған (Есептеу параметрлері) азырақ жоғалтады.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Ай соңындағы су қоймасы (орташа жыл, суаруға алумен)",
+  "afflusso": "ағын",
+  "Terreno del bacino (deflusso)": "Алап топырағы (ағынды)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Толу ай сайын бағаланады: алаптан ағынды SCS Curve Number әдісімен әр айдың жауынынан, алаптың орташа еңісінен және топырақтан; қоймаға ағынды мен су бетіне жауын кіреді, булану мен суаруға алу шығады, артығы асып ағады. Орташа жыл, екі жылдық іске қосудан кейін.",
+  "pieno a fine {m}": "{m} айында толады",
+  "arriva al {p}% nella stagione delle piogge": "жаңбыр маусымында {p}% жетеді",
+  "{p}% della pioggia sul bacino": "алапқа жауған жауынның {p}%",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Орташа жылы {v} асып ағады: су тастағыш керек.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Құмды, көп сіңіреді (A тобы)",
+  "Medio impasto (gruppo B)": "Орташа саздақ (B тобы)",
+  "Argilloso o crostoso (gruppo C)": "Сазды немесе қабыршақты (C тобы)",
+  "Roccioso, sottile o compattato (gruppo D)": "Тасты, жұқа немесе тығыздалған (D тобы)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Ағынды коэффициенті (0 = топырақ пен еңістен)",
 };
 
 const AR: Dict = {
@@ -22260,6 +22338,19 @@ const AR: Dict = {
   "Giorni di scorta": "أيام الاحتياطي",
   "Tutta la stagione dei campi": "كل موسم الحقول",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "يتبخر {p}% من مياه الموسم: الحوض الأعمق (معاملات الحساب) يفقد أقل.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "الخزان في نهاية الشهر (سنة متوسطة، مع سحب مياه الري)",
+  "afflusso": "التدفق",
+  "Terreno del bacino (deflusso)": "تربة الحوض (الجريان)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "الامتلاء مقدّر شهراً بشهر: جريان الحوض بطريقة SCS Curve Number من مطر كل شهر ومتوسط ميل الحوض والتربة؛ يدخل الخزان الجريان والمطر على سطح الماء، ويخرج التبخر وسحب الري، ويفيض الفائض. سنة متوسطة بعد سنتين من التشغيل.",
+  "pieno a fine {m}": "يمتلئ في {m}",
+  "arriva al {p}% nella stagione delle piogge": "يصل إلى {p}% في موسم الأمطار",
+  "{p}% della pioggia sul bacino": "{p}% من المطر على الحوض",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "يفيض {v} في سنة متوسطة: يلزم مفيض.",
+  "Sabbioso, si infiltra molto (gruppo A)": "رملية، تسرب مرتفع (المجموعة A)",
+  "Medio impasto (gruppo B)": "طميية متوسطة (المجموعة B)",
+  "Argilloso o crostoso (gruppo C)": "طينية أو متقشرة (المجموعة C)",
+  "Roccioso, sottile o compattato (gruppo D)": "صخرية أو رقيقة أو مضغوطة (المجموعة D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "معامل الجريان (0 = من التربة والميل)",
 };
 
 const ZH: Dict = {
@@ -25436,6 +25527,19 @@ const ZH: Dict = {
   "Giorni di scorta": "储备天数",
   "Tutta la stagione dei campi": "田块的整个季节",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "季节用水的 {p}% 会蒸发：更深的蓄水池（计算参数）损失更少。",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "月末水库蓄水（平均年份，含灌溉取水）",
+  "afflusso": "来水",
+  "Terreno del bacino (deflusso)": "集水区土壤（径流）",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "逐月估算蓄水：用 SCS 曲线数法，根据每月降雨、集水区平均坡度和土壤计算集水区径流；进入水库的是径流和水面降雨，流出的是蒸发和灌溉取水，多余的水溢流。平均年份，经过两年蓄水期之后。",
+  "pieno a fine {m}": "{m}蓄满",
+  "arriva al {p}% nella stagione delle piogge": "雨季达到 {p}%",
+  "{p}% della pioggia sul bacino": "集水区降雨的 {p}%",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "平均年份溢流 {v}：需要溢洪道。",
+  "Sabbioso, si infiltra molto (gruppo A)": "砂质，入渗强（A 组）",
+  "Medio impasto (gruppo B)": "中壤土（B 组）",
+  "Argilloso o crostoso (gruppo C)": "黏质或结皮（C 组）",
+  "Roccioso, sottile o compattato (gruppo D)": "岩石、浅薄或压实（D 组）",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "径流系数（0 = 按土壤和坡度）",
 };
 
 const HU: Dict = {
@@ -28612,6 +28716,19 @@ const HU: Dict = {
   "Giorni di scorta": "Tartalék napok",
   "Tutta la stagione dei campi": "A táblák teljes szezonja",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "A szezon vizének {p}%-a elpárolog: a mélyebb medence (Számítási paraméterek) kevesebbet veszít.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Tározó a hónap végén (átlagos év, öntözési vízkivétellel)",
+  "afflusso": "hozzáfolyás",
+  "Terreno del bacino (deflusso)": "A vízgyűjtő talaja (lefolyás)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Havonta becsült feltöltődés: a vízgyűjtő lefolyása SCS Curve Number módszerrel a havi csapadékból, a vízgyűjtő átlagos lejtéséből és a talajból; a tározóba a lefolyás és a vízfelületre hulló eső jut, távozik a párolgás és az öntözési vízkivétel, a többlet átbukik. Átlagos év, két év feltöltés után.",
+  "pieno a fine {m}": "{m} hónapban telik meg",
+  "arriva al {p}% nella stagione delle piogge": "az esős évszakban {p}%-ig telik",
+  "{p}% della pioggia sul bacino": "a vízgyűjtőre hulló csapadék {p}%-a",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Átlagos évben {v} bukik át: árapasztó kell.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Homokos, erősen beszivárgó (A csoport)",
+  "Medio impasto (gruppo B)": "Közepes vályog (B csoport)",
+  "Argilloso o crostoso (gruppo C)": "Agyagos vagy cserepesedő (C csoport)",
+  "Roccioso, sottile o compattato (gruppo D)": "Sziklás, sekély vagy tömörödött (D csoport)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Lefolyási tényező (0 = talajból és lejtésből)",
 };
 
 const ID: Dict = {
@@ -31788,6 +31905,19 @@ const ID: Dict = {
   "Giorni di scorta": "Hari cadangan",
   "Tutta la stagione dei campi": "Seluruh musim lahan",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p}% air musim menguap: kolam yang lebih dalam (Parameter perhitungan) kehilangan lebih sedikit.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Waduk di akhir bulan (tahun rata-rata, dengan pengambilan untuk irigasi)",
+  "afflusso": "aliran masuk",
+  "Terreno del bacino (deflusso)": "Tanah daerah tangkapan (limpasan)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Pengisian diperkirakan bulan per bulan: limpasan daerah tangkapan dengan metode SCS Curve Number dari hujan setiap bulan, kemiringan rata-rata daerah tangkapan, dan tanah; ke waduk masuk limpasan dan hujan di permukaan air, keluar penguapan dan pengambilan irigasi, kelebihan melimpah. Tahun rata-rata, setelah dua tahun awal.",
+  "pieno a fine {m}": "penuh pada {m}",
+  "arriva al {p}% nella stagione delle piogge": "mencapai {p}% di musim hujan",
+  "{p}% della pioggia sul bacino": "{p}% hujan di daerah tangkapan",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Melimpah {v} dalam tahun rata-rata: perlu pelimpah.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Berpasir, infiltrasi tinggi (kelompok A)",
+  "Medio impasto (gruppo B)": "Lempung sedang (kelompok B)",
+  "Argilloso o crostoso (gruppo C)": "Liat atau berkerak (kelompok C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Berbatu, dangkal atau padat (kelompok D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Koefisien limpasan (0 = dari tanah dan kemiringan)",
 };
 
 const DE: Dict = {
@@ -34958,6 +35088,19 @@ const DE: Dict = {
   "Giorni di scorta": "Vorratstage",
   "Tutta la stagione dei campi": "Ganze Saison der Felder",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p} % des Saisonwassers verdunsten: ein tieferes Becken (Berechnungsparameter) verliert weniger.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Speicher am Monatsende (mittleres Jahr, mit Entnahmen zur Bewässerung)",
+  "afflusso": "Zufluss",
+  "Terreno del bacino (deflusso)": "Boden des Einzugsgebiets (Abfluss)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Füllung Monat für Monat geschätzt: Abfluss des Einzugsgebiets nach dem SCS-Curve-Number-Verfahren aus dem Regen jedes Monats, dem mittleren Gefälle und dem Boden; in den Speicher gehen Abfluss und Regen auf die Wasserfläche, hinaus Verdunstung und Bewässerungsentnahmen, der Überschuss läuft über. Mittleres Jahr nach zwei Anlaufjahren.",
+  "pieno a fine {m}": "voll im {m}",
+  "arriva al {p}% nella stagione delle piogge": "erreicht {p} % in der Regenzeit",
+  "{p}% della pioggia sul bacino": "{p} % des Regens auf das Einzugsgebiet",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Überlauf {v} in einem mittleren Jahr: eine Hochwasserentlastung ist nötig.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Sandig, hohe Versickerung (Gruppe A)",
+  "Medio impasto (gruppo B)": "Mittlerer Lehm (Gruppe B)",
+  "Argilloso o crostoso (gruppo C)": "Tonig oder verkrustet (Gruppe C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Felsig, flachgründig oder verdichtet (Gruppe D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Abflussbeiwert (0 = aus Boden und Gefälle)",
 };
 
 const PL: Dict = {
@@ -38130,6 +38273,19 @@ const PL: Dict = {
   "Giorni di scorta": "Dni zapasu",
   "Tutta la stagione dei campi": "Cały sezon pól",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Paruje {p}% wody sezonu: głębszy zbiornik (Parametry obliczeń) traci mniej.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Zbiornik na koniec miesiąca (przeciętny rok, z poborem do nawadniania)",
+  "afflusso": "dopływ",
+  "Terreno del bacino (deflusso)": "Gleba zlewni (odpływ)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Napełnianie szacowane miesiąc po miesiącu: odpływ ze zlewni metodą SCS Curve Number z opadu każdego miesiąca, średniego spadku zlewni i gleby; do zbiornika wpływa odpływ i deszcz na lustro wody, ubywa parowanie i pobór do nawadniania, nadmiar się przelewa. Przeciętny rok po dwóch latach rozruchu.",
+  "pieno a fine {m}": "napełnia się w {m}",
+  "arriva al {p}% nella stagione delle piogge": "dochodzi do {p}% w porze deszczowej",
+  "{p}% della pioggia sul bacino": "{p}% opadu na zlewnię",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Przelewa {v} w przeciętnym roku: potrzebny przelew.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Piaszczysta, silnie przepuszczalna (grupa A)",
+  "Medio impasto (gruppo B)": "Średnia glina (grupa B)",
+  "Argilloso o crostoso (gruppo C)": "Ilasta lub zaskorupiona (grupa C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Skalista, płytka lub ubita (grupa D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Współczynnik odpływu (0 = z gleby i spadku)",
 };
 
 const BG: Dict = {
@@ -41302,6 +41458,19 @@ const BG: Dict = {
   "Giorni di scorta": "Дни запас",
   "Tutta la stagione dei campi": "Целият сезон на полетата",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Изпарява се {p}% от водата за сезона: по-дълбок басейн (Параметри на изчислението) губи по-малко.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Язовирът в края на месеца (средна година, с водовземане за напояване)",
+  "afflusso": "приток",
+  "Terreno del bacino (deflusso)": "Почва на водосбора (отток)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Пълнене, оценено месец по месец: отток от водосбора по метода SCS Curve Number от валежа на всеки месец, средния наклон на водосбора и почвата; в язовира влизат оттокът и валежът върху водната повърхност, излизат изпарението и водовземането за напояване, излишъкът прелива. Средна година след две години пускане.",
+  "pieno a fine {m}": "се пълни през {m}",
+  "arriva al {p}% nella stagione delle piogge": "достига {p}% през дъждовния сезон",
+  "{p}% della pioggia sul bacino": "{p}% от валежа върху водосбора",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Прелива {v} в средна година: нужен е преливник.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Песъчлива, силно попиване (група A)",
+  "Medio impasto (gruppo B)": "Средна глинесто-песъчлива (група B)",
+  "Argilloso o crostoso (gruppo C)": "Глинеста или с кора (група C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Скалиста, плитка или уплътнена (група D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Коефициент на отток (0 = от почвата и наклона)",
 };
 
 const RU: Dict = {
@@ -44474,6 +44643,19 @@ const RU: Dict = {
   "Giorni di scorta": "Дни запаса",
   "Tutta la stagione dei campi": "Весь сезон полей",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Испаряется {p}% воды сезона: более глубокий бассейн (Параметры расчёта) теряет меньше.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Водохранилище на конец месяца (средний год, с отбором на полив)",
+  "afflusso": "приток",
+  "Terreno del bacino (deflusso)": "Почва водосбора (сток)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Наполнение оценивается по месяцам: сток с водосбора методом SCS Curve Number по осадкам каждого месяца, среднему уклону водосбора и почве; в водохранилище поступают сток и дождь на зеркало, уходят испарение и отбор на полив, избыток сбрасывается. Средний год после двух лет наполнения.",
+  "pieno a fine {m}": "наполняется в {m}",
+  "arriva al {p}% nella stagione delle piogge": "доходит до {p}% в сезон дождей",
+  "{p}% della pioggia sul bacino": "{p}% осадков на водосбор",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Сброс {v} в средний год: нужен водосброс.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Песчаная, сильная инфильтрация (группа A)",
+  "Medio impasto (gruppo B)": "Средний суглинок (группа B)",
+  "Argilloso o crostoso (gruppo C)": "Глинистая или с коркой (группа C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Каменистая, маломощная или уплотнённая (группа D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Коэффициент стока (0 = по почве и уклону)",
 };
 
 const AF: Dict = {
@@ -47646,6 +47828,19 @@ const AF: Dict = {
   "Giorni di scorta": "Dae voorraad",
   "Tutta la stagione dei campi": "Hele seisoen van die lande",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p}% van die seisoen se water verdamp: 'n dieper dam (Berekeningsparameters) verloor minder.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Dam aan die einde van die maand (gemiddelde jaar, met onttrekkings vir besproeiing)",
+  "afflusso": "invloei",
+  "Terreno del bacino (deflusso)": "Grond van die opvanggebied (afloop)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Vulling maand vir maand beraam: afloop uit die opvanggebied met die SCS Curve Number-metode uit elke maand se reën, die gemiddelde helling van die opvanggebied en die grond; afloop en reën op die wateroppervlak gaan in, verdamping en besproeiingsonttrekkings gaan uit, die oorskot loop oor. Gemiddelde jaar, ná twee aanloopjare.",
+  "pieno a fine {m}": "word vol in {m}",
+  "arriva al {p}% nella stagione delle piogge": "bereik {p}% in die reënseisoen",
+  "{p}% della pioggia sul bacino": "{p}% van die reën op die opvanggebied",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Loop {v} oor in 'n gemiddelde jaar: 'n oorloop is nodig.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Sanderig, hoë infiltrasie (groep A)",
+  "Medio impasto (gruppo B)": "Medium leem (groep B)",
+  "Argilloso o crostoso (gruppo C)": "Kleierig of met kors (groep C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Klipperig, vlak of gekompakteer (groep D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Afloopkoëffisiënt (0 = uit grond en helling)",
 };
 
 const MS: Dict = {
@@ -50818,6 +51013,19 @@ const MS: Dict = {
   "Giorni di scorta": "Hari simpanan",
   "Tutta la stagione dei campi": "Seluruh musim ladang",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p}% air musim menyejat: kolam yang lebih dalam (Parameter pengiraan) kurang kehilangan.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Takungan pada akhir bulan (tahun purata, dengan pengambilan untuk pengairan)",
+  "afflusso": "aliran masuk",
+  "Terreno del bacino (deflusso)": "Tanah kawasan tadahan (air larian)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Pengisian dianggar bulan demi bulan: air larian kawasan tadahan dengan kaedah SCS Curve Number daripada hujan setiap bulan, cerun purata tadahan dan tanah; ke takungan masuk air larian dan hujan di permukaan air, keluar penyejatan dan pengambilan pengairan, lebihan melimpah. Tahun purata, selepas dua tahun permulaan.",
+  "pieno a fine {m}": "penuh pada {m}",
+  "arriva al {p}% nella stagione delle piogge": "mencapai {p}% pada musim hujan",
+  "{p}% della pioggia sul bacino": "{p}% hujan di kawasan tadahan",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Melimpah {v} dalam tahun purata: perlu alur limpah.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Berpasir, resapan tinggi (kumpulan A)",
+  "Medio impasto (gruppo B)": "Lom sederhana (kumpulan B)",
+  "Argilloso o crostoso (gruppo C)": "Liat atau berkerak (kumpulan C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Berbatu, cetek atau padat (kumpulan D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Pekali air larian (0 = daripada tanah dan cerun)",
 };
 
 const VI: Dict = {
@@ -53990,6 +54198,19 @@ const VI: Dict = {
   "Giorni di scorta": "Ngày dự trữ",
   "Tutta la stagione dei campi": "Cả mùa của cánh đồng",
   "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p}% lượng nước của mùa bị bốc hơi: bể sâu hơn (Thông số tính toán) mất ít hơn.",
+  "Invaso a fine mese (anno medio, con i prelievi per irrigare)": "Hồ chứa cuối tháng (năm trung bình, có lấy nước tưới)",
+  "afflusso": "nước đến",
+  "Terreno del bacino (deflusso)": "Đất lưu vực (dòng chảy)",
+  "Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.": "Mức đầy ước tính theo tháng: dòng chảy lưu vực theo phương pháp SCS Curve Number từ lượng mưa mỗi tháng, độ dốc trung bình lưu vực và đất; vào hồ có dòng chảy và mưa trên mặt nước, ra có bốc hơi và lấy nước tưới, phần dư tràn đi. Năm trung bình, sau hai năm tích nước ban đầu.",
+  "pieno a fine {m}": "đầy vào {m}",
+  "arriva al {p}% nella stagione delle piogge": "đạt {p}% trong mùa mưa",
+  "{p}% della pioggia sul bacino": "{p}% lượng mưa trên lưu vực",
+  "Sfiora {v} in un anno medio: serve uno sfioratore.": "Tràn {v} trong năm trung bình: cần tràn xả lũ.",
+  "Sabbioso, si infiltra molto (gruppo A)": "Cát, thấm mạnh (nhóm A)",
+  "Medio impasto (gruppo B)": "Thịt trung bình (nhóm B)",
+  "Argilloso o crostoso (gruppo C)": "Sét hoặc đóng váng (nhóm C)",
+  "Roccioso, sottile o compattato (gruppo D)": "Đá, tầng mỏng hoặc nén chặt (nhóm D)",
+  "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)": "Hệ số dòng chảy (0 = theo đất và độ dốc)",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
