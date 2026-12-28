@@ -1,0 +1,69 @@
+"""Siti consigliati per piccole dighe in terra attorno ai campi (pagina Dighe)."""
+from __future__ import annotations
+
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..deps import get_client
+from ..models import User
+from ..schemas import GeoPolygon
+from ..security import charge, get_current_user
+
+router = APIRouter(prefix="/api", tags=["dams"])
+
+
+class DamsIn(BaseModel):
+    fields: list[GeoPolygon] = Field(min_length=1, max_length=200)
+    radius_m: float = Field(default=3000, ge=300, le=15000)
+    max_h: float = Field(default=10, ge=2, le=20)
+    max_len_m: float = Field(default=400, ge=50, le=1500)
+    min_catch_ha: float = Field(default=25, ge=2, le=5000)
+    max_catch_km2: float = Field(default=30, ge=0.1, le=2000)
+    runoff_c: Optional[float] = Field(default=None, ge=0.02, le=0.9)
+    need_m3_ha: float = Field(default=6000, ge=100, le=40000)
+    n_sites: int = Field(default=6, ge=1, le=15)
+    # dimensionamento dell'invaso: coltura (Kc), ettari da irrigare, settimane di servizio
+    kc: float = Field(default=1.15, ge=0.2, le=1.5)
+    ha: Optional[float] = Field(default=None, ge=0.1, le=100000)
+    weeks: int = Field(default=12, ge=0, le=52)
+    eff: float = Field(default=0.85, ge=0.3, le=1.0)
+    start_month: Optional[int] = Field(default=None, ge=1, le=12)
+
+
+@router.post("/dams")
+def dams(body: DamsIn, client=Depends(get_client), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from analysis.dams import find_dam_sites
+    charge(db, user)
+    fields = [f.model_dump() for f in body.fields]
+    pts = [p for f in fields for p in f["coordinates"][0]]
+    lon = sum(p[0] for p in pts) / len(pts); lat = sum(p[1] for p in pts) / len(pts)
+    clim = None
+    try:
+        from analysis.eto import eto_year
+        from analysis.suitability import _get_climate_cached
+        c, elev = _get_climate_cached(lat, lon, True)
+        clim = eto_year(c, elev, lat)
+    except Exception:  # noqa: BLE001
+        clim = None
+    need = None
+    if body.weeks > 0:
+        from analysis.dams import service_need
+        ha = body.ha
+        if not ha:
+            from pyproj import Geod
+            g = Geod(ellps="WGS84")
+            ha = sum(abs(g.polygon_area_perimeter([p[0] for p in f["coordinates"][0]], [p[1] for p in f["coordinates"][0]])[0]) for f in fields) / 10000.0
+        need = service_need(clim, body.kc, body.weeks, body.eff, ha, body.start_month)
+    try:
+        out = find_dam_sites(client, fields, radius_m=body.radius_m, max_h=body.max_h, max_len_m=body.max_len_m,
+                             min_catch_ha=body.min_catch_ha, max_catch_km2=body.max_catch_km2,
+                             runoff_c=body.runoff_c, n_sites=body.n_sites, need_m3_ha=body.need_m3_ha,
+                             climate=clim, need=need)
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Errore ricerca siti per dighe: {e}")
+    out["rain_month_mm"] = [round(float(v), 1) for v in (clim or {}).get("rain_month_mm") or []]
+    return out

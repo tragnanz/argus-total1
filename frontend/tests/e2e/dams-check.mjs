@@ -1,0 +1,64 @@
+// Pagina Dighe: siti consigliati per piccole dighe in terra, invaso dimensionato su coltura, ettari e settimane.
+// Uso: ARGUS_URL=… ARGUS_API=… ARGUS_EMAIL=… SHOTS=<cartella> node tests/e2e/dams-check.mjs
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+import path from "node:path";
+const URL = process.env.ARGUS_URL || "http://localhost:3124";
+const API = (process.env.ARGUS_API || "http://localhost:8000") + "/api";
+const SH = process.env.SHOTS || "/tmp";
+let fail = 0; const ok = (c, m) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fail++; };
+async function call(p, body, tok, method = "POST") {
+  const r = await fetch(API + p, { method, headers: { "Content-Type": "application/json", ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error(`${p} ${r.status} ${await r.text()}`); return r.json();
+}
+const EMAIL = process.env.ARGUS_EMAIL || "dams-check@argus.test", PASS = "Password123!";
+const tok = (await call("/auth/login", { email: EMAIL, password: PASS }).catch(() => call("/auth/register", { email: EMAIL, password: PASS, organization_name: "Dighe" }))).access_token;
+const lat0 = 9.3, lng0 = 2.6, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
+const P = (x, y) => [lng0 + x / kx, lat0 + y / ky];
+const AREA = [P(-1500, 2500), P(1500, 2500), P(1500, 4000), P(-1500, 4000), P(-1500, 2500)];
+const RUN = String(Date.now() % 100000), CN = `Dighe ${RUN}`, PN = `Invasi ${RUN}`;
+const cl = await call("/clients", { name: CN }, tok);
+const p = await call("/projects", { name: PN, client_id: cl.id }, tok);
+await call("/areas", { project_id: p.id, name: "Piana", geojson: { type: "Polygon", coordinates: [AREA] }, area_ha: 450 }, tok);
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 } })).newPage();
+const errors = []; page.on("pageerror", (e) => errors.push(e.message)); page.on("dialog", (d) => d.accept());
+try {
+  await page.goto(URL); await page.waitForLoadState("networkidle").catch(() => {}); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
+  await page.goto(URL); await page.waitForTimeout(3500);
+  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
+  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(3500);
+  const order = await page.evaluate(() => { const a = document.querySelector('button[title="Rilievo"]'); return a?.nextElementSibling?.getAttribute("title"); });
+  ok(order === "Dighe", `Menu: «${order}» subito dopo Rilievo`);
+  await page.locator('button[title="Dighe"]').first().click(); await page.waitForTimeout(600);
+  ok(await page.locator("[data-dams]").isVisible(), "Pagina Dighe aperta");
+  await page.locator("[data-dam-crop]").selectOption("mais");
+  await page.locator("[data-dam-ha]").fill("120");
+  await page.locator("[data-dam-weeks]").fill("10"); await page.waitForTimeout(300);
+  await page.locator("[data-dam-run]").click();
+  await page.locator("[data-dam-results]").waitFor({ timeout: 120000 });
+  const need = await page.locator("[data-dam-need-res]").innerText();
+  console.log("  " + need);
+  ok(/120 ha per 10 settimane/.test(need) && /Acqua da avere in invaso: [\d.]+ m³/.test(need), "Fabbisogno dell'invaso da coltura, ettari e settimane");
+  const n = await page.locator("[data-dam-site]").count();
+  ok(n >= 1, `Siti trovati: ${n}`);
+  if (n) {
+    const det = await page.locator("[data-dam-detail]").innerText();
+    console.log("  D1: " + det.replace(/\s*\n\s*/g, " | "));
+    ok(/Diga in terra: acqua alta/.test(det) && /Invaso: [\d.]+ m³/.test(det) && /Terra del rilevato/.test(det), "Scheda del sito con diga, invaso e terra");
+    const cov = await page.locator("[data-dam-cover]").allInnerTexts();
+    ok(cov.length === n, `Copertura del fabbisogno per ogni sito: ${cov.join(", ")}`);
+    ok(await page.locator("path.argus-dam-axis").count() === n && await page.locator("path.argus-dam-lake").count() === n, "Dighe e invasi sulla mappa");
+    await page.screenshot({ path: path.join(SH, "d1_dighe.png") });
+    await page.locator("[data-dam-towater]").first().click(); await page.waitForTimeout(600);
+    ok(/aggiunto agli invasi ✓/.test(await page.locator("body").innerText()), "Invaso aggiunto ai corsi d'acqua");
+  }
+  await page.waitForTimeout(6000);
+  const pj = await call(`/projects/${p.id}`, null, tok, "GET");
+  const dm = pj.settings?.dams;
+  ok(dm?.cfg?.crop === "mais" && dm?.cfg?.weeks === 10 && (dm?.res?.sites?.length ?? 0) === n, `Ricerca salvata nel progetto (${dm?.res?.sites?.length ?? 0} siti)`);
+  ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
+} catch (e) { console.log("✗ ERRORE", e.message); fail++; }
+await browser.close();
+console.log(fail ? `${fail} controlli falliti` : "Tutto ok");
+process.exit(fail ? 1 : 0);

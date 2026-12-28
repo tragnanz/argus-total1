@@ -28,7 +28,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.345";
+const REV = "v0.6.346";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -152,6 +152,7 @@ const TABS: { key: string; label: string }[] = [
   { key: "geometria", label: "Geometria" },
   { key: "analisi", label: "Analisi" },
   { key: "rilievo", label: "Rilievo" },
+  { key: "dighe", label: "Dighe" },
   { key: "campi", label: "Campi" },
   { key: "irrigazione", label: "Irrigazione" },
   { key: "fonte", label: "Fonte d'acqua" },
@@ -1284,6 +1285,7 @@ const navProps = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none",
   stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 const IcoNavAnalisi = () => (<svg {...navProps}><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>);
 const IcoNavRilievo = () => (<svg {...navProps}><path d="m3 20 6-9 4 5 3-4 5 8z" /></svg>);
+const IcoNavDighe = () => (<svg {...navProps}><path d="M3 17c3-2 6 2 9 0s6-2 9 0" /><path d="M7 6h10l2 9H5z" /><path d="M9 6v9M15 6v9" /></svg>);
 const IcoNavDrenaggio = () => (<svg {...navProps}><path d="M12 3c-3 4-5 6.5-5 9a5 5 0 0 0 10 0c0-2.5-2-5-5-9Z" /><path d="M3 21c2 0 2-1.2 4.5-1.2S10 21 12 21s2-1.2 4.5-1.2S19 21 21 21" /></svg>);
 // ruspa stilizzata: lama e cumulo di terra
 const IcoNavTerra = () => (<svg {...navProps}><path d="M2 20h20" /><path d="M4 20c1.5-4 4-6 7-6s4.5 2 6 6" /><path d="M15 8l4-3 2 3-4 3" /><path d="M13 11l4-3" /></svg>);
@@ -1303,7 +1305,7 @@ const IcoNavCampi = () => (<svg {...navProps}><path d="M5 4v16M12 4v16M19 4v16" 
 // geometria: poligono con un taglio e una zona esclusa
 const IcoNavGeometria = () => (<svg {...navProps}><path d="M4 6l7-3 9 5-2 11-12 2z" /><path d="M8 4.5 14 20" strokeDasharray="2 2" /><path d="M14 9l3 1-1 3-3-1z" /></svg>);
 const TAB_ICONS = {
-  geometria: IcoNavGeometria, campi: IcoNavCampi, analisi: IcoNavAnalisi, rilievo: IcoNavRilievo, drenaggio: IcoNavDrenaggio, impianti: IcoNavImpianti, terra: IcoNavTerra,
+  geometria: IcoNavGeometria, dighe: IcoNavDighe, campi: IcoNavCampi, analisi: IcoNavAnalisi, rilievo: IcoNavRilievo, drenaggio: IcoNavDrenaggio, impianti: IcoNavImpianti, terra: IcoNavTerra,
   fonte: IcoNavFonte, accessori: IcoNavAccessori, pompaggio: IcoNavPompaggio, solare: IcoNavSolare, strade: IcoNavStrade, irrigazione: IcoNavIrrigazione, export: IcoNavExport,
   informazioni: IcoNavInfo, finanza: IcoNavFinanza,
 };
@@ -9945,8 +9947,15 @@ export default function Page() {
       add("acqua", { type: "LineString", coordinates: cs }, `${t("Canale")} ${i + 1}`, [["Lunghezza", `${n0(cs.reduce((a, q, k) => a + (k ? distM(cs[k - 1], q) : 0), 0))} m`]], "#0ea5e9", "canal"); });
     // punti e note della pagina Geometria
     for (const n of mapNotes) add("note", { type: "Point", coordinates: [n.lng, n.lat] }, n.title || t("Punto"), n.note ? [["Nota", n.note]] : [], n.color, "note");
-    const LAB: Record<string, string> = { campi: "Campi", pivot: "Pivot", tubazioni: "Tubazioni", acqua: "Acqua e pompaggio", impianti: "Altri impianti", suolo: "Suolo per zone", carta_suolo: "Carta consigliata del suolo", note: "Punti e note" };
-    const order = ["note", "campi", "pivot", "tubazioni", "acqua", "impianti", "suolo", "carta_suolo"];
+    // siti consigliati per dighe
+    for (const d of damRes?.sites ?? []) {
+      const rows: [string, string][] = [["Altezza d'acqua", `${n1(d.h_m)} m`], ["Lunghezza della diga", `${n0(d.len_m)} m`], ["Invaso", `${n0(d.vol_m3)} m³`],
+        ["Bacino a monte", `${n0(d.catch_ha)} ha`], ["Acqua utile", `${n0(d.net_m3)} m³/anno`], ["Terra del rilevato", `${n0(d.fill_m3)} m³`]];
+      add("dighe", d.lake, `${t("Invaso diga")} D${d.id}`, rows, "#3b82f6", "lake");
+      add("dighe", d.axis, `${t("Diga")} D${d.id}`, rows, "#b91c1c", "dam");
+    }
+    const LAB: Record<string, string> = { campi: "Campi", pivot: "Pivot", tubazioni: "Tubazioni", acqua: "Acqua e pompaggio", impianti: "Altri impianti", suolo: "Suolo per zone", carta_suolo: "Carta consigliata del suolo", note: "Punti e note", dighe: "Siti per dighe (consigliati)" };
+    const order = ["note", "dighe", "campi", "pivot", "tubazioni", "acqua", "impianti", "suolo", "carta_suolo"];
     return { layers: order.filter((x) => L.has(x)).map((id) => ({ id, label: LAB[id], on: id !== "carta_suolo" })), features: F, overlays: O };
   }
   // Allega al link: mappa informativa, tavole di progetto, tavole degli elementi, schede tecniche, computo e KMZ
@@ -10853,6 +10862,133 @@ export default function Page() {
     mapApi.current?.setNotes?.(mapNotes, { onMove: (id, lat, lng) => setNote(id, { lat, lng }), onClick: (id) => { setNoteOpen(id); setTab("geometria"); setRightMin(false); } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapNotes]);
+  // ---- DIGHE: siti consigliati per piccole dighe in terra attorno ai campi (dal DEM) ----
+  const DAM_DEF: api.DamsCfg = { radius_m: 3000, max_h: 10, max_len_m: 400, min_catch_ha: 25, max_catch_km2: 30, runoff_c: 0, crop: "", ha: 0, weeks: 12, start_month: 0 };
+  const [damCfg, setDamCfg] = useState<api.DamsCfg>(DAM_DEF);
+  const [damRes, setDamRes] = useState<api.DamsResult | null>(null);
+  const [damBusy, setDamBusy] = useState(false);
+  const [damSel, setDamSel] = useState<number | null>(null);
+  async function runDams() {
+    const polys = fields.filter((f) => f.parentId == null && !f.hidden).map((f) => f.geom);
+    if (!polys.length) { setMsg(t("Disegna o importa prima almeno un campo.")); return; }
+    setDamBusy(true); setMsg(t("Cerco i siti per le dighe sul rilievo attorno ai campi…"));
+    try {
+      const r = await api.fetchDams(polys, damCfg, cropOf(damCfg.crop || cropKey).kc, damCfg.ha > 0 ? damCfg.ha : damFieldsHa(), effPct / 100);
+      setDamRes(r); setDamSel(r.sites[0]?.id ?? null);
+      if (r.sites[0]) mapApi.current?.flyTo(r.sites[0].dam[1], r.sites[0].dam[0], 14);
+      setMsg(r.sites.length ? t("Trovati {n} siti per dighe ✓", { n: String(r.sites.length) }) : t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga."));
+    } catch (e) { setMsg((e as Error).message); }
+    finally { setDamBusy(false); }
+  }
+  const damFieldsHa = () => fields.filter((f) => f.parentId == null && !f.hidden).reduce((a, f) => a + polyAreaM2(f.geom.coordinates) / 10000, 0);
+  function damToWater(d: api.DamSite) {
+    const name = `${t("Invaso diga")} D${d.id}`;
+    if (watercourses.some((w) => w.name === name)) { setMsg(t("«{name}» è già fra gli invasi.", { name })); return; }
+    setWatercourses((cur) => { const arr: WaterL[] = [...cur, { geojson: d.lake, kind: "basin", area_ha: d.area_ha, source: "manual", name }]; renderWater(arr); return arr; });
+    setMsg(t("«{name}» aggiunto agli invasi ✓: pivot e strade lo eviteranno.", { name }));
+  }
+  useEffect(() => {
+    const on = tab === "dighe" && damRes;
+    mapApi.current?.setDams?.(on ? damRes.sites.map((d) => ({ id: d.id, axis: d.axis.coordinates, lake: d.lake.coordinates[0], label: `D${d.id}` })) : [],
+      on ? damRes.streams.features.map((f) => f.geometry.coordinates as number[][]) : [], damSel, (id) => setDamSel(id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [damRes, damSel, tab]);
+  function renderDams() {
+    const n0 = (v: number) => fmt(Math.round(v)), n1 = (v: number) => fmt(v, { maximumFractionDigits: 1 });
+    const m3 = (v: number) => `${n0(v)} m³`;
+    const NUM: { k: keyof api.DamsCfg; l: string; min: number; max: number; step: number }[] = [
+      { k: "radius_m", l: "Raggio di ricerca dai campi (m)", min: 300, max: 15000, step: 100 },
+      { k: "max_h", l: "Altezza d'acqua massima (m)", min: 2, max: 20, step: 1 },
+      { k: "max_len_m", l: "Lunghezza massima della diga (m)", min: 50, max: 1500, step: 10 },
+      { k: "min_catch_ha", l: "Bacino minimo (ha)", min: 2, max: 5000, step: 5 },
+      { k: "max_catch_km2", l: "Bacino massimo (km²)", min: 0.1, max: 2000, step: 1 },
+      { k: "runoff_c", l: "Coefficiente di deflusso (0 = automatico)", min: 0, max: 0.9, step: 0.01 }];
+    const R = damRes;
+    const monL = (i: number) => { try { return new Date(2000, i, 1).toLocaleString(lang, { month: "long" }); } catch { return String(i + 1); } };
+    const MONTHS = Array.from({ length: 12 }, (_, i) => monL(i));
+    const fHa = damFieldsHa();
+    const nd = R?.need;
+    return (
+      <div className="space-y-3" data-dams>
+        <p className="text-[11px] text-sage-dark leading-snug">{t("Cerca sul rilievo attorno ai campi le strette degli impluvi dove una diga in terra corta trattiene molta acqua di pioggia. Per ogni sito stima invaso, bacino a monte, afflusso di un anno medio, evaporazione e terra del rilevato. Serve all'inizio del progetto, dove non c'è un fiume perenne da cui prendere l'acqua.")}</p>
+        <div className="space-y-1.5 bg-panel rounded-lg px-2.5 py-2" data-dam-need>
+          <div className="text-[12px] font-semibold text-brand-darker">{t("Dimensionamento dell'invaso")}</div>
+          <p className="text-[11px] text-sage-dark leading-snug">{t("L'invaso deve avere l'acqua per irrigare la coltura sugli ettari scelti per tutte le settimane indicate: fabbisogno giorno per giorno da ET₀ × Kc meno la pioggia utile, diviso l'efficienza dell'impianto, più l'evaporazione dallo specchio d'acqua. Per ogni sito si sceglie l'altezza più bassa che basta.")}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-[11px] text-sage-dark col-span-2">{t("Coltura")}
+              <select className="field-input mt-0.5 px-2 py-1.5 text-sm" value={damCfg.crop || cropKey} onChange={(e) => setDamCfg((c) => ({ ...c, crop: e.target.value }))} data-dam-crop>
+                {CROP_LIST.map((c) => <option key={c.key} value={c.key}>{t(c.label)} (Kc {fmt(c.kc, { maximumFractionDigits: 2 })})</option>)}
+              </select></label>
+            <label className="text-[11px] text-sage-dark">{t("Ettari da irrigare")}
+              <NumInput type="number" min={0} max={100000} step={1} value={damCfg.ha > 0 ? damCfg.ha : Math.round(fHa * 10) / 10} data-dam-ha
+                onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) setDamCfg((c) => ({ ...c, ha: Math.max(0, Math.min(100000, v)) })); }}
+                className="field-input mt-0.5 px-2 py-1.5 text-sm" />
+              {damCfg.ha > 0 && <button className="text-[10px] text-brand-mid" onClick={() => setDamCfg((c) => ({ ...c, ha: 0 }))}>{t("tutti i campi ({v})", { v: uHa(fHa, 1) })}</button>}</label>
+            <label className="text-[11px] text-sage-dark">{t("Settimane di servizio")}
+              <NumInput type="number" min={1} max={52} step={1} value={damCfg.weeks} data-dam-weeks
+                onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) setDamCfg((c) => ({ ...c, weeks: Math.max(1, Math.min(52, Math.round(v))) })); }}
+                className="field-input mt-0.5 px-2 py-1.5 text-sm" /></label>
+            <label className="text-[11px] text-sage-dark col-span-2">{t("A partire da")}
+              <select className="field-input mt-0.5 px-2 py-1.5 text-sm" value={damCfg.start_month} onChange={(e) => setDamCfg((c) => ({ ...c, start_month: Number(e.target.value) }))} data-dam-start>
+                <option value={0}>{t("le settimane più asciutte dell'anno")}</option>
+                {MONTHS.map((m, i) => <option key={i} value={i + 1}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>)}
+              </select></label>
+          </div>
+          <p className="text-[10px] text-sage-dark">{t("Efficienza dell'impianto {e}% (pagina Irrigazione).", { e: String(effPct) })}</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {NUM.map((x) => (
+            <label key={x.k} className="text-[11px] text-sage-dark">{t(x.l)}
+              <NumInput type="number" min={x.min} max={x.max} step={x.step} value={damCfg[x.k]} data-dam-cfg={x.k}
+                onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) setDamCfg((c) => ({ ...c, [x.k]: Math.max(x.k === "runoff_c" ? 0 : x.min, Math.min(x.max, v)) })); }}
+                className="field-input mt-0.5 px-2 py-1.5 text-sm" /></label>))}
+        </div>
+        <button className="btn-primary w-full" onClick={runDams} disabled={damBusy} data-dam-run>{damBusy ? t("Ricerca in corso…") : R ? t("Ripeti la ricerca") : t("Cerca i siti per le dighe")}</button>
+        {R && (
+          <div className="space-y-2" data-dam-results>
+            <p className="text-[11px] text-sage-dark" data-dam-summary>{t("Pioggia {r} mm/anno · ET₀ {e} mm/anno · rilievo a {m} m · {n} strette valutate", { r: n0(R.rain_year_mm), e: n0(R.eto_year_mm), m: n0(R.res_m), n: n0(R.evaluated) })}</p>
+            {nd && <p className="text-[12px] text-brand-darker bg-panel rounded-lg px-2.5 py-2" data-dam-need-res>{t("Acqua da avere in invaso: {v} — {mm} mm su {ha} per {w} settimane ({a} → {b}), punta {p} mm/g.", { v: m3(nd.m3), mm: n0(nd.mm), ha: uHa(nd.ha, 1), w: String(nd.weeks), a: MONTHS[nd.month_from - 1], b: MONTHS[nd.month_to - 1], p: n1(nd.peak_mm_day) })}</p>}
+            {!R.sites.length && <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-3 text-center">{t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga.")}</p>}
+            <ul className="space-y-1.5" data-dam-list>
+              {R.sites.map((d) => {
+                const on = d.id === damSel;
+                const dzTxt = d.gravity === "all" ? t("A gravità su tutti i campi (fondo diga {v} sopra il punto più alto)", { v: uM(d.dz_fields_m, 1) })
+                  : d.gravity === "part" ? t("A gravità su una parte dei campi; per il resto serve una pompa")
+                  : t("Più in basso dei campi: serve una pompa (dislivello {v})", { v: uM(-d.dz_fields_m, 1) });
+                const fillPct = d.vol_m3 > 0 ? Math.min(100, Math.round(d.inflow_m3 / d.vol_m3 * 100)) : 0;
+                return (
+                  <li key={d.id} className={"rounded-lg px-2.5 py-2 text-[12px] border " + (on ? "border-brand-mid bg-white" : "border-transparent bg-panel")} data-dam-site={d.id}>
+                    <button className="w-full flex items-center gap-2 text-left" onClick={() => { setDamSel(d.id); mapApi.current?.flyTo(d.dam[1], d.dam[0], 15); }}>
+                      <span className="shrink-0 rounded px-1.5 text-[11px] font-bold text-white" style={{ background: "#b91c1c" }}>D{d.id}</span>
+                      <span className="flex-1 min-w-0 text-brand-darker font-semibold">{t("Acqua utile {v}", { v: m3(d.net_m3) })}</span>
+                      {d.cover_pct != null
+                        ? <span className={"shrink-0 text-[11px] font-semibold " + (d.cover_pct >= 100 ? "text-brand-mid" : "text-amber-700")} data-dam-cover>{d.cover_pct >= 100 ? t("copre il fabbisogno") : t("copre il {p}%", { p: String(d.cover_pct) })}</span>
+                        : <span className="shrink-0 text-[11px] text-sage-dark">≈ {uHa(d.irrigable_ha, 1)}</span>}
+                    </button>
+                    {on && (
+                      <div className="mt-1.5 space-y-0.5 text-[11px] text-sage-dark" data-dam-detail>
+                        <div>{t("Diga in terra: acqua alta {h}, lunga {l}, coronamento a {z} s.l.m. (franco {f})", { h: uM(d.h_m, 1), l: uM(d.len_m), z: uM(d.z_crest, 1), f: uM(d.freeboard_m, 1) })}</div>
+                        <div>{t("Invaso: {v} su {a} (profondità media {d})", { v: m3(d.vol_m3), a: uHa(d.area_ha, 1), d: uM(d.depth_mean_m, 1) })}</div>
+                        <div>{(d.catch_truncated ? t("Bacino a monte: almeno {a}", { a: uHa(d.catch_ha) }) : t("Bacino a monte: {a}", { a: uHa(d.catch_ha) })) + " · " + t("pendenza {s}% · deflusso {c}", { s: n1(d.slope_pct), c: fmt(d.runoff_c, { maximumFractionDigits: 2 }) })}</div>
+                        <div>{t("Afflusso di un anno medio: {v}", { v: m3(d.inflow_m3) })} · {d.fills ? <b className="text-brand-darker">{t("si riempie")}</b> : <b className="text-amber-700">{t("si riempie al {p}%", { p: String(fillPct) })}</b>}</div>
+                        <div>{nd ? t("Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}", { w: String(nd.weeks), v: m3(d.evap_m3) }) : t("Evaporazione dallo specchio d'acqua: {v}/anno", { v: m3(d.evap_m3) })}</div>
+                        {nd && d.cover_pct != null && d.cover_pct < 100 && <div className="text-amber-700">{t("Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.", { v: uHa(d.irrigable_ha, 1), w: String(nd.weeks) })}</div>}
+                        <div>{t("Terra del rilevato: {v} · {r} m³ d'acqua utile per m³ di terra", { v: m3(d.fill_m3), r: n1(d.ratio) })}</div>
+                        <div className="text-brand-darker">{dzTxt} · {t("a {v} dai campi", { v: d.dist_m >= 1000 ? uKm(d.dist_m / 1000, 1) : uM(d.dist_m) })}</div>
+                        {d.depth_mean_m < 2 && <div className="text-amber-700">{t("Invaso poco profondo: gran parte dell'acqua si perde per evaporazione; meglio una diga più alta o una stretta più incassata.")}</div>}
+                        {d.ratio < 3 && <div className="text-amber-700">{t("Poca acqua per la terra da muovere: sito poco conveniente.")}</div>}
+                        <div className="flex gap-3 pt-1">
+                          <button className="text-brand-mid" onClick={() => mapApi.current?.flyTo(d.dam[1], d.dam[0], 16)}>⌖ {t("Centra sulla mappa")}</button>
+                          <button className="text-brand-mid" onClick={() => damToWater(d)} data-dam-towater>＋ {t("Aggiungi agli invasi")}</button>
+                        </div>
+                      </div>)}
+                  </li>);
+              })}
+            </ul>
+            <p className="text-[10px] text-sage-dark leading-snug">{t("Sempre e solo come consiglio, dal rilievo satellitare a 30 m: prima di costruire servono il rilievo topografico dell'asse e dell'invaso, le prove geotecniche della fondazione e della terra di cava, uno sfioratore dimensionato sulla piena del bacino e la verifica dei permessi e degli usi dell'acqua a valle.")}</p>
+          </div>)}
+      </div>);
+  }
   const [splitAlong, setSplitAlong] = useState(2);
   const [splitAcross, setSplitAcross] = useState(1);
   function addExclusion() {
@@ -11584,6 +11720,8 @@ export default function Page() {
     setEdgeOn(edg?.on ?? true); setWindbreak(!!edg?.windbreak); setEdgeSat(edg?.sat && typeof edg.sat === "object" && edg.sat.by ? edg.sat : null);
     const sst = (st as { soil_study?: Record<string, SoilStudy> }).soil_study;
     setSoilStudy(sst && typeof sst === "object" ? Object.fromEntries(Object.entries(sst).filter(([, v]) => v && typeof v.gk === "string" && Array.isArray(v.samples))) : {});
+    const dm = (st as { dams?: { cfg?: Partial<api.DamsCfg>; res?: api.DamsResult | null } }).dams;
+    setDamCfg({ ...DAM_DEF, ...(dm?.cfg ?? {}) }); setDamRes(dm?.res && Array.isArray(dm.res.sites) ? dm.res : null); setDamSel(dm?.res?.sites?.[0]?.id ?? null);
     const mn = (st as { map_notes?: MapNote[] }).map_notes;
     setMapNotes(Array.isArray(mn) ? mn.filter((n) => n && Number.isFinite(n.lat) && Number.isFinite(n.lng)).map((n) => ({ id: n.id, lat: n.lat, lng: n.lng, title: String(n.title ?? ""), note: String(n.note ?? ""), color: n.color || "#dc2626" })) : []);
     const frs = (st as { frost?: Record<string, FrostP> }).frost;
@@ -11602,7 +11740,7 @@ export default function Page() {
       frost: Object.fromEntries(Object.entries(frostDesigns).filter(([k]) => k.startsWith("a"))),
       edge: { on: edgeOn, windbreak, sat: edgeSat },
       soil_study: Object.fromEntries(Object.entries(soilStudy).filter(([k]) => k.startsWith("a") || k.startsWith("d:"))),
-      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes };
+      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, dams: { cfg: damCfg, res: damRes } };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
     const pid = projectId;
@@ -11614,7 +11752,7 @@ export default function Page() {
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes]);
+    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, damCfg, damRes]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);
@@ -16360,6 +16498,11 @@ export default function Page() {
             <SectionHead title={t("Stazione di pompaggio")} help={t("Dimensionamento consigliato della stazione di pompaggio in base alla potenza: numero e potenza delle pompe, scorte, potenza installata e consumo annuo di energia. Usa portate e fabbisogno della pagina Irrigazione, la prevalenza calcolata nella pagina Tubazioni e il clima del sito mese per mese.")} />
             {renderTapList()}
             {renderPumpStation()}
+          </section>
+
+          <section hidden={tab !== "dighe"}>
+            <SectionHead title={t("Dighe")} help={t("Dove sbarrare gli impluvi con piccole dighe in terra per trattenere l'acqua delle piogge e usarla per irrigare. I siti sono ordinati per acqua utile in un anno medio rispetto alla terra da muovere, con un vantaggio a quelli più alti dei campi (a gravità).")} />
+            {renderDams()}
           </section>
 
           <section hidden={tab !== "geometria"}>

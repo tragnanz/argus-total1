@@ -163,6 +163,9 @@ export type MapHandle = {
   // punti e note sulla mappa: segnaposto trascinabili con titolo e testo
   setNotes: (notes: { id: number; lat: number; lng: number; title: string; note: string; color: string }[],
     cbs?: { onMove?: (id: number, lat: number, lng: number) => void; onClick?: (id: number) => void }) => void;
+  // siti consigliati per dighe: invaso (azzurro), asse della diga (rosso) e impluvi (tratteggio)
+  setDams: (sites: { id: number; axis: number[][]; lake: number[][]; label: string }[], streams: number[][][], sel: number | null,
+    onClick?: (id: number) => void) => void;
   drawUndo: () => void;      // rimuove l'ultimo punto tracciato
   drawFinish: () => void;    // chiude/conclude il tracciato in corso
   drawCancel: () => void;    // annulla e chiude la modalità disegno
@@ -323,6 +326,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const shapeCbRef = useRef<((coords: number[][]) => void) | null>(null);
   const userExclRef = useRef<L.LayerGroup | null>(null);
   const notesRef = useRef<L.LayerGroup | null>(null);
+  const damsRef = useRef<L.LayerGroup | null>(null);
   const pipeManualCbRef = useRef<((coords: number[][]) => void) | null>(null);
   const pipeSnapRef = useRef<{ pts: number[][]; lines: number[][][] }>({ pts: [], lines: [] });
   const pickCbRef = useRef<((lon: number, lat: number) => void) | null>(null);
@@ -514,6 +518,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     infoRef.current = L.layerGroup().addTo(map);
     userExclRef.current = L.layerGroup().addTo(map);
     notesRef.current = L.layerGroup().addTo(map);
+    damsRef.current = L.layerGroup().addTo(map);
     // mappa informativa del link: centri e nomi dei pivot solo da vicino (da lontano si sovrappongono)
     const infoZoom = () => map.getContainer().classList.toggle("argus-zlow", map.getZoom() < 15);
     map.on("zoomend", infoZoom); infoZoom();
@@ -829,6 +834,19 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           if (cbs?.onMove) m.on("dragend", () => { const ll = m.getLatLng(); cbs.onMove!(n.id, ll.lat, ll.lng); });
           if (cbs?.onClick) m.on("click", () => cbs.onClick!(n.id));
           g.addLayer(m);
+        }
+      },
+      setDams(sites, streams, sel, onClick) {
+        const g = damsRef.current; if (!g) return;
+        g.clearLayers();
+        for (const ln of streams) if (ln.length > 1) g.addLayer(L.polyline(ln.map((c) => [c[1], c[0]] as [number, number]), { color: "#0891b2", weight: 1.6, opacity: 0.85, dashArray: "4 4", interactive: false, className: "argus-dam-stream" }));
+        for (const d of sites) {
+          const on = d.id === sel;
+          const lake = L.polygon(toLatLng(d.lake), { color: "#1d4ed8", weight: on ? 3 : 1.5, fillColor: "#3b82f6", fillOpacity: on ? 0.5 : 0.32, className: "argus-dam-lake" });
+          const ax = L.polyline(d.axis.map((c) => [c[1], c[0]] as [number, number]), { color: "#b91c1c", weight: on ? 7 : 5, opacity: 0.95, lineCap: "round", className: "argus-dam-axis" });
+          ax.bindTooltip(d.label, { permanent: true, direction: "top", offset: [0, -6], className: "argus-dam-label" });
+          if (onClick) { lake.on("click", () => onClick(d.id)); ax.on("click", () => onClick(d.id)); }
+          g.addLayer(lake); g.addLayer(ax);
         }
       },
       setExclusions(polys) {
@@ -1310,7 +1328,8 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
             ly = L.circleMarker([y, x], { radius: r, color: "#fff", weight: 2, fillColor: col, fillOpacity: 0.95, className: `argus-info-${pr.layer}` });
           } else if (gm.type === "LineString" || gm.type === "MultiLineString") {
             const ll = gm.type === "LineString" ? [gm.coordinates.map((c: number[]) => [c[1], c[0]])] : gm.coordinates.map((p: number[][]) => p.map((c) => [c[1], c[0]]));
-            ly = pr.kind === "sysline" ? L.polyline(ll, { color: col, weight: 1.5, opacity: 0.9, interactive: false, className: `argus-info-${pr.layer}` })
+            ly = pr.kind === "dam" ? L.polyline(ll, { color: col, weight: 6, opacity: 0.95, lineCap: "round", className: `argus-info-${pr.layer}` })
+              : pr.kind === "sysline" ? L.polyline(ll, { color: col, weight: 1.5, opacity: 0.9, interactive: false, className: `argus-info-${pr.layer}` })
               : L.polyline(ll, { color: col, weight: 9, opacity: 0.001, className: `argus-info-${pr.layer}` });             // linea già disegnata: qui solo la scheda al clic
           } else if (gm.type === "Polygon" || gm.type === "MultiPolygon") {
             const polys = gm.type === "Polygon" ? [gm.coordinates] : gm.coordinates;
