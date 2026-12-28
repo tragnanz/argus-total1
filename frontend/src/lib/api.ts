@@ -409,7 +409,7 @@ export type DamSite = {
   runoff_c: number; inflow_m3: number; evap_m3: number; fills: boolean; net_m3: number; ratio: number; irrigable_ha: number;
   gravity: "all" | "part" | "no"; dz_fields_m: number; dist_m: number; cover_pct?: number | null;
 };
-export type DamNeed = { m3: number; mm: number; ha: number; weeks: number; kc: number; eff: number; month_from: number; month_to: number; peak_mm_day: number; eto_window_mm: number };
+export type DamNeed = { m3: number; mm: number; ha: number; weeks: number; kc: number | null; eff: number; source?: string; month_from: number; month_to: number; peak_mm_day: number; eto_window_mm: number };
 export type DamsResult = {
   sites: DamSite[]; streams: GeoJSONFC; res_m: number; candidates: number; evaluated: number;
   rain_year_mm: number; eto_year_mm: number; fields_z_mean: number; fields_z_min: number; fields_z_max: number;
@@ -417,11 +417,13 @@ export type DamsResult = {
 };
 // crop: coltura da irrigare; ha: 0 = tutti i campi; weeks: settimane che l'invaso deve servire; start_month: 0 = le settimane più asciutte
 export type DamsCfg = { radius_m: number; max_h: number; max_len_m: number; min_catch_ha: number; max_catch_km2: number; runoff_c: number;
-  crop: string; ha: number; weeks: number; start_month: number };
-export const fetchDams = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: number, eff: number) =>
+  crop: string; ha: number; weeks: number; start_month: number; src?: "fields" | "manual" };
+export type DamNeedFields = { need_m3: number; need_months: number[]; need_peak_m3_day: number; ha: number };
+export const fetchDams = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: number, eff: number, nf?: DamNeedFields | null) =>
   req<DamsResult>("/api/dams", { method: "POST", body: JSON.stringify({ fields, radius_m: cfg.radius_m, max_h: cfg.max_h, max_len_m: cfg.max_len_m,
     min_catch_ha: cfg.min_catch_ha, max_catch_km2: cfg.max_catch_km2, runoff_c: cfg.runoff_c > 0 ? cfg.runoff_c : null,
-    kc, ha, weeks: cfg.weeks, eff, start_month: cfg.start_month || null }) });
+    kc, ha: nf ? nf.ha : ha, weeks: cfg.weeks, eff, start_month: cfg.start_month || null,
+    ...(nf ? { need_m3: nf.need_m3, need_months: nf.need_months, need_peak_m3_day: nf.need_peak_m3_day } : {}) }) });
 
 // ---- Corsi d'acqua esistenti (NDWI) ----
 // geojson: Polygon (bacino/palude) oppure LineString (asse di fiume/canale).

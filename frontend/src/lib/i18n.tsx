@@ -3199,6 +3199,19 @@ const EN: Dict = {
   "Mesi più asciutti": "Driest months",
   "Mesi di irrigazione": "Irrigation months",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "On the peak day {q} m³/h are needed for {h} hours of irrigation. Gross water: site ET₀ × Kc {kc} − {r}% of rain, divided by efficiency {e}%.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "To size from the fields, choose the crop of the fields on the Fields page (the site climate is also needed).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Water needed in the reservoir: {v} — the fields' season over {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Season, all fields",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "From the crop and season of each field (Fields page): the reservoir must hold all the water of the irrigation season, plus the evaporation of those months. Peak {p} m³ per day.",
+  "Cambia colture e stagioni": "Change crops and seasons",
+  "Vasca stagionale": "Seasonal reservoir",
+  "stagione dei campi": "fields' season",
+  "Dimensionamento della vasca": "Reservoir sizing",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Balance between intake hours and irrigation hours plus {d} days of storage at peak use. Where the source is not available all year, choose «Whole season of the fields».",
+  "Dai campi": "From the fields",
+  "Giorni di scorta": "Days of storage",
+  "Tutta la stagione dei campi": "Whole season of the fields",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p}% of the season's water evaporates: a deeper reservoir (Calculation parameters) loses less.",
 };
 
 const FR: Dict = {
@@ -6360,6 +6373,19 @@ const FR: Dict = {
   "Mesi più asciutti": "Mois les plus secs",
   "Mesi di irrigazione": "Mois d'irrigation",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Le jour de pointe il faut {q} m³/h pendant {h} heures d'irrigation. Eau brute : ET₀ du site × Kc {kc} − {r} % de la pluie, divisé par l'efficience {e} %.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Pour dimensionner à partir des champs, choisissez la culture des champs dans la page Champs (il faut aussi le climat du site).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Eau nécessaire dans la retenue : {v} — la saison des champs sur {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Saison, tous les champs",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "À partir de la culture et de la saison de chaque champ (page Champs) : la retenue doit contenir toute l'eau de la saison d'irrigation, plus l'évaporation de ces mois. Pointe {p} m³ par jour.",
+  "Cambia colture e stagioni": "Changer cultures et saisons",
+  "Vasca stagionale": "Bassin saisonnier",
+  "stagione dei campi": "saison des champs",
+  "Dimensionamento della vasca": "Dimensionnement du bassin",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Compensation entre heures de prise et heures d'irrigation plus {d} jours de réserve à la consommation de pointe. Là où la source n'est pas disponible toute l'année, choisissez «Toute la saison des champs».",
+  "Dai campi": "À partir des champs",
+  "Giorni di scorta": "Jours de réserve",
+  "Tutta la stagione dei campi": "Toute la saison des champs",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p} % de l'eau de la saison s'évapore : un bassin plus profond (Paramètres de calcul) en perd moins.",
 };
 
 const ES: Dict = {
@@ -9521,6 +9547,19 @@ const ES: Dict = {
   "Mesi più asciutti": "Meses más secos",
   "Mesi di irrigazione": "Meses de riego",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "El día punta hacen falta {q} m³/h durante {h} horas de riego. Agua bruta: ET₀ del sitio × Kc {kc} − {r} % de la lluvia, dividido por la eficiencia {e} %.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Para dimensionar desde los campos, elige el cultivo de los campos en la página Campos (también hace falta el clima del sitio).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Agua necesaria en el embalse: {v} — la temporada de los campos en {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Temporada, todos los campos",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "A partir del cultivo y la temporada de cada campo (página Campos): el embalse debe tener toda el agua de la temporada de riego, más la evaporación de esos meses. Punta {p} m³ al día.",
+  "Cambia colture e stagioni": "Cambiar cultivos y temporadas",
+  "Vasca stagionale": "Balsa estacional",
+  "stagione dei campi": "temporada de los campos",
+  "Dimensionamento della vasca": "Dimensionamiento de la balsa",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Compensación entre horas de toma y horas de riego más {d} días de reserva al consumo punta. Donde la fuente no está todo el año, elige «Toda la temporada de los campos».",
+  "Dai campi": "Desde los campos",
+  "Giorni di scorta": "Días de reserva",
+  "Tutta la stagione dei campi": "Toda la temporada de los campos",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Se evapora el {p} % del agua de la temporada: una balsa más profunda (Parámetros de cálculo) pierde menos.",
 };
 
 const PT: Dict = {
@@ -12682,6 +12721,19 @@ const PT: Dict = {
   "Mesi più asciutti": "Meses mais secos",
   "Mesi di irrigazione": "Meses de rega",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "No dia de ponta são precisos {q} m³/h durante {h} horas de rega. Água bruta: ET₀ do local × Kc {kc} − {r}% da chuva, dividido pela eficiência {e}%.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Para dimensionar a partir dos campos, escolha a cultura dos campos na página Campos (também é preciso o clima do local).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Água necessária na albufeira: {v} — a época dos campos em {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Época, todos os campos",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "A partir da cultura e da época de cada campo (página Campos): a albufeira deve ter toda a água da época de rega, mais a evaporação desses meses. Ponta {p} m³ por dia.",
+  "Cambia colture e stagioni": "Alterar culturas e épocas",
+  "Vasca stagionale": "Reservatório sazonal",
+  "stagione dei campi": "época dos campos",
+  "Dimensionamento della vasca": "Dimensionamento do reservatório",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Compensação entre horas de captação e horas de rega mais {d} dias de reserva ao consumo de ponta. Onde a fonte não existe todo o ano, escolha «Toda a época dos campos».",
+  "Dai campi": "A partir dos campos",
+  "Giorni di scorta": "Dias de reserva",
+  "Tutta la stagione dei campi": "Toda a época dos campos",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Evapora-se {p}% da água da época: um reservatório mais profundo (Parâmetros de cálculo) perde menos.",
 };
 
 const RO: Dict = {
@@ -15845,6 +15897,19 @@ const RO: Dict = {
   "Mesi più asciutti": "Lunile cele mai secetoase",
   "Mesi di irrigazione": "Luni de irigare",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "În ziua de vârf sunt necesari {q} m³/h timp de {h} ore de irigare. Apă brută: ET₀ al amplasamentului × Kc {kc} − {r}% din ploaie, împărțit la eficiența {e}%.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Pentru dimensionarea din câmpuri, alegeți cultura câmpurilor în pagina Câmpuri (este necesară și clima amplasamentului).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Apă necesară în acumulare: {v} — sezonul câmpurilor pe {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Sezon, toate câmpurile",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "Din cultura și sezonul fiecărui câmp (pagina Câmpuri): acumularea trebuie să aibă toată apa sezonului de irigare, plus evaporarea din acele luni. Vârf {p} m³ pe zi.",
+  "Cambia colture e stagioni": "Schimbă culturile și sezoanele",
+  "Vasca stagionale": "Bazin sezonier",
+  "stagione dei campi": "sezonul câmpurilor",
+  "Dimensionamento della vasca": "Dimensionarea bazinului",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Compensare între orele de captare și orele de irigare plus {d} zile de rezervă la consumul de vârf. Unde sursa nu există tot anul, alegeți «Tot sezonul câmpurilor».",
+  "Dai campi": "Din câmpuri",
+  "Giorni di scorta": "Zile de rezervă",
+  "Tutta la stagione dei campi": "Tot sezonul câmpurilor",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Se evaporă {p}% din apa sezonului: un bazin mai adânc (Parametri de calcul) pierde mai puțin.",
 };
 
 const KK: Dict = {
@@ -19008,6 +19073,19 @@ const KK: Dict = {
   "Mesi più asciutti": "Ең құрғақ айлар",
   "Mesi di irrigazione": "Суару айлары",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Шың күні {h} сағат суаруға {q} м³/сағ қажет. Жалпы су: учаске ET₀ × Kc {kc} − жауынның {r}%, тиімділікке {e}% бөлінген.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Алқаптардан есептеу үшін Алқаптар бетінде дақылды таңдаңыз (учаске климаты да қажет).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Су қоймасында қажет су: {v} — {ha} аумақтағы алқаптар маусымы ({a} → {b}).",
+  "Stagione, tutti i campi": "Маусым, барлық алқаптар",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "Әр алқаптың дақылы мен маусымы бойынша (Алқаптар беті): қоймада суару маусымының бүкіл суы және сол айлардағы булану болуы керек. Шың тәулігіне {p} м³.",
+  "Cambia colture e stagioni": "Дақылдар мен маусымдарды өзгерту",
+  "Vasca stagionale": "Маусымдық тоған",
+  "stagione dei campi": "алқаптар маусымы",
+  "Dimensionamento della vasca": "Тоғанды есептеу",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Су алу сағаттары мен суару сағаттары арасындағы теңгеру және шың шығынына {d} күндік қор. Көз жыл бойы болмаса, «Алқаптардың бүкіл маусымы» таңдаңыз.",
+  "Dai campi": "Алқаптардан",
+  "Giorni di scorta": "Қор күндері",
+  "Tutta la stagione dei campi": "Алқаптардың бүкіл маусымы",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Маусым суының {p}% буланады: тереңірек тоған (Есептеу параметрлері) азырақ жоғалтады.",
 };
 
 const AR: Dict = {
@@ -22169,6 +22247,19 @@ const AR: Dict = {
   "Mesi più asciutti": "أكثر الأشهر جفافاً",
   "Mesi di irrigazione": "أشهر الري",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "في يوم الذروة يلزم {q} م³/ساعة لمدة {h} ساعة من الري. الماء الإجمالي: ET₀ الموقع × Kc {kc} − {r}% من المطر، مقسوماً على الكفاءة {e}%.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "للتحجيم من الحقول اختر محصول الحقول في صفحة الحقول (يلزم أيضاً مناخ الموقع).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "الماء اللازم في الخزان: {v} — موسم الحقول على {ha} ({a} ← {b}).",
+  "Stagione, tutti i campi": "الموسم، كل الحقول",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "من محصول وموسم كل حقل (صفحة الحقول): يجب أن يحوي الخزان كل مياه موسم الري مضافاً إليها تبخر تلك الأشهر. الذروة {p} م³ يومياً.",
+  "Cambia colture e stagioni": "غيّر المحاصيل والمواسم",
+  "Vasca stagionale": "حوض موسمي",
+  "stagione dei campi": "موسم الحقول",
+  "Dimensionamento della vasca": "تحجيم الحوض",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "موازنة بين ساعات السحب وساعات الري مع {d} أيام احتياطي عند الاستهلاك الأقصى. حيث لا يتوفر المصدر طوال السنة اختر «كل موسم الحقول».",
+  "Dai campi": "من الحقول",
+  "Giorni di scorta": "أيام الاحتياطي",
+  "Tutta la stagione dei campi": "كل موسم الحقول",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "يتبخر {p}% من مياه الموسم: الحوض الأعمق (معاملات الحساب) يفقد أقل.",
 };
 
 const ZH: Dict = {
@@ -25332,6 +25423,19 @@ const ZH: Dict = {
   "Mesi più asciutti": "最干旱的月份",
   "Mesi di irrigazione": "灌溉月数",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "峰值日需要 {q} 立方米/小时，灌溉 {h} 小时。毛用水：场地 ET₀ × Kc {kc} − {r}% 的降雨，除以效率 {e}%。",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "要按田块确定规模，请在田块页面选择田块作物（还需要场地气候）。",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "水库所需水量：{v} — {ha} 上田块的整个季节（{a} → {b}）。",
+  "Stagione, tutti i campi": "季节，全部田块",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "按每块田的作物和季节（田块页面）：水库需蓄有整个灌溉季节的水量，加上这些月份的蒸发。峰值每天 {p} 立方米。",
+  "Cambia colture e stagioni": "修改作物和季节",
+  "Vasca stagionale": "季节性蓄水池",
+  "stagione dei campi": "田块季节",
+  "Dimensionamento della vasca": "蓄水池规模",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "取水时数与灌溉时数之间的调节，加上峰值用水 {d} 天的储备。如果水源不是全年都有，请选择«田块的整个季节»。",
+  "Dai campi": "按田块",
+  "Giorni di scorta": "储备天数",
+  "Tutta la stagione dei campi": "田块的整个季节",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "季节用水的 {p}% 会蒸发：更深的蓄水池（计算参数）损失更少。",
 };
 
 const HU: Dict = {
@@ -28495,6 +28599,19 @@ const HU: Dict = {
   "Mesi più asciutti": "A legszárazabb hónapok",
   "Mesi di irrigazione": "Öntözési hónapok",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "A csúcsnapon {q} m³/h kell {h} óra öntözéshez. Bruttó víz: a terület ET₀ × Kc {kc} − a csapadék {r}%-a, osztva a {e}% hatásfokkal.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "A táblákból történő méretezéshez válassza ki a táblák kultúráját a Táblák oldalon (a terület klímája is kell).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Szükséges víz a tározóban: {v} — a táblák szezonja {ha} területen ({a} → {b}).",
+  "Stagione, tutti i campi": "Szezon, minden tábla",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "Az egyes táblák kultúrája és szezonja alapján (Táblák oldal): a tározóban az egész öntözési szezon vizének kell lennie, plusz azoknak a hónapoknak a párolgása. Csúcs napi {p} m³.",
+  "Cambia colture e stagioni": "Kultúrák és szezonok módosítása",
+  "Vasca stagionale": "Szezonális tározó",
+  "stagione dei campi": "a táblák szezonja",
+  "Dimensionamento della vasca": "A medence méretezése",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Kiegyenlítés a vízkivételi és az öntözési órák között, plusz {d} nap tartalék a csúcsfogyasztásra. Ahol a forrás nem áll rendelkezésre egész évben, válassza «A táblák teljes szezonja» lehetőséget.",
+  "Dai campi": "A táblákból",
+  "Giorni di scorta": "Tartalék napok",
+  "Tutta la stagione dei campi": "A táblák teljes szezonja",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "A szezon vizének {p}%-a elpárolog: a mélyebb medence (Számítási paraméterek) kevesebbet veszít.",
 };
 
 const ID: Dict = {
@@ -31658,6 +31775,19 @@ const ID: Dict = {
   "Mesi più asciutti": "Bulan terkering",
   "Mesi di irrigazione": "Bulan irigasi",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Pada hari puncak diperlukan {q} m³/jam selama {h} jam irigasi. Air bruto: ET₀ lokasi × Kc {kc} − {r}% hujan, dibagi efisiensi {e}%.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Untuk ukuran dari lahan, pilih tanaman lahan di halaman Lahan (iklim lokasi juga diperlukan).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Air yang dibutuhkan di waduk: {v} — musim lahan pada {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Musim, semua lahan",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "Dari tanaman dan musim setiap lahan (halaman Lahan): waduk harus menampung seluruh air musim irigasi, ditambah penguapan bulan-bulan itu. Puncak {p} m³ per hari.",
+  "Cambia colture e stagioni": "Ubah tanaman dan musim",
+  "Vasca stagionale": "Kolam musiman",
+  "stagione dei campi": "musim lahan",
+  "Dimensionamento della vasca": "Ukuran kolam",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Penyeimbang antara jam pengambilan dan jam irigasi ditambah cadangan {d} hari pada pemakaian puncak. Jika sumber tidak ada sepanjang tahun, pilih «Seluruh musim lahan».",
+  "Dai campi": "Dari lahan",
+  "Giorni di scorta": "Hari cadangan",
+  "Tutta la stagione dei campi": "Seluruh musim lahan",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p}% air musim menguap: kolam yang lebih dalam (Parameter perhitungan) kehilangan lebih sedikit.",
 };
 
 const DE: Dict = {
@@ -34815,6 +34945,19 @@ const DE: Dict = {
   "Mesi più asciutti": "Trockenste Monate",
   "Mesi di irrigazione": "Bewässerungsmonate",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Am Spitzentag sind {q} m³/h für {h} Stunden Bewässerung nötig. Bruttowasser: ET₀ des Standorts × Kc {kc} − {r} % des Regens, geteilt durch den Wirkungsgrad {e} %.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Zur Bemessung aus den Feldern die Kultur der Felder auf der Seite Felder wählen (das Standortklima wird auch benötigt).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Benötigtes Wasser im Speicher: {v} — die Saison der Felder auf {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Saison, alle Felder",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "Aus Kultur und Saison jedes Feldes (Seite Felder): der Speicher muss das ganze Wasser der Bewässerungssaison enthalten, plus die Verdunstung dieser Monate. Spitze {p} m³ pro Tag.",
+  "Cambia colture e stagioni": "Kulturen und Saisons ändern",
+  "Vasca stagionale": "Saisonspeicher",
+  "stagione dei campi": "Saison der Felder",
+  "Dimensionamento della vasca": "Bemessung des Beckens",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Ausgleich zwischen Entnahme- und Bewässerungsstunden plus {d} Tage Vorrat beim Spitzenverbrauch. Wo die Quelle nicht das ganze Jahr verfügbar ist, «Ganze Saison der Felder» wählen.",
+  "Dai campi": "Aus den Feldern",
+  "Giorni di scorta": "Vorratstage",
+  "Tutta la stagione dei campi": "Ganze Saison der Felder",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p} % des Saisonwassers verdunsten: ein tieferes Becken (Berechnungsparameter) verliert weniger.",
 };
 
 const PL: Dict = {
@@ -37974,6 +38117,19 @@ const PL: Dict = {
   "Mesi più asciutti": "Najsuchsze miesiące",
   "Mesi di irrigazione": "Miesiące nawadniania",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "W dniu szczytowym potrzeba {q} m³/h przez {h} godzin nawadniania. Woda brutto: ET₀ terenu × Kc {kc} − {r}% opadu, podzielone przez sprawność {e}%.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Aby wymiarować z pól, wybierz uprawę pól na stronie Pola (potrzebny jest też klimat terenu).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Woda potrzebna w zbiorniku: {v} — sezon pól na {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Sezon, wszystkie pola",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "Z uprawy i sezonu każdego pola (strona Pola): zbiornik musi mieć całą wodę sezonu nawadniania plus parowanie z tych miesięcy. Szczyt {p} m³ na dobę.",
+  "Cambia colture e stagioni": "Zmień uprawy i sezony",
+  "Vasca stagionale": "Zbiornik sezonowy",
+  "stagione dei campi": "sezon pól",
+  "Dimensionamento della vasca": "Wymiarowanie zbiornika",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Wyrównanie między godzinami poboru a godzinami nawadniania plus {d} dni zapasu przy zużyciu szczytowym. Gdzie źródło nie jest dostępne przez cały rok, wybierz «Cały sezon pól».",
+  "Dai campi": "Z pól",
+  "Giorni di scorta": "Dni zapasu",
+  "Tutta la stagione dei campi": "Cały sezon pól",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Paruje {p}% wody sezonu: głębszy zbiornik (Parametry obliczeń) traci mniej.",
 };
 
 const BG: Dict = {
@@ -41133,6 +41289,19 @@ const BG: Dict = {
   "Mesi più asciutti": "Най-сухите месеци",
   "Mesi di irrigazione": "Месеци на напояване",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "В пиковия ден са нужни {q} м³/ч за {h} часа напояване. Брутна вода: ET₀ на обекта × Kc {kc} − {r}% от валежа, разделено на ефективността {e}%.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "За оразмеряване по полетата изберете културата на полетата в страница Полета (нужен е и климатът на обекта).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Нужна вода в язовира: {v} — сезонът на полетата върху {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Сезон, всички полета",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "По културата и сезона на всяко поле (страница Полета): язовирът трябва да има цялата вода за поливния сезон плюс изпарението през тези месеци. Пик {p} м³ на ден.",
+  "Cambia colture e stagioni": "Промени културите и сезоните",
+  "Vasca stagionale": "Сезонен басейн",
+  "stagione dei campi": "сезонът на полетата",
+  "Dimensionamento della vasca": "Оразмеряване на басейна",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Изравняване между часовете на водовземане и на напояване плюс {d} дни запас при пиково потребление. Където източникът не е наличен през цялата година, изберете «Целият сезон на полетата».",
+  "Dai campi": "По полетата",
+  "Giorni di scorta": "Дни запас",
+  "Tutta la stagione dei campi": "Целият сезон на полетата",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Изпарява се {p}% от водата за сезона: по-дълбок басейн (Параметри на изчислението) губи по-малко.",
 };
 
 const RU: Dict = {
@@ -44292,6 +44461,19 @@ const RU: Dict = {
   "Mesi più asciutti": "Самые сухие месяцы",
   "Mesi di irrigazione": "Месяцы полива",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "В пиковый день нужно {q} м³/ч на {h} часов полива. Валовая вода: ET₀ участка × Kc {kc} − {r}% осадков, делённое на КПД {e}%.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Чтобы рассчитать по полям, выберите культуру полей на странице Поля (нужен и климат участка).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Нужно воды в водохранилище: {v} — сезон полей на {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Сезон, все поля",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "По культуре и сезону каждого поля (страница Поля): в водоёме должна быть вся вода поливного сезона плюс испарение за эти месяцы. Пик {p} м³ в сутки.",
+  "Cambia colture e stagioni": "Изменить культуры и сезоны",
+  "Vasca stagionale": "Сезонный бассейн",
+  "stagione dei campi": "сезон полей",
+  "Dimensionamento della vasca": "Расчёт бассейна",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Регулирование между часами водозабора и часами полива плюс {d} сут. запаса при пиковом расходе. Где источник есть не весь год, выберите «Весь сезон полей».",
+  "Dai campi": "По полям",
+  "Giorni di scorta": "Дни запаса",
+  "Tutta la stagione dei campi": "Весь сезон полей",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "Испаряется {p}% воды сезона: более глубокий бассейн (Параметры расчёта) теряет меньше.",
 };
 
 const AF: Dict = {
@@ -47451,6 +47633,19 @@ const AF: Dict = {
   "Mesi più asciutti": "Droogste maande",
   "Mesi di irrigazione": "Besproeiingsmaande",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Op die piekdag is {q} m³/h nodig vir {h} uur besproeiing. Bruto water: terrein-ET₀ × Kc {kc} − {r}% van die reën, gedeel deur doeltreffendheid {e}%.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Om uit die lande te bereken, kies die gewas van die lande op die bladsy Lande (die terreinklimaat is ook nodig).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Water nodig in die dam: {v} — die seisoen van die lande oor {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Seisoen, alle lande",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "Uit die gewas en seisoen van elke land (bladsy Lande): die dam moet al die water van die besproeiingseisoen hou, plus die verdamping van daardie maande. Piek {p} m³ per dag.",
+  "Cambia colture e stagioni": "Verander gewasse en seisoene",
+  "Vasca stagionale": "Seisoenale opgaardam",
+  "stagione dei campi": "seisoen van die lande",
+  "Dimensionamento della vasca": "Grootte van die opgaardam",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Balans tussen onttrekkingsure en besproeiingsure plus {d} dae voorraad by piekverbruik. Waar die bron nie die hele jaar beskikbaar is nie, kies «Hele seisoen van die lande».",
+  "Dai campi": "Uit die lande",
+  "Giorni di scorta": "Dae voorraad",
+  "Tutta la stagione dei campi": "Hele seisoen van die lande",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p}% van die seisoen se water verdamp: 'n dieper dam (Berekeningsparameters) verloor minder.",
 };
 
 const MS: Dict = {
@@ -50610,6 +50805,19 @@ const MS: Dict = {
   "Mesi più asciutti": "Bulan paling kering",
   "Mesi di irrigazione": "Bulan pengairan",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Pada hari puncak perlu {q} m³/j selama {h} jam pengairan. Air kasar: ET₀ tapak × Kc {kc} − {r}% hujan, dibahagi kecekapan {e}%.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Untuk saiz daripada ladang, pilih tanaman ladang di halaman Ladang (iklim tapak juga diperlukan).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Air yang diperlukan dalam takungan: {v} — musim ladang pada {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Musim, semua ladang",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "Daripada tanaman dan musim setiap ladang (halaman Ladang): takungan mesti ada semua air musim pengairan, ditambah penyejatan bulan-bulan itu. Puncak {p} m³ sehari.",
+  "Cambia colture e stagioni": "Tukar tanaman dan musim",
+  "Vasca stagionale": "Kolam bermusim",
+  "stagione dei campi": "musim ladang",
+  "Dimensionamento della vasca": "Saiz kolam",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Pengimbang antara jam ambilan dan jam pengairan ditambah simpanan {d} hari pada penggunaan puncak. Jika sumber tiada sepanjang tahun, pilih «Seluruh musim ladang».",
+  "Dai campi": "Daripada ladang",
+  "Giorni di scorta": "Hari simpanan",
+  "Tutta la stagione dei campi": "Seluruh musim ladang",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p}% air musim menyejat: kolam yang lebih dalam (Parameter pengiraan) kurang kehilangan.",
 };
 
 const VI: Dict = {
@@ -53769,6 +53977,19 @@ const VI: Dict = {
   "Mesi più asciutti": "Những tháng khô nhất",
   "Mesi di irrigazione": "Số tháng tưới",
   "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Ngày cao điểm cần {q} m³/h trong {h} giờ tưới. Nước tổng: ET₀ khu vực × Kc {kc} − {r}% lượng mưa, chia cho hiệu suất {e}%.",
+  "Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).": "Để định cỡ theo cánh đồng, hãy chọn cây trồng của các cánh đồng ở trang Cánh đồng (cũng cần khí hậu khu vực).",
+  "Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).": "Lượng nước cần trong hồ: {v} — cả mùa của các cánh đồng trên {ha} ({a} → {b}).",
+  "Stagione, tutti i campi": "Mùa, tất cả cánh đồng",
+  "Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.": "Theo cây trồng và mùa của từng cánh đồng (trang Cánh đồng): hồ phải chứa toàn bộ nước của mùa tưới, cộng bốc hơi của các tháng đó. Cao điểm {p} m³ mỗi ngày.",
+  "Cambia colture e stagioni": "Đổi cây trồng và mùa",
+  "Vasca stagionale": "Bể chứa theo mùa",
+  "stagione dei campi": "mùa của cánh đồng",
+  "Dimensionamento della vasca": "Định cỡ bể chứa",
+  "Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».": "Điều hòa giữa giờ lấy nước và giờ tưới cộng {d} ngày dự trữ ở mức dùng cao điểm. Nơi nguồn nước không có quanh năm, hãy chọn «Cả mùa của cánh đồng».",
+  "Dai campi": "Theo cánh đồng",
+  "Giorni di scorta": "Ngày dự trữ",
+  "Tutta la stagione dei campi": "Cả mùa của cánh đồng",
+  "Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.": "{p}% lượng nước của mùa bị bốc hơi: bể sâu hơn (Thông số tính toán) mất ít hơn.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

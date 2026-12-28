@@ -32,6 +32,10 @@ class DamsIn(BaseModel):
     weeks: int = Field(default=12, ge=0, le=52)
     eff: float = Field(default=0.85, ge=0.3, le=1.0)
     start_month: Optional[int] = Field(default=None, ge=1, le=12)
+    # fabbisogno già calcolato dai campi (coltura e stagione di ognuno): sostituisce kc/ha/weeks
+    need_m3: Optional[float] = Field(default=None, ge=0, le=1e10)
+    need_months: Optional[list[int]] = Field(default=None, max_length=12)
+    need_peak_m3_day: Optional[float] = Field(default=None, ge=0, le=1e9)
 
 
 @router.post("/dams")
@@ -50,7 +54,17 @@ def dams(body: DamsIn, client=Depends(get_client), user: User = Depends(get_curr
     except Exception:  # noqa: BLE001
         clim = None
     need = None
-    if body.weeks > 0:
+    if body.need_m3 and body.need_months:
+        mons = [m for m in body.need_months if 1 <= m <= 12] or list(range(1, 13))
+        md = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        eto = list((clim or {}).get("eto_month_mm") or [140.0] * 12)
+        ha = body.ha or 1.0
+        days = sum(md[m - 1] for m in mons)
+        need = {"m3": round(body.need_m3), "mm": round(body.need_m3 / max(ha, 0.01) / 10.0, 1), "ha": round(ha, 2),
+                "weeks": max(1, round(days / 7)), "kc": None, "eff": body.eff, "month_from": mons[0], "month_to": mons[-1],
+                "peak_mm_day": round((body.need_peak_m3_day or 0) / max(ha, 0.01) / 10.0, 2),
+                "eto_window_mm": round(sum(eto[m - 1] for m in mons), 1), "source": "fields"}
+    elif body.weeks > 0:
         from analysis.dams import service_need
         ha = body.ha
         if not ha:

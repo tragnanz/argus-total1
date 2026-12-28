@@ -28,7 +28,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.348";
+const REV = "v0.6.349";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1790,6 +1790,7 @@ export default function Page() {
   const [battLife, setBattLife] = useState(10);                      // vita delle batterie (anni)                          // distanza dal punto di consegna dell'energia alle pompe (m)
   const [resDepth, setResDepth] = useState(4);                       // profondità utile della vasca (m)
   const [resDays, setResDays] = useState(3);                         // giorni di scorta nella vasca
+  const [resMode, setResMode] = useState<"days" | "season">("days"); // vasca: compenso + giorni di scorta, oppure tutta la stagione dei campi
   const [resEvapK, setResEvapK] = useState(1.1);                     // evaporazione da specchio libero = k × ET₀
   const [wtwEta, setWtwEta] = useState(75);                          // rendimento complessivo pompa+motore (%)
   const [canalSlope, setCanalSlope] = useState(0.3);                 // pendenza del canale a gravità (‰)
@@ -8308,7 +8309,7 @@ export default function Page() {
           if (sc.main?.kind === "pipe" && sc.main.dn) txt += " " + tx("L'adduttrice in PE100 DN {dn} è lunga {l} m.", { dn: sc.main.dn, l: n0(sc.main.L * (sc.main.n ?? 1)) });
           if (sc.main?.kind === "canal") txt += " " + tx("Un canale a gravità di {l} m porta l'acqua alla vasca.", { l: n0(sc.main.L) });
           ib.push({ p: txt });
-          if (sc.res) ib.push({ p: tx("La vasca di accumulo ha un volume utile di {v} m³ su {ha} ha, con una profondità utile di {d} m, e garantisce {g} giorni di scorta.", { v: n0(sc.res.vol), ha: n2(sc.res.ha), d: n1(resDepth), g: fx(resDays) }) });
+          if (sc.res) ib.push({ p: tx("La vasca di accumulo ha un volume utile di {v} m³ su {ha} ha, con una profondità utile di {d} m, e garantisce {g} giorni di scorta.", { v: n0(sc.res.vol), ha: n2(sc.res.ha), d: n1(resDepth), g: fx(Math.round(sc.res.days)) }) });
           // schemi valutati
           if (S.schemes.length > 1) {
             ib.push({ h: tx("Schemi di adduzione valutati") });
@@ -10863,7 +10864,7 @@ export default function Page() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapNotes]);
   // ---- DIGHE: siti consigliati per piccole dighe in terra attorno ai campi (dal DEM) ----
-  const DAM_DEF: api.DamsCfg = { radius_m: 3000, max_h: 10, max_len_m: 400, min_catch_ha: 25, max_catch_km2: 30, runoff_c: 0, crop: "", ha: 0, weeks: 12, start_month: 0 };
+  const DAM_DEF: api.DamsCfg = { radius_m: 3000, max_h: 10, max_len_m: 400, min_catch_ha: 25, max_catch_km2: 30, runoff_c: 0, crop: "", ha: 0, weeks: 12, start_month: 0, src: "fields" };
   const [damCfg, setDamCfg] = useState<api.DamsCfg>(DAM_DEF);
   const [damRes, setDamRes] = useState<api.DamsResult | null>(null);
   const [damBusy, setDamBusy] = useState(false);
@@ -10873,7 +10874,10 @@ export default function Page() {
     if (!polys.length) { setMsg(t("Disegna o importa prima almeno un campo.")); return; }
     setDamBusy(true); setMsg(t("Cerco i siti per le dighe sul rilievo attorno ai campi…"));
     try {
-      const r = await api.fetchDams(polys, damCfg, cropOf(damCfg.crop || cropKey).kc, damCfg.ha > 0 ? damCfg.ha : damFieldsHa(), effPct / 100);
+      const FW = (damCfg.src ?? "fields") === "fields" ? farmWater() : null;
+      if ((damCfg.src ?? "fields") === "fields" && !FW) { setMsg(t("Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).")); return; }
+      const nf = FW ? { need_m3: Math.round(FW.seasonM3), need_months: FW.months.map((i) => i + 1), need_peak_m3_day: Math.round(FW.peakDayM3), ha: FW.ha } : null;
+      const r = await api.fetchDams(polys, damCfg, cropOf(damCfg.crop || cropKey).kc, damCfg.ha > 0 ? damCfg.ha : damFieldsHa(), effPct / 100, nf);
       setDamRes(r); setDamSel(r.sites[0]?.id ?? null);
       if (r.sites[0]) mapApi.current?.flyTo(r.sites[0].dam[1], r.sites[0].dam[0], 14);
       setMsg(r.sites.length ? t("Trovati {n} siti per dighe ✓", { n: String(r.sites.length) }) : t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga."));
@@ -10913,6 +10917,12 @@ export default function Page() {
         <p className="text-[11px] text-sage-dark leading-snug">{t("Cerca sul rilievo attorno ai campi le strette degli impluvi dove una diga in terra corta trattiene molta acqua di pioggia. Per ogni sito stima invaso, bacino a monte, afflusso di un anno medio, evaporazione e terra del rilevato. Serve all'inizio del progetto, dove non c'è un fiume perenne da cui prendere l'acqua.")}</p>
         <div className="space-y-1.5 bg-panel rounded-lg px-2.5 py-2" data-dam-need>
           <div className="text-[12px] font-semibold text-brand-darker">{t("Dimensionamento dell'invaso")}</div>
+          <div className="flex gap-1" data-dam-src>
+            {([["fields", "Dai campi"], ["manual", "A mano"]] as const).map(([k, l]) => (
+              <button key={k} type="button" onClick={() => setDamCfg((c) => ({ ...c, src: k }))} data-dam-src-opt={k}
+                className={"flex-1 rounded-md px-2 py-1 text-[11px] " + ((damCfg.src ?? "fields") === k ? "bg-brand-mid text-white" : "bg-white text-brand-darker")}>{t(l)}</button>))}
+          </div>
+          {(damCfg.src ?? "fields") === "fields" ? renderFarmWaterBox() : (<>
           <p className="text-[11px] text-sage-dark leading-snug">{t("L'invaso deve avere l'acqua per irrigare la coltura sugli ettari scelti per tutte le settimane indicate: fabbisogno giorno per giorno da ET₀ × Kc meno la pioggia utile, diviso l'efficienza dell'impianto, più l'evaporazione dallo specchio d'acqua. Per ogni sito si sceglie l'altezza più bassa che basta.")}</p>
           <div className="grid grid-cols-2 gap-2">
             <label className="text-[11px] text-sage-dark col-span-2">{t("Coltura")}
@@ -10935,6 +10945,7 @@ export default function Page() {
               </select></label>
           </div>
           <p className="text-[10px] text-sage-dark">{t("Efficienza dell'impianto {e}% (pagina Irrigazione).", { e: String(effPct) })}</p>
+          </>)}
         </div>
         <div className="grid grid-cols-2 gap-2">
           {NUM.map((x) => (
@@ -10947,7 +10958,8 @@ export default function Page() {
         {R && (
           <div className="space-y-2" data-dam-results>
             <p className="text-[11px] text-sage-dark" data-dam-summary>{t("Pioggia {r} mm/anno · ET₀ {e} mm/anno · rilievo a {m} m · {n} strette valutate", { r: n0(R.rain_year_mm), e: n0(R.eto_year_mm), m: n0(R.res_m), n: n0(R.evaluated) })}</p>
-            {nd && <p className="text-[12px] text-brand-darker bg-panel rounded-lg px-2.5 py-2" data-dam-need-res>{t("Acqua da avere in invaso: {v} — {mm} mm su {ha} per {w} settimane ({a} → {b}), punta {p} mm/g.", { v: m3(nd.m3), mm: n0(nd.mm), ha: uHa(nd.ha, 1), w: String(nd.weeks), a: MONTHS[nd.month_from - 1], b: MONTHS[nd.month_to - 1], p: n1(nd.peak_mm_day) })}</p>}
+            {nd && nd.source === "fields" && <p className="text-[12px] text-brand-darker bg-panel rounded-lg px-2.5 py-2" data-dam-need-res>{t("Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).", { v: m3(nd.m3), ha: uHa(nd.ha, 1), a: MONTHS[nd.month_from - 1], b: MONTHS[nd.month_to - 1] })}</p>}
+            {nd && nd.source !== "fields" && <p className="text-[12px] text-brand-darker bg-panel rounded-lg px-2.5 py-2" data-dam-need-res>{t("Acqua da avere in invaso: {v} — {mm} mm su {ha} per {w} settimane ({a} → {b}), punta {p} mm/g.", { v: m3(nd.m3), mm: n0(nd.mm), ha: uHa(nd.ha, 1), w: String(nd.weeks), a: MONTHS[nd.month_from - 1], b: MONTHS[nd.month_to - 1], p: n1(nd.peak_mm_day) })}</p>}
             {!R.sites.length && <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-3 text-center">{t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga.")}</p>}
             <ul className="space-y-1.5" data-dam-list>
               {R.sites.map((d) => {
@@ -11123,28 +11135,79 @@ export default function Page() {
   // Consumo d'acqua della coltura del campo: giorno, settimana e stagione dal clima del sito (ET₀ × Kc − pioggia utile) / efficienza
   const SEASON_LEN: Record<string, number> = { canna: 12, mais: 5, medica: 8, cereali: 5, ortive: 4, nocciolo: 6, noce: 6, melo: 6 };
   const [cropSeason, setCropSeason] = useState<Record<string, { s: number; n: number }>>({});
-  function renderWaterUse(f: Field, cropK: string, ha: number) {
-    const c = cropOf(cropK);
-    const tree = !!TREE[cropK];
-    const clim = siteClimNow ?? (fields.map((x) => (x.lay as { climate?: { eto_month_mm?: number[]; rain_month_mm?: number[] } } | null | undefined)?.climate)
-      .find((x) => x && x.eto_month_mm?.length === 12 && x.rain_month_mm?.length === 12) as { eto_month_mm: number[]; rain_month_mm: number[]; source?: string } | undefined) ?? null;
-    if (!clim || clim.eto_month_mm?.length !== 12) return (
-      <div className="bg-panel rounded-lg px-2.5 py-2 text-[11px] text-sage-dark" data-water-use>{t("Consumo d'acqua")}: {t("clima del sito non ancora caricato.")}{" "}
-        <button type="button" className="text-brand-dark hover:underline" onClick={() => { void siteClimateCached(); }}>{t("Carica il clima")}</button></div>);
+  const siteClimMonthly = () => (siteClimNow?.eto_month_mm?.length === 12 ? siteClimNow : null) ?? (fields.map((x) => (x.lay as { climate?: { eto_month_mm?: number[]; rain_month_mm?: number[] } } | null | undefined)?.climate)
+    .find((x) => x && x.eto_month_mm?.length === 12 && x.rain_month_mm?.length === 12) as { eto_month_mm: number[]; rain_month_mm: number[]; source?: string } | undefined) ?? null;
+  // consumo lordo della coltura di un campo: mesi della stagione, mm e m³ (null senza clima)
+  function fieldWaterCalc(f: Field, cropK: string, ha: number) {
+    const clim = siteClimMonthly();
+    if (!clim || clim.rain_month_mm?.length !== 12) return null;
+    const c = cropOf(cropK), tree = !!TREE[cropK];
     const eff = tree ? DRIP_EFF : Math.max(0.3, effPct / 100);
     const re = Math.max(0, Math.min(100, psRainEff)) / 100;
-    const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    const gross = clim.eto_month_mm.map((e, i) => Math.max(0, e * c.kc - clim.rain_month_mm[i] * re) / eff);   // mm lordi al mese
-    const fk = cropFKey(f);
-    const sv = cropSeason[fk];
+    const gross = clim.eto_month_mm.map((e, i) => Math.max(0, e * c.kc - clim.rain_month_mm[i] * re) / eff);
+    const sv = cropSeason[cropFKey(f)];
     const n = Math.max(1, Math.min(12, sv?.n ?? SEASON_LEN[cropK] ?? (tree ? 7 : 5)));
     let s0 = (sv?.s ?? 0) - 1;
     if (s0 < 0) { let best = -1; for (let i = 0; i < 12; i++) { let a = 0; for (let j = 0; j < n; j++) a += gross[(i + j) % 12]; if (a > best) { best = a; s0 = i; } } }
     const mon = Array.from({ length: n }, (_, j) => (s0 + j) % 12);
     const seasonMm = mon.reduce((a, i) => a + gross[i], 0);
-    const seasonDays = mon.reduce((a, i) => a + DAYS[i], 0);
-    const pk = mon.reduce((b, i) => (gross[i] / DAYS[i] > gross[b] / DAYS[b] ? i : b), mon[0]);
-    const dayMm = gross[pk] / DAYS[pk];
+    const seasonDays = mon.reduce((a, i) => a + MDAYS[i], 0);
+    const pk = mon.reduce((b, i) => (gross[i] / MDAYS[i] > gross[b] / MDAYS[b] ? i : b), mon[0]);
+    const dayMm = gross[pk] / MDAYS[pk];
+    return { c, tree, eff, re, gross, sv, n, mon, seasonMm, seasonDays, pk, dayMm, ha, seasonM3: seasonMm * 10 * ha, dayM3: dayMm * 10 * ha,
+      monthM3: gross.map((g, i) => (mon.includes(i) ? g * 10 * ha : 0)) };
+  }
+  // coltura e superficie del campo come nel pannello Campi (coltura propria, altrimenti la più esigente dell'azienda)
+  function fieldWaterAuto(f: Field) {
+    const pl = planOf(f), own = fieldCrops[cropFKey(f)] ?? [];
+    const ck = (pl?.crop ?? (own.length === 1 ? own[0] : "")) || cropsOfField(f).reduce((b, x) => (!b || x.kc > cropOf(b).kc ? x.key : b), "");
+    if (!ck) return null;
+    const ha = pl ? planRows(f, pl).plantedHa : polyAreaM2(f.geom.coordinates) / 10000;
+    const w = fieldWaterCalc(f, ck, ha);
+    return w ? { f, ck, ...w } : null;
+  }
+  // somma dei campi: acqua della stagione, mesi in cui serve, m³ di punta al giorno
+  function farmWater() {
+    const leaves = fields.filter((f) => !f.hidden && !fields.some((g) => g.parentId === f.id));
+    const per = leaves.map(fieldWaterAuto).filter((x): x is NonNullable<ReturnType<typeof fieldWaterAuto>> => !!x);
+    if (!per.length) return null;
+    const monthM3 = Array.from({ length: 12 }, (_, i) => per.reduce((a, w) => a + w.monthM3[i], 0));
+    const seasonM3 = monthM3.reduce((a, x) => a + x, 0);
+    const ha = per.reduce((a, w) => a + w.ha, 0);
+    const peakDayM3 = Math.max(...monthM3.map((m, i) => m / MDAYS[i]));
+    // mesi con consumo, in ordine di stagione (parte dopo il mese più lungo senza consumo)
+    const on = monthM3.map((m) => m > 0);
+    let st = 0, bestGap = -1;
+    for (let i = 0; i < 12; i++) { if (on[i]) continue; let g = 0; while (g < 12 && !on[(i + g) % 12]) g++; if (g > bestGap) { bestGap = g; st = (i + g) % 12; } }
+    const months = Array.from({ length: 12 }, (_, j) => (st + j) % 12).filter((i) => on[i]);
+    return { per, monthM3, seasonM3, ha, peakDayM3, months };
+  }
+  // Riepilogo del consumo dei campi (per Dighe e vasca della Fonte d'acqua)
+  function renderFarmWaterBox() {
+    const FW = farmWater();
+    const n0 = (x: number) => fmt(Math.round(x));
+    const monL = (i: number) => { try { return new Date(2000, i, 1).toLocaleString(lang, { month: "short" }); } catch { return String(i + 1); } };
+    if (!FW) return (<p className="text-[11px] text-sage-dark" data-farm-water>{t("Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).")}{" "}
+      <button type="button" className="text-brand-dark hover:underline" onClick={() => { void siteClimateCached(); goTab("campi"); }}>{t("Campi")}</button></p>);
+    return (
+      <div className="space-y-1" data-farm-water>
+        <table className="w-full text-[11px]"><tbody>
+          {FW.per.map((w) => (
+            <tr key={w.f.id}><td className="text-brand-darker pr-1 truncate max-w-[7rem]">{w.f.name}</td><td className="text-sage-dark">{t(w.c.label)} · {uHa(w.ha, 1)}</td>
+              <td className="text-sage-dark whitespace-nowrap">{monL(w.mon[0])}–{monL(w.mon[w.n - 1])}</td><td className="text-right tabular-nums font-semibold text-brand-darker">{n0(w.seasonM3)} m³</td></tr>))}
+          <tr className="border-t border-black/10"><td className="font-semibold text-brand-darker" colSpan={3}>{t("Stagione, tutti i campi")}</td><td className="text-right tabular-nums font-bold text-brand-darker" data-farm-water-tot>{n0(FW.seasonM3)} m³</td></tr>
+        </tbody></table>
+        <p className="text-[10px] text-sage-dark leading-snug">{t("Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.", { p: n0(FW.peakDayM3) })}{" "}
+          <button type="button" className="text-brand-dark hover:underline" onClick={() => goTab("campi")}>{t("Cambia colture e stagioni")}</button></p>
+      </div>);
+  }
+  function renderWaterUse(f: Field, cropK: string, ha: number) {
+    const W = fieldWaterCalc(f, cropK, ha);
+    if (!W) return (
+      <div className="bg-panel rounded-lg px-2.5 py-2 text-[11px] text-sage-dark" data-water-use>{t("Consumo d'acqua")}: {t("clima del sito non ancora caricato.")}{" "}
+        <button type="button" className="text-brand-dark hover:underline" onClick={() => { void siteClimateCached(); }}>{t("Carica il clima")}</button></div>);
+    const { c, eff, re, gross, sv, n, mon, seasonMm, seasonDays, pk, dayMm } = W;
+    const fk = cropFKey(f);
     const monL = (i: number) => { try { return new Date(2000, i, 1).toLocaleString(lang, { month: "long" }); } catch { return String(i + 1); } };
     const mShort = (i: number) => { try { return new Date(2000, i, 1).toLocaleString(lang, { month: "narrow" }); } catch { return String(i + 1); } };
     const n1 = (x: number) => fmt(x, { maximumFractionDigits: 1 }), n0 = (x: number) => fmt(Math.round(x));
@@ -11627,7 +11690,7 @@ export default function Page() {
     setSrcEnergy((["rete", "fv-gen", "fv-batt"].includes(fo.energy as string) ? fo.energy : "rete") as "rete" | "fv-gen" | "fv-batt");
     setPumpDrive(fo.drive === "diesel" ? "diesel" : "el");
     setSrcMonthly(Array.isArray(fo.monthly) && (fo.monthly as unknown[]).length === 12 ? (fo.monthly as number[]) : null);
-    setSrcSectors(num(fo.sectors, 0)); setStQmax(num(fo.stQmax, 1000) || 1000); setResDepth(num(fo.resDepth, 4)); setResDays(num(fo.resDays, 3)); setResEvapK(num(fo.resEvapK, 1.1));
+    setSrcSectors(num(fo.sectors, 0)); setStQmax(num(fo.stQmax, 1000) || 1000); setResDepth(num(fo.resDepth, 4)); setResDays(num(fo.resDays, 3)); setResEvapK(num(fo.resEvapK, 1.1)); setResMode((fo as { resMode?: string }).resMode === "season" ? "season" : "days");
     setWtwEta(num(fo.eta, 75)); setCanalSlope(num(fo.canalSlope, 0.3)); setBankSlope(num(fo.bankSlope, 2));
     { const rv = fo.river as RiverSt | null | undefined; setRiver(rv && rv.data && Array.isArray(rv.data.glofas?.cells) ? { data: rv.data, pick: num(rv.pick, -1), dmv: num(rv.dmv, 10), c: num(rv.c, 0.2), meas: rv.meas && Array.isArray(rv.meas.mean) ? rv.meas : null } : null); }
     setSettleMm(num(fo.settleMm, 0.1)); setFilterCap(num(fo.filterCap, 400)); setWellQ(num(fo.wellQ, 30));
@@ -11642,7 +11705,7 @@ export default function Page() {
   const projLoaded = useRef<number | null>(null);
   const projSaved = useRef<string>("");
   const fonteState = () => ({ pipeMat, mergeM: pipeMergeM, group: srcGroup, dist: distMode, perLine: pipeMaxPerLine, pt: srcPt, route: srcRoute, type: srcType, name: srcLabel.name, nameAuto: srcLabel.auto, qmax: srcQmax, hours: srcHours, range: srcRange,
-    sed: srcSediment, energy: srcEnergy, drive: pumpDrive, monthly: srcMonthly, sectors: srcSectors, stQmax, resDepth, resDays, resEvapK, eta: wtwEta,
+    sed: srcSediment, energy: srcEnergy, drive: pumpDrive, monthly: srcMonthly, sectors: srcSectors, stQmax, resDepth, resDays, resMode, resEvapK, eta: wtwEta,
     canalSlope, bankSlope, settleMm, filterCap, wellQ, shown: srcShown, cableM, river: river ? { ...river, data: { ...river.data, basin: river.data.basin ? { ...river.data.basin, ring: (river.data.basin.ring ?? []).filter((_, i) => i % 2 === 0) } : undefined } } : null, costs: { kwh: costKwh, diesel: costDiesel, lkwh: dieselLkWh, gen: genShare, mkw: costMaintKw, pvom: costPvOm, batt: costBattKwh, blife: battLife } });
   // ---- Cronologia Annulla/Ripristina UNIFICATA ----
   // Uno snapshot copre tutte le mosse del progetto: campi, pivot e tubazioni, strade,
@@ -11819,7 +11882,7 @@ export default function Page() {
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    resDepth, resDays, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, damCfg, damRes, cropSeason]);
+    resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, damCfg, damRes, cropSeason]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);
@@ -12052,7 +12115,7 @@ export default function Page() {
   type Scheme = { key: "A" | "B" | "C" | "D" | "E"; name: string; ok: boolean; why?: string; stages: Stage[];
     main?: { kind: "pipe" | "canal"; L: number; dn?: number; n?: number; hf?: number; hiPt?: number; cutMax?: number; fillMax?: number; sec?: CanalSection | null;
       tree?: MainBranch[]; treeL?: number; treeCut?: number; treeFill?: number; drops?: number; dropM?: number; tailL?: number };
-    res?: { vol: number; ha: number; r: number; evap: number; days: number }; sectors?: Sector[];
+    res?: { vol: number; ha: number; r: number; evap: number; days: number; season?: { m3: number; evap: number; months: number[] } | null }; sectors?: Sector[];
     mwh: number; kWabs: number; pvKwp: number; battKwh: number; solarPct: number; nStations: number };
   // linee del corso da cui si può prelevare direttamente: il gruppo scelto o il corso su cui sta la presa
   function srcRiverLines(): number[][][] | null {
@@ -12115,15 +12178,27 @@ export default function Page() {
     // Vasca: compenso giornaliero fra ore di riempimento e ore di irrigazione,
     // più i giorni di scorta (consumo + evaporazione). L'evaporazione dipende
     // dallo specchio d'acqua, che dipende dal volume: si itera.
+    const FWs = resMode === "season" ? farmWater() : null;
+    const climS = FWs ? siteClimMonthly() : null;
     const res = (hIn: number) => {
       const depth = Math.max(1, resDepth);
+      if (FWs && climS) {
+        // vasca stagionale: tutta l'acqua della stagione dei campi + l'evaporazione di quei mesi (specchio pieno in media al 60%)
+        const etoS = FWs.months.reduce((a, i) => a + climS.eto_month_mm[i], 0);
+        const sDays = Math.max(1, FWs.months.reduce((a, i) => a + MDAYS[i], 0));
+        // evaporazione = specchio d'acqua (volume / profondità) × ET₀ della stagione × coefficiente × 60% di riempimento medio
+        const kEv = Math.min(0.9, etoS * Math.max(0, resEvapK) * 0.6 / 1000 / depth);
+        const v = FWs.seasonM3 / (1 - kEv), evS = v - FWs.seasonM3;
+        const aM2 = (v / depth) * 1.25;
+        return { vol: v, ha: aM2 / 10000, r: Math.sqrt(aM2 / Math.PI), evap: evS / sDays, days: Math.round(sDays), season: { m3: FWs.seasonM3, evap: evS, months: FWs.months } };
+      }
       let vol = Vday, evap = 0;
       for (let k = 0; k < 8; k++) {
         evap = (vol / depth) * eRes / 1000;                               // m³/g dallo specchio pieno
         vol = (Vday + evap) * (1 - Math.min(hIn, hd) / Math.max(hIn, hd)) + Math.max(0, resDays) * (Vday + evap);
       }
       const areaM2 = (vol / depth) * 1.25;                                // + argini
-      return { vol, ha: areaM2 / 10000, r: Math.sqrt(areaM2 / Math.PI), evap, days: Math.max(0, resDays) };
+      return { vol, ha: areaM2 / 10000, r: Math.sqrt(areaM2 / Math.PI), evap, days: Math.max(0, resDays), season: null as null | { m3: number; evap: number; months: number[] } };
     };
     // Rilancio dalla vasca diviso in k settori: ognuno spinge fino al proprio pivot più alto.
     const zPiv = E?.zPiv ?? null;
@@ -12573,7 +12648,7 @@ export default function Page() {
       setSrcPicked(true); setFieldPicked(false); setPivotSel({ mode: "none", idx: -1 }); setPipeSel({ mode: "none", idx: -1 });
     } } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [srcPicked, srcPt, srcRoute, srcShown, srcElev, srcType, srcEnergy, srcHours, srcQmax, srcRange, srcMonthly, srcSectors, stQmax, pivots, mmDes, hoursDay, resDepth, resDays, resEvapK, et0Peak, wtwEta, canalSlope, lang]);
+  }, [srcPicked, srcPt, srcRoute, srcShown, srcElev, srcType, srcEnergy, srcHours, srcQmax, srcRange, srcMonthly, srcSectors, stQmax, pivots, mmDes, hoursDay, resDepth, resDays, resEvapK, et0Peak, wtwEta, canalSlope, lang, resMode, fieldCrops, farmCrops, fieldPlans, cropSeason, siteClimNow, effPct, psRainEff]);
   // Profilo del tracciato (SVG): terreno, e linea dei carichi o pelo libero del canale.
   function renderProfile(S: NonNullable<ReturnType<typeof sourceSchemes>>, sc: Scheme | undefined) {
     const pr = S.prof; if (!pr || pr.d.length < 2 || !sc?.main) return null;
@@ -13054,7 +13129,9 @@ export default function Page() {
                       {sc.main.treeCut != null ? <> · {t("scavo massimo")} {fmt(Math.max(0, sc.main.treeCut), { maximumFractionDigits: 1 })} m · {t("rilevato massimo")} {fmt(Math.max(0, sc.main.treeFill ?? 0), { maximumFractionDigits: 1 })} m{sc.main.drops ? <> · {t("{n} salti ({m} m in tutto)", { n: sc.main.drops, m: fmt(sc.main.dropM ?? 0, { maximumFractionDigits: 1 }) })}</> : null}{sc.main.tailL ? <> · {t("ultimi {l} in tubo fino alle stazioni sul rialzo", { l: uKm(sc.main.tailL / 1000, 1) })}</> : null}</> : null}
                       {sc.main.kind === "canal" && sc.main.tree?.length ? <> · {t("fondo")} {fmt(Math.min(...sc.main.tree.map((b) => b.sec?.b ?? 0)), { maximumFractionDigits: 1 })}–{fmt(Math.max(...sc.main.tree.map((b) => b.sec?.b ?? 0)), { maximumFractionDigits: 1 })} m</> : null}
                       {sc.sectors?.length ? <> · {t("distribuzione")} {uKm(sc.sectors.reduce((a, x) => a + x.distL, 0) / 1000, 1)}</> : null}</div>}
-                    {sc.res && <div>• {t("Vasca di accumulo")}: <b>{fmt(Math.round(sc.res.vol))} m³</b> · {uHa(sc.res.ha, 1)} · {t("profondità")} {fmt(resDepth)} m · {t("scorta")} {fmt(sc.res.days)} {t("giorni")} · {t("evaporazione")} {fmt(Math.round(sc.res.evap))} m³/{t("giorno")}</div>}
+                    {sc.res?.season && <div data-res-season>• {t("Vasca stagionale")}: <b>{fmt(Math.round(sc.res.vol))} m³</b> = {t("stagione dei campi")} {fmt(Math.round(sc.res.season.m3))} m³ + {t("evaporazione")} {fmt(Math.round(sc.res.season.evap))} m³ · {uHa(sc.res.ha, 1)} · {t("profondità")} {fmt(resDepth)} m · {fmt(sc.res.days)} {t("giorni")}
+                      {sc.res.season.evap > 0.3 * sc.res.season.m3 && <span className="block text-amber-700">{t("Evapora il {p}% dell'acqua della stagione: una vasca più profonda (Parametri di calcolo) ne perde meno.", { p: String(Math.round(sc.res.season.evap / sc.res.season.m3 * 100)) })}</span>}</div>}
+                    {sc.res && !sc.res.season && <div>• {t("Vasca di accumulo")}: <b>{fmt(Math.round(sc.res.vol))} m³</b> · {uHa(sc.res.ha, 1)} · {t("profondità")} {fmt(resDepth)} m · {t("scorta")} {fmt(sc.res.days)} {t("giorni")} · {t("evaporazione")} {fmt(Math.round(sc.res.evap))} m³/{t("giorno")}</div>}
                     <div className="mt-0.5 text-brand-darker">{t("Potenza assorbita")} <b>{fmt(Math.round(sc.kWabs))} kW</b> · {t("Energia")} <b>{mwh(sc.mwh)} MWh/{t("anno")}</b>
                       {srcEnergy !== "rete" && <> · FV <b>{fmt(Math.round(sc.pvKwp))} kWp</b> ({fmt(Math.round(sc.solarPct))}% {t("dal sole")}){sc.battKwh > 0 && <> · {t("Batterie")} <b>{fmt(Math.round(sc.battKwh))} kWh</b></>}</>}
                     </div>
@@ -13105,6 +13182,16 @@ export default function Page() {
             );
           })()}
 
+          <div className="bg-panel rounded-lg px-2.5 py-2 space-y-1.5" data-res-mode>
+            <div className="text-[12px] font-semibold text-brand-darker">{t("Dimensionamento della vasca")}</div>
+            <div className="flex gap-1">
+              {([["days", "Giorni di scorta"], ["season", "Tutta la stagione dei campi"]] as const).map(([k, l]) => (
+                <button key={k} type="button" onClick={() => setResMode(k)} data-res-mode-opt={k}
+                  className={"flex-1 rounded-md px-2 py-1 text-[11px] " + (resMode === k ? "bg-brand-mid text-white" : "bg-white text-brand-darker")}>{t(l)}</button>))}
+            </div>
+            {resMode === "season" ? renderFarmWaterBox()
+              : <p className="text-[10px] text-sage-dark leading-snug">{t("Compenso fra ore di presa e ore di irrigazione più {d} giorni di scorta al consumo di punta. Dove la fonte non c'è tutto l'anno, scegli «Tutta la stagione dei campi».", { d: fmt(resDays) })}</p>}
+          </div>
           <button className="text-[11px] text-brand-mid" onClick={() => setSrcOpen((o) => !o)}>{srcOpen ? "▾" : "▸"} {t("Parametri di calcolo")}</button>
           {srcOpen && (
             <div className="grid grid-cols-2 gap-2">

@@ -32,11 +32,21 @@ try {
   ok(order === "Dighe", `Menu: «${order}» subito dopo Rilievo`);
   await page.locator('button[title="Dighe"]').first().click(); await page.waitForTimeout(600);
   ok(await page.locator("[data-dams]").isVisible(), "Pagina Dighe aperta");
+  // 1) di base: fabbisogno dai campi (coltura e stagione di ogni campo, pagina Campi)
+  await page.locator("[data-farm-water-tot]").waitFor({ timeout: 30000 });
+  const tot = await page.locator("[data-farm-water-tot]").innerText();
+  ok(/[\d.]+ m³/.test(tot), `Dai campi: stagione di tutti i campi ${tot}`);
+  await page.locator("[data-dam-run]").click();
+  await page.locator("[data-dam-need-res]").waitFor({ timeout: 120000 });
+  const nf = await page.locator("[data-dam-need-res]").innerText(); console.log("  " + nf);
+  ok(nf.includes(tot.trim()) && /la stagione dei campi/.test(nf), "Dighe dimensionate sulla stagione dei campi");
+  // 2) a mano: coltura, ettari e settimane
+  await page.locator('[data-dam-src-opt="manual"]').click(); await page.waitForTimeout(300);
   await page.locator("[data-dam-crop]").selectOption("mais");
   await page.locator("[data-dam-ha]").fill("120");
   await page.locator("[data-dam-weeks]").fill("10"); await page.waitForTimeout(300);
-  await page.locator("[data-dam-run]").click();
-  await page.locator("[data-dam-results]").waitFor({ timeout: 120000 });
+  await page.locator("[data-dam-run]").click(); await page.waitForTimeout(800);
+  await page.waitForFunction(() => /settimane/.test(document.querySelector("[data-dam-need-res]")?.textContent || ""), null, { timeout: 120000 });
   const need = await page.locator("[data-dam-need-res]").innerText();
   console.log("  " + need);
   ok(/120 ha per 10 settimane/.test(need) && /Acqua da avere in invaso: [\d.]+ m³/.test(need), "Fabbisogno dell'invaso da coltura, ettari e settimane");
@@ -56,7 +66,7 @@ try {
   await page.waitForTimeout(6000);
   const pj = await call(`/projects/${p.id}`, null, tok, "GET");
   const dm = pj.settings?.dams;
-  ok(dm?.cfg?.crop === "mais" && dm?.cfg?.weeks === 10 && (dm?.res?.sites?.length ?? 0) === n, `Ricerca salvata nel progetto (${dm?.res?.sites?.length ?? 0} siti)`);
+  ok(dm?.cfg?.src === "manual" && dm?.cfg?.crop === "mais" && dm?.cfg?.weeks === 10 && (dm?.res?.sites?.length ?? 0) === n, `Ricerca salvata nel progetto (${dm?.res?.sites?.length ?? 0} siti)`);
   ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; }
 await browser.close();
