@@ -28,7 +28,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.353";
+const REV = "v0.6.354";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10871,9 +10871,10 @@ export default function Page() {
   const [damSel, setDamSel] = useState<number | null>(null);
   // argomenti del fabbisogno comuni a ricerca e valutazione (dai campi o a mano); null se mancano dati
   function damNeedArgs() {
-    const polys = fields.filter((f) => f.parentId == null && !f.hidden).map((f) => f.geom);
+    const G = damGroup();
+    const polys = fields.filter((f) => f.parentId == null && !f.hidden && G.has(f.id)).map((f) => f.geom);
     if (!polys.length) { setMsg(t("Disegna o importa prima almeno un campo.")); return null; }
-    const FW = (damCfg.src ?? "fields") === "fields" ? farmWater() : null;
+    const FW = (damCfg.src ?? "fields") === "fields" ? farmWater(G) : null;
     if ((damCfg.src ?? "fields") === "fields" && !FW) { setMsg(t("Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).")); return null; }
     const nf = FW ? { need_m3: Math.round(FW.seasonM3), need_months: FW.months.map((i) => i + 1), need_peak_m3_day: Math.round(FW.peakDayM3), ha: FW.ha, need_month_m3: FW.monthM3.map((x) => Math.round(x)) } : null;
     return { polys, kc: cropOf(damCfg.crop || cropKey).kc, ha: damCfg.ha > 0 ? damCfg.ha : damFieldsHa(), eff: effPct / 100, nf };
@@ -10914,7 +10915,17 @@ export default function Page() {
     setMsg(t("Disegna il confine dell'invaso: clic sui vertici, clic sul primo punto per chiudere."));
     mapApi.current?.drawShape("Polygon", (coords) => { void assessMine({ ring: [...coords, coords[0]] }); });
   }
-  const damFieldsHa = () => fields.filter((f) => f.parentId == null && !f.hidden).reduce((a, f) => a + polyAreaM2(f.geom.coordinates) / 10000, 0);
+  // campi della stessa zona del campo selezionato (o del più grande), entro 15 km: un progetto può avere siti lontani fra loro
+  function damGroup(): Set<number> {
+    const vis = fields.filter((f) => !f.hidden);
+    const cen = (f: Field) => { const r = f.geom.coordinates[0]; return [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length]; };
+    const anchor = active && !active.hidden ? active : vis.filter((f) => f.parentId == null).reduce<Field | null>((b, f) => (!b || polyAreaM2(f.geom.coordinates) > polyAreaM2(b.geom.coordinates) ? f : b), null);
+    if (!anchor) return new Set();
+    const [x0, y0] = cen(anchor);
+    const km = (f: Field) => { const [x, y] = cen(f); return Math.hypot((x - x0) * 111.32 * Math.cos(y0 * Math.PI / 180), (y - y0) * 110.6); };
+    return new Set(vis.filter((f) => km(f) <= 15).map((f) => f.id));
+  }
+  const damFieldsHa = () => { const G = damGroup(); return fields.filter((f) => f.parentId == null && !f.hidden && G.has(f.id)).reduce((a, f) => a + polyAreaM2(f.geom.coordinates) / 10000, 0); };
   function damToWater(d: api.DamSite) {
     const name = `${t("Invaso diga")} D${d.id}`;
     if (watercourses.some((w) => w.name === name)) { setMsg(t("«{name}» è già fra gli invasi.", { name })); return; }
@@ -11040,6 +11051,8 @@ export default function Page() {
     return (
       <div className="space-y-3" data-dams>
         <p className="text-[11px] text-sage-dark leading-snug">{t("Cerca sul rilievo attorno ai campi le strette degli impluvi dove una diga in terra corta trattiene molta acqua di pioggia. Per ogni sito stima invaso, bacino a monte, afflusso di un anno medio, evaporazione e terra del rilevato. Serve all'inizio del progetto, dove non c'è un fiume perenne da cui prendere l'acqua.")}</p>
+        {(() => { const G = damGroup(); const tops = fields.filter((f) => f.parentId == null && !f.hidden); const inG = tops.filter((f) => G.has(f.id));
+          return tops.length > inG.length && inG.length ? <p className="text-[11px] text-brand-darker bg-panel rounded-lg px-2.5 py-1.5" data-dam-zone>{t("Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.", { n: String(inG.length), f: (active && G.has(active.id) ? active : inG[0]).name, a: uHa(damFieldsHa(), 0) })}</p> : null; })()}
         <div className="grid grid-cols-2 gap-1" data-dam-mode>
           {([["auto", "Argus consiglia posizione e dimensioni"], ["manual", "Scelgo io dove metterla"]] as const).map(([k, l]) => (
             <button key={k} type="button" onClick={() => setDamCfg((c) => ({ ...c, mode: k }))} data-dam-mode-opt={k}
@@ -11052,7 +11065,7 @@ export default function Page() {
               <button key={k} type="button" onClick={() => setDamCfg((c) => ({ ...c, src: k }))} data-dam-src-opt={k}
                 className={"flex-1 rounded-md px-2 py-1 text-[11px] " + ((damCfg.src ?? "fields") === k ? "bg-brand-mid text-white" : "bg-white text-brand-darker")}>{t(l)}</button>))}
           </div>
-          {(damCfg.src ?? "fields") === "fields" ? renderFarmWaterBox() : (<>
+          {(damCfg.src ?? "fields") === "fields" ? renderFarmWaterBox(damGroup()) : (<>
           <p className="text-[11px] text-sage-dark leading-snug">{t("L'invaso deve avere l'acqua per irrigare la coltura sugli ettari scelti per tutte le settimane indicate: fabbisogno giorno per giorno da ET₀ × Kc meno la pioggia utile, diviso l'efficienza dell'impianto, più l'evaporazione dallo specchio d'acqua. Per ogni sito si sceglie l'altezza più bassa che basta.")}</p>
           <div className="grid grid-cols-2 gap-2">
             <label className="text-[11px] text-sage-dark col-span-2">{t("Coltura")}
@@ -11323,8 +11336,8 @@ export default function Page() {
     return w ? { f, ck, ...w } : null;
   }
   // somma dei campi: acqua della stagione, mesi in cui serve, m³ di punta al giorno
-  function farmWater() {
-    const leaves = fields.filter((f) => !f.hidden && !fields.some((g) => g.parentId === f.id));
+  function farmWater(only?: Set<number>) {
+    const leaves = fields.filter((f) => !f.hidden && !fields.some((g) => g.parentId === f.id) && (!only || only.has(f.id)));
     const per = leaves.map(fieldWaterAuto).filter((x): x is NonNullable<ReturnType<typeof fieldWaterAuto>> => !!x);
     if (!per.length) return null;
     const monthM3 = Array.from({ length: 12 }, (_, i) => per.reduce((a, w) => a + w.monthM3[i], 0));
@@ -11339,8 +11352,8 @@ export default function Page() {
     return { per, monthM3, seasonM3, ha, peakDayM3, months };
   }
   // Riepilogo del consumo dei campi (per Dighe e vasca della Fonte d'acqua)
-  function renderFarmWaterBox() {
-    const FW = farmWater();
+  function renderFarmWaterBox(only?: Set<number>) {
+    const FW = farmWater(only);
     const n0 = (x: number) => fmt(Math.round(x));
     const monL = (i: number) => { try { return new Date(2000, i, 1).toLocaleString(lang, { month: "short" }); } catch { return String(i + 1); } };
     if (!FW) return (<p className="text-[11px] text-sage-dark" data-farm-water>{t("Per dimensionare dai campi scegli la coltura dei campi nella pagina Campi (serve anche il clima del sito).")}{" "}
