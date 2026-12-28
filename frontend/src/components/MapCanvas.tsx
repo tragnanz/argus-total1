@@ -896,10 +896,14 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         for (const d of sites) {
           const on = d.id === sel;
           const lake = L.polygon(toLatLng(d.lake), { color: "#1d4ed8", weight: on ? 3 : 1.5, fillColor: "#3b82f6", fillOpacity: on ? 0.5 : 0.32, className: "argus-dam-lake" });
-          const ax = L.polyline(d.axis.map((c) => [c[1], c[0]] as [number, number]), { color: "#b91c1c", weight: on ? 7 : 5, opacity: 0.95, lineCap: "round", className: "argus-dam-axis" });
-          ax.bindTooltip(d.label, { permanent: true, direction: "top", offset: [0, -6], className: "argus-dam-label" });
-          if (onClick) { lake.on("click", () => onClick(d.id)); ax.on("click", () => onClick(d.id)); }
-          g.addLayer(lake); g.addLayer(ax);
+          if (onClick) lake.on("click", () => onClick(d.id));
+          g.addLayer(lake);
+          if (d.axis.length >= 2) {
+            const ax = L.polyline(d.axis.map((c) => [c[1], c[0]] as [number, number]), { color: "#b91c1c", weight: on ? 7 : 5, opacity: 0.95, lineCap: "round", className: "argus-dam-axis" });
+            ax.bindTooltip(d.label, { permanent: true, direction: "top", offset: [0, -6], className: "argus-dam-label" });
+            if (onClick) ax.on("click", () => onClick(d.id));
+            g.addLayer(ax);
+          } else lake.bindTooltip(d.label, { permanent: true, direction: "center", className: "argus-dam-label" });
         }
       },
       setExclusions(polys) {

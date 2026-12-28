@@ -408,7 +408,7 @@ export type DamSite = {
   vol_m3: number; area_ha: number; depth_mean_m: number; catch_ha: number; catch_truncated: boolean; slope_pct: number;
   runoff_c: number; inflow_m3: number; evap_m3: number; fills: boolean; net_m3: number; ratio: number; irrigable_ha: number;
   gravity: "all" | "part" | "no"; dz_fields_m: number; dist_m: number; cover_pct?: number | null;
-  cn?: number | null; inflow_month_m3?: number[]; fill_month_pct?: number[]; spill_m3?: number; max_fill_pct?: number;
+  cn?: number | null; inflow_month_m3?: number[]; fill_month_pct?: number[]; spill_m3?: number; max_fill_pct?: number; floods_fields?: boolean;
 };
 export type DamNeed = { m3: number; mm: number; ha: number; weeks: number; kc: number | null; eff: number; source?: string; month_from: number; month_to: number; peak_mm_day: number; eto_window_mm: number };
 export type DamsResult = {
@@ -425,6 +425,22 @@ export const fetchDams = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: numbe
     min_catch_ha: cfg.min_catch_ha, max_catch_km2: cfg.max_catch_km2, runoff_c: cfg.runoff_c > 0 ? cfg.runoff_c : null,
     kc, ha: nf ? nf.ha : ha, weeks: cfg.weeks, eff, start_month: cfg.start_month || null, soil: cfg.soil ?? "loam",
     ...(nf ? { need_m3: nf.need_m3, need_months: nf.need_months, need_peak_m3_day: nf.need_peak_m3_day, need_month_m3: nf.need_month_m3 } : {}) }) });
+
+export type DamOption = { h_m: number; len_m: number; vol_m3: number; area_ha: number; fill_m3: number; net_m3: number; evap_m3: number;
+  inflow_m3: number; spill_m3: number; max_fill_pct: number; cover_pct: number | null; floods_fields: boolean };
+export type PondOption = { depth_m: number; vol_m3: number; evap_m3: number; inflow_m3: number; net_m3: number; cover_pct: number | null;
+  max_fill_pct: number; fill_month_pct: number[]; spill_m3: number; pump_m3: number; earth_m3: number };
+export type DamAssess =
+  | (DamsResult & { kind: "dam"; options: DamOption[]; at: { snap_m: number | null; catch_ha: number } | null })
+  | { kind: "pond"; area_ha: number; perim_m: number; z_min: number; z_max: number; relief_m: number; catch_ha: number; slope_pct: number;
+      cn: number | null; runoff_c: number; slope_in: number; options: PondOption[]; rec: PondOption; pump_lps: number | null; pump_months: number[];
+      area_needed_ha: number | null; rain_m: number[]; need: DamNeed | null; res_m: number };
+export const assessDam = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: number, eff: number, nf: DamNeedFields | null,
+  where: { point?: number[]; ring?: number[][] }) =>
+  req<DamAssess>("/api/dams/assess", { method: "POST", body: JSON.stringify({ fields, radius_m: cfg.radius_m, max_h: cfg.max_h, max_len_m: cfg.max_len_m,
+    min_catch_ha: cfg.min_catch_ha, max_catch_km2: cfg.max_catch_km2, runoff_c: cfg.runoff_c > 0 ? cfg.runoff_c : null,
+    kc, ha: nf ? nf.ha : ha, weeks: cfg.weeks, eff, start_month: cfg.start_month || null, soil: cfg.soil ?? "loam",
+    ...(nf ? { need_m3: nf.need_m3, need_months: nf.need_months, need_peak_m3_day: nf.need_peak_m3_day, need_month_m3: nf.need_month_m3 } : {}), ...where }) });
 
 // ---- Corsi d'acqua esistenti (NDWI) ----
 // geojson: Polygon (bacino/palude) oppure LineString (asse di fiume/canale).

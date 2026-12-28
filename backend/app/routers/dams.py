@@ -40,21 +40,13 @@ class DamsIn(BaseModel):
     soil: str = Field(default="loam", pattern="^(sand|loam|clay|rock)$")
 
 
-@router.post("/dams")
-def dams(body: DamsIn, client=Depends(get_client), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    from analysis.dams import find_dam_sites
-    charge(db, user)
-    fields = [f.model_dump() for f in body.fields]
-    pts = [p for f in fields for p in f["coordinates"][0]]
-    lon = sum(p[0] for p in pts) / len(pts); lat = sum(p[1] for p in pts) / len(pts)
-    clim = None
-    try:
-        from analysis.eto import eto_year
-        from analysis.suitability import _get_climate_cached
-        c, elev = _get_climate_cached(lat, lon, True)
-        clim = eto_year(c, elev, lat)
-    except Exception:  # noqa: BLE001
-        clim = None
+class DamsAtIn(DamsIn):
+    # diga in un punto segnato dall'utente, oppure invaso disegnato (anello lon/lat)
+    point: Optional[list[float]] = Field(default=None, min_length=2, max_length=2)
+    ring: Optional[list[list[float]]] = Field(default=None, min_length=4, max_length=2000)
+
+
+def _need(body, clim, fields, lat):
     need = None
     if body.need_m3 and body.need_months:
         mons = [m for m in body.need_months if 1 <= m <= 12] or list(range(1, 13))
@@ -76,6 +68,56 @@ def dams(body: DamsIn, client=Depends(get_client), user: User = Depends(get_curr
             g = Geod(ellps="WGS84")
             ha = sum(abs(g.polygon_area_perimeter([p[0] for p in f["coordinates"][0]], [p[1] for p in f["coordinates"][0]])[0]) for f in fields) / 10000.0
         need = service_need(clim, body.kc, body.weeks, body.eff, ha, body.start_month)
+    return need
+
+
+def _climate_and_need(body, fields):
+    pts = [p for f in fields for p in f["coordinates"][0]]
+    lon = sum(p[0] for p in pts) / len(pts); lat = sum(p[1] for p in pts) / len(pts)
+    clim = None
+    try:
+        from analysis.eto import eto_year
+        from analysis.suitability import _get_climate_cached
+        c, elev = _get_climate_cached(lat, lon, True)
+        clim = eto_year(c, elev, lat)
+    except Exception:  # noqa: BLE001
+        clim = None
+    return clim, _need(body, clim, fields, lat)
+
+
+@router.post("/dams/assess")
+def dams_assess(body: DamsAtIn, client=Depends(get_client), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Consiglio sulle dimensioni di una diga nel punto segnato o di un invaso disegnato."""
+    from analysis.dams import assess_pond, find_dam_sites
+    if not body.point and not body.ring:
+        raise HTTPException(422, "Serve un punto o un confine")
+    charge(db, user)
+    fields = [f.model_dump() for f in body.fields]
+    clim, need = _climate_and_need(body, fields)
+    try:
+        if body.ring:
+            out = assess_pond(client, body.ring, fields, climate=clim, need=need, soil=body.soil, runoff_c=body.runoff_c)
+            out["kind"] = "pond"
+        else:
+            out = find_dam_sites(client, fields, radius_m=body.radius_m, max_h=body.max_h, max_len_m=body.max_len_m,
+                                 min_catch_ha=body.min_catch_ha, max_catch_km2=body.max_catch_km2, runoff_c=body.runoff_c,
+                                 n_sites=1, need_m3_ha=body.need_m3_ha, climate=clim, need=need, soil=body.soil,
+                                 at=(body.point[0], body.point[1]))
+            out["kind"] = "dam"
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Errore nella valutazione: {e}")
+    out["rain_month_mm"] = [round(float(v), 1) for v in (clim or {}).get("rain_month_mm") or []]
+    return out
+
+
+@router.post("/dams")
+def dams(body: DamsIn, client=Depends(get_client), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    from analysis.dams import find_dam_sites
+    charge(db, user)
+    fields = [f.model_dump() for f in body.fields]
+    clim, need = _climate_and_need(body, fields)
     try:
         out = find_dam_sites(client, fields, radius_m=body.radius_m, max_h=body.max_h, max_len_m=body.max_len_m,
                              min_catch_ha=body.min_catch_ha, max_catch_km2=body.max_catch_km2,
