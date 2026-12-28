@@ -28,7 +28,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.355";
+const REV = "v0.6.356";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -11121,8 +11121,21 @@ export default function Page() {
             {t("Aggancia il punto all'impluvio più vicino (entro 250 m)")}</label>
           {damMine && renderDamMine()}
         </div>)}
-        {(damCfg.mode ?? "auto") === "auto" && <label className="flex items-start gap-1.5 text-[11px] text-sage-dark"><input type="checkbox" className="mt-0.5" checked={damCfg.inside !== false} onChange={(e) => setDamCfg((c) => ({ ...c, inside: e.target.checked }))} data-dam-inside />
-          <span>{t("Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.")}</span></label>}
+        {(damCfg.mode ?? "auto") === "auto" && (() => {
+          const pl = damCfg.placement ?? (damCfg.inside === false ? "out" : "both");
+          const OPT = [["in", "Nel campo", "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo."],
+            ["out", "Fuori dal campo", "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata."],
+            ["both", "Dove conviene", "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica."]] as const;
+          return (<div className="space-y-1" data-dam-placement>
+            <div className="text-[11px] text-sage-dark">{t("Posizione dell'invaso")}</div>
+            <div className="grid grid-cols-3 gap-1">
+              {OPT.map(([k, l]) => (
+                <button key={k} type="button" onClick={() => setDamCfg((c) => ({ ...c, placement: k, inside: k !== "out" }))} data-dam-placement-opt={k}
+                  className={"rounded-md px-1.5 py-1.5 text-[11px] font-semibold " + (pl === k ? "bg-brand-mid text-white" : "bg-panel text-brand-darker")}>{t(l)}</button>))}
+            </div>
+            <p className="text-[10px] text-sage-dark leading-snug">{t(OPT.find((o) => o[0] === pl)![2])}</p>
+          </div>);
+        })()}
         {(damCfg.mode ?? "auto") === "auto" && <button className="btn-primary w-full" onClick={runDams} disabled={damBusy} data-dam-run>{damBusy ? t("Ricerca in corso…") : R ? t("Ripeti la ricerca") : t("Cerca i siti per le dighe")}</button>}
         {R && (damCfg.mode ?? "auto") === "auto" && (
           <div className="space-y-2" data-dam-results>

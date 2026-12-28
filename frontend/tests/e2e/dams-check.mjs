@@ -40,6 +40,22 @@ try {
   await page.locator("[data-dam-need-res]").waitFor({ timeout: 120000 });
   const nf = await page.locator("[data-dam-need-res]").innerText(); console.log("  " + nf);
   ok(nf.includes(tot.trim()) && /la stagione dei campi/.test(nf), "Dighe dimensionate sulla stagione dei campi");
+  // posizione dell'invaso: fuori dal campo → nessun invaso occupa campi; nel campo → tutti dentro
+  await page.locator('[data-dam-placement-opt="out"]').click();
+  await page.locator("[data-dam-run]").click(); await page.waitForTimeout(800);
+  await page.waitForFunction(() => !/Ricerca in corso/.test(document.querySelector("[data-dam-run]")?.textContent || ""), null, { timeout: 120000 });
+  const outTxt = await page.locator("[data-dam-list]").innerText().catch(() => "");
+  for (const el of await page.locator("[data-dam-site] > button").all()) { await el.click(); await page.waitForTimeout(150); if (await page.locator("[data-dam-flooded]").count()) break; }
+  ok(!(await page.locator("[data-dam-flooded]").count()), "Fuori dal campo: nessun invaso occupa i campi");
+  await page.locator('[data-dam-placement-opt="in"]').click();
+  await page.locator("[data-dam-run]").click(); await page.waitForTimeout(800);
+  await page.waitForFunction(() => !/Ricerca in corso/.test(document.querySelector("[data-dam-run]")?.textContent || ""), null, { timeout: 120000 });
+  await page.waitForTimeout(400);
+  const nIn = await page.locator("[data-dam-site]").count();
+  let inside = 0;
+  for (const el of await page.locator("[data-dam-site] > button").all()) { await el.click(); await page.waitForTimeout(150); if (/dentro i campi/.test(await page.locator("[data-dam-detail]").innerText())) inside++; }
+  ok(nIn > 0 && inside === nIn, `Nel campo: ${inside}/${nIn} siti dentro i campi`);
+  await page.locator('[data-dam-placement-opt="both"]').click();
   // 2) a mano: coltura, ettari e settimane
   await page.locator('[data-dam-src-opt="manual"]').click(); await page.waitForTimeout(300);
   await page.locator("[data-dam-crop]").selectOption("mais");
@@ -109,7 +125,7 @@ try {
   await page.waitForTimeout(6000);
   const pj = await call(`/projects/${p.id}`, null, tok, "GET");
   const dm = pj.settings?.dams;
-  ok(dm?.mine?.res?.kind === "pond" && dm?.cfg?.mode === "manual", "Sito dell'utente e modo salvati nel progetto");
+  ok(dm?.mine?.res?.kind === "pond" && dm?.cfg?.mode === "manual" && dm?.cfg?.placement === "both", "Sito dell'utente e modo salvati nel progetto");
   ok(dm?.cfg?.src === "manual" && dm?.cfg?.crop === "mais" && dm?.cfg?.weeks === 10 && (dm?.res?.sites?.length ?? 0) === n, `Ricerca salvata nel progetto (${dm?.res?.sites?.length ?? 0} siti)`);
   ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; }

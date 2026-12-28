@@ -3269,6 +3269,13 @@ const EN: Dict = {
   "dentro i campi": "inside the fields",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "The reservoir takes {a} of field, to be removed from the cultivated area.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Zone: {n} fields within 15 km of «{f}» ({a}). For another zone select one of its fields.",
+  "Posizione dell'invaso": "Reservoir position",
+  "Nel campo": "In the field",
+  "Fuori dal campo": "Outside the field",
+  "Dove conviene": "Best place",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Dam and reservoir inside the fields, in the lowest valleys: the reservoir takes part of the field.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Only outside the fields, within the search radius: the reservoir takes no cultivated land.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Inside or outside: hectares of field taken by the reservoir count against it in the ranking.",
 };
 
 const FR: Dict = {
@@ -6500,6 +6507,13 @@ const FR: Dict = {
   "dentro i campi": "dans les champs",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "La retenue occupe {a} de champ, à retirer de la surface cultivée.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Zone : {n} champs à moins de 15 km de «{f}» ({a}). Pour une autre zone, sélectionnez l'un de ses champs.",
+  "Posizione dell'invaso": "Position de la retenue",
+  "Nel campo": "Dans le champ",
+  "Fuori dal campo": "Hors du champ",
+  "Dove conviene": "Au mieux",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Barrage et retenue dans les champs, dans les vallées les plus basses : la retenue occupe une partie du champ.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Seulement hors des champs, dans le rayon de recherche : la retenue ne prend pas de surface cultivée.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Dedans ou dehors : les hectares de champ occupés par la retenue jouent contre elle dans le classement.",
 };
 
 const ES: Dict = {
@@ -9731,6 +9745,13 @@ const ES: Dict = {
   "dentro i campi": "dentro de los campos",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "El embalse ocupa {a} de campo, a restar de la superficie cultivada.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Zona: {n} campos a menos de 15 km de «{f}» ({a}). Para otra zona selecciona uno de sus campos.",
+  "Posizione dell'invaso": "Posición del embalse",
+  "Nel campo": "En el campo",
+  "Fuori dal campo": "Fuera del campo",
+  "Dove conviene": "Donde convenga",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Presa y embalse dentro de los campos, en los valles más bajos: el embalse ocupa parte del campo.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Solo fuera de los campos, dentro del radio de búsqueda: el embalse no quita superficie cultivada.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Dentro o fuera: las hectáreas de campo ocupadas por el embalse cuentan en contra en la clasificación.",
 };
 
 const PT: Dict = {
@@ -12962,6 +12983,13 @@ const PT: Dict = {
   "dentro i campi": "dentro dos campos",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "A albufeira ocupa {a} de campo, a retirar da área cultivada.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Zona: {n} campos a menos de 15 km de «{f}» ({a}). Para outra zona selecione um dos seus campos.",
+  "Posizione dell'invaso": "Posição da albufeira",
+  "Nel campo": "No campo",
+  "Fuori dal campo": "Fora do campo",
+  "Dove conviene": "Onde for melhor",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Barragem e albufeira dentro dos campos, nos vales mais baixos: a albufeira ocupa parte do campo.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Só fora dos campos, dentro do raio de procura: a albufeira não tira área cultivada.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Dentro ou fora: os hectares de campo ocupados pela albufeira contam contra na classificação.",
 };
 
 const RO: Dict = {
@@ -16195,6 +16223,13 @@ const RO: Dict = {
   "dentro i campi": "în interiorul câmpurilor",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Acumularea ocupă {a} din câmp, de scăzut din suprafața cultivată.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Zonă: {n} câmpuri la cel mult 15 km de «{f}» ({a}). Pentru altă zonă selectați unul dintre câmpurile ei.",
+  "Posizione dell'invaso": "Poziția acumulării",
+  "Nel campo": "În câmp",
+  "Fuori dal campo": "În afara câmpului",
+  "Dove conviene": "Unde e mai bine",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Baraj și acumulare în interiorul câmpurilor, în văile cele mai joase: acumularea ocupă o parte din câmp.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Doar în afara câmpurilor, în raza de căutare: acumularea nu ia suprafață cultivată.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Înăuntru sau în afară: hectarele de câmp ocupate de acumulare contează în defavoarea ei în clasament.",
 };
 
 const KK: Dict = {
@@ -19428,6 +19463,13 @@ const KK: Dict = {
   "dentro i campi": "алқаптардың ішінде",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Су қоймасы алқаптың {a} алады, оны егістік аумағынан шегеру керек.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Аймақ: «{f}» маңындағы 15 км ішіндегі {n} алқап ({a}). Басқа аймақ үшін оның бір алқабын таңдаңыз.",
+  "Posizione dell'invaso": "Су қоймасының орны",
+  "Nel campo": "Алқап ішінде",
+  "Fuori dal campo": "Алқаптан тыс",
+  "Dove conviene": "Қай жерде тиімді",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Бөгет пен су қоймасы алқаптардың ішінде, ең төмен аңғарларда: қойма алқаптың бір бөлігін алады.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Тек алқаптардан тыс, іздеу радиусында: қойма егістік аумағын алмайды.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Ішінде немесе сыртында: қойма алған алқап гектарлары рейтингте кемшілік ретінде есептеледі.",
 };
 
 const AR: Dict = {
@@ -22659,6 +22701,13 @@ const AR: Dict = {
   "dentro i campi": "داخل الحقول",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "يشغل الخزان {a} من الحقل، تُطرح من المساحة المزروعة.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "المنطقة: {n} حقول ضمن 15 كم من «{f}» ({a}). لمنطقة أخرى اختر أحد حقولها.",
+  "Posizione dell'invaso": "موقع الخزان",
+  "Nel campo": "داخل الحقل",
+  "Fuori dal campo": "خارج الحقل",
+  "Dove conviene": "حيث الأفضل",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "السد والخزان داخل الحقول في أدنى الأودية: يشغل الخزان جزءاً من الحقل.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "خارج الحقول فقط ضمن نصف قطر البحث: لا يأخذ الخزان من المساحة المزروعة.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "داخل أو خارج: هكتارات الحقل التي يشغلها الخزان تُحتسب ضده في الترتيب.",
 };
 
 const ZH: Dict = {
@@ -25892,6 +25941,13 @@ const ZH: Dict = {
   "dentro i campi": "在田块内",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "水库占用 {a} 田块，需从种植面积中扣除。",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "区域：距«{f}» 15 公里内的 {n} 块田（{a}）。要换区域，请选择该区域的一块田。",
+  "Posizione dell'invaso": "水库位置",
+  "Nel campo": "田块内",
+  "Fuori dal campo": "田块外",
+  "Dove conviene": "最佳位置",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "坝和水库位于田块内最低的河谷中：水库会占用部分田块。",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "仅在田块外、搜索半径内：水库不占用种植面积。",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "内外皆可：水库占用的田块公顷数在排名中计为不利因素。",
 };
 
 const HU: Dict = {
@@ -29125,6 +29181,13 @@ const HU: Dict = {
   "dentro i campi": "a táblákon belül",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "A tározó {a} táblát foglal el, ezt le kell vonni a művelt területből.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Zóna: {n} tábla «{f}» 15 km-es körzetében ({a}). Másik zónához válassza ki annak egyik tábláját.",
+  "Posizione dell'invaso": "A tározó helye",
+  "Nel campo": "A táblán belül",
+  "Fuori dal campo": "A táblán kívül",
+  "Dove conviene": "Ahol a legjobb",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Gát és tározó a táblákon belül, a legmélyebb völgyekben: a tározó a tábla egy részét elfoglalja.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Csak a táblákon kívül, a keresési sugáron belül: a tározó nem vesz el művelt területet.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Belül vagy kívül: a tározó által elfoglalt tábla-hektárok a rangsorban hátrányt jelentenek.",
 };
 
 const ID: Dict = {
@@ -32358,6 +32421,13 @@ const ID: Dict = {
   "dentro i campi": "di dalam lahan",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Waduk menempati {a} lahan, dikurangi dari luas tanam.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Zona: {n} lahan dalam 15 km dari «{f}» ({a}). Untuk zona lain pilih salah satu lahannya.",
+  "Posizione dell'invaso": "Posisi waduk",
+  "Nel campo": "Di dalam lahan",
+  "Fuori dal campo": "Di luar lahan",
+  "Dove conviene": "Di tempat terbaik",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Bendungan dan waduk di dalam lahan, di lembah terendah: waduk mengambil sebagian lahan.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Hanya di luar lahan, dalam radius pencarian: waduk tidak mengambil luas tanam.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Di dalam atau di luar: hektar lahan yang diambil waduk dihitung merugikan dalam peringkat.",
 };
 
 const DE: Dict = {
@@ -35585,6 +35655,13 @@ const DE: Dict = {
   "dentro i campi": "innerhalb der Felder",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Der Speicher belegt {a} Feld, die von der Anbaufläche abzuziehen sind.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Zone: {n} Felder im Umkreis von 15 km um «{f}» ({a}). Für eine andere Zone eines ihrer Felder auswählen.",
+  "Posizione dell'invaso": "Lage des Speichers",
+  "Nel campo": "Im Feld",
+  "Fuori dal campo": "Außerhalb des Feldes",
+  "Dove conviene": "Wo es am besten passt",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Damm und Speicher innerhalb der Felder, in den tiefsten Tälern: der Speicher belegt einen Teil des Feldes.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Nur außerhalb der Felder, im Suchradius: der Speicher nimmt keine Anbaufläche weg.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Innen oder außen: vom Speicher belegte Feldhektar zählen in der Rangfolge dagegen.",
 };
 
 const PL: Dict = {
@@ -38814,6 +38891,13 @@ const PL: Dict = {
   "dentro i campi": "wewnątrz pól",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Zbiornik zajmuje {a} pola, do odjęcia od powierzchni uprawnej.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Strefa: {n} pól w promieniu 15 km od «{f}» ({a}). Dla innej strefy wybierz jedno z jej pól.",
+  "Posizione dell'invaso": "Położenie zbiornika",
+  "Nel campo": "Na polu",
+  "Fuori dal campo": "Poza polem",
+  "Dove conviene": "Gdzie najlepiej",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Zapora i zbiornik wewnątrz pól, w najniższych dolinach: zbiornik zajmuje część pola.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Tylko poza polami, w promieniu wyszukiwania: zbiornik nie zabiera powierzchni uprawnej.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Wewnątrz lub na zewnątrz: hektary pola zajęte przez zbiornik liczą się na jego niekorzyść w rankingu.",
 };
 
 const BG: Dict = {
@@ -42043,6 +42127,13 @@ const BG: Dict = {
   "dentro i campi": "вътре в полетата",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Язовирът заема {a} от полето, които се изваждат от обработваемата площ.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Зона: {n} полета до 15 км от «{f}» ({a}). За друга зона изберете едно от нейните полета.",
+  "Posizione dell'invaso": "Място на язовира",
+  "Nel campo": "В полето",
+  "Fuori dal campo": "Извън полето",
+  "Dove conviene": "Където е най-добре",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Стена и язовир вътре в полетата, в най-ниските долини: язовирът заема част от полето.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Само извън полетата, в радиуса на търсене: язовирът не отнема обработваема площ.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Вътре или вън: хектарите поле, заети от язовира, се отчитат срещу него в класирането.",
 };
 
 const RU: Dict = {
@@ -45272,6 +45363,13 @@ const RU: Dict = {
   "dentro i campi": "внутри полей",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Водохранилище занимает {a} поля, их нужно вычесть из посевной площади.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Зона: {n} полей в пределах 15 км от «{f}» ({a}). Для другой зоны выберите одно из её полей.",
+  "Posizione dell'invaso": "Положение водоёма",
+  "Nel campo": "В поле",
+  "Fuori dal campo": "Вне поля",
+  "Dove conviene": "Где лучше",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Плотина и водоём внутри полей, в самых низких долинах: водоём занимает часть поля.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Только вне полей, в радиусе поиска: водоём не отнимает посевную площадь.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Внутри или снаружи: гектары поля, занятые водоёмом, учитываются против него в рейтинге.",
 };
 
 const AF: Dict = {
@@ -48501,6 +48599,13 @@ const AF: Dict = {
   "dentro i campi": "binne die lande",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Die dam neem {a} van die land in, wat van die bewerkte oppervlakte afgetrek moet word.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Sone: {n} lande binne 15 km van «{f}» ({a}). Kies een van sy lande vir 'n ander sone.",
+  "Posizione dell'invaso": "Ligging van die dam",
+  "Nel campo": "In die land",
+  "Fuori dal campo": "Buite die land",
+  "Dove conviene": "Waar dit die beste is",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Damwal en dam binne die lande, in die laagste valleie: die dam neem 'n deel van die land in.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Net buite die lande, binne die soekradius: die dam neem geen bewerkte grond nie.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Binne of buite: hektare land wat die dam inneem, tel teen hom in die rangorde.",
 };
 
 const MS: Dict = {
@@ -51730,6 +51835,13 @@ const MS: Dict = {
   "dentro i campi": "di dalam ladang",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Takungan mengambil {a} ladang, untuk ditolak daripada keluasan tanaman.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Zon: {n} ladang dalam 15 km dari «{f}» ({a}). Untuk zon lain pilih salah satu ladangnya.",
+  "Posizione dell'invaso": "Kedudukan takungan",
+  "Nel campo": "Dalam ladang",
+  "Fuori dal campo": "Luar ladang",
+  "Dove conviene": "Di tempat terbaik",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Empangan dan takungan di dalam ladang, di lembah paling rendah: takungan mengambil sebahagian ladang.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Hanya di luar ladang, dalam jejari carian: takungan tidak mengambil keluasan tanaman.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Dalam atau luar: hektar ladang yang diambil takungan dikira merugikan dalam kedudukan.",
 };
 
 const VI: Dict = {
@@ -54959,6 +55071,13 @@ const VI: Dict = {
   "dentro i campi": "bên trong cánh đồng",
   "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Hồ chiếm {a} cánh đồng, cần trừ khỏi diện tích canh tác.",
   "Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.": "Vùng: {n} cánh đồng trong 15 km quanh «{f}» ({a}). Để chọn vùng khác hãy chọn một cánh đồng của vùng đó.",
+  "Posizione dell'invaso": "Vị trí hồ chứa",
+  "Nel campo": "Trong cánh đồng",
+  "Fuori dal campo": "Ngoài cánh đồng",
+  "Dove conviene": "Nơi tốt nhất",
+  "Diga e invaso dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo.": "Đập và hồ nằm trong cánh đồng, ở thung lũng thấp nhất: hồ chiếm một phần cánh đồng.",
+  "Solo fuori dai campi, entro il raggio di ricerca: l'invaso non toglie superficie coltivata.": "Chỉ ngoài cánh đồng, trong bán kính tìm kiếm: hồ không lấy diện tích canh tác.",
+  "Dentro o fuori: gli ettari di campo occupati dall'invaso contano a sfavore nella classifica.": "Trong hoặc ngoài: số héc-ta cánh đồng bị hồ chiếm được tính bất lợi trong xếp hạng.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

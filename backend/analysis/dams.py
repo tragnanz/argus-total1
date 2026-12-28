@@ -148,7 +148,7 @@ def service_need(climate: dict | None, kc: float, weeks: int, eff: float, ha: fl
 def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: float = 10.0,
                    max_len_m: float = 400.0, min_catch_ha: float = 25.0, max_catch_km2: float = 30.0,
                    runoff_c: float | None = None, n_sites: int = 6, need_m3_ha: float = 6000.0,
-                   climate: dict | None = None, need: dict | None = None, soil: str = "loam", inside: bool = True,
+                   climate: dict | None = None, need: dict | None = None, soil: str = "loam", inside: bool = True, placement: str | None = None,
                    at: tuple[float, float] | None = None, snap: bool = True,
                    axis: list[list[float]] | None = None) -> dict:
     """Con `at` (lon, lat) valuta solo la diga nel punto segnato dall'utente: impluvio più vicino
@@ -228,7 +228,15 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
 
     # celle d'impluvio candidate: entro il raggio dai campi, non dentro i campi
     # con inside le dighe si cercano anche dentro i campi (l'invaso ne occupa una parte, che pesa nella classifica)
-    near = (fdist <= radius_m).ravel() if inside else ((fdist <= radius_m).ravel() & ~fmask.ravel())
+    # placement: "in" = diga e invaso dentro i campi, "out" = fuori dai campi (non li allaga), "both" = dove conviene
+    placement = placement or ("both" if inside else "out")
+    inside = placement != "out"
+    if placement == "in":
+        near = fmask.ravel().copy()
+    elif placement == "out":
+        near = (fdist <= radius_m).ravel() & ~fmask.ravel()
+    else:
+        near = (fdist <= radius_m).ravel()
     f_tot_ha = float(fmask.sum() * cellA / 1e4)
     cand = np.where(stream & near & (catch_ha <= max_catch_km2 * 100.0) & (rec >= 0) & (up >= 0))[0]
     at_info = None
