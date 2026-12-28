@@ -3186,6 +3186,19 @@ const EN: Dict = {
   "La mia posizione (±{a} m)": "My location (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Location unavailable: allow location access in the browser",
   "Posizione non disponibile su questo dispositivo": "Location not available on this device",
+  "Consumo d'acqua": "Water use",
+  "clima del sito non ancora caricato.": "site climate not loaded yet.",
+  "Carica il clima": "Load climate",
+  "Giorno di punta ({m})": "Peak day ({m})",
+  "Settimana di punta": "Peak week",
+  "Giorno medio della stagione": "Average day of the season",
+  "Stagione ({a} → {b}, {n} mesi)": "Season ({a} → {b}, {n} months)",
+  "m³ sul campo": "m³ on the field",
+  "Fabbisogno lordo mese per mese": "Gross requirement month by month",
+  "Inizio della stagione": "Season start",
+  "Mesi più asciutti": "Driest months",
+  "Mesi di irrigazione": "Irrigation months",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "On the peak day {q} m³/h are needed for {h} hours of irrigation. Gross water: site ET₀ × Kc {kc} − {r}% of rain, divided by efficiency {e}%.",
 };
 
 const FR: Dict = {
@@ -6334,6 +6347,19 @@ const FR: Dict = {
   "La mia posizione (±{a} m)": "Ma position (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Position indisponible : autorisez l'accès à la position dans le navigateur",
   "Posizione non disponibile su questo dispositivo": "Position non disponible sur cet appareil",
+  "Consumo d'acqua": "Consommation d'eau",
+  "clima del sito non ancora caricato.": "climat du site pas encore chargé.",
+  "Carica il clima": "Charger le climat",
+  "Giorno di punta ({m})": "Jour de pointe ({m})",
+  "Settimana di punta": "Semaine de pointe",
+  "Giorno medio della stagione": "Jour moyen de la saison",
+  "Stagione ({a} → {b}, {n} mesi)": "Saison ({a} → {b}, {n} mois)",
+  "m³ sul campo": "m³ sur le champ",
+  "Fabbisogno lordo mese per mese": "Besoin brut mois par mois",
+  "Inizio della stagione": "Début de la saison",
+  "Mesi più asciutti": "Mois les plus secs",
+  "Mesi di irrigazione": "Mois d'irrigation",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Le jour de pointe il faut {q} m³/h pendant {h} heures d'irrigation. Eau brute : ET₀ du site × Kc {kc} − {r} % de la pluie, divisé par l'efficience {e} %.",
 };
 
 const ES: Dict = {
@@ -9482,6 +9508,19 @@ const ES: Dict = {
   "La mia posizione (±{a} m)": "Mi ubicación (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Ubicación no disponible: permite el acceso a la ubicación en el navegador",
   "Posizione non disponibile su questo dispositivo": "Ubicación no disponible en este dispositivo",
+  "Consumo d'acqua": "Consumo de agua",
+  "clima del sito non ancora caricato.": "clima del sitio aún no cargado.",
+  "Carica il clima": "Cargar el clima",
+  "Giorno di punta ({m})": "Día punta ({m})",
+  "Settimana di punta": "Semana punta",
+  "Giorno medio della stagione": "Día medio de la temporada",
+  "Stagione ({a} → {b}, {n} mesi)": "Temporada ({a} → {b}, {n} meses)",
+  "m³ sul campo": "m³ en el campo",
+  "Fabbisogno lordo mese per mese": "Necesidad bruta mes a mes",
+  "Inizio della stagione": "Inicio de la temporada",
+  "Mesi più asciutti": "Meses más secos",
+  "Mesi di irrigazione": "Meses de riego",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "El día punta hacen falta {q} m³/h durante {h} horas de riego. Agua bruta: ET₀ del sitio × Kc {kc} − {r} % de la lluvia, dividido por la eficiencia {e} %.",
 };
 
 const PT: Dict = {
@@ -12630,6 +12669,19 @@ const PT: Dict = {
   "La mia posizione (±{a} m)": "A minha localização (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Localização indisponível: permita o acesso à localização no navegador",
   "Posizione non disponibile su questo dispositivo": "Localização não disponível neste dispositivo",
+  "Consumo d'acqua": "Consumo de água",
+  "clima del sito non ancora caricato.": "clima do local ainda não carregado.",
+  "Carica il clima": "Carregar o clima",
+  "Giorno di punta ({m})": "Dia de ponta ({m})",
+  "Settimana di punta": "Semana de ponta",
+  "Giorno medio della stagione": "Dia médio da época",
+  "Stagione ({a} → {b}, {n} mesi)": "Época ({a} → {b}, {n} meses)",
+  "m³ sul campo": "m³ no campo",
+  "Fabbisogno lordo mese per mese": "Necessidade bruta mês a mês",
+  "Inizio della stagione": "Início da época",
+  "Mesi più asciutti": "Meses mais secos",
+  "Mesi di irrigazione": "Meses de rega",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "No dia de ponta são precisos {q} m³/h durante {h} horas de rega. Água bruta: ET₀ do local × Kc {kc} − {r}% da chuva, dividido pela eficiência {e}%.",
 };
 
 const RO: Dict = {
@@ -15780,6 +15832,19 @@ const RO: Dict = {
   "La mia posizione (±{a} m)": "Poziția mea (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Poziție indisponibilă: permiteți accesul la locație în browser",
   "Posizione non disponibile su questo dispositivo": "Poziția nu este disponibilă pe acest dispozitiv",
+  "Consumo d'acqua": "Consum de apă",
+  "clima del sito non ancora caricato.": "clima amplasamentului nu a fost încă încărcată.",
+  "Carica il clima": "Încarcă clima",
+  "Giorno di punta ({m})": "Ziua de vârf ({m})",
+  "Settimana di punta": "Săptămâna de vârf",
+  "Giorno medio della stagione": "Ziua medie a sezonului",
+  "Stagione ({a} → {b}, {n} mesi)": "Sezon ({a} → {b}, {n} luni)",
+  "m³ sul campo": "m³ pe câmp",
+  "Fabbisogno lordo mese per mese": "Necesar brut lună de lună",
+  "Inizio della stagione": "Începutul sezonului",
+  "Mesi più asciutti": "Lunile cele mai secetoase",
+  "Mesi di irrigazione": "Luni de irigare",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "În ziua de vârf sunt necesari {q} m³/h timp de {h} ore de irigare. Apă brută: ET₀ al amplasamentului × Kc {kc} − {r}% din ploaie, împărțit la eficiența {e}%.",
 };
 
 const KK: Dict = {
@@ -18930,6 +18995,19 @@ const KK: Dict = {
   "La mia posizione (±{a} m)": "Менің орным (±{a} м)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Орын қолжетімсіз: браузерде орынға рұқсат беріңіз",
   "Posizione non disponibile su questo dispositivo": "Бұл құрылғыда орын қолжетімсіз",
+  "Consumo d'acqua": "Су шығыны",
+  "clima del sito non ancora caricato.": "учаске климаты әлі жүктелмеген.",
+  "Carica il clima": "Климатты жүктеу",
+  "Giorno di punta ({m})": "Шың күні ({m})",
+  "Settimana di punta": "Шың аптасы",
+  "Giorno medio della stagione": "Маусымның орташа күні",
+  "Stagione ({a} → {b}, {n} mesi)": "Маусым ({a} → {b}, {n} ай)",
+  "m³ sul campo": "алқаптағы м³",
+  "Fabbisogno lordo mese per mese": "Ай сайынғы жалпы қажеттілік",
+  "Inizio della stagione": "Маусымның басталуы",
+  "Mesi più asciutti": "Ең құрғақ айлар",
+  "Mesi di irrigazione": "Суару айлары",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Шың күні {h} сағат суаруға {q} м³/сағ қажет. Жалпы су: учаске ET₀ × Kc {kc} − жауынның {r}%, тиімділікке {e}% бөлінген.",
 };
 
 const AR: Dict = {
@@ -22078,6 +22156,19 @@ const AR: Dict = {
   "La mia posizione (±{a} m)": "موقعي (±{a} م)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "الموقع غير متاح: اسمح بالوصول إلى الموقع في المتصفح",
   "Posizione non disponibile su questo dispositivo": "الموقع غير متاح على هذا الجهاز",
+  "Consumo d'acqua": "استهلاك المياه",
+  "clima del sito non ancora caricato.": "لم يتم تحميل مناخ الموقع بعد.",
+  "Carica il clima": "حمّل المناخ",
+  "Giorno di punta ({m})": "يوم الذروة ({m})",
+  "Settimana di punta": "أسبوع الذروة",
+  "Giorno medio della stagione": "اليوم المتوسط للموسم",
+  "Stagione ({a} → {b}, {n} mesi)": "الموسم ({a} ← {b}، {n} أشهر)",
+  "m³ sul campo": "م³ في الحقل",
+  "Fabbisogno lordo mese per mese": "الاحتياج الإجمالي شهراً بشهر",
+  "Inizio della stagione": "بداية الموسم",
+  "Mesi più asciutti": "أكثر الأشهر جفافاً",
+  "Mesi di irrigazione": "أشهر الري",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "في يوم الذروة يلزم {q} م³/ساعة لمدة {h} ساعة من الري. الماء الإجمالي: ET₀ الموقع × Kc {kc} − {r}% من المطر، مقسوماً على الكفاءة {e}%.",
 };
 
 const ZH: Dict = {
@@ -25228,6 +25319,19 @@ const ZH: Dict = {
   "La mia posizione (±{a} m)": "我的位置（±{a} 米）",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "无法获取位置：请在浏览器中允许访问位置",
   "Posizione non disponibile su questo dispositivo": "此设备无法获取位置",
+  "Consumo d'acqua": "用水量",
+  "clima del sito non ancora caricato.": "场地气候尚未加载。",
+  "Carica il clima": "加载气候",
+  "Giorno di punta ({m})": "峰值日（{m}）",
+  "Settimana di punta": "峰值周",
+  "Giorno medio della stagione": "季节平均日",
+  "Stagione ({a} → {b}, {n} mesi)": "季节（{a} → {b}，{n} 个月）",
+  "m³ sul campo": "田块立方米",
+  "Fabbisogno lordo mese per mese": "逐月毛需水量",
+  "Inizio della stagione": "季节开始",
+  "Mesi più asciutti": "最干旱的月份",
+  "Mesi di irrigazione": "灌溉月数",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "峰值日需要 {q} 立方米/小时，灌溉 {h} 小时。毛用水：场地 ET₀ × Kc {kc} − {r}% 的降雨，除以效率 {e}%。",
 };
 
 const HU: Dict = {
@@ -28378,6 +28482,19 @@ const HU: Dict = {
   "La mia posizione (±{a} m)": "Saját helyzetem (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "A helyzet nem érhető el: engedélyezze a helyhozzáférést a böngészőben",
   "Posizione non disponibile su questo dispositivo": "A helyzet ezen az eszközön nem érhető el",
+  "Consumo d'acqua": "Vízfogyasztás",
+  "clima del sito non ancora caricato.": "a terület klímája még nincs betöltve.",
+  "Carica il clima": "Klíma betöltése",
+  "Giorno di punta ({m})": "Csúcsnap ({m})",
+  "Settimana di punta": "Csúcshét",
+  "Giorno medio della stagione": "A szezon átlagos napja",
+  "Stagione ({a} → {b}, {n} mesi)": "Szezon ({a} → {b}, {n} hónap)",
+  "m³ sul campo": "m³ a táblán",
+  "Fabbisogno lordo mese per mese": "Bruttó igény hónapról hónapra",
+  "Inizio della stagione": "A szezon kezdete",
+  "Mesi più asciutti": "A legszárazabb hónapok",
+  "Mesi di irrigazione": "Öntözési hónapok",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "A csúcsnapon {q} m³/h kell {h} óra öntözéshez. Bruttó víz: a terület ET₀ × Kc {kc} − a csapadék {r}%-a, osztva a {e}% hatásfokkal.",
 };
 
 const ID: Dict = {
@@ -31528,6 +31645,19 @@ const ID: Dict = {
   "La mia posizione (±{a} m)": "Lokasi saya (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Lokasi tidak tersedia: izinkan akses lokasi di peramban",
   "Posizione non disponibile su questo dispositivo": "Lokasi tidak tersedia di perangkat ini",
+  "Consumo d'acqua": "Pemakaian air",
+  "clima del sito non ancora caricato.": "iklim lokasi belum dimuat.",
+  "Carica il clima": "Muat iklim",
+  "Giorno di punta ({m})": "Hari puncak ({m})",
+  "Settimana di punta": "Minggu puncak",
+  "Giorno medio della stagione": "Hari rata-rata musim",
+  "Stagione ({a} → {b}, {n} mesi)": "Musim ({a} → {b}, {n} bulan)",
+  "m³ sul campo": "m³ di lahan",
+  "Fabbisogno lordo mese per mese": "Kebutuhan bruto bulan per bulan",
+  "Inizio della stagione": "Awal musim",
+  "Mesi più asciutti": "Bulan terkering",
+  "Mesi di irrigazione": "Bulan irigasi",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Pada hari puncak diperlukan {q} m³/jam selama {h} jam irigasi. Air bruto: ET₀ lokasi × Kc {kc} − {r}% hujan, dibagi efisiensi {e}%.",
 };
 
 const DE: Dict = {
@@ -34672,6 +34802,19 @@ const DE: Dict = {
   "La mia posizione (±{a} m)": "Mein Standort (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Standort nicht verfügbar: Standortzugriff im Browser erlauben",
   "Posizione non disponibile su questo dispositivo": "Standort auf diesem Gerät nicht verfügbar",
+  "Consumo d'acqua": "Wasserverbrauch",
+  "clima del sito non ancora caricato.": "Standortklima noch nicht geladen.",
+  "Carica il clima": "Klima laden",
+  "Giorno di punta ({m})": "Spitzentag ({m})",
+  "Settimana di punta": "Spitzenwoche",
+  "Giorno medio della stagione": "Mittlerer Tag der Saison",
+  "Stagione ({a} → {b}, {n} mesi)": "Saison ({a} → {b}, {n} Monate)",
+  "m³ sul campo": "m³ auf dem Feld",
+  "Fabbisogno lordo mese per mese": "Bruttobedarf Monat für Monat",
+  "Inizio della stagione": "Saisonbeginn",
+  "Mesi più asciutti": "Trockenste Monate",
+  "Mesi di irrigazione": "Bewässerungsmonate",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Am Spitzentag sind {q} m³/h für {h} Stunden Bewässerung nötig. Bruttowasser: ET₀ des Standorts × Kc {kc} − {r} % des Regens, geteilt durch den Wirkungsgrad {e} %.",
 };
 
 const PL: Dict = {
@@ -37818,6 +37961,19 @@ const PL: Dict = {
   "La mia posizione (±{a} m)": "Moja pozycja (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Pozycja niedostępna: zezwól na dostęp do lokalizacji w przeglądarce",
   "Posizione non disponibile su questo dispositivo": "Pozycja niedostępna na tym urządzeniu",
+  "Consumo d'acqua": "Zużycie wody",
+  "clima del sito non ancora caricato.": "klimat terenu jeszcze niezaładowany.",
+  "Carica il clima": "Załaduj klimat",
+  "Giorno di punta ({m})": "Dzień szczytowy ({m})",
+  "Settimana di punta": "Tydzień szczytowy",
+  "Giorno medio della stagione": "Średni dzień sezonu",
+  "Stagione ({a} → {b}, {n} mesi)": "Sezon ({a} → {b}, {n} mies.)",
+  "m³ sul campo": "m³ na polu",
+  "Fabbisogno lordo mese per mese": "Zapotrzebowanie brutto miesiąc po miesiącu",
+  "Inizio della stagione": "Początek sezonu",
+  "Mesi più asciutti": "Najsuchsze miesiące",
+  "Mesi di irrigazione": "Miesiące nawadniania",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "W dniu szczytowym potrzeba {q} m³/h przez {h} godzin nawadniania. Woda brutto: ET₀ terenu × Kc {kc} − {r}% opadu, podzielone przez sprawność {e}%.",
 };
 
 const BG: Dict = {
@@ -40964,6 +41120,19 @@ const BG: Dict = {
   "La mia posizione (±{a} m)": "Моето местоположение (±{a} м)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Местоположението не е достъпно: разрешете достъпа до местоположението в браузъра",
   "Posizione non disponibile su questo dispositivo": "Местоположението не е достъпно на това устройство",
+  "Consumo d'acqua": "Потребление на вода",
+  "clima del sito non ancora caricato.": "климатът на обекта още не е зареден.",
+  "Carica il clima": "Зареди климата",
+  "Giorno di punta ({m})": "Пиков ден ({m})",
+  "Settimana di punta": "Пикова седмица",
+  "Giorno medio della stagione": "Среден ден от сезона",
+  "Stagione ({a} → {b}, {n} mesi)": "Сезон ({a} → {b}, {n} месеца)",
+  "m³ sul campo": "м³ на полето",
+  "Fabbisogno lordo mese per mese": "Брутна нужда месец по месец",
+  "Inizio della stagione": "Начало на сезона",
+  "Mesi più asciutti": "Най-сухите месеци",
+  "Mesi di irrigazione": "Месеци на напояване",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "В пиковия ден са нужни {q} м³/ч за {h} часа напояване. Брутна вода: ET₀ на обекта × Kc {kc} − {r}% от валежа, разделено на ефективността {e}%.",
 };
 
 const RU: Dict = {
@@ -44110,6 +44279,19 @@ const RU: Dict = {
   "La mia posizione (±{a} m)": "Моё местоположение (±{a} м)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Местоположение недоступно: разрешите доступ к геопозиции в браузере",
   "Posizione non disponibile su questo dispositivo": "Местоположение недоступно на этом устройстве",
+  "Consumo d'acqua": "Расход воды",
+  "clima del sito non ancora caricato.": "климат участка ещё не загружен.",
+  "Carica il clima": "Загрузить климат",
+  "Giorno di punta ({m})": "Пиковый день ({m})",
+  "Settimana di punta": "Пиковая неделя",
+  "Giorno medio della stagione": "Средний день сезона",
+  "Stagione ({a} → {b}, {n} mesi)": "Сезон ({a} → {b}, {n} мес.)",
+  "m³ sul campo": "м³ на поле",
+  "Fabbisogno lordo mese per mese": "Валовая потребность по месяцам",
+  "Inizio della stagione": "Начало сезона",
+  "Mesi più asciutti": "Самые сухие месяцы",
+  "Mesi di irrigazione": "Месяцы полива",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "В пиковый день нужно {q} м³/ч на {h} часов полива. Валовая вода: ET₀ участка × Kc {kc} − {r}% осадков, делённое на КПД {e}%.",
 };
 
 const AF: Dict = {
@@ -47256,6 +47438,19 @@ const AF: Dict = {
   "La mia posizione (±{a} m)": "My ligging (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Ligging nie beskikbaar nie: laat liggingtoegang in die blaaier toe",
   "Posizione non disponibile su questo dispositivo": "Ligging nie beskikbaar op hierdie toestel nie",
+  "Consumo d'acqua": "Waterverbruik",
+  "clima del sito non ancora caricato.": "terreinklimaat nog nie gelaai nie.",
+  "Carica il clima": "Laai klimaat",
+  "Giorno di punta ({m})": "Piekdag ({m})",
+  "Settimana di punta": "Piekweek",
+  "Giorno medio della stagione": "Gemiddelde dag van die seisoen",
+  "Stagione ({a} → {b}, {n} mesi)": "Seisoen ({a} → {b}, {n} maande)",
+  "m³ sul campo": "m³ op die land",
+  "Fabbisogno lordo mese per mese": "Bruto behoefte maand vir maand",
+  "Inizio della stagione": "Begin van die seisoen",
+  "Mesi più asciutti": "Droogste maande",
+  "Mesi di irrigazione": "Besproeiingsmaande",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Op die piekdag is {q} m³/h nodig vir {h} uur besproeiing. Bruto water: terrein-ET₀ × Kc {kc} − {r}% van die reën, gedeel deur doeltreffendheid {e}%.",
 };
 
 const MS: Dict = {
@@ -50402,6 +50597,19 @@ const MS: Dict = {
   "La mia posizione (±{a} m)": "Lokasi saya (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Lokasi tidak tersedia: benarkan akses lokasi dalam pelayar",
   "Posizione non disponibile su questo dispositivo": "Lokasi tidak tersedia pada peranti ini",
+  "Consumo d'acqua": "Penggunaan air",
+  "clima del sito non ancora caricato.": "iklim tapak belum dimuat.",
+  "Carica il clima": "Muat iklim",
+  "Giorno di punta ({m})": "Hari puncak ({m})",
+  "Settimana di punta": "Minggu puncak",
+  "Giorno medio della stagione": "Hari purata musim",
+  "Stagione ({a} → {b}, {n} mesi)": "Musim ({a} → {b}, {n} bulan)",
+  "m³ sul campo": "m³ di ladang",
+  "Fabbisogno lordo mese per mese": "Keperluan kasar bulan demi bulan",
+  "Inizio della stagione": "Mula musim",
+  "Mesi più asciutti": "Bulan paling kering",
+  "Mesi di irrigazione": "Bulan pengairan",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Pada hari puncak perlu {q} m³/j selama {h} jam pengairan. Air kasar: ET₀ tapak × Kc {kc} − {r}% hujan, dibahagi kecekapan {e}%.",
 };
 
 const VI: Dict = {
@@ -53548,6 +53756,19 @@ const VI: Dict = {
   "La mia posizione (±{a} m)": "Vị trí của tôi (±{a} m)",
   "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Không có vị trí: hãy cho phép truy cập vị trí trong trình duyệt",
   "Posizione non disponibile su questo dispositivo": "Thiết bị này không có vị trí",
+  "Consumo d'acqua": "Lượng nước tiêu thụ",
+  "clima del sito non ancora caricato.": "chưa tải khí hậu khu vực.",
+  "Carica il clima": "Tải khí hậu",
+  "Giorno di punta ({m})": "Ngày cao điểm ({m})",
+  "Settimana di punta": "Tuần cao điểm",
+  "Giorno medio della stagione": "Ngày trung bình của mùa",
+  "Stagione ({a} → {b}, {n} mesi)": "Mùa ({a} → {b}, {n} tháng)",
+  "m³ sul campo": "m³ trên cánh đồng",
+  "Fabbisogno lordo mese per mese": "Nhu cầu tổng theo từng tháng",
+  "Inizio della stagione": "Bắt đầu mùa",
+  "Mesi più asciutti": "Những tháng khô nhất",
+  "Mesi di irrigazione": "Số tháng tưới",
+  "Al giorno di punta servono {q} m³/h per {h} ore di irrigazione. Acqua lorda: ET₀ del sito × Kc {kc} − {r}% della pioggia, diviso l'efficienza {e}%.": "Ngày cao điểm cần {q} m³/h trong {h} giờ tưới. Nước tổng: ET₀ khu vực × Kc {kc} − {r}% lượng mưa, chia cho hiệu suất {e}%.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
