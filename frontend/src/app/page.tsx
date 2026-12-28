@@ -28,7 +28,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.352";
+const REV = "v0.6.353";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -11101,6 +11101,8 @@ export default function Page() {
             {t("Aggancia il punto all'impluvio più vicino (entro 250 m)")}</label>
           {damMine && renderDamMine()}
         </div>)}
+        {(damCfg.mode ?? "auto") === "auto" && <label className="flex items-start gap-1.5 text-[11px] text-sage-dark"><input type="checkbox" className="mt-0.5" checked={damCfg.inside !== false} onChange={(e) => setDamCfg((c) => ({ ...c, inside: e.target.checked }))} data-dam-inside />
+          <span>{t("Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.")}</span></label>}
         {(damCfg.mode ?? "auto") === "auto" && <button className="btn-primary w-full" onClick={runDams} disabled={damBusy} data-dam-run>{damBusy ? t("Ricerca in corso…") : R ? t("Ripeti la ricerca") : t("Cerca i siti per le dighe")}</button>}
         {R && (damCfg.mode ?? "auto") === "auto" && (
           <div className="space-y-2" data-dam-results>
@@ -11139,7 +11141,8 @@ export default function Page() {
                         <div>{t("Evaporazione dallo specchio d'acqua: {v}/anno", { v: m3(d.evap_m3) })}</div>
                         {nd && d.cover_pct != null && d.cover_pct < 100 && <div className="text-amber-700">{t("Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.", { v: uHa(d.irrigable_ha, 1), w: String(nd.weeks) })}</div>}
                         <div>{t("Terra del rilevato: {v} · {r} m³ d'acqua utile per m³ di terra", { v: m3(d.fill_m3), r: n1(d.ratio) })}</div>
-                        <div className="text-brand-darker">{dzTxt} · {t("a {v} dai campi", { v: d.dist_m >= 1000 ? uKm(d.dist_m / 1000, 1) : uM(d.dist_m) })}</div>
+                        <div className="text-brand-darker">{dzTxt}{d.dist_m > 0 ? ` · ${t("a {v} dai campi", { v: d.dist_m >= 1000 ? uKm(d.dist_m / 1000, 1) : uM(d.dist_m) })}` : ` · ${t("dentro i campi")}`}</div>
+                        {(d.flooded_field_ha ?? 0) > 0 && <div className="text-amber-700" data-dam-flooded>{t("L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.", { a: uHa(d.flooded_field_ha ?? 0, 1) })}</div>}
                         {d.depth_mean_m < 2 && <div className="text-amber-700">{t("Invaso poco profondo: gran parte dell'acqua si perde per evaporazione; meglio una diga più alta o una stretta più incassata.")}</div>}
                         {d.ratio < 3 && <div className="text-amber-700">{t("Poca acqua per la terra da muovere: sito poco conveniente.")}</div>}
                         <div className="flex gap-3 pt-1">

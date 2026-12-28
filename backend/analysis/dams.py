@@ -148,7 +148,7 @@ def service_need(climate: dict | None, kc: float, weeks: int, eff: float, ha: fl
 def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: float = 10.0,
                    max_len_m: float = 400.0, min_catch_ha: float = 25.0, max_catch_km2: float = 30.0,
                    runoff_c: float | None = None, n_sites: int = 6, need_m3_ha: float = 6000.0,
-                   climate: dict | None = None, need: dict | None = None, soil: str = "loam",
+                   climate: dict | None = None, need: dict | None = None, soil: str = "loam", inside: bool = True,
                    at: tuple[float, float] | None = None, snap: bool = True,
                    axis: list[list[float]] | None = None) -> dict:
     """Con `at` (lon, lat) valuta solo la diga nel punto segnato dall'utente: impluvio più vicino
@@ -227,7 +227,9 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
     stream = (catch_ha >= min_catch_ha)
 
     # celle d'impluvio candidate: entro il raggio dai campi, non dentro i campi
-    near = (fdist <= radius_m).ravel() & ~fmask.ravel()
+    # con inside le dighe si cercano anche dentro i campi (l'invaso ne occupa una parte, che pesa nella classifica)
+    near = (fdist <= radius_m).ravel() if inside else ((fdist <= radius_m).ravel() & ~fmask.ravel())
+    f_tot_ha = float(fmask.sum() * cellA / 1e4)
     cand = np.where(stream & near & (catch_ha <= max_catch_km2 * 100.0) & (rec >= 0) & (up >= 0))[0]
     at_info = None
     if at:
@@ -412,8 +414,9 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
             continue                                   # l'acqua aggira le spalle
         if comp[0, :].any() or comp[-1, :].any() or comp[:, 0].any() or comp[:, -1].any():
             continue                                   # invaso troppo esteso per la finestra
-        floods = bool((comp & fmask[r0:r1_, c0:c1_]).any())
-        if floods and not at:
+        fl_ha = float((comp & fmask[r0:r1_, c0:c1_]).sum() * cellA / 1e4)
+        floods = fl_ha > 0
+        if floods and not at and not inside:
             continue                                   # allagherebbe i campi
         depth = fsl - z[r0:r1_, c0:c1_][comp]
         vol = float(depth.sum() * cellA)
@@ -441,11 +444,12 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
         dz = z0 - f_max
         grav = "all" if z0 - 2.0 >= f_max else ("part" if z0 - 2.0 > f_min else "no")
         dist = float(fdist[r, c])
-        score = ratio * (1.35 if grav == "all" else 1.15 if grav == "part" else 1.0) / (1.0 + dist / 4000.0)
+        pen = 1.0 / (1.0 + 5.0 * fl_ha / max(f_tot_ha, 1.0))     # campi occupati dall'invaso
+        score = pen * ratio * (1.35 if grav == "all" else 1.15 if grav == "part" else 1.0) / (1.0 + dist / 4000.0)
         gi = (np.nonzero(comp)[0] + r0) * wp + (np.nonzero(comp)[1] + c0)
         found.append(dict(i=i, h=h, fsl=fsl, crest=crest, z0=z0, len=L[h][i], fill=fill, vol=vol, area=area,
                           catch=cha, trunc=bool(edge[i]), slope=sl, c=C, cn=cn, inflow=inflow, inflow_m=inflow_m, sim=sim, evap=evap, net=net,
-                          ratio=ratio, dz=dz, grav=grav, dist=dist, score=score, cells=gi, ends=ends, floods=floods))
+                          ratio=ratio, dz=dz, grav=grav, dist=dist, score=score, cells=gi, ends=ends, floods=floods, fl_ha=fl_ha, pen=pen))
 
     found_all = list(found)
     if need and need.get("m3", 0) > 0 and not at:
@@ -462,8 +466,8 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
         for d in found:
             g = 1.35 if d["grav"] == "all" else 1.15 if d["grav"] == "part" else 1.0
             # chi copre il fabbisogno viene prima, poi meno terra da muovere; gli altri per copertura
-            d["score"] = (1e6 + g * req / max(d["fill"], 1.0) / (1.0 + d["dist"] / 4000.0)) if d["cover"] >= 1.0 \
-                else d["cover"] * g * 1000.0 / (1.0 + d["dist"] / 4000.0)
+            d["score"] = (1e6 + d["pen"] * g * req / max(d["fill"], 1.0) / (1.0 + d["dist"] / 4000.0)) if d["cover"] >= 1.0 \
+                else d["pen"] * d["cover"] * g * 1000.0 / (1.0 + d["dist"] / 4000.0)
     options = []
     if at:
         allf = sorted(found_all, key=lambda d: d["h"])
@@ -541,7 +545,7 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
             "spill_m3": round(d["sim"]["spill"], -2), "max_fill_pct": round(min(100.0, max(d["sim"]["store"]) / max(d["vol"], 1.0) * 100.0), 1),
             "irrigable_ha": round(d["net"] / max(need["m3"] / max(need["ha"], 0.01), 1.0), 1) if need and need.get("m3") else round(d["net"] / max(need_m3_ha, 1.0), 1),
             "cover_pct": round(min(999.0, d["net"] / need["m3"] * 100.0)) if need and need.get("m3") else None,
-            "gravity": d["grav"], "dz_fields_m": round(d["dz"], 1), "dist_m": round(d["dist"]), "floods_fields": bool(d.get("floods")),
+            "gravity": d["grav"], "dz_fields_m": round(d["dz"], 1), "dist_m": round(d["dist"]), "floods_fields": bool(d.get("floods")), "flooded_field_ha": round(d.get("fl_ha", 0.0), 1),
         })
 
     # impluvi per la mappa: tracciati dalle teste verso valle (solo vicino ai campi)

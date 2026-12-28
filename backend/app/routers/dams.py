@@ -38,6 +38,7 @@ class DamsIn(BaseModel):
     need_peak_m3_day: Optional[float] = Field(default=None, ge=0, le=1e9)
     need_month_m3: Optional[list[float]] = Field(default=None, min_length=12, max_length=12)
     soil: str = Field(default="loam", pattern="^(sand|loam|clay|rock)$")
+    inside: bool = True
 
 
 class DamsAtIn(DamsIn):
@@ -124,7 +125,7 @@ def dams(body: DamsIn, client=Depends(get_client), user: User = Depends(get_curr
         out = find_dam_sites(client, fields, radius_m=body.radius_m, max_h=body.max_h, max_len_m=body.max_len_m,
                              min_catch_ha=body.min_catch_ha, max_catch_km2=body.max_catch_km2,
                              runoff_c=body.runoff_c, n_sites=body.n_sites, need_m3_ha=body.need_m3_ha,
-                             climate=clim, need=need, soil=body.soil)
+                             climate=clim, need=need, soil=body.soil, inside=body.inside)
     except Exception as e:  # noqa: BLE001
         raise HTTPException(502, f"Errore ricerca siti per dighe: {e}")
     out["rain_month_mm"] = [round(float(v), 1) for v in (clim or {}).get("rain_month_mm") or []]

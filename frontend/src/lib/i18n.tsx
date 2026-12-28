@@ -3265,6 +3265,9 @@ const EN: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus suggests position and size",
   "Scelgo io dove metterla": "I choose where to put it",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "With this axis the abutments hold at most {x} of water: the best is {h}, covering {p}% of the need. Extend the axis higher up the slopes to raise the dam.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Also search inside the fields, in the lowest valleys: the reservoir takes part of the field, and the lost hectares count in the ranking.",
+  "dentro i campi": "inside the fields",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "The reservoir takes {a} of field, to be removed from the cultivated area.",
 };
 
 const FR: Dict = {
@@ -6492,6 +6495,9 @@ const FR: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus conseille position et dimensions",
   "Scelgo io dove metterla": "Je choisis où le mettre",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Avec cet axe, les appuis tiennent au plus {x} d'eau : le meilleur est {h}, qui couvre {p} % du besoin. Prolongez l'axe plus haut sur les versants pour rehausser le barrage.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Chercher aussi à l'intérieur des champs, dans les vallées les plus basses : la retenue occupe une partie du champ, et les hectares perdus comptent dans le classement.",
+  "dentro i campi": "dans les champs",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "La retenue occupe {a} de champ, à retirer de la surface cultivée.",
 };
 
 const ES: Dict = {
@@ -9719,6 +9725,9 @@ const ES: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus aconseja posición y dimensiones",
   "Scelgo io dove metterla": "Elijo yo dónde ponerla",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Con este eje los estribos aguantan como máximo {x} de agua: la mejor es {h}, que cubre el {p} % de la necesidad. Alarga el eje más arriba en las laderas para subir la presa.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Buscar también dentro de los campos, en los valles más bajos: el embalse ocupa parte del campo y las hectáreas perdidas cuentan en la clasificación.",
+  "dentro i campi": "dentro de los campos",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "El embalse ocupa {a} de campo, a restar de la superficie cultivada.",
 };
 
 const PT: Dict = {
@@ -12946,6 +12955,9 @@ const PT: Dict = {
   "Argus consiglia posizione e dimensioni": "O Argus aconselha posição e dimensões",
   "Scelgo io dove metterla": "Escolho eu onde a colocar",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Com este eixo os encontros aguentam no máximo {x} de água: a melhor é {h}, que cobre {p}% da necessidade. Prolongue o eixo mais acima nas encostas para subir a barragem.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Procurar também dentro dos campos, nos vales mais baixos: a albufeira ocupa parte do campo e os hectares perdidos contam na classificação.",
+  "dentro i campi": "dentro dos campos",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "A albufeira ocupa {a} de campo, a retirar da área cultivada.",
 };
 
 const RO: Dict = {
@@ -16175,6 +16187,9 @@ const RO: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus recomandă poziția și dimensiunile",
   "Scelgo io dove metterla": "Aleg eu unde îl pun",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Cu acest ax, capetele țin cel mult {x} de apă: cea mai bună este {h}, care acoperă {p}% din necesar. Prelungiți axul mai sus pe versanți pentru a înălța barajul.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Caută și în interiorul câmpurilor, în văile cele mai joase: acumularea ocupă o parte din câmp, iar hectarele pierdute contează în clasament.",
+  "dentro i campi": "în interiorul câmpurilor",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Acumularea ocupă {a} din câmp, de scăzut din suprafața cultivată.",
 };
 
 const KK: Dict = {
@@ -19404,6 +19419,9 @@ const KK: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus орны мен өлшемдерін ұсынады",
   "Scelgo io dove metterla": "Қайда қоятынын өзім таңдаймын",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Бұл осьпен ұштар ең көбі {x} су ұстайды: ең жақсысы {h}, қажеттіліктің {p}% жабады. Бөгетті көтеру үшін осьті беткейлерде жоғарырақ созыңыз.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Алқаптардың ішінен де, ең төмен аңғарлардан іздеу: су қоймасы алқаптың бір бөлігін алады, жоғалған гектарлар рейтингте ескеріледі.",
+  "dentro i campi": "алқаптардың ішінде",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Су қоймасы алқаптың {a} алады, оны егістік аумағынан шегеру керек.",
 };
 
 const AR: Dict = {
@@ -22631,6 +22649,9 @@ const AR: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus يقترح الموقع والأبعاد",
   "Scelgo io dove metterla": "أختار أنا مكانه",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "مع هذا المحور تتحمل الأكتاف {x} من الماء كحد أقصى: الأفضل {h} ويغطي {p}% من الاحتياج. مدّ المحور أعلى على السفوح لرفع السد.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "ابحث أيضاً داخل الحقول في أدنى الأودية: يشغل الخزان جزءاً من الحقل، وتُحتسب الهكتارات المفقودة في الترتيب.",
+  "dentro i campi": "داخل الحقول",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "يشغل الخزان {a} من الحقل، تُطرح من المساحة المزروعة.",
 };
 
 const ZH: Dict = {
@@ -25860,6 +25881,9 @@ const ZH: Dict = {
   "Argus consiglia posizione e dimensioni": "由 Argus 建议位置和尺寸",
   "Scelgo io dove metterla": "由我选择位置",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "按此轴线，坝肩最多能挡 {x} 水深：最佳为 {h}，满足 {p}% 的需水。将轴线沿山坡向上延长即可加高坝体。",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "也在田块内部最低的河谷中搜索：水库会占用部分田块，损失的公顷数计入排名。",
+  "dentro i campi": "在田块内",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "水库占用 {a} 田块，需从种植面积中扣除。",
 };
 
 const HU: Dict = {
@@ -29089,6 +29113,9 @@ const HU: Dict = {
   "Argus consiglia posizione e dimensioni": "Az Argus javasol helyet és méretet",
   "Scelgo io dove metterla": "Én választom ki a helyét",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Ezzel a tengellyel a vállak legfeljebb {x} vizet tartanak: a legjobb {h}, amely az igény {p}%-át fedezi. Hosszabbítsa a tengelyt feljebb a lejtőkön a gát emeléséhez.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Keresés a táblákon belül is, a legmélyebb völgyekben: a tározó elfoglalja a tábla egy részét, és az elveszett hektárok számítanak a rangsorban.",
+  "dentro i campi": "a táblákon belül",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "A tározó {a} táblát foglal el, ezt le kell vonni a művelt területből.",
 };
 
 const ID: Dict = {
@@ -32318,6 +32345,9 @@ const ID: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus menyarankan posisi dan ukuran",
   "Scelgo io dove metterla": "Saya pilih tempatnya",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Dengan as ini tumpuan menahan paling banyak {x} air: yang terbaik {h}, mencukupi {p}% kebutuhan. Perpanjang as lebih tinggi di lereng untuk meninggikan bendungan.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Cari juga di dalam lahan, di lembah terendah: waduk mengambil sebagian lahan, dan hektar yang hilang dihitung dalam peringkat.",
+  "dentro i campi": "di dalam lahan",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Waduk menempati {a} lahan, dikurangi dari luas tanam.",
 };
 
 const DE: Dict = {
@@ -35541,6 +35571,9 @@ const DE: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus empfiehlt Lage und Größe",
   "Scelgo io dove metterla": "Ich wähle den Ort selbst",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Mit dieser Achse halten die Widerlager höchstens {x} Wasser: am besten ist {h}, das {p} % des Bedarfs deckt. Verlängern Sie die Achse weiter hangaufwärts, um den Damm zu erhöhen.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Auch innerhalb der Felder suchen, in den tiefsten Tälern: der Speicher belegt einen Teil des Feldes, und die verlorenen Hektar zählen in der Rangfolge.",
+  "dentro i campi": "innerhalb der Felder",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Der Speicher belegt {a} Feld, die von der Anbaufläche abzuziehen sind.",
 };
 
 const PL: Dict = {
@@ -38766,6 +38799,9 @@ const PL: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus doradza położenie i wymiary",
   "Scelgo io dove metterla": "Sam wybieram miejsce",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Przy tej osi przyczółki utrzymają najwyżej {x} wody: najlepsza jest {h}, pokrywa {p}% zapotrzebowania. Wydłuż oś wyżej na zboczach, aby podnieść zaporę.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Szukaj także wewnątrz pól, w najniższych dolinach: zbiornik zajmuje część pola, a utracone hektary liczą się w rankingu.",
+  "dentro i campi": "wewnątrz pól",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Zbiornik zajmuje {a} pola, do odjęcia od powierzchni uprawnej.",
 };
 
 const BG: Dict = {
@@ -41991,6 +42027,9 @@ const BG: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus предлага място и размери",
   "Scelgo io dove metterla": "Аз избирам къде да е",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "С тази ос опорите държат най-много {x} вода: най-добрата е {h}, която покрива {p}% от нуждата. Удължете оста по-нагоре по склоновете, за да повдигнете стената.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Търси и вътре в полетата, в най-ниските долини: язовирът заема част от полето, а изгубените хектари се отчитат в класирането.",
+  "dentro i campi": "вътре в полетата",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Язовирът заема {a} от полето, които се изваждат от обработваемата площ.",
 };
 
 const RU: Dict = {
@@ -45216,6 +45255,9 @@ const RU: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus подбирает место и размеры",
   "Scelgo io dove metterla": "Я сам выбираю место",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "При этой оси примыкания держат не более {x} воды: лучшая — {h}, покрывает {p}% потребности. Продлите ось выше по склонам, чтобы поднять плотину.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Искать и внутри полей, в самых низких долинах: водохранилище занимает часть поля, а потерянные гектары учитываются в рейтинге.",
+  "dentro i campi": "внутри полей",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Водохранилище занимает {a} поля, их нужно вычесть из посевной площади.",
 };
 
 const AF: Dict = {
@@ -48441,6 +48483,9 @@ const AF: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus stel posisie en grootte voor",
   "Scelgo io dove metterla": "Ek kies self waar",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Met hierdie as hou die skouers hoogstens {x} water: die beste is {h}, wat {p}% van die behoefte dek. Verleng die as hoër teen die hellings om die wal te verhoog.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Soek ook binne die lande, in die laagste valleie: die dam neem 'n deel van die land in, en die verlore hektare tel in die rangorde.",
+  "dentro i campi": "binne die lande",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Die dam neem {a} van die land in, wat van die bewerkte oppervlakte afgetrek moet word.",
 };
 
 const MS: Dict = {
@@ -51666,6 +51711,9 @@ const MS: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus mencadangkan kedudukan dan saiz",
   "Scelgo io dove metterla": "Saya pilih tempatnya",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Dengan paksi ini sandaran menahan paling banyak {x} air: terbaik {h}, mencukupi {p}% keperluan. Panjangkan paksi lebih tinggi di cerun untuk meninggikan empangan.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Cari juga di dalam ladang, di lembah paling rendah: takungan mengambil sebahagian ladang, dan hektar yang hilang dikira dalam kedudukan.",
+  "dentro i campi": "di dalam ladang",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Takungan mengambil {a} ladang, untuk ditolak daripada keluasan tanaman.",
 };
 
 const VI: Dict = {
@@ -54891,6 +54939,9 @@ const VI: Dict = {
   "Argus consiglia posizione e dimensioni": "Argus gợi ý vị trí và kích thước",
   "Scelgo io dove metterla": "Tôi tự chọn vị trí",
   "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Với tuyến này vai đập giữ được tối đa {x} nước: tốt nhất là {h}, đáp ứng {p}% nhu cầu. Kéo dài tuyến lên cao hơn trên sườn để nâng đập.",
+  "Cerca anche dentro i campi, nelle valli più basse: l'invaso occupa una parte del campo, e gli ettari persi contano nella classifica.": "Tìm cả bên trong cánh đồng, ở những thung lũng thấp nhất: hồ chiếm một phần cánh đồng, và số héc-ta mất đi được tính vào xếp hạng.",
+  "dentro i campi": "bên trong cánh đồng",
+  "L'invaso occupa {a} di campo, da togliere dalla superficie coltivata.": "Hồ chiếm {a} cánh đồng, cần trừ khỏi diện tích canh tác.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
