@@ -246,3 +246,10 @@ body.print-map .print-sheet { display: block; position: fixed; left: 0; top: 0; 
 .leaflet-tooltip.argus-note-label::before { display: none; }
 .leaflet-tooltip.argus-dam-label { background: #b91c1c; color: #fff; border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.35); padding: 1px 6px; font: 700 11px/1.3 Inter, system-ui, sans-serif; }
 .leaflet-tooltip.argus-dam-label::before { display: none; }
+.argus-locate { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: #fff; color: #123524; border: 2px solid rgba(0,0,0,.2) !important; border-radius: 4px; cursor: pointer; }
+.argus-locate:hover { background: #f4f4f4; }
+.argus-locate.on { color: #2563eb; }
+.argus-locate.wait svg { animation: argus-loc-pulse 1s ease-in-out infinite; }
+.argus-locate.err { color: #b91c1c; }
+@keyframes argus-loc-pulse { 50% { opacity: .3; } }
+path.argus-me { filter: drop-shadow(0 0 3px rgba(37,99,235,.6)); }

@@ -252,6 +252,8 @@ const midIcon = () => L.divIcon({ className: "", iconSize: [14, 14], iconAnchor:
 export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalProfile, onDrawChange, apiRef }: Props) {
   // Testi della mappa (tooltip, popup, suggerimenti di disegno) nella lingua scelta.
   const { t, lang } = useI18n();
+  const geoWatchRef = useRef<number | null>(null);
+  const locToggleRef = useRef<(() => void) | null>(null);
   const tRef = useRef(t);
   tRef.current = t;
   const elRef = useRef<HTMLDivElement | null>(null);
@@ -483,6 +485,57 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     };
     map.on("moveend", fitNative); fitNativeRef.current = fitNative;
     L.control.zoom({ position: "bottomleft" }).addTo(map);
+    // posizione GPS dell'utente: punto blu con cerchio di precisione, seguita mentre ci si muove
+    {
+      const meG = L.layerGroup().addTo(map);
+      let dot: L.CircleMarker | null = null, acc: L.Circle | null = null, last: L.LatLng | null = null;
+      const tt = (k: string, v?: Record<string, string>) => tRef.current(k, v);
+      const stop = (b: HTMLElement) => {
+        if (geoWatchRef.current != null) navigator.geolocation?.clearWatch(geoWatchRef.current);
+        geoWatchRef.current = null; meG.clearLayers(); dot = acc = null; last = null;
+        b.classList.remove("on", "wait"); b.title = tt("La mia posizione");
+      };
+      const Loc = L.Control.extend({
+        onAdd() {
+          const b = L.DomUtil.create("button", "argus-locate leaflet-bar") as HTMLButtonElement;
+          b.type = "button"; b.title = tt("La mia posizione"); b.setAttribute("data-locate", "");
+          b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>';
+          L.DomEvent.disableClickPropagation(b);
+          locToggleRef.current = () => b.click();
+          b.onclick = () => {
+            if (geoWatchRef.current != null) {
+              // già attiva: se il punto è fuori vista centra, altrimenti spegne
+              if (last && !map.getBounds().contains(last)) { map.setView(last, Math.max(map.getZoom(), 16)); return; }
+              stop(b); return;
+            }
+            if (!navigator.geolocation) { b.title = tt("Posizione non disponibile su questo dispositivo"); b.classList.add("err"); return; }
+            b.classList.remove("err"); b.classList.add("wait");
+            let first = true;
+            geoWatchRef.current = navigator.geolocation.watchPosition((pos) => {
+              const ll = L.latLng(pos.coords.latitude, pos.coords.longitude), r = Math.max(1, pos.coords.accuracy || 0);
+              last = ll; b.classList.remove("wait"); b.classList.add("on");
+              const lab = tt("La mia posizione (±{a} m)", { a: String(Math.round(r)) });
+              b.title = lab;
+              if (!dot) {
+                acc = L.circle(ll, { radius: r, color: "#2563eb", weight: 1, fillColor: "#3b82f6", fillOpacity: 0.12, interactive: false, className: "argus-me-acc" }).addTo(meG);
+                dot = L.circleMarker(ll, { radius: 7, color: "#fff", weight: 2.5, fillColor: "#2563eb", fillOpacity: 1, className: "argus-me" }).addTo(meG);
+              } else { dot.setLatLng(ll); acc?.setLatLng(ll); acc?.setRadius(r); }
+              dot.unbindTooltip().bindTooltip(`${lab}<br>${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}`, { direction: "top", offset: [0, -8] });
+              if (first) { first = false; map.setView(ll, Math.max(map.getZoom(), 16)); }
+            }, (err) => {
+              // un timeout o un segnale perso a posizione già trovata non spegne il tracciamento
+              if (err.code !== 1 && last) return;
+              if (err.code === 3) return;
+              stop(b); b.classList.add("err");
+              b.title = err.code === 1 ? tt("Posizione non disponibile: consenti l'accesso alla posizione nel browser") : tt("Posizione non disponibile su questo dispositivo");
+              window.alert(b.title);
+            }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+          };
+          return b;
+        },
+      });
+      new Loc({ position: "bottomleft" }).addTo(map);
+    }
     fieldsGroupRef.current = L.layerGroup().addTo(map);
     macroRef.current = L.layerGroup().addTo(map);
     waterRef.current = L.layerGroup().addTo(map);
@@ -668,7 +721,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     });
 
     setTimeout(() => map.invalidateSize(), 50);
-    return () => { map.remove(); mapRef.current = null; };
+    return () => { if (geoWatchRef.current != null) navigator.geolocation?.clearWatch(geoWatchRef.current); geoWatchRef.current = null; map.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1739,14 +1792,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         if (b && b.isValid()) map.fitBounds(b, { padding: [50, 50] });
       },
       clearReachable() { reachRef.current?.clearLayers(); },
-      locate() {
-        const map = mapRef.current; if (!map) return;
-        map.locate({ setView: true, maxZoom: 15, enableHighAccuracy: true });
-        map.once("locationfound", (e: L.LocationEvent) => {
-          L.circleMarker(e.latlng, { radius: 7, color: "#1d4ed8", weight: 2, fillColor: "#3b82f6", fillOpacity: 0.9 })
-            .bindTooltip("GPS", { permanent: false, direction: "top" }).addTo(map);
-        });
-      },
+      locate() { locToggleRef.current?.(); },
       startMeasure(cb) {
         const map = mapRef.current; if (!map) return;
         mcbRef.current = cb;

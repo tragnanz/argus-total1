@@ -3183,6 +3183,9 @@ const EN: Dict = {
   "copre il {p}%": "covers {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Evaporation from the water surface over the {w} weeks: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Not enough for the whole need: irrigates about {v} for {w} weeks, or add a second reservoir.",
+  "La mia posizione (±{a} m)": "My location (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Location unavailable: allow location access in the browser",
+  "Posizione non disponibile su questo dispositivo": "Location not available on this device",
 };
 
 const FR: Dict = {
@@ -6328,6 +6331,9 @@ const FR: Dict = {
   "copre il {p}%": "couvre {p} %",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Évaporation du plan d'eau pendant les {w} semaines : {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Ne suffit pas pour tout le besoin : irrigue environ {v} pendant {w} semaines, ou ajoutez une seconde retenue.",
+  "La mia posizione (±{a} m)": "Ma position (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Position indisponible : autorisez l'accès à la position dans le navigateur",
+  "Posizione non disponibile su questo dispositivo": "Position non disponible sur cet appareil",
 };
 
 const ES: Dict = {
@@ -9473,6 +9479,9 @@ const ES: Dict = {
   "copre il {p}%": "cubre el {p} %",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Evaporación de la lámina de agua en las {w} semanas: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "No basta para toda la necesidad: riega unas {v} durante {w} semanas, o añade un segundo embalse.",
+  "La mia posizione (±{a} m)": "Mi ubicación (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Ubicación no disponible: permite el acceso a la ubicación en el navegador",
+  "Posizione non disponibile su questo dispositivo": "Ubicación no disponible en este dispositivo",
 };
 
 const PT: Dict = {
@@ -12618,6 +12627,9 @@ const PT: Dict = {
   "copre il {p}%": "cobre {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Evaporação do plano de água nas {w} semanas: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Não chega para toda a necessidade: rega cerca de {v} durante {w} semanas, ou acrescente uma segunda albufeira.",
+  "La mia posizione (±{a} m)": "A minha localização (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Localização indisponível: permita o acesso à localização no navegador",
+  "Posizione non disponibile su questo dispositivo": "Localização não disponível neste dispositivo",
 };
 
 const RO: Dict = {
@@ -15765,6 +15777,9 @@ const RO: Dict = {
   "copre il {p}%": "acoperă {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Evaporare de pe luciul apei în cele {w} săptămâni: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Nu ajunge pentru tot necesarul: irigă circa {v} timp de {w} săptămâni, sau adăugați o a doua acumulare.",
+  "La mia posizione (±{a} m)": "Poziția mea (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Poziție indisponibilă: permiteți accesul la locație în browser",
+  "Posizione non disponibile su questo dispositivo": "Poziția nu este disponibilă pe acest dispozitiv",
 };
 
 const KK: Dict = {
@@ -18912,6 +18927,9 @@ const KK: Dict = {
   "copre il {p}%": "{p}% жабады",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "{w} аптадағы су бетінен булану: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Барлық қажеттілікке жетпейді: {w} апта бойы шамамен {v} суарады, немесе екінші су қоймасын қосыңыз.",
+  "La mia posizione (±{a} m)": "Менің орным (±{a} м)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Орын қолжетімсіз: браузерде орынға рұқсат беріңіз",
+  "Posizione non disponibile su questo dispositivo": "Бұл құрылғыда орын қолжетімсіз",
 };
 
 const AR: Dict = {
@@ -22057,6 +22075,9 @@ const AR: Dict = {
   "copre il {p}%": "يغطي {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "التبخر من سطح الماء خلال {w} أسبوع: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "لا يكفي كل الاحتياج: يروي نحو {v} لمدة {w} أسبوع، أو أضف خزاناً ثانياً.",
+  "La mia posizione (±{a} m)": "موقعي (±{a} م)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "الموقع غير متاح: اسمح بالوصول إلى الموقع في المتصفح",
+  "Posizione non disponibile su questo dispositivo": "الموقع غير متاح على هذا الجهاز",
 };
 
 const ZH: Dict = {
@@ -25204,6 +25225,9 @@ const ZH: Dict = {
   "copre il {p}%": "满足 {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "{w} 周内水面蒸发：{v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "不能满足全部需水：可灌溉约 {v} 共 {w} 周，或增加第二座水库。",
+  "La mia posizione (±{a} m)": "我的位置（±{a} 米）",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "无法获取位置：请在浏览器中允许访问位置",
+  "Posizione non disponibile su questo dispositivo": "此设备无法获取位置",
 };
 
 const HU: Dict = {
@@ -28351,6 +28375,9 @@ const HU: Dict = {
   "copre il {p}%": "{p}%-ot fedez",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Párolgás a vízfelületről a {w} hét alatt: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Nem elég a teljes igényre: kb. {v} területet öntöz {w} hétig, vagy egy második tározó kell.",
+  "La mia posizione (±{a} m)": "Saját helyzetem (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "A helyzet nem érhető el: engedélyezze a helyhozzáférést a böngészőben",
+  "Posizione non disponibile su questo dispositivo": "A helyzet ezen az eszközön nem érhető el",
 };
 
 const ID: Dict = {
@@ -31498,6 +31525,9 @@ const ID: Dict = {
   "copre il {p}%": "mencukupi {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Penguapan dari permukaan air selama {w} minggu: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Tidak cukup untuk seluruh kebutuhan: mengairi sekitar {v} selama {w} minggu, atau tambahkan waduk kedua.",
+  "La mia posizione (±{a} m)": "Lokasi saya (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Lokasi tidak tersedia: izinkan akses lokasi di peramban",
+  "Posizione non disponibile su questo dispositivo": "Lokasi tidak tersedia di perangkat ini",
 };
 
 const DE: Dict = {
@@ -34639,6 +34669,9 @@ const DE: Dict = {
   "copre il {p}%": "deckt {p} %",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Verdunstung der Wasserfläche in den {w} Wochen: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Reicht nicht für den ganzen Bedarf: bewässert etwa {v} für {w} Wochen, oder einen zweiten Speicher ergänzen.",
+  "La mia posizione (±{a} m)": "Mein Standort (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Standort nicht verfügbar: Standortzugriff im Browser erlauben",
+  "Posizione non disponibile su questo dispositivo": "Standort auf diesem Gerät nicht verfügbar",
 };
 
 const PL: Dict = {
@@ -37782,6 +37815,9 @@ const PL: Dict = {
   "copre il {p}%": "pokrywa {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Parowanie z lustra wody przez {w} tygodni: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Nie wystarcza na całe zapotrzebowanie: nawadnia około {v} przez {w} tygodni, albo dodaj drugi zbiornik.",
+  "La mia posizione (±{a} m)": "Moja pozycja (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Pozycja niedostępna: zezwól na dostęp do lokalizacji w przeglądarce",
+  "Posizione non disponibile su questo dispositivo": "Pozycja niedostępna na tym urządzeniu",
 };
 
 const BG: Dict = {
@@ -40925,6 +40961,9 @@ const BG: Dict = {
   "copre il {p}%": "покрива {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Изпарение от водната повърхност за {w} седмици: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Не стига за цялата нужда: напоява около {v} за {w} седмици, или добавете втори язовир.",
+  "La mia posizione (±{a} m)": "Моето местоположение (±{a} м)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Местоположението не е достъпно: разрешете достъпа до местоположението в браузъра",
+  "Posizione non disponibile su questo dispositivo": "Местоположението не е достъпно на това устройство",
 };
 
 const RU: Dict = {
@@ -44068,6 +44107,9 @@ const RU: Dict = {
   "copre il {p}%": "покрывает {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Испарение с водной поверхности за {w} недель: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Не хватает на всю потребность: поливает около {v} в течение {w} недель, или добавьте второе водохранилище.",
+  "La mia posizione (±{a} m)": "Моё местоположение (±{a} м)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Местоположение недоступно: разрешите доступ к геопозиции в браузере",
+  "Posizione non disponibile su questo dispositivo": "Местоположение недоступно на этом устройстве",
 };
 
 const AF: Dict = {
@@ -47211,6 +47253,9 @@ const AF: Dict = {
   "copre il {p}%": "dek {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Verdamping van die wateroppervlak in die {w} weke: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Nie genoeg vir die hele behoefte nie: besproei sowat {v} vir {w} weke, of voeg 'n tweede dam by.",
+  "La mia posizione (±{a} m)": "My ligging (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Ligging nie beskikbaar nie: laat liggingtoegang in die blaaier toe",
+  "Posizione non disponibile su questo dispositivo": "Ligging nie beskikbaar op hierdie toestel nie",
 };
 
 const MS: Dict = {
@@ -50354,6 +50399,9 @@ const MS: Dict = {
   "copre il {p}%": "mencukupi {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Penyejatan dari permukaan air dalam {w} minggu: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Tidak cukup untuk seluruh keperluan: mengairi kira-kira {v} selama {w} minggu, atau tambah takungan kedua.",
+  "La mia posizione (±{a} m)": "Lokasi saya (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Lokasi tidak tersedia: benarkan akses lokasi dalam pelayar",
+  "Posizione non disponibile su questo dispositivo": "Lokasi tidak tersedia pada peranti ini",
 };
 
 const VI: Dict = {
@@ -53497,6 +53545,9 @@ const VI: Dict = {
   "copre il {p}%": "đáp ứng {p}%",
   "Evaporazione dallo specchio d'acqua nelle {w} settimane: {v}": "Bốc hơi từ mặt nước trong {w} tuần: {v}",
   "Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.": "Không đủ cho toàn bộ nhu cầu: tưới được khoảng {v} trong {w} tuần, hoặc thêm hồ chứa thứ hai.",
+  "La mia posizione (±{a} m)": "Vị trí của tôi (±{a} m)",
+  "Posizione non disponibile: consenti l'accesso alla posizione nel browser": "Không có vị trí: hãy cho phép truy cập vị trí trong trình duyệt",
+  "Posizione non disponibile su questo dispositivo": "Thiết bị này không có vị trí",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
