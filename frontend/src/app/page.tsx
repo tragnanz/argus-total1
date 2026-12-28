@@ -28,7 +28,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.354";
+const REV = "v0.6.355";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10925,7 +10925,14 @@ export default function Page() {
     const km = (f: Field) => { const [x, y] = cen(f); return Math.hypot((x - x0) * 111.32 * Math.cos(y0 * Math.PI / 180), (y - y0) * 110.6); };
     return new Set(vis.filter((f) => km(f) <= 15).map((f) => f.id));
   }
-  const damFieldsHa = () => { const G = damGroup(); return fields.filter((f) => f.parentId == null && !f.hidden && G.has(f.id)).reduce((a, f) => a + polyAreaM2(f.geom.coordinates) / 10000, 0); };
+  // ettari dei campi della zona; un campo disegnato dentro un altro (es. una zona del domaine) non si conta due volte
+  const damFieldsHa = () => {
+    const G = damGroup();
+    const fs = fields.filter((f) => f.parentId == null && !f.hidden && G.has(f.id));
+    const cen = (f: Field) => { const r = f.geom.coordinates[0]; return [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length]; };
+    const inOther = (f: Field) => { const c = cen(f), a = polyAreaM2(f.geom.coordinates); return fs.some((g) => g.id !== f.id && polyAreaM2(g.geom.coordinates) > a && pointInRing(c as [number, number], g.geom.coordinates[0] as [number, number][])); };
+    return fs.filter((f) => !inOther(f)).reduce((a, f) => a + polyAreaM2(f.geom.coordinates) / 10000, 0);
+  };
   function damToWater(d: api.DamSite) {
     const name = `${t("Invaso diga")} D${d.id}`;
     if (watercourses.some((w) => w.name === name)) { setMsg(t("«{name}» è già fra gli invasi.", { name })); return; }
