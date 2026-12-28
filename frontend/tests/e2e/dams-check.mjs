@@ -74,6 +74,19 @@ try {
     ok(/aggiunto agli invasi ✓/.test(await page.locator("body").innerText()), "Invaso aggiunto ai corsi d'acqua");
     // sito dell'utente: punto della diga accanto alla D1
     const ax = await page.locator("path.argus-dam-axis").first().boundingBox();
+    // modo «Scelgo io dove metterla»: spariscono ricerca e siti automatici, restano gli strumenti del sito
+    await page.locator('[data-dam-mode-opt="manual"]').click(); await page.waitForTimeout(500);
+    ok(!(await page.locator("[data-dam-run]").count()) && await page.locator("[data-dam-mine]").isVisible() && !(await page.locator("path.argus-dam-axis").count()), "Modo «Scelgo io»: niente ricerca automatica, strumenti per il sito");
+    // asse disegnato di traverso alla valle, dove Argus aveva messo la D1 (allungato)
+    await page.locator("[data-dam-axis]").click(); await page.waitForTimeout(400);
+    const ayc = ax.y + ax.height / 2;
+    await page.mouse.click(ax.x - ax.width * 0.15, ayc); await page.waitForTimeout(250);
+    await page.mouse.click(ax.x + ax.width * 1.15, ayc); await page.waitForTimeout(250);
+    await page.locator('button:has-text("Fine")').first().click();
+    await page.locator("[data-dam-mine-res]").waitFor({ timeout: 120000 });
+    const ar = await page.locator("[data-dam-mine-res]").innerText(); console.log("  asse: " + ar.replace(/\s*\n\s*/g, " | ").slice(0, 300));
+    ok(/Diga sull.asse disegnato/.test(ar) && /Asse disegnato lungo/.test(ar) && /(Consiglio: acqua alta|Nessuna altezza fino a|Con questo asse le spalle)/.test(ar), "Asse forzato dall'utente: Argus dimensiona la diga su quell'asse");
+    await page.locator("[data-dam-mine-res] button", { hasText: "Chiudi" }).click(); await page.waitForTimeout(300);
     await page.locator("[data-dam-pick]").click(); await page.waitForTimeout(400);
     await page.mouse.click(ax.x + ax.width / 2 + 6, ax.y + ax.height / 2 + 4);
     await page.locator("[data-dam-mine-res]").waitFor({ timeout: 120000 });
@@ -96,7 +109,7 @@ try {
   await page.waitForTimeout(6000);
   const pj = await call(`/projects/${p.id}`, null, tok, "GET");
   const dm = pj.settings?.dams;
-  ok(dm?.mine?.res?.kind === "pond", "Sito dell'utente salvato nel progetto");
+  ok(dm?.mine?.res?.kind === "pond" && dm?.cfg?.mode === "manual", "Sito dell'utente e modo salvati nel progetto");
   ok(dm?.cfg?.src === "manual" && dm?.cfg?.crop === "mais" && dm?.cfg?.weeks === 10 && (dm?.res?.sites?.length ?? 0) === n, `Ricerca salvata nel progetto (${dm?.res?.sites?.length ?? 0} siti)`);
   ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; }

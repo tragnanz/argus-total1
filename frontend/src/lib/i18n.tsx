@@ -3253,6 +3253,18 @@ const EN: Dict = {
   "Punto della diga": "Dam point",
   "Confine dell'invaso": "Reservoir boundary",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "The reservoir lies on a drainage line with a catchment of {c}: it needs a spillway and flood protection; also consider a dam at the narrowest point («Dam point»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Draw the dam axis across the valley, from one slope to the other: click the two ends, then Finish.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "The drawn axis does not block a drainage line or the abutments are too low: draw it across the valley, from one slope to the other, with the ends higher than the water.",
+  "Diga sull'asse disegnato": "Dam on the drawn axis",
+  "Asse disegnato lungo {l} · bacino {a}": "Drawn axis {l} long · catchment {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Position forced at the marked point · catchment {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Very small catchment: little rainwater reaches here. Move onto the drainage line (see the dashed lines) or snap the point.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Mark the dam point, draw its axis or a reservoir boundary: Argus advises the lowest height or depth that covers the need, with the same month-by-month balance.",
+  "Asse della diga": "Dam axis",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Snap the point to the nearest drainage line (within 250 m)",
+  "Argus consiglia posizione e dimensioni": "Argus suggests position and size",
+  "Scelgo io dove metterla": "I choose where to put it",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "With this axis the abutments hold at most {x} of water: the best is {h}, covering {p}% of the need. Extend the axis higher up the slopes to raise the dam.",
 };
 
 const FR: Dict = {
@@ -6468,6 +6480,18 @@ const FR: Dict = {
   "Punto della diga": "Point du barrage",
   "Confine dell'invaso": "Contour de la retenue",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "La retenue est sur un talweg avec un bassin de {c} : il faut un déversoir et une protection contre les crues ; envisagez aussi un barrage au point le plus étroit («Point du barrage»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Dessinez l'axe du barrage en travers de la vallée, d'un versant à l'autre : cliquez les deux extrémités, puis Fin.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "L'axe dessiné ne barre pas de talweg ou les appuis sont trop bas : dessinez-le en travers de la vallée, d'un versant à l'autre, avec les extrémités plus hautes que l'eau.",
+  "Diga sull'asse disegnato": "Barrage sur l'axe dessiné",
+  "Asse disegnato lungo {l} · bacino {a}": "Axe dessiné de {l} · bassin {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Position imposée au point indiqué · bassin {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Bassin très petit : peu d'eau de pluie arrive ici. Placez-vous sur le talweg (lignes pointillées) ou accrochez le point.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Indiquez le point du barrage, dessinez son axe ou le contour d'une retenue : Argus conseille la hauteur ou la profondeur la plus basse qui couvre le besoin, avec le même bilan mois par mois.",
+  "Asse della diga": "Axe du barrage",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Accrocher le point au talweg le plus proche (à moins de 250 m)",
+  "Argus consiglia posizione e dimensioni": "Argus conseille position et dimensions",
+  "Scelgo io dove metterla": "Je choisis où le mettre",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Avec cet axe, les appuis tiennent au plus {x} d'eau : le meilleur est {h}, qui couvre {p} % du besoin. Prolongez l'axe plus haut sur les versants pour rehausser le barrage.",
 };
 
 const ES: Dict = {
@@ -9683,6 +9707,18 @@ const ES: Dict = {
   "Punto della diga": "Punto de la presa",
   "Confine dell'invaso": "Contorno del embalse",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "El embalse está sobre una vaguada con una cuenca de {c}: hacen falta un aliviadero y protección contra crecidas; valora también una presa en el punto más estrecho («Punto de la presa»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Dibuja el eje de la presa atravesando el valle, de una ladera a la otra: clic en los dos extremos y luego Fin.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "El eje dibujado no cierra una vaguada o los estribos son demasiado bajos: dibújalo atravesando el valle, de una ladera a otra, con los extremos más altos que el agua.",
+  "Diga sull'asse disegnato": "Presa en el eje dibujado",
+  "Asse disegnato lungo {l} · bacino {a}": "Eje dibujado de {l} · cuenca {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Posición forzada en el punto marcado · cuenca {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Cuenca muy pequeña: aquí llega poca agua de lluvia. Colócate sobre la vaguada (líneas discontinuas) o engancha el punto.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Marca el punto de la presa, dibuja su eje o el contorno de un embalse: Argus aconseja la altura o la profundidad más baja que cubre la necesidad, con el mismo balance mes a mes.",
+  "Asse della diga": "Eje de la presa",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Enganchar el punto a la vaguada más cercana (a menos de 250 m)",
+  "Argus consiglia posizione e dimensioni": "Argus aconseja posición y dimensiones",
+  "Scelgo io dove metterla": "Elijo yo dónde ponerla",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Con este eje los estribos aguantan como máximo {x} de agua: la mejor es {h}, que cubre el {p} % de la necesidad. Alarga el eje más arriba en las laderas para subir la presa.",
 };
 
 const PT: Dict = {
@@ -12898,6 +12934,18 @@ const PT: Dict = {
   "Punto della diga": "Ponto da barragem",
   "Confine dell'invaso": "Contorno da albufeira",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "A albufeira está numa linha de água com uma bacia de {c}: são precisos um descarregador e proteção contra cheias; avalie também uma barragem no ponto mais estreito («Ponto da barragem»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Desenhe o eixo da barragem atravessando o vale, de uma encosta à outra: clique nas duas extremidades e depois Fim.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "O eixo desenhado não fecha uma linha de água ou os encontros são demasiado baixos: desenhe-o atravessando o vale, de uma encosta à outra, com as extremidades mais altas que a água.",
+  "Diga sull'asse disegnato": "Barragem no eixo desenhado",
+  "Asse disegnato lungo {l} · bacino {a}": "Eixo desenhado com {l} · bacia {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Posição forçada no ponto marcado · bacia {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Bacia muito pequena: chega aqui pouca água da chuva. Coloque-se na linha de água (linhas tracejadas) ou prenda o ponto.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Marque o ponto da barragem, desenhe o seu eixo ou o contorno de uma albufeira: o Argus aconselha a altura ou a profundidade mais baixa que cobre a necessidade, com o mesmo balanço mês a mês.",
+  "Asse della diga": "Eixo da barragem",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Prender o ponto à linha de água mais próxima (até 250 m)",
+  "Argus consiglia posizione e dimensioni": "O Argus aconselha posição e dimensões",
+  "Scelgo io dove metterla": "Escolho eu onde a colocar",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Com este eixo os encontros aguentam no máximo {x} de água: a melhor é {h}, que cobre {p}% da necessidade. Prolongue o eixo mais acima nas encostas para subir a barragem.",
 };
 
 const RO: Dict = {
@@ -16115,6 +16163,18 @@ const RO: Dict = {
   "Punto della diga": "Punctul barajului",
   "Confine dell'invaso": "Conturul acumulării",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "Acumularea este pe o vale cu un bazin de {c}: sunt necesare un deversor și protecție la viituri; luați în calcul și un baraj în punctul cel mai îngust («Punctul barajului»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Desenați axul barajului de-a curmezișul văii, de pe un versant pe celălalt: clic pe cele două capete, apoi Gata.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "Axul desenat nu barează o vale sau capetele sunt prea joase: desenați-l de-a curmezișul văii, de pe un versant pe altul, cu capetele mai sus decât apa.",
+  "Diga sull'asse disegnato": "Baraj pe axul desenat",
+  "Asse disegnato lungo {l} · bacino {a}": "Ax desenat lung de {l} · bazin {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Poziție impusă în punctul marcat · bazin {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Bazin foarte mic: aici ajunge puțină apă de ploaie. Mutați-vă pe vale (liniile punctate) sau agățați punctul.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Marcați punctul barajului, desenați axul sau conturul unei acumulări: Argus recomandă cea mai mică înălțime sau adâncime care acoperă necesarul, cu același bilanț lunar.",
+  "Asse della diga": "Axul barajului",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Agață punctul de valea cea mai apropiată (până la 250 m)",
+  "Argus consiglia posizione e dimensioni": "Argus recomandă poziția și dimensiunile",
+  "Scelgo io dove metterla": "Aleg eu unde îl pun",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Cu acest ax, capetele țin cel mult {x} de apă: cea mai bună este {h}, care acoperă {p}% din necesar. Prelungiți axul mai sus pe versanți pentru a înălța barajul.",
 };
 
 const KK: Dict = {
@@ -19332,6 +19392,18 @@ const KK: Dict = {
   "Punto della diga": "Бөгет нүктесі",
   "Confine dell'invaso": "Су қоймасының шекарасы",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "Су қоймасы {c} алабы бар сайда орналасқан: су тастағыш пен тасқыннан қорғау керек; ең тар жерде бөгетті де қарастырыңыз («Бөгет нүктесі»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Бөгет осін аңғарды көлденеңінен, бір беткейден екіншісіне дейін сызыңыз: екі ұшын басыңыз, содан кейін Аяқтау.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "Сызылған ось сайды бөгемейді немесе ұштары тым төмен: оны аңғарды көлденеңінен, бір беткейден екіншісіне, ұштары судан биік етіп сызыңыз.",
+  "Diga sull'asse disegnato": "Сызылған осьтегі бөгет",
+  "Asse disegnato lungo {l} · bacino {a}": "Сызылған ось ұзындығы {l} · алап {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Белгіленген нүктеде мәжбүрлі орын · алап {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Алап өте шағын: мұнда жаңбыр суы аз келеді. Сайға жылжыңыз (үзік сызықтар) немесе нүктені тіркеңіз.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Бөгет нүктесін белгілеңіз, оның осін немесе су қоймасының шекарасын сызыңыз: Argus қажеттілікті жабатын ең төмен биіктікті немесе тереңдікті ай сайынғы бірдей баланспен ұсынады.",
+  "Asse della diga": "Бөгет осі",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Нүктені ең жақын сайға тіркеу (250 м ішінде)",
+  "Argus consiglia posizione e dimensioni": "Argus орны мен өлшемдерін ұсынады",
+  "Scelgo io dove metterla": "Қайда қоятынын өзім таңдаймын",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Бұл осьпен ұштар ең көбі {x} су ұстайды: ең жақсысы {h}, қажеттіліктің {p}% жабады. Бөгетті көтеру үшін осьті беткейлерде жоғарырақ созыңыз.",
 };
 
 const AR: Dict = {
@@ -22547,6 +22619,18 @@ const AR: Dict = {
   "Punto della diga": "نقطة السد",
   "Confine dell'invaso": "حدود الخزان",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "الخزان يقع على مجرى بحوض مساحته {c}: يلزم مفيض وحماية من الفيضانات؛ فكّر أيضاً في سد عند أضيق نقطة («نقطة السد»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "ارسم محور السد عبر الوادي من سفح إلى آخر: انقر على الطرفين ثم إنهاء.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "المحور المرسوم لا يقطع مجرى أو أن الأكتاف منخفضة جداً: ارسمه عبر الوادي من سفح إلى آخر وطرفاه أعلى من الماء.",
+  "Diga sull'asse disegnato": "سد على المحور المرسوم",
+  "Asse disegnato lungo {l} · bacino {a}": "المحور المرسوم بطول {l} · الحوض {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "موقع مفروض في النقطة المحددة · الحوض {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "حوض صغير جداً: يصل هنا القليل من مياه الأمطار. انتقل إلى المجرى (الخطوط المتقطعة) أو اربط النقطة.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "حدد نقطة السد أو ارسم محوره أو حدود خزان: ينصح Argus بأدنى ارتفاع أو عمق يغطي الاحتياج بنفس الموازنة الشهرية.",
+  "Asse della diga": "محور السد",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "اربط النقطة بأقرب مجرى (ضمن 250 م)",
+  "Argus consiglia posizione e dimensioni": "Argus يقترح الموقع والأبعاد",
+  "Scelgo io dove metterla": "أختار أنا مكانه",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "مع هذا المحور تتحمل الأكتاف {x} من الماء كحد أقصى: الأفضل {h} ويغطي {p}% من الاحتياج. مدّ المحور أعلى على السفوح لرفع السد.",
 };
 
 const ZH: Dict = {
@@ -25764,6 +25848,18 @@ const ZH: Dict = {
   "Punto della diga": "坝址",
   "Confine dell'invaso": "水库边界",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "水库位于集水面积为 {c} 的冲沟上：需要溢洪道和防洪措施；也可考虑在最窄处建坝（«坝址»）。",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "横跨河谷、从一侧山坡到另一侧绘制坝轴线：点击两个端点，然后点击完成。",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "所画轴线未拦截冲沟，或坝肩太低：请横跨河谷从一侧山坡画到另一侧，端点要高于水面。",
+  "Diga sull'asse disegnato": "所画轴线上的坝",
+  "Asse disegnato lungo {l} · bacino {a}": "所画轴线长 {l} · 集水面积 {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "在标记点强制定位 · 集水面积 {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "集水面积很小：这里汇集的雨水很少。请移到冲沟上（见虚线）或吸附该点。",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "标记坝址、绘制坝轴线或水库边界：Argus 以同样的逐月平衡，建议能满足需水的最低高度或深度。",
+  "Asse della diga": "坝轴线",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "将点吸附到最近的冲沟（250 米内）",
+  "Argus consiglia posizione e dimensioni": "由 Argus 建议位置和尺寸",
+  "Scelgo io dove metterla": "由我选择位置",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "按此轴线，坝肩最多能挡 {x} 水深：最佳为 {h}，满足 {p}% 的需水。将轴线沿山坡向上延长即可加高坝体。",
 };
 
 const HU: Dict = {
@@ -28981,6 +29077,18 @@ const HU: Dict = {
   "Punto della diga": "A gát pontja",
   "Confine dell'invaso": "A tározó határa",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "A tározó egy {c} vízgyűjtőjű völgyvonalon van: árapasztó és árvízvédelem kell; fontolja meg a gátat a legszűkebb ponton is («A gát pontja»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Rajzolja meg a gát tengelyét keresztben a völgyön, egyik lejtőtől a másikig: kattintson a két végpontra, majd Kész.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "A megrajzolt tengely nem zár el völgyvonalat, vagy a vállak túl alacsonyak: rajzolja keresztben a völgyön, egyik lejtőtől a másikig, a víznél magasabb végpontokkal.",
+  "Diga sull'asse disegnato": "Gát a megrajzolt tengelyen",
+  "Asse disegnato lungo {l} · bacino {a}": "Megrajzolt tengely {l} hosszan · vízgyűjtő {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Rögzített helyzet a megjelölt ponton · vízgyűjtő {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Nagyon kicsi vízgyűjtő: kevés esővíz jut ide. Menjen a völgyvonalra (szaggatott vonalak) vagy illessze a pontot.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Jelölje meg a gát pontját, rajzolja meg a tengelyét vagy egy tározó határát: az Argus azonos havi mérleggel ajánlja a legkisebb, igényt fedező magasságot vagy mélységet.",
+  "Asse della diga": "A gát tengelye",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "A pont illesztése a legközelebbi völgyvonalra (250 m-en belül)",
+  "Argus consiglia posizione e dimensioni": "Az Argus javasol helyet és méretet",
+  "Scelgo io dove metterla": "Én választom ki a helyét",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Ezzel a tengellyel a vállak legfeljebb {x} vizet tartanak: a legjobb {h}, amely az igény {p}%-át fedezi. Hosszabbítsa a tengelyt feljebb a lejtőkön a gát emeléséhez.",
 };
 
 const ID: Dict = {
@@ -32198,6 +32306,18 @@ const ID: Dict = {
   "Punto della diga": "Titik bendungan",
   "Confine dell'invaso": "Batas waduk",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "Waduk berada di alur air dengan daerah tangkapan {c}: perlu pelimpah dan perlindungan banjir; pertimbangkan juga bendungan di titik tersempit («Titik bendungan»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Gambar as bendungan melintang lembah, dari satu lereng ke lereng lain: klik kedua ujung, lalu Selesai.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "As yang digambar tidak menutup alur air atau tumpuannya terlalu rendah: gambar melintang lembah, dari satu lereng ke lereng lain, dengan ujung lebih tinggi dari air.",
+  "Diga sull'asse disegnato": "Bendungan pada as yang digambar",
+  "Asse disegnato lungo {l} · bacino {a}": "As digambar sepanjang {l} · daerah tangkapan {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Posisi dipaksakan di titik yang ditandai · daerah tangkapan {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Daerah tangkapan sangat kecil: sedikit air hujan sampai ke sini. Pindah ke alur air (garis putus-putus) atau tempelkan titik.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Tandai titik bendungan, gambar asnya atau batas waduk: Argus menyarankan tinggi atau kedalaman terendah yang mencukupi kebutuhan, dengan neraca bulanan yang sama.",
+  "Asse della diga": "As bendungan",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Tempelkan titik ke alur air terdekat (dalam 250 m)",
+  "Argus consiglia posizione e dimensioni": "Argus menyarankan posisi dan ukuran",
+  "Scelgo io dove metterla": "Saya pilih tempatnya",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Dengan as ini tumpuan menahan paling banyak {x} air: yang terbaik {h}, mencukupi {p}% kebutuhan. Perpanjang as lebih tinggi di lereng untuk meninggikan bendungan.",
 };
 
 const DE: Dict = {
@@ -35409,6 +35529,18 @@ const DE: Dict = {
   "Punto della diga": "Dammpunkt",
   "Confine dell'invaso": "Speichergrenze",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "Der Speicher liegt auf einer Tiefenlinie mit einem Einzugsgebiet von {c}: nötig sind eine Hochwasserentlastung und Hochwasserschutz; prüfen Sie auch einen Damm an der engsten Stelle («Dammpunkt»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Zeichnen Sie die Dammachse quer durch das Tal, von einem Hang zum anderen: die beiden Enden anklicken, dann Fertig.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "Die gezeichnete Achse sperrt keine Tiefenlinie oder die Widerlager sind zu niedrig: quer durch das Tal von Hang zu Hang zeichnen, mit Enden höher als das Wasser.",
+  "Diga sull'asse disegnato": "Damm auf der gezeichneten Achse",
+  "Asse disegnato lungo {l} · bacino {a}": "Gezeichnete Achse {l} lang · Einzugsgebiet {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Position am markierten Punkt erzwungen · Einzugsgebiet {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Sehr kleines Einzugsgebiet: hier kommt wenig Regenwasser an. Auf die Tiefenlinie gehen (gestrichelte Linien) oder den Punkt einrasten.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Dammpunkt markieren, seine Achse oder eine Speichergrenze zeichnen: Argus empfiehlt die niedrigste Höhe oder Tiefe, die den Bedarf deckt, mit derselben Monatsbilanz.",
+  "Asse della diga": "Dammachse",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Punkt an die nächste Tiefenlinie einrasten (innerhalb 250 m)",
+  "Argus consiglia posizione e dimensioni": "Argus empfiehlt Lage und Größe",
+  "Scelgo io dove metterla": "Ich wähle den Ort selbst",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Mit dieser Achse halten die Widerlager höchstens {x} Wasser: am besten ist {h}, das {p} % des Bedarfs deckt. Verlängern Sie die Achse weiter hangaufwärts, um den Damm zu erhöhen.",
 };
 
 const PL: Dict = {
@@ -38622,6 +38754,18 @@ const PL: Dict = {
   "Punto della diga": "Punkt zapory",
   "Confine dell'invaso": "Granica zbiornika",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "Zbiornik leży na dolince o zlewni {c}: potrzebny jest przelew i ochrona przed wezbraniami; rozważ też zaporę w najwęższym miejscu («Punkt zapory»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Narysuj oś zapory w poprzek doliny, od jednego zbocza do drugiego: kliknij oba końce, potem Gotowe.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "Narysowana oś nie zamyka dolinki albo przyczółki są za niskie: narysuj ją w poprzek doliny, od zbocza do zbocza, z końcami wyżej niż woda.",
+  "Diga sull'asse disegnato": "Zapora na narysowanej osi",
+  "Asse disegnato lungo {l} · bacino {a}": "Narysowana oś o długości {l} · zlewnia {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Położenie wymuszone we wskazanym punkcie · zlewnia {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Bardzo mała zlewnia: dociera tu mało wody deszczowej. Przesuń się na dolinkę (linie przerywane) lub przyciągnij punkt.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Wskaż punkt zapory, narysuj jej oś lub granicę zbiornika: Argus doradzi najniższą wysokość lub głębokość pokrywającą zapotrzebowanie, z tym samym bilansem miesięcznym.",
+  "Asse della diga": "Oś zapory",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Przyciągnij punkt do najbliższej dolinki (do 250 m)",
+  "Argus consiglia posizione e dimensioni": "Argus doradza położenie i wymiary",
+  "Scelgo io dove metterla": "Sam wybieram miejsce",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Przy tej osi przyczółki utrzymają najwyżej {x} wody: najlepsza jest {h}, pokrywa {p}% zapotrzebowania. Wydłuż oś wyżej na zboczach, aby podnieść zaporę.",
 };
 
 const BG: Dict = {
@@ -41835,6 +41979,18 @@ const BG: Dict = {
   "Punto della diga": "Точка на стената",
   "Confine dell'invaso": "Граница на язовира",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "Язовирът е върху долчина с водосбор {c}: нужни са преливник и защита от прииждания; помислете и за стена в най-тясното място («Точка на стената»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Начертайте оста на стената напречно на долината, от единия склон до другия: щракнете двата края, после Готово.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "Начертаната ос не преграждa долчина или опорите са твърде ниски: начертайте я напречно на долината, от склон до склон, с краища по-високи от водата.",
+  "Diga sull'asse disegnato": "Стена по начертаната ос",
+  "Asse disegnato lungo {l} · bacino {a}": "Начертана ос с дължина {l} · водосбор {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Принудително място в отбелязаната точка · водосбор {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Много малък водосбор: тук стига малко дъждовна вода. Преместете се върху долчината (пунктирните линии) или прихванете точката.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Отбележете точката на стената, начертайте оста ѝ или границата на язовир: Argus съветва най-ниската височина или дълбочина, която покрива нуждата, със същия месечен баланс.",
+  "Asse della diga": "Ос на стената",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Прихващане на точката към най-близката долчина (до 250 м)",
+  "Argus consiglia posizione e dimensioni": "Argus предлага място и размери",
+  "Scelgo io dove metterla": "Аз избирам къде да е",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "С тази ос опорите държат най-много {x} вода: най-добрата е {h}, която покрива {p}% от нуждата. Удължете оста по-нагоре по склоновете, за да повдигнете стената.",
 };
 
 const RU: Dict = {
@@ -45048,6 +45204,18 @@ const RU: Dict = {
   "Punto della diga": "Точка плотины",
   "Confine dell'invaso": "Граница водоёма",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "Водоём находится на тальвеге с водосбором {c}: нужны водосброс и защита от паводков; рассмотрите также плотину в самом узком месте («Точка плотины»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Нарисуйте ось плотины поперёк долины, от склона до склона: щёлкните оба конца, затем Готово.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "Нарисованная ось не перекрывает тальвег или примыкания слишком низкие: нарисуйте её поперёк долины, от склона до склона, с концами выше воды.",
+  "Diga sull'asse disegnato": "Плотина по нарисованной оси",
+  "Asse disegnato lungo {l} · bacino {a}": "Нарисованная ось длиной {l} · водосбор {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Положение задано в отмеченной точке · водосбор {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Очень маленький водосбор: сюда приходит мало дождевой воды. Сместитесь на тальвег (пунктирные линии) или привяжите точку.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Отметьте точку плотины, нарисуйте её ось или границу водоёма: Argus рекомендует наименьшую высоту или глубину, покрывающую потребность, с тем же месячным балансом.",
+  "Asse della diga": "Ось плотины",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Привязать точку к ближайшему тальвегу (в пределах 250 м)",
+  "Argus consiglia posizione e dimensioni": "Argus подбирает место и размеры",
+  "Scelgo io dove metterla": "Я сам выбираю место",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "При этой оси примыкания держат не более {x} воды: лучшая — {h}, покрывает {p}% потребности. Продлите ось выше по склонам, чтобы поднять плотину.",
 };
 
 const AF: Dict = {
@@ -48261,6 +48429,18 @@ const AF: Dict = {
   "Punto della diga": "Damwalpunt",
   "Confine dell'invaso": "Damgrens",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "Die dam lê op 'n afloopvoor met 'n opvanggebied van {c}: 'n oorloop en vloedbeskerming is nodig; oorweeg ook 'n damwal by die nouste punt («Damwalpunt»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Teken die damwalas dwars oor die vallei, van een helling na die ander: klik die twee punte, dan Klaar.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "Die getekende as sluit nie 'n afloopvoor af nie of die skouers is te laag: teken dit dwars oor die vallei, van helling tot helling, met die punte hoër as die water.",
+  "Diga sull'asse disegnato": "Damwal op die getekende as",
+  "Asse disegnato lungo {l} · bacino {a}": "Getekende as {l} lank · opvanggebied {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Posisie vasgelê by die gemerkte punt · opvanggebied {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Baie klein opvanggebied: min reënwater bereik hier. Skuif op die afloopvoor (stippellyne) of heg die punt vas.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Merk die damwalpunt, teken sy as of 'n damgrens: Argus raai die laagste hoogte of diepte aan wat die behoefte dek, met dieselfde maandelikse balans.",
+  "Asse della diga": "Damwalas",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Heg die punt aan die naaste afloopvoor (binne 250 m)",
+  "Argus consiglia posizione e dimensioni": "Argus stel posisie en grootte voor",
+  "Scelgo io dove metterla": "Ek kies self waar",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Met hierdie as hou die skouers hoogstens {x} water: die beste is {h}, wat {p}% van die behoefte dek. Verleng die as hoër teen die hellings om die wal te verhoog.",
 };
 
 const MS: Dict = {
@@ -51474,6 +51654,18 @@ const MS: Dict = {
   "Punto della diga": "Titik empangan",
   "Confine dell'invaso": "Sempadan takungan",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "Takungan berada di alur air dengan tadahan {c}: perlu alur limpah dan perlindungan banjir; pertimbangkan juga empangan di titik paling sempit («Titik empangan»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Lukis paksi empangan melintang lembah, dari satu cerun ke cerun lain: klik kedua-dua hujung, kemudian Selesai.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "Paksi yang dilukis tidak menyekat alur air atau sandarannya terlalu rendah: lukis melintang lembah, dari cerun ke cerun, dengan hujung lebih tinggi daripada air.",
+  "Diga sull'asse disegnato": "Empangan pada paksi yang dilukis",
+  "Asse disegnato lungo {l} · bacino {a}": "Paksi dilukis sepanjang {l} · tadahan {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Kedudukan dipaksa di titik yang ditanda · tadahan {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Tadahan sangat kecil: sedikit air hujan sampai di sini. Pindah ke alur air (garisan putus-putus) atau lekatkan titik.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Tanda titik empangan, lukis paksinya atau sempadan takungan: Argus menasihati ketinggian atau kedalaman terendah yang mencukupi keperluan, dengan imbangan bulanan yang sama.",
+  "Asse della diga": "Paksi empangan",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Lekatkan titik ke alur air terdekat (dalam 250 m)",
+  "Argus consiglia posizione e dimensioni": "Argus mencadangkan kedudukan dan saiz",
+  "Scelgo io dove metterla": "Saya pilih tempatnya",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Dengan paksi ini sandaran menahan paling banyak {x} air: terbaik {h}, mencukupi {p}% keperluan. Panjangkan paksi lebih tinggi di cerun untuk meninggikan empangan.",
 };
 
 const VI: Dict = {
@@ -54687,6 +54879,18 @@ const VI: Dict = {
   "Punto della diga": "Điểm đặt đập",
   "Confine dell'invaso": "Ranh giới hồ",
   "L'invaso è su un impluvio con un bacino di {c}: servono uno sfioratore e la protezione dalle piene; valuta anche una diga nel punto più stretto («Punto della diga»).": "Hồ nằm trên khe tụ thủy có lưu vực {c}: cần tràn xả lũ và bảo vệ chống lũ; cũng nên xem xét đập ở chỗ hẹp nhất («Điểm đặt đập»).",
+  "Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine.": "Vẽ tuyến đập cắt ngang thung lũng, từ sườn này sang sườn kia: nhấp hai đầu, rồi Xong.",
+  "L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.": "Tuyến đã vẽ không chặn khe tụ thủy hoặc vai đập quá thấp: hãy vẽ cắt ngang thung lũng từ sườn này sang sườn kia, hai đầu cao hơn mặt nước.",
+  "Diga sull'asse disegnato": "Đập trên tuyến đã vẽ",
+  "Asse disegnato lungo {l} · bacino {a}": "Tuyến đã vẽ dài {l} · lưu vực {a}",
+  "Posizione forzata nel punto segnato · bacino {a}": "Vị trí cố định tại điểm đã đánh dấu · lưu vực {a}",
+  "Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.": "Lưu vực rất nhỏ: ít nước mưa đến đây. Hãy dời lên khe tụ thủy (đường nét đứt) hoặc bám điểm.",
+  "Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.": "Đánh dấu điểm đặt đập, vẽ tuyến đập hoặc ranh giới hồ: Argus gợi ý chiều cao hoặc độ sâu thấp nhất đủ nhu cầu, với cùng cân bằng theo tháng.",
+  "Asse della diga": "Tuyến đập",
+  "Aggancia il punto all'impluvio più vicino (entro 250 m)": "Bám điểm vào khe tụ thủy gần nhất (trong 250 m)",
+  "Argus consiglia posizione e dimensioni": "Argus gợi ý vị trí và kích thước",
+  "Scelgo io dove metterla": "Tôi tự chọn vị trí",
+  "Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.": "Với tuyến này vai đập giữ được tối đa {x} nước: tốt nhất là {h}, đáp ứng {p}% nhu cầu. Kéo dài tuyến lên cao hơn trên sườn để nâng đập.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

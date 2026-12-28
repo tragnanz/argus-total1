@@ -28,7 +28,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.351";
+const REV = "v0.6.352";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10890,20 +10890,25 @@ export default function Page() {
     finally { setDamBusy(false); }
   }
   // Sito dell'utente: punto della diga o confine dell'invaso disegnati sulla mappa
-  const [damMine, setDamMine] = useState<{ point?: number[]; ring?: number[][]; res: api.DamAssess } | null>(null);
-  async function assessMine(where: { point?: number[]; ring?: number[][] }) {
+  const [damMine, setDamMine] = useState<{ point?: number[]; ring?: number[][]; axis?: number[][]; res: api.DamAssess } | null>(null);
+  async function assessMine(where: { point?: number[]; ring?: number[][]; axis?: number[][]; snap?: boolean }) {
     const A = damNeedArgs(); if (!A) return;
     setDamBusy(true); setMsg(t("Valuto le dimensioni dal rilievo e dalla pioggia…"));
     try {
       const r = await api.assessDam(A.polys, damCfg, A.kc, A.ha, A.eff, A.nf, where);
-      setDamMine({ ...where, res: r }); setDamSel(0);
+      const { snap: _sn, ...geo } = where;
+      setDamMine({ ...geo, res: r }); setDamSel(0);
       setMsg(t("Consiglio sulle dimensioni pronto ✓"));
     } catch (e) { setMsg((e as Error).message); }
     finally { setDamBusy(false); }
   }
   function pickDamPoint() {
     setMsg(t("Clicca sulla mappa dove vuoi la diga, sull'impluvio (Esc per annullare)."));
-    mapApi.current?.pickPoint((lat, lng) => { mapApi.current?.pickPoint(null); void assessMine({ point: [lng, lat] }); });
+    mapApi.current?.pickPoint((lat, lng) => { mapApi.current?.pickPoint(null); void assessMine({ point: [lng, lat], snap: damCfg.snap !== false }); });
+  }
+  function drawDamAxis() {
+    setMsg(t("Disegna l'asse della diga di traverso alla valle, da un versante all'altro: clic sui due estremi, poi Fine."));
+    mapApi.current?.drawShape("Line", (coords) => { if (coords.length >= 2) void assessMine({ axis: [coords[0], coords[coords.length - 1]] }); });
   }
   function drawPond() {
     setMsg(t("Disegna il confine dell'invaso: clic sui vertici, clic sul primo punto per chiudere."));
@@ -10917,7 +10922,8 @@ export default function Page() {
     setMsg(t("«{name}» aggiunto agli invasi ✓: pivot e strade lo eviteranno.", { name }));
   }
   useEffect(() => {
-    const on = tab === "dighe" && damRes;
+    const on = tab === "dighe" && damRes && (damCfg.mode ?? "auto") === "auto";
+    const showStreams = tab === "dighe" && damRes;
     const mine: { id: number; axis: number[][]; lake: number[][]; label: string }[] = [];
     if (tab === "dighe" && damMine) {
       const M = damMine.res;
@@ -10925,9 +10931,9 @@ export default function Page() {
       if (M.kind === "pond" && damMine.ring) mine.push({ id: 0, axis: [], lake: damMine.ring, label: t("Tuo") });
     }
     mapApi.current?.setDams?.([...(on ? damRes.sites.map((d) => ({ id: d.id, axis: d.axis.coordinates, lake: d.lake.coordinates[0], label: `D${d.id}` })) : []), ...mine],
-      on ? damRes.streams.features.map((f) => f.geometry.coordinates as number[][]) : [], damSel, (id) => setDamSel(id));
+      showStreams ? damRes.streams.features.map((f) => f.geometry.coordinates as number[][]) : [], damSel, (id) => setDamSel(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [damRes, damSel, tab, damMine]);
+  }, [damRes, damSel, tab, damMine, damCfg.mode]);
   // primo mese in cui l'invaso è pieno, partendo dal mese in cui è più vuoto
   function damFillMonth(d: api.DamSite): number | null {
     const f = d.fill_month_pct; if (!f || f.length !== 12) return null;
@@ -10958,15 +10964,22 @@ export default function Page() {
     const close = <button type="button" className="text-[10px] text-sage-dark hover:underline" onClick={() => { setDamMine(null); setDamSel(null); }}>✕ {t("Chiudi")}</button>;
     if (M.kind === "dam") {
       const d = M.sites[0];
-      if (!d) return (<div className="text-[11px] text-amber-700" data-dam-mine-res>{t("Nessuna diga possibile in quel punto: non c'è un impluvio entro 250 m o le sponde non salgono abbastanza entro 1,5 km. Prova più a valle, dove la valle è più stretta.")} {close}</div>);
+      if (!d) return (<div className="text-[11px] text-amber-700" data-dam-mine-res>{M.at?.axis
+        ? t("L'asse disegnato non sbarra un impluvio o le spalle sono troppo basse: disegnalo di traverso alla valle, da un versante all'altro, con gli estremi più in alto dell'acqua.")
+        : t("Nessuna diga possibile in quel punto: non c'è un impluvio entro 250 m o le sponde non salgono abbastanza entro 1,5 km. Prova più a valle, dove la valle è più stretta.")} {close}</div>);
       const fm = damFillMonth(d);
       return (
         <div className="space-y-1 text-[11px]" data-dam-mine-res>
-          <div className="flex items-baseline gap-2"><b className="flex-1 text-brand-darker">{t("Diga nel punto segnato")}</b>{close}</div>
-          <div className="text-sage-dark">{t("Impluvio a {m} m dal punto · bacino {a}", { m: n0(M.at?.snap_m ?? 0), a: uHa(d.catch_ha) })}</div>
+          <div className="flex items-baseline gap-2"><b className="flex-1 text-brand-darker">{M.at?.axis ? t("Diga sull'asse disegnato") : t("Diga nel punto segnato")}</b>{close}</div>
+          <div className="text-sage-dark">{M.at?.axis ? t("Asse disegnato lungo {l} · bacino {a}", { l: uM(M.at.axis_len_m ?? 0), a: uHa(d.catch_ha) })
+            : M.at?.forced ? t("Posizione forzata nel punto segnato · bacino {a}", { a: uHa(d.catch_ha) })
+            : t("Impluvio a {m} m dal punto · bacino {a}", { m: n0(M.at?.snap_m ?? 0), a: uHa(d.catch_ha) })}</div>
+          {d.catch_ha < 10 && <div className="text-amber-700">{t("Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.")}</div>}
           <p className="bg-white rounded-md px-2 py-1.5 text-brand-darker" data-dam-mine-rec>{(d.cover_pct ?? 100) >= 100
             ? t("Consiglio: acqua alta {h}, diga lunga {l}, invaso {v}: copre il fabbisogno.", { h: uM(d.h_m, 1), l: uM(d.len_m), v: `${n0(d.vol_m3)} m³` })
-            : t("Nessuna altezza fino a {x} copre tutto il fabbisogno: la migliore è {h} (diga lunga {l}), che ne copre il {p}%.", { x: uM(damCfg.max_h), h: uM(d.h_m, 1), l: uM(d.len_m), p: String(d.cover_pct) })}
+            : M.at?.axis && Math.max(...M.options.map((o) => o.h_m)) < damCfg.max_h
+              ? t("Con questo asse le spalle reggono al massimo {x} d'acqua: la migliore è {h}, che copre il {p}% del fabbisogno. Allunga l'asse più in alto sui versanti per alzare la diga.", { x: uM(Math.max(...M.options.map((o) => o.h_m)), 1), h: uM(d.h_m, 1), p: String(d.cover_pct) })
+              : t("Nessuna altezza fino a {x} copre tutto il fabbisogno: la migliore è {h} (diga lunga {l}), che ne copre il {p}%.", { x: uM(damCfg.max_h), h: uM(d.h_m, 1), l: uM(d.len_m), p: String(d.cover_pct) })}
             {" "}{fm != null ? t("pieno a fine {m}", { m: monL(fm) }) : t("arriva al {p}% nella stagione delle piogge", { p: String(Math.round(d.max_fill_pct ?? 0)) })}.</p>
           {d.floods_fields && <div className="text-amber-700">{t("Attenzione: con questa altezza l'invaso allaga una parte dei campi.")}</div>}
           <table className="w-full tabular-nums" data-dam-mine-table><thead><tr className="text-sage-dark"><th className="text-left font-normal">{t("Acqua")}</th><th className="text-right font-normal">{t("Diga")}</th><th className="text-right font-normal">{t("Invaso")}</th><th className="text-right font-normal">{t("Fabbisogno")}</th><th className="text-right font-normal">{t("Pieno")}</th></tr></thead><tbody>
@@ -11027,6 +11040,11 @@ export default function Page() {
     return (
       <div className="space-y-3" data-dams>
         <p className="text-[11px] text-sage-dark leading-snug">{t("Cerca sul rilievo attorno ai campi le strette degli impluvi dove una diga in terra corta trattiene molta acqua di pioggia. Per ogni sito stima invaso, bacino a monte, afflusso di un anno medio, evaporazione e terra del rilevato. Serve all'inizio del progetto, dove non c'è un fiume perenne da cui prendere l'acqua.")}</p>
+        <div className="grid grid-cols-2 gap-1" data-dam-mode>
+          {([["auto", "Argus consiglia posizione e dimensioni"], ["manual", "Scelgo io dove metterla"]] as const).map(([k, l]) => (
+            <button key={k} type="button" onClick={() => setDamCfg((c) => ({ ...c, mode: k }))} data-dam-mode-opt={k}
+              className={"rounded-lg px-2 py-2 text-[11px] leading-tight font-semibold " + ((damCfg.mode ?? "auto") === k ? "bg-brand-darker text-white" : "bg-panel text-brand-darker")}>{t(l)}</button>))}
+        </div>
         <div className="space-y-1.5 bg-panel rounded-lg px-2.5 py-2" data-dam-need>
           <div className="text-[12px] font-semibold text-brand-darker">{t("Dimensionamento dell'invaso")}</div>
           <div className="flex gap-1" data-dam-src>
@@ -11064,23 +11082,27 @@ export default function Page() {
             {([["sand", "Sabbioso, si infiltra molto (gruppo A)"], ["loam", "Medio impasto (gruppo B)"], ["clay", "Argilloso o crostoso (gruppo C)"], ["rock", "Roccioso, sottile o compattato (gruppo D)"]] as const).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}
           </select></label>
         <div className="grid grid-cols-2 gap-2">
-          {NUM.map((x) => (
+          {NUM.filter((x) => (damCfg.mode ?? "auto") === "auto" || x.k === "max_h" || x.k === "runoff_c").map((x) => (
             <label key={x.k} className="text-[11px] text-sage-dark">{t(x.l)}
-              <NumInput type="number" min={x.min} max={x.max} step={x.step} value={damCfg[x.k]} data-dam-cfg={x.k}
+              <NumInput type="number" min={x.min} max={x.max} step={x.step} value={damCfg[x.k] as number} data-dam-cfg={x.k}
                 onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v)) setDamCfg((c) => ({ ...c, [x.k]: Math.max(x.k === "runoff_c" ? 0 : x.min, Math.min(x.max, v)) })); }}
                 className="field-input mt-0.5 px-2 py-1.5 text-sm" /></label>))}
         </div>
+        {(damCfg.mode ?? "auto") === "manual" && (
         <div className="bg-panel rounded-lg px-2.5 py-2 space-y-1.5" data-dam-mine>
           <div className="text-[12px] font-semibold text-brand-darker">{t("Valuta un sito tuo")}</div>
-          <p className="text-[10px] text-sage-dark leading-snug">{t("Segna il punto della diga o disegna il confine di un invaso: consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.")}</p>
-          <div className="grid grid-cols-2 gap-1.5">
+          <p className="text-[10px] text-sage-dark leading-snug">{t("Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.")}</p>
+          <div className="grid grid-cols-3 gap-1.5">
             <button type="button" className="btn-ghost text-[11px] py-1.5" onClick={pickDamPoint} disabled={damBusy} data-dam-pick>📍 {t("Punto della diga")}</button>
+            <button type="button" className="btn-ghost text-[11px] py-1.5" onClick={drawDamAxis} disabled={damBusy} data-dam-axis>━ {t("Asse della diga")}</button>
             <button type="button" className="btn-ghost text-[11px] py-1.5" onClick={drawPond} disabled={damBusy} data-dam-pond>⬠ {t("Confine dell'invaso")}</button>
           </div>
+          <label className="flex items-center gap-1.5 text-[11px] text-sage-dark"><input type="checkbox" checked={damCfg.snap !== false} onChange={(e) => setDamCfg((c) => ({ ...c, snap: e.target.checked }))} data-dam-snap />
+            {t("Aggancia il punto all'impluvio più vicino (entro 250 m)")}</label>
           {damMine && renderDamMine()}
-        </div>
-        <button className="btn-primary w-full" onClick={runDams} disabled={damBusy} data-dam-run>{damBusy ? t("Ricerca in corso…") : R ? t("Ripeti la ricerca") : t("Cerca i siti per le dighe")}</button>
-        {R && (
+        </div>)}
+        {(damCfg.mode ?? "auto") === "auto" && <button className="btn-primary w-full" onClick={runDams} disabled={damBusy} data-dam-run>{damBusy ? t("Ricerca in corso…") : R ? t("Ripeti la ricerca") : t("Cerca i siti per le dighe")}</button>}
+        {R && (damCfg.mode ?? "auto") === "auto" && (
           <div className="space-y-2" data-dam-results>
             <p className="text-[11px] text-sage-dark" data-dam-summary>{t("Pioggia {r} mm/anno · ET₀ {e} mm/anno · rilievo a {m} m · {n} strette valutate", { r: n0(R.rain_year_mm), e: n0(R.eto_year_mm), m: n0(R.res_m), n: n0(R.evaluated) })}</p>
             {nd && nd.source === "fields" && <p className="text-[12px] text-brand-darker bg-panel rounded-lg px-2.5 py-2" data-dam-need-res>{t("Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).", { v: m3(nd.m3), ha: uHa(nd.ha, 1), a: MONTHS[nd.month_from - 1], b: MONTHS[nd.month_to - 1] })}</p>}

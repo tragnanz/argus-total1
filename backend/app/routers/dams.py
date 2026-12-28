@@ -44,6 +44,8 @@ class DamsAtIn(DamsIn):
     # diga in un punto segnato dall'utente, oppure invaso disegnato (anello lon/lat)
     point: Optional[list[float]] = Field(default=None, min_length=2, max_length=2)
     ring: Optional[list[list[float]]] = Field(default=None, min_length=4, max_length=2000)
+    axis: Optional[list[list[float]]] = Field(default=None, min_length=2, max_length=200)
+    snap: bool = True
 
 
 def _need(body, clim, fields, lat):
@@ -89,7 +91,7 @@ def _climate_and_need(body, fields):
 def dams_assess(body: DamsAtIn, client=Depends(get_client), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Consiglio sulle dimensioni di una diga nel punto segnato o di un invaso disegnato."""
     from analysis.dams import assess_pond, find_dam_sites
-    if not body.point and not body.ring:
+    if not body.point and not body.ring and not body.axis:
         raise HTTPException(422, "Serve un punto o un confine")
     charge(db, user)
     fields = [f.model_dump() for f in body.fields]
@@ -102,7 +104,7 @@ def dams_assess(body: DamsAtIn, client=Depends(get_client), user: User = Depends
             out = find_dam_sites(client, fields, radius_m=body.radius_m, max_h=body.max_h, max_len_m=body.max_len_m,
                                  min_catch_ha=body.min_catch_ha, max_catch_km2=body.max_catch_km2, runoff_c=body.runoff_c,
                                  n_sites=1, need_m3_ha=body.need_m3_ha, climate=clim, need=need, soil=body.soil,
-                                 at=(body.point[0], body.point[1]))
+                                 at=(body.point[0], body.point[1]) if body.point else None, snap=body.snap, axis=body.axis)
             out["kind"] = "dam"
     except ValueError as e:
         raise HTTPException(422, str(e))

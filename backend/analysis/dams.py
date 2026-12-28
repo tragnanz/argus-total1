@@ -149,10 +149,13 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
                    max_len_m: float = 400.0, min_catch_ha: float = 25.0, max_catch_km2: float = 30.0,
                    runoff_c: float | None = None, n_sites: int = 6, need_m3_ha: float = 6000.0,
                    climate: dict | None = None, need: dict | None = None, soil: str = "loam",
-                   at: tuple[float, float] | None = None) -> dict:
+                   at: tuple[float, float] | None = None, snap: bool = True,
+                   axis: list[list[float]] | None = None) -> dict:
     """Con `at` (lon, lat) valuta solo la diga nel punto segnato dall'utente: impluvio più vicino
     (entro ~250 m), tutte le altezze, e consiglia la più bassa che copre il fabbisogno."""
     from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates
+    if axis and len(axis) >= 2:
+        at = ((axis[0][0] + axis[-1][0]) / 2.0, (axis[0][1] + axis[-1][1]) / 2.0)
     if at:
         max_len_m = max(max_len_m, 1500.0)
 
@@ -238,8 +241,35 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
                 ii = rr_ * wp + cc_
                 if rec[ii] >= 0 and up[ii] >= 0 and acc[ii] > best_a:
                     best_a, best_i = float(acc[ii]), ii
+        if not snap:                                   # posizione forzata: la cella del punto
+            ii = ra * wp + ca
+            best_i = ii if 0 <= ra < hp and 0 <= ca < wp and rec[ii] >= 0 else -1
+        axis_g = None; axis_len = None
+        if axis and len(axis) >= 2:
+            # asse disegnato: la diga sta esattamente lì; il fondo è il punto più basso lungo l'asse
+            (xa, ya), (xb, yb) = to_utm.transform(axis[0][0], axis[0][1]), to_utm.transform(axis[-1][0], axis[-1][1])
+            ra_, ca_ = (maxy - ya) / res - 0.5, (xa - minx) / res - 0.5
+            rb_, cb_ = (maxy - yb) / res - 0.5, (xb - minx) / res - 0.5
+            nn = max(2, int(math.hypot(rb_ - ra_, cb_ - ca_) / 0.3))
+            tt = np.linspace(0, 1, nn + 1)
+            rr0 = ra_ + (rb_ - ra_) * tt; cc0 = ca_ + (cb_ - ca_) * tt
+            okk = (rr0 >= 0) & (rr0 <= hp - 1) & (cc0 >= 0) & (cc0 <= wp - 1)
+            zz0 = map_coordinates(z, [np.clip(rr0, 0, hp - 1), np.clip(cc0, 0, wp - 1)], order=1)
+            zz0[~okk] = 1e9
+            # l'impluvio è la cella dell'asse (o accanto) che drena di più
+            best_i, best_a, kmin = -1, -1.0, int(np.argmin(zz0))
+            for kk in range(len(rr0)):
+                if not okk[kk]:
+                    continue
+                for dr in (-1, 0, 1):
+                    for dc in (-1, 0, 1):
+                        ri, ci = int(round(rr0[kk])) + dr, int(round(cc0[kk])) + dc
+                        if 0 <= ri < hp and 0 <= ci < wp and rec[ri * wp + ci] >= 0 and acc[ri * wp + ci] > best_a:
+                            best_a, best_i, kmin = float(acc[ri * wp + ci]), ri * wp + ci, kk
+            axis_g = (rr0, cc0, kmin)
+            axis_len = math.hypot(xb - xa, yb - ya)
         cand = np.array([best_i] if best_i >= 0 else [], dtype=np.int64)
-        at_info = {"snap_m": round(math.hypot((best_i // wp - ra), (best_i % wp - ca)) * res) if best_i >= 0 else None,
+        at_info = {"forced": (not snap) or bool(axis), "axis": bool(axis), "axis_len_m": round(axis_len) if axis_len else None, "snap_m": round(math.hypot((best_i // wp - ra), (best_i % wp - ca)) * res) if best_i >= 0 else None,
                    "catch_ha": round(float(catch_ha[best_i]), 1) if best_i >= 0 else 0.0}
 
     def walk(i, k, nxt):
@@ -266,6 +296,31 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
             continue
         px, py = -vy / nv, vx / nv                      # perpendicolare
         sides = []
+        if at and axis_g is not None:
+            # spalle lungo l'asse disegnato, dal punto più basso verso i due estremi (oltre l'estremo: niente spalla)
+            rr0, cc0, kmin = axis_g
+            for seg in (slice(kmin, None), slice(kmin, None, -1) if kmin > 0 else slice(0, 1)):
+                rs_, cs_ = rr0[seg], cc0[seg]
+                dd_ = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(rs_), np.diff(cs_)))])
+                rr = np.interp(sgrid, dd_, rs_, right=np.nan); cc = np.interp(sgrid, dd_, cs_, right=np.nan)
+                ok = np.isfinite(rr)
+                zz = map_coordinates(z, [np.clip(np.nan_to_num(rr), 0, hp - 1), np.clip(np.nan_to_num(cc), 0, wp - 1)], order=1)
+                zz[~ok] = -1e9
+                rr = np.where(ok, rr, rr0[-1]); cc = np.where(ok, cc, cc0[-1])
+                sides.append((rr, cc, zz))
+            z0 = float(np.min(map_coordinates(z, [rr0, cc0], order=1)))
+            prof[i] = (z0, sides)
+            for h in heights:
+                crest = z0 + h + (1.0 if h <= 6 else 1.5)
+                tot = 0.0; fine = True
+                for (_rr, _cc, zz) in sides:
+                    hit = np.nonzero(zz >= crest)[0]
+                    if not hit.size:
+                        fine = False; break
+                    tot += sgrid[hit[0]] * res
+                if fine:
+                    L[h][i] = tot
+            continue
         for sg in (1.0, -1.0):
             cc = c + sg * px * sgrid; rr = r - sg * py * sgrid
             ok = (cc >= 0) & (cc <= wp - 1) & (rr >= 0) & (rr <= hp - 1)
@@ -340,7 +395,12 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
         bar[r - r0, c - c0] = True
         sub &= ~bar
         lab, _nl = label(sub)
-        su = walk(i, 2, up); rs, cs = divmod(su, wp)
+        su = walk(i, 2, up)
+        if su == i:                                     # nessun donatore: la cella vicina più alta fuori dall'asse
+            nbs = [(rr2 * wp + cc2) for rr2 in (r - 2, r, r + 2) for cc2 in (c - 2, c, c + 2) if 0 <= rr2 < hp and 0 <= cc2 < wp and (rr2, cc2) != (r, c)]
+            nbs = [q for q in nbs if not bar[q // wp - r0, q % wp - c0]] if nbs else []
+            su = max(nbs, key=lambda q: acc[q]) if nbs else i
+        rs, cs = divmod(su, wp)
         rs -= r0; cs -= c0
         if not (0 <= rs < sub.shape[0] and 0 <= cs < sub.shape[1]) or lab[rs, cs] == 0:
             continue
