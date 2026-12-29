@@ -1,0 +1,774 @@
+"use client";
+// Argus Campo — app installabile (iPhone e Android) per i tecnici in campo.
+// Progetti e mappa scaricati sul telefono; punti con note e foto, campioni di suolo e confini col GPS
+// salvati sul telefono anche senza rete e inviati al progetto quando la rete torna.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type * as Leaflet from "leaflet";
+import * as api from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
+import { esriMaxNative } from "@/lib/esri";
+import {
+  fs, newUid, projectFrom, shrinkPhoto, tilesFor, projectBbox, ringAreaHa, distM, pathLenM,
+  type FieldProject, type FieldRec, type RecKind,
+} from "@/lib/fieldstore";
+
+const SAT = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const LABELS = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
+const NOTE_COLORS = ["#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#2563eb", "#7c3aed"];
+const MAX_TILES = 6000;
+const TEXTURES = ["Sabbioso", "Franco", "Limoso", "Argilloso", "Sassoso"];
+const MOIST = ["Secco", "Umido", "Bagnato"];
+
+type MapNote = { id: number; lat: number; lng: number; title?: string; note?: string; color?: string; fuid?: string; photos?: string[] };
+type Sample = { key: string; id: string; zone: number; lat: number; lon: number; field?: Record<string, unknown>; lab?: Record<string, unknown> };
+type Fix = { lat: number; lng: number; acc: number; at: number };
+type Sheet = null | "note" | "sample" | "track" | "list" | "done";
+
+function samplesOf(p: FieldProject): Sample[] {
+  const st = p.settings.soil_study as Record<string, { samples?: Sample[] }> | undefined;
+  const out: Sample[] = [];
+  for (const [k, v] of Object.entries(st ?? {})) for (const s of v?.samples ?? []) {
+    if (s && Number.isFinite(s.lat) && Number.isFinite(s.lon)) out.push({ ...s, key: k, id: String(s.id) });
+  }
+  return out;
+}
+const fmtTime = (iso: string, lang: string) => { try { return new Date(iso).toLocaleString(lang, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return iso; } };
+function bearing(a: [number, number], b: [number, number]): number {
+  const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r);
+  const x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+
+export default function CampoPage() {
+  const { t, fmt, lang } = useI18n();
+  const [online, setOnline] = useState(true);
+  const [authed, setAuthed] = useState<boolean | null>(null);
+  const [authErr, setAuthErr] = useState(false);
+  const [local, setLocal] = useState<FieldProject[]>([]);
+  const [remote, setRemote] = useState<(api.Project & { client?: string })[] | null>(null);
+  const [recs, setRecs] = useState<FieldRec[]>([]);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [dl, setDl] = useState<{ id: number; done: number; total: number; phase: string } | null>(null);
+  const [msg, setMsg] = useState("");
+  const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [install, setInstall] = useState<{ prompt: () => Promise<void> } | null>(null);
+  const [standalone, setStandalone] = useState(true);
+  const [ios, setIos] = useState(false);
+  const regRef = useRef<ServiceWorkerRegistration | null>(null);
+
+  const flash = useCallback((m: string) => { setMsg(m); window.setTimeout(() => setMsg((x) => (x === m ? "" : x)), 3500); }, []);
+  const reloadLocal = useCallback(async () => {
+    try { setLocal((await fs.projects()).sort((a, b) => a.name.localeCompare(b.name))); setRecs(await fs.recs()); } catch { /* */ }
+    try { const e = await navigator.storage?.estimate?.(); if (e) setUsage({ used: e.usage ?? 0, quota: e.quota ?? 0 }); } catch { /* */ }
+  }, []);
+
+  // ---- invio dei rilievi (lo fa il service worker; qui si chiede e si ascolta il risultato)
+  const requestSync = useCallback(async () => {
+    const reg = regRef.current ?? (await navigator.serviceWorker?.ready.catch(() => null)) ?? null;
+    if (!reg) return;
+    setSyncing(true);
+    try { await (reg as ServiceWorkerRegistration & { sync?: { register: (t: string) => Promise<void> } }).sync?.register("argus-field"); } catch { /* iPhone: niente Background Sync */ }
+    (reg.active ?? navigator.serviceWorker.controller)?.postMessage({ type: "sync" });
+  }, []);
+
+  const refreshProject = useCallback(async (id: number, quiet = true) => {
+    try {
+      const [p, areas, layers] = await Promise.all([
+        api.listProjects().then((ps) => ps.find((x) => x.id === id)), api.listAreas(id), api.listLayers(id)]);
+      if (!p) return;
+      const old = await fs.project(id);
+      await fs.saveProject(projectFrom(p, old?.client, areas, layers, old));
+      await reloadLocal();
+      if (!quiet) flash(t("Progetto aggiornato"));
+    } catch (e) {
+      if (e instanceof api.ApiError && e.status === 401) setAuthErr(true);
+    }
+  }, [reloadLocal, flash, t]);
+
+  useEffect(() => {
+    setOnline(navigator.onLine);
+    const on = () => { setOnline(true); requestSync(); }, off = () => setOnline(false);
+    window.addEventListener("online", on); window.addEventListener("offline", off);
+    setStandalone(window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true);
+    setIos(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+    const bip = (e: Event) => { e.preventDefault(); const pe = e as unknown as { prompt: () => Promise<void> }; setInstall({ prompt: () => pe.prompt() }); };
+    window.addEventListener("beforeinstallprompt", bip);
+    const tok = api.getToken();
+    setAuthed(!!tok);
+    if (tok) fs.setAuth(tok, api.API_BASE).catch(() => {});
+    reloadLocal();
+    let iv = 0;
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js", { scope: "/campo" }).then(async (reg) => {
+        regRef.current = reg;
+        await navigator.serviceWorker.ready;
+        // la mappa si carica a parte: la si scarica subito, così c'è anche se il progetto si apre senza rete
+        await import("leaflet").catch(() => {});
+        const urls = performance.getEntriesByType("resource").map((e) => e.name).concat([location.href]);
+        (reg.active ?? navigator.serviceWorker.controller)?.postMessage({ type: "cache-urls", urls });
+        requestSync();
+      }).catch(() => {});
+      navigator.serviceWorker.addEventListener("message", (ev) => {
+        const d = ev.data || {};
+        if (d.type !== "synced") return;
+        setSyncing(false);
+        if (d.error === "auth") setAuthErr(true);
+        reloadLocal().then(async () => {
+          if (d.sent > 0 && navigator.onLine) {
+            for (const p of await fs.projects()) await refreshProject(p.id);
+          }
+        });
+      });
+      iv = window.setInterval(() => { if (navigator.onLine) fs.recs().then((r) => { if (r.some((x) => x.state === "pending")) requestSync(); }); }, 60_000);
+    }
+    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("beforeinstallprompt", bip); window.clearInterval(iv); };
+  }, [reloadLocal, requestSync, refreshProject]);
+
+  // ---- progetti sul server (solo con la rete)
+  useEffect(() => {
+    if (!authed || !online) return;
+    Promise.all([api.listProjects(), api.listClients().catch(() => [] as api.Client[])])
+      .then(([ps, cs]) => setRemote(ps.map((p) => ({ ...p, client: cs.find((c) => c.id === p.client_id)?.name }))))
+      .catch((e) => { if (e instanceof api.ApiError && e.status === 401) setAuthErr(true); });
+  }, [authed, online]);
+
+  async function download(p: api.Project & { client?: string }, withLabels = true) {
+    setDl({ id: p.id, done: 0, total: 0, phase: t("Dati del progetto") });
+    try {
+      try { await navigator.storage?.persist?.(); } catch { /* */ }
+      const [fresh, areas, layers] = await Promise.all([api.listProjects().then((ps) => ps.find((x) => x.id === p.id) ?? p), api.listAreas(p.id), api.listLayers(p.id)]);
+      const old = await fs.project(p.id);
+      const fp = projectFrom(fresh, p.client, areas, layers, old);
+      await fs.saveProject(fp);
+      const bb = projectBbox(fp);
+      if (bb) {
+        const native = await esriMaxNative((bb[1] + bb[3]) / 2, (bb[0] + bb[2]) / 2).catch(() => 18);
+        // più si allarga la vista, più ampio il contorno scaricato: 3 km ai livelli bassi, 800 m ai medi, 300 m al dettaglio
+        const zmin = 12;
+        const wide = projectBbox(fp, 3000) ?? bb, mid = projectBbox(fp, 800) ?? bb;
+        const plan = (zx: number) => [...tilesFor(wide, zmin, 14), ...tilesFor(mid, 15, Math.min(16, zx)), ...(zx >= 17 ? tilesFor(bb, 17, zx) : [])];
+        let zmax = Math.min(18, native);
+        while (zmax > 15 && plan(zmax).length > MAX_TILES) zmax--;
+        const list = plan(zmax);
+        const urls = list.map(({ z, x, y }) => SAT.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)));
+        if (withLabels) for (const { z, x, y } of list) urls.push(LABELS.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)));
+        const cache = await caches.open("argus-tiles");
+        let done = 0, bytes = 0, fail = 0;
+        setDl({ id: p.id, done, total: urls.length, phase: t("Mappa satellitare") });
+        let i = 0;
+        const worker = async () => {
+          while (i < urls.length) {
+            const u = urls[i++];
+            try {
+              const hit = await cache.match(u);
+              if (hit) { bytes += Number(hit.headers.get("content-length")) || 15_000; }
+              else {
+                const r = await fetch(u, { mode: "cors", credentials: "omit" });
+                if (r.ok) { const b = await r.clone().blob(); bytes += b.size; await cache.put(u, r); } else fail++;
+              }
+            } catch { fail++; }
+            done++;
+            if (done % 20 === 0 || done === urls.length) setDl({ id: p.id, done, total: urls.length, phase: t("Mappa satellitare") });
+          }
+        };
+        await Promise.all(Array.from({ length: 8 }, worker));
+        fp.tiles = { n: urls.length - fail, bytes, zmin, zmax, native, bbox: bb, at: new Date().toISOString(), labels: withLabels };
+        await fs.saveProject(fp);
+        flash(fail > urls.length * 0.05 ? t("Scaricato, ma {n} piastrelle della mappa non sono arrivate: riprova con una rete migliore", { n: fmt(fail) }) : t("Pronto per il campo"));
+      } else flash(t("Pronto per il campo"));
+    } catch (e) {
+      if (e instanceof api.ApiError && e.status === 401) setAuthErr(true);
+      flash(t("Scaricamento non riuscito: controlla la rete e riprova"));
+    } finally { setDl(null); reloadLocal(); }
+  }
+
+  async function removeLocal(p: FieldProject) {
+    const pend = recs.filter((r) => r.pid === p.id && r.state !== "sent");
+    if (pend.length) { flash(t("Ci sono rilievi non ancora inviati: inviali prima di togliere il progetto dal telefono")); return; }
+    if (!window.confirm(t("Togliere «{n}» dal telefono? Il progetto resta in Argus.", { n: p.name }))) return;
+    await fs.dropProject(p.id);
+    for (const r of recs.filter((x) => x.pid === p.id)) { for (const ph of r.photos) await fs.dropPhoto(ph); await fs.dropRec(r.uid); }
+    reloadLocal();
+  }
+
+  const pending = recs.filter((r) => r.state === "pending").length;
+  const errors = recs.filter((r) => r.state === "error").length;
+  const open = local.find((p) => p.id === openId) ?? null;
+  const mb = (b: number) => (b >= 1e9 ? `${fmt(+(b / 1e9).toFixed(1))} GB` : `${fmt(Math.max(0.1, +(b / 1e6).toFixed(1)))} MB`);
+
+  const syncPill = (
+    <button type="button" data-sync-pill onClick={() => online && requestSync()}
+      className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold shadow-pill ${!online ? "bg-white/90 text-sage-dark" : pending ? "bg-amber text-nabu-green" : errors ? "bg-rust text-white" : "bg-nabu-accent text-white"}`}>
+      <span className={`h-2 w-2 rounded-full ${!online ? "bg-sage" : pending ? (syncing ? "animate-pulse bg-nabu-green" : "bg-nabu-green") : "bg-white"}`} />
+      {!online ? (pending ? t("Senza rete · {n} da inviare", { n: fmt(pending) }) : t("Senza rete"))
+        : pending ? (syncing ? t("Invio in corso…") : t("{n} da inviare", { n: fmt(pending) }))
+          : errors ? t("{n} non accettati", { n: fmt(errors) }) : t("Tutto inviato")}
+    </button>
+  );
+
+  if (open) return <ProjectMap key={open.id} p={open} recs={recs.filter((r) => r.pid === open.id)} online={online} syncPill={syncPill}
+    onBack={() => { setOpenId(null); reloadLocal(); }} onSaved={async () => { await reloadLocal(); if (navigator.onLine) requestSync(); }} reload={reloadLocal}
+    onRefresh={() => refreshProject(open.id, false)} flash={flash} msg={msg} />;
+
+  const others = (remote ?? []).filter((p) => !local.some((l) => l.id === p.id));
+  return (
+    <main className="min-h-[100dvh] bg-[#ecf4ee] pb-10 font-sans text-nabu-green" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <header className="sticky top-0 z-10 bg-nabu-green px-4 pb-4 pt-3 text-nabu-cream shadow-cluster" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
+        <div className="flex items-center gap-3">
+          <img src="/argusmark.png" alt="" className="h-9 w-9 rounded-xl bg-white p-1" />
+          <div className="min-w-0 flex-1">
+            <div className="font-brand text-[18px] font-extrabold leading-tight">Argus Campo</div>
+            <div className="text-[11px] text-nabu-sage">{t("Rilievi in campo, anche senza rete")}</div>
+          </div>
+          {syncPill}
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-xl space-y-5 px-4 pt-4">
+        {authed === false && (
+          <div className="rounded-2xl bg-white p-4 shadow-widget">
+            <div className="font-brand text-[15px] font-bold">{t("Accedi con il tuo account Argus")}</div>
+            <p className="mt-1 text-justify text-[13px] text-sage-dark">{t("Serve la rete solo la prima volta e per scaricare i progetti; poi l'app lavora anche senza.")}</p>
+            <a href="/login?next=/campo" className="btn-primary mt-3 inline-block">{t("Accedi")}</a>
+          </div>
+        )}
+        {authErr && (
+          <div className="rounded-2xl border border-amber bg-amber/15 p-3 text-[13px]">
+            {t("Accesso scaduto: accedi di nuovo per inviare i rilievi. Quelli fatti restano sul telefono.")}{" "}
+            <a href="/login?next=/campo" className="font-semibold underline">{t("Accedi")}</a>
+          </div>
+        )}
+        {!standalone && (
+          <div data-install-hint className="rounded-2xl bg-white p-4 shadow-widget">
+            <div className="font-brand text-[15px] font-bold">{t("Installa l'app sul telefono")}</div>
+            {install ? (
+              <>
+                <p className="mt-1 text-justify text-[13px] text-sage-dark">{t("Così si apre dall'icona, a tutto schermo, e i dati restano protetti sul telefono.")}</p>
+                <button type="button" className="btn-primary mt-3" onClick={() => install.prompt().then(() => setInstall(null))}>{t("Installa")}</button>
+              </>
+            ) : (
+              <p className="mt-1 text-justify text-[13px] text-sage-dark">
+                {ios ? t("In Safari tocca Condividi e poi «Aggiungi alla schermata Home». Su iPhone serve perché i dati restino salvati.")
+                  : t("Nel menu ⋮ di Chrome scegli «Installa app» oppure «Aggiungi a schermata Home».")}
+              </p>
+            )}
+          </div>
+        )}
+
+        <section>
+          <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-sage-dark">{t("Sul telefono")}</h2>
+          {!local.length && <div className="rounded-2xl border border-dashed border-nabu-edge bg-white/60 p-4 text-justify text-[13px] text-sage-dark">{t("Nessun progetto ancora. Prima di partire, con la rete, scarica i progetti su cui lavorerai.")}</div>}
+          <div className="space-y-3">
+            {local.map((p) => {
+              const ha = p.areas.filter((a) => (a.kind ?? "field") === "field").reduce((s, a) => s + (a.area_ha ?? 0), 0);
+              const np = recs.filter((r) => r.pid === p.id && r.state === "pending").length;
+              return (
+                <div key={p.id} data-local-project={p.id} className="overflow-hidden rounded-2xl bg-white shadow-widget">
+                  <button type="button" className="block w-full p-4 text-left" onClick={() => setOpenId(p.id)}>
+                    <div className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-brand text-[16px] font-bold">{p.name}</div>
+                        <div className="truncate text-[12px] text-sage-dark">{[p.client, p.crop].filter(Boolean).join(" · ")}</div>
+                      </div>
+                      {np > 0 && <span className="rounded-full bg-amber px-2 py-0.5 text-[11px] font-bold">{t("{n} da inviare", { n: fmt(np) })}</span>}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-sage-dark">
+                      <span>{t("{n} campi", { n: fmt(p.areas.filter((a) => (a.kind ?? "field") === "field").length) })} · {fmt(Math.round(ha))} ha</span>
+                      {p.tiles ? <span>{t("Mappa offline {s}", { s: mb(p.tiles.bytes) })}</span> : <span className="text-rust">{t("Mappa non scaricata")}</span>}
+                      <span>{t("Aggiornato {d}", { d: fmtTime(p.savedAt, lang) })}</span>
+                    </div>
+                  </button>
+                  <div className="flex border-t border-panel text-[13px] font-semibold">
+                    <button type="button" className="flex-1 py-2.5 text-nabu-accent" onClick={() => setOpenId(p.id)}>{t("Apri")}</button>
+                    <button type="button" className="flex-1 border-l border-panel py-2.5 text-nabu-accent disabled:text-sage-light" disabled={!online || !!dl}
+                      onClick={() => download({ id: p.id, name: p.name, crop: p.crop, client_id: null, created_at: "", settings: p.settings, client: p.client }, p.tiles?.labels ?? true)}>{t("Aggiorna")}</button>
+                    <button type="button" className="flex-1 border-l border-panel py-2.5 text-rust" onClick={() => removeLocal(p)}>{t("Togli")}</button>
+                  </div>
+                  {dl?.id === p.id && <Progress dl={dl} fmt={fmt} />}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {authed && (
+          <section>
+            <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-sage-dark">{t("Da scaricare")}</h2>
+            {!online ? <div className="text-[13px] text-sage-dark">{t("Serve la rete per vedere gli altri progetti.")}</div>
+              : remote == null ? <div className="text-[13px] text-sage-dark">{t("Caricamento…")}</div>
+                : !others.length ? <div className="text-[13px] text-sage-dark">{t("Tutti i progetti sono già sul telefono.")}</div> : (
+                  <div className="space-y-2">
+                    {others.map((p) => (
+                      <div key={p.id} data-remote-project={p.id} className="rounded-2xl bg-white/80 shadow-widget">
+                        <div className="flex items-center gap-3 p-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-[14px] font-semibold">{p.name}</div>
+                            <div className="truncate text-[12px] text-sage-dark">{[p.client, p.crop].filter(Boolean).join(" · ") || "—"}</div>
+                          </div>
+                          <button type="button" data-download={p.id} className="btn-primary shrink-0 !px-3 !py-2 text-[13px]" disabled={!!dl} onClick={() => download(p)}>{t("Scarica")}</button>
+                        </div>
+                        {dl?.id === p.id && <Progress dl={dl} fmt={fmt} />}
+                      </div>
+                    ))}
+                  </div>
+                )}
+          </section>
+        )}
+
+        {usage && usage.quota > 0 && (
+          <div className="text-center text-[11px] text-sage">{t("Spazio usato sul telefono: {u} di {q} disponibili", { u: mb(usage.used), q: mb(usage.quota) })}</div>
+        )}
+        <div className="text-center text-[11px] text-sage"><a href="/" className="underline">{t("Apri il programma completo")}</a></div>
+      </div>
+      {msg && <Toast msg={msg} />}
+    </main>
+  );
+}
+
+function Progress({ dl, fmt }: { dl: { done: number; total: number; phase: string }; fmt: (n: number) => string }) {
+  const pct = dl.total ? Math.round((dl.done / dl.total) * 100) : 4;
+  return (
+    <div data-progress className="px-4 pb-3">
+      <div className="mb-1 flex justify-between text-[11px] text-sage-dark"><span>{dl.phase}</span><span>{dl.total ? `${fmt(dl.done)} / ${fmt(dl.total)}` : ""}</span></div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-panel"><div className="h-full rounded-full bg-nabu-accent transition-all" style={{ width: `${pct}%` }} /></div>
+    </div>
+  );
+}
+function Toast({ msg }: { msg: string }) {
+  return <div data-toast className="pointer-events-none fixed inset-x-4 z-[1200] mx-auto max-w-md rounded-xl bg-nabu-green px-4 py-3 text-center text-[13px] font-medium text-nabu-cream shadow-cluster" style={{ bottom: "calc(96px + env(safe-area-inset-bottom))" }}>{msg}</div>;
+}
+
+// ====================================================================== mappa del progetto
+
+function ProjectMap({ p, recs, online, syncPill, onBack, onSaved, reload, onRefresh, flash, msg }: {
+  p: FieldProject; recs: FieldRec[]; online: boolean; syncPill: React.ReactNode; onBack: () => void; onSaved: () => Promise<void>;
+  reload: () => Promise<void>; onRefresh: () => void; flash: (m: string) => void; msg: string;
+}) {
+  const { t, fmt, lang } = useI18n();
+  const el = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<Leaflet.Map | null>(null);
+  const LRef = useRef<typeof Leaflet | null>(null);
+  const dataRef = useRef<Leaflet.LayerGroup | null>(null);
+  const meRef = useRef<{ dot: Leaflet.CircleMarker; ring: Leaflet.Circle } | null>(null);
+  const trackLine = useRef<Leaflet.Polyline | null>(null);
+  const [fix, setFix] = useState<Fix | null>(null);
+  const [gpsErr, setGpsErr] = useState("");
+  const [follow, setFollow] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [ready, setReady] = useState(false);
+  const fixRef = useRef<Fix | null>(null);
+
+  // punto
+  const [nTitle, setNTitle] = useState(""); const [nText, setNText] = useState(""); const [nColor, setNColor] = useState(NOTE_COLORS[4]);
+  const [nWhere, setNWhere] = useState<"gps" | "center">("gps");
+  const [photos, setPhotos] = useState<{ uid: string; url: string }[]>([]);
+  // campione
+  const samples = useMemo(() => samplesOf(p), [p]);
+  const [sSel, setSSel] = useState<string>("");
+  const [sDepth, setSDepth] = useState("30"); const [sTex, setSTex] = useState(""); const [sMoist, setSMoist] = useState(""); const [sPh, setSPh] = useState(""); const [sNote, setSNote] = useState("");
+  // confine
+  const [trk, setTrk] = useState<{ pts: number[][]; paused: boolean; maxAcc: number } | null>(null);
+  const trkRef = useRef(trk); trkRef.current = trk;
+  const [tName, setTName] = useState("");
+  const wakeRef = useRef<{ release: () => Promise<void> } | null>(null);
+
+  const doneIds = useMemo(() => new Set([
+    ...samples.filter((s) => s.field).map((s) => `${s.key}|${s.id}`),
+    ...recs.filter((r) => r.kind === "sample").map((r) => `${r.data.key}|${r.data.sample_id}`)]), [samples, recs]);
+
+  // ---- mappa
+  useEffect(() => {
+    let dead = false;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      if (dead || !el.current) return;
+      LRef.current = L;
+      const map = L.map(el.current, { zoomControl: false, attributionControl: true, maxZoom: 20 });
+      (window as unknown as { __campoMap?: Leaflet.Map }).__campoMap = map;
+      const nz = p.tiles?.native ?? 18;
+      L.tileLayer(SAT, { maxZoom: 20, maxNativeZoom: Math.min(nz, p.tiles?.zmax ?? nz), crossOrigin: true, attribution: "Imagery © Esri, Maxar, Earthstar" }).addTo(map);
+      if (p.tiles?.labels !== false) L.tileLayer(LABELS, { maxZoom: 20, maxNativeZoom: Math.min(nz, p.tiles?.zmax ?? nz), crossOrigin: true }).addTo(map);
+      map.attributionControl.setPrefix("");
+      dataRef.current = L.layerGroup().addTo(map);
+      const bb = projectBbox(p, 60);
+      if (bb) map.fitBounds([[bb[1], bb[0]], [bb[3], bb[2]]]); else map.setView([41.9, 12.5], 6);
+      map.on("dragstart", () => setFollow(false));
+      mapRef.current = map;
+      setReady(true);
+    })();
+    return () => { dead = true; mapRef.current?.remove(); mapRef.current = null; };
+  }, [p]);
+
+  // ---- disegno di campi, impianti, note e campioni
+  useEffect(() => {
+    const L = LRef.current, g = dataRef.current;
+    if (!ready || !L || !g) return;
+    g.clearLayers();
+    for (const a of p.areas) {
+      const macro = a.kind === "macro";
+      const ll = (a.geojson?.coordinates ?? []).map((r) => r.map((c) => [c[1], c[0]] as [number, number]));
+      if (!ll.length) continue;
+      const pg = L.polygon(ll, macro ? { color: "#e8973d", weight: 2, fillOpacity: 0.05, dashArray: "6,5" } : { color: "#46d98a", weight: 2.5, fillColor: "#038037", fillOpacity: 0.12 }).addTo(g);
+      if (!macro) pg.bindTooltip(`${a.name}${a.area_ha ? ` · ${fmt(Math.round(a.area_ha * 10) / 10)} ha` : ""}`, { direction: "center", className: "campo-lbl" });
+    }
+    for (const ly of p.layers) {
+      const fc = (ly.data as { geojson?: { features?: { geometry?: { type: string; coordinates: unknown }; properties?: { kind?: string } }[] } })?.geojson;
+      for (const f of fc?.features ?? []) {
+        const gm = f.geometry; if (!gm) continue;
+        try {
+          if (gm.type === "Polygon") L.polygon((gm.coordinates as number[][][]).map((r) => r.map((c) => [c[1], c[0]] as [number, number])), { color: "#38bdf8", weight: 1.6, fillOpacity: 0.06, interactive: false }).addTo(g);
+          else if (gm.type === "LineString") L.polyline((gm.coordinates as number[][]).map((c) => [c[1], c[0]] as [number, number]), { color: "#38bdf8", weight: 2, interactive: false }).addTo(g);
+        } catch { /* geometria non valida */ }
+      }
+    }
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c] as string));
+    for (const n of (p.settings.map_notes as MapNote[] | undefined) ?? []) {
+      if (!Number.isFinite(n.lat) || !Number.isFinite(n.lng)) continue;
+      L.circleMarker([n.lat, n.lng], { radius: 8, color: "#fff", weight: 2, fillColor: n.color || "#dc2626", fillOpacity: 1 })
+        .bindPopup(`<b>${esc(n.title || t("Punto"))}</b>${n.note ? `<div style="margin-top:3px;white-space:pre-wrap">${esc(n.note)}</div>` : ""}`).addTo(g);
+    }
+    for (const s of samples) {
+      const done = doneIds.has(`${s.key}|${s.id}`);
+      L.circleMarker([s.lat, s.lon], { radius: 9, color: done ? "#16a34a" : "#fff", weight: 2.5, fillColor: done ? "#bbf7d0" : "#facc15", fillOpacity: 1 })
+        .bindTooltip(s.id, { permanent: true, direction: "right", offset: [8, 0], className: "campo-lbl" })
+        .on("click", () => { setSSel(`${s.key}|${s.id}`); setSheet("sample"); }).addTo(g);
+    }
+    // rilievi fatti sul telefono e non ancora nel progetto scaricato
+    for (const r of recs) {
+      if (r.state === "sent" && r.sentAt && r.sentAt < p.savedAt) continue;
+      const pend = r.state !== "sent";
+      if (r.kind === "note" || r.kind === "sample") {
+        const lat = Number(r.data.lat), lng = Number(r.kind === "note" ? r.data.lng : r.data.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+        L.circleMarker([lat, lng], { radius: 8, color: pend ? "#f0b429" : "#fff", weight: 3, dashArray: pend ? "3,3" : undefined, fillColor: r.kind === "note" ? String(r.data.color || "#2563eb") : "#bbf7d0", fillOpacity: 1 })
+          .bindPopup(`<b>${esc(String(r.data.title || (r.kind === "sample" ? `${t("Campione")} ${r.data.sample_id ?? ""}` : t("Punto"))))}</b><div style="font-size:11px;color:#5b6b60">${esc(pend ? t("Sul telefono, da inviare") : t("Inviato"))}</div>`).addTo(g);
+      } else if (r.kind === "boundary") {
+        const ring = (r.data.ring as number[][] | undefined) ?? [];
+        if (ring.length >= 3) L.polygon(ring.map((c) => [c[1], c[0]] as [number, number]), { color: pend ? "#f0b429" : "#46d98a", weight: 2.5, dashArray: pend ? "6,4" : undefined, fillOpacity: 0.1 })
+          .bindTooltip(String(r.data.name || t("Confine")), { direction: "center", className: "campo-lbl" }).addTo(g);
+      }
+    }
+  }, [ready, p, recs, samples, doneIds, fmt, t]);
+
+  // ---- GPS
+  useEffect(() => {
+    if (!("geolocation" in navigator)) { setGpsErr(t("GPS non disponibile su questo dispositivo")); return; }
+    const id = navigator.geolocation.watchPosition((pos) => {
+      const f: Fix = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, at: pos.timestamp };
+      fixRef.current = f; setFix(f); setGpsErr("");
+      const tr = trkRef.current;
+      if (tr && !tr.paused && f.acc <= 25) {
+        const last = tr.pts[tr.pts.length - 1];
+        if (!last || distM(last as [number, number], [f.lng, f.lat]) >= Math.max(3, f.acc / 3)) setTrk({ ...tr, pts: [...tr.pts, [f.lng, f.lat]], maxAcc: Math.max(tr.maxAcc, f.acc) });
+      }
+    }, (e) => setGpsErr(e.code === 1 ? t("Permesso di posizione negato: attivalo nelle impostazioni del telefono") : t("Segnale GPS assente")), { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+    return () => navigator.geolocation.clearWatch(id);
+  }, [t]);
+  useEffect(() => {
+    const L = LRef.current, map = mapRef.current;
+    if (!L || !map || !fix) return;
+    if (!meRef.current) {
+      meRef.current = { ring: L.circle([fix.lat, fix.lng], { radius: fix.acc, color: "#3b82f6", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map),
+        dot: L.circleMarker([fix.lat, fix.lng], { radius: 7, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1, interactive: false }).addTo(map) };
+    } else { meRef.current.dot.setLatLng([fix.lat, fix.lng]); meRef.current.ring.setLatLng([fix.lat, fix.lng]).setRadius(fix.acc); }
+    if (follow) map.panTo([fix.lat, fix.lng]);
+  }, [fix, follow, ready]);
+  useEffect(() => {
+    const L = LRef.current, map = mapRef.current;
+    if (!L || !map) return;
+    if (!trk) { trackLine.current?.remove(); trackLine.current = null; return; }
+    const ll = trk.pts.map((c) => [c[1], c[0]] as [number, number]);
+    if (!trackLine.current) trackLine.current = L.polyline(ll, { color: "#f0b429", weight: 4 }).addTo(map);
+    else trackLine.current.setLatLngs(ll);
+  }, [trk]);
+
+  const locate = () => { const f = fixRef.current; if (f && mapRef.current) { setFollow(true); mapRef.current.setView([f.lat, f.lng], Math.max(mapRef.current.getZoom(), 17)); } else flash(gpsErr || t("In attesa del GPS…")); };
+
+  // ---- foto
+  async function addPhotos(files: FileList | null) {
+    if (!files) return;
+    for (const f of Array.from(files).slice(0, 8)) {
+      const { blob, w, h } = await shrinkPhoto(f);
+      const uid = newUid();
+      await fs.savePhoto({ uid, pid: p.id, blob, mime: blob.type || "image/jpeg", w, h });
+      setPhotos((x) => [...x, { uid, url: URL.createObjectURL(blob) }]);
+    }
+  }
+  async function dropPhoto(uid: string) { await fs.dropPhoto(uid); setPhotos((x) => x.filter((y) => y.uid !== uid)); }
+  const resetForms = () => { setNTitle(""); setNText(""); setPhotos([]); setSSel(""); setSTex(""); setSMoist(""); setSPh(""); setSNote(""); setSDepth("30"); };
+  const closeSheet = async (keepPhotos = false) => {
+    if (!keepPhotos) for (const ph of photos) await fs.dropPhoto(ph.uid);
+    resetForms(); setSheet(null);
+  };
+
+  async function saveRec(kind: RecKind, data: Record<string, unknown>, ph: string[]) {
+    const r: FieldRec = { uid: newUid(), pid: p.id, kind, data: { ...data, at: new Date().toISOString() }, photos: ph, created: new Date().toISOString(), state: "pending" };
+    await fs.saveRec(r);
+    await onSaved();
+  }
+
+  async function saveNote() {
+    const map = mapRef.current, f = fixRef.current;
+    let lat: number, lng: number, acc: number | null = null;
+    if (nWhere === "gps") { if (!f) { flash(t("In attesa del GPS…")); return; } lat = f.lat; lng = f.lng; acc = Math.round(f.acc); }
+    else { const c = map!.getCenter(); lat = c.lat; lng = c.lng; }
+    await saveRec("note", { lat, lng, acc, title: nTitle.trim() || t("Punto"), note: nText.trim(), color: nColor }, photos.map((x) => x.uid));
+    resetForms(); setSheet(null); flash(t("Salvato sul telefono"));
+  }
+
+  const sCur = samples.find((s) => `${s.key}|${s.id}` === sSel) ?? null;
+  async function saveSample() {
+    const f = fixRef.current;
+    const num = (v: string) => { const x = Number(v.replace(",", ".")); return v.trim() && Number.isFinite(x) ? x : null; };
+    const ph = num(sPh);
+    if (ph != null && (ph < 0 || ph > 14)) { flash(t("Il pH va da 0 a 14")); return; }
+    const lat = f?.lat ?? sCur?.lat, lon = f?.lng ?? sCur?.lon;
+    if (lat == null || lon == null) { flash(t("In attesa del GPS…")); return; }
+    const n = recs.filter((r) => r.kind === "sample" && !r.data.key).length + 1;
+    await saveRec("sample", { key: sCur?.key ?? "", sample_id: sCur?.id ?? `C${n}`, lat, lon, acc: f ? Math.round(f.acc) : null, depth_cm: num(sDepth), texture: sTex, moist: sMoist, ph, note: sNote.trim(), title: `${t("Campione")} ${sCur?.id ?? `C${n}`}` }, photos.map((x) => x.uid));
+    resetForms(); setSheet(null); flash(t("Campione salvato sul telefono"));
+  }
+
+  // ---- confine col GPS
+  async function startTrack() {
+    setTrk({ pts: [], paused: false, maxAcc: 0 }); setSheet("track"); setFollow(true);
+    try { wakeRef.current = await (navigator as unknown as { wakeLock?: { request: (k: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen") ?? null; } catch { /* */ }
+  }
+  const stopWake = () => { wakeRef.current?.release().catch(() => {}); wakeRef.current = null; };
+  useEffect(() => {
+    // lo schermo che si riaccende fa perdere il blocco: si richiede di nuovo
+    const vis = () => { if (document.visibilityState === "visible" && trkRef.current && !wakeRef.current) startWake(); };
+    const startWake = async () => { try { wakeRef.current = await (navigator as unknown as { wakeLock?: { request: (k: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen") ?? null; } catch { /* */ } };
+    document.addEventListener("visibilitychange", vis);
+    return () => { document.removeEventListener("visibilitychange", vis); stopWake(); };
+  }, []);
+  function addHere() {
+    const f = fixRef.current, tr = trkRef.current; if (!tr) return;
+    if (!f) { flash(t("In attesa del GPS…")); return; }
+    setTrk({ ...tr, pts: [...tr.pts, [f.lng, f.lat]], maxAcc: Math.max(tr.maxAcc, f.acc) });
+  }
+  async function saveTrack() {
+    const tr = trkRef.current; if (!tr || tr.pts.length < 3) { flash(t("Servono almeno 3 punti")); return; }
+    await saveRec("boundary", { name: tName.trim() || t("Campo rilevato"), ring: tr.pts, area_ha: +ringAreaHa(tr.pts).toFixed(4), acc: Math.round(tr.maxAcc) }, []);
+    setTrk(null); setTName(""); stopWake(); setSheet(null); flash(t("Confine salvato sul telefono"));
+  }
+
+  const sorted = useMemo(() => {
+    const me = fix ? ([fix.lng, fix.lat] as [number, number]) : null;
+    return samples.map((s) => ({ s, d: me ? distM(me, [s.lon, s.lat]) : null, b: me ? bearing(me, [s.lon, s.lat]) : 0 }))
+      .sort((a, b) => (doneIds.has(`${a.s.key}|${a.s.id}`) ? 1 : 0) - (doneIds.has(`${b.s.key}|${b.s.id}`) ? 1 : 0) || (a.d ?? 0) - (b.d ?? 0));
+  }, [samples, fix, doneIds]);
+  const m = (d: number) => (d >= 1000 ? `${fmt(+(d / 1000).toFixed(1))} km` : `${fmt(Math.round(d))} m`);
+  const accTxt = fix ? `±${fmt(Math.round(fix.acc))} m` : t("GPS…");
+  const pendHere = recs.filter((r) => r.state !== "sent").length;
+
+  return (
+    <main className="fixed inset-0 bg-nabu-green font-sans text-nabu-green">
+      <div ref={el} className="absolute inset-0" data-campo-map />
+      {sheet === "note" && nWhere === "center" && (
+        <div className="pointer-events-none absolute left-1/2 top-1/2 z-[500] -translate-x-1/2 -translate-y-1/2">
+          <svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="6" fill="none" stroke="#fff" strokeWidth="3" /><path d="M22 2v12M22 30v12M2 22h12M30 22h12" stroke="#fff" strokeWidth="3" /><circle cx="22" cy="22" r="2" fill="#f0b429" /></svg>
+        </div>
+      )}
+      {/* barra in alto */}
+      <div className="absolute inset-x-0 top-0 z-[600] flex items-center gap-2 px-3" style={{ paddingTop: "max(10px, env(safe-area-inset-top))" }}>
+        <button type="button" data-back onClick={onBack} className="grid h-10 w-10 place-items-center rounded-full bg-nabu-green text-nabu-cream shadow-pill" aria-label={t("Progetti")}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M15 18l-6-6 6-6" /></svg>
+        </button>
+        <div className="min-w-0 flex-1 rounded-full bg-nabu-green px-4 py-2 text-nabu-cream shadow-pill">
+          <div className="truncate text-[14px] font-bold leading-tight">{p.name}</div>
+          <div className="truncate text-[10px] text-nabu-sage">{p.tiles ? t("Mappa offline") : t("Mappa solo con la rete")} · {accTxt}</div>
+        </div>
+        {syncPill}
+      </div>
+      {gpsErr && <div className="absolute inset-x-3 z-[600] rounded-xl bg-rust px-3 py-2 text-[12px] font-medium text-white shadow-pill" style={{ top: "calc(64px + env(safe-area-inset-top))" }}>{gpsErr}</div>}
+
+      {/* pulsanti laterali */}
+      <div className="absolute right-3 z-[600] flex flex-col gap-2" style={{ bottom: "calc(104px + env(safe-area-inset-bottom))" }}>
+        <button type="button" data-locate-me onClick={locate} className={`grid h-12 w-12 place-items-center rounded-full shadow-pill ${follow ? "bg-[#2563eb] text-white" : "bg-white text-nabu-green"}`} aria-label={t("La mia posizione")}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
+        </button>
+        <button type="button" data-open-list onClick={() => setSheet("list")} className="relative grid h-12 w-12 place-items-center rounded-full bg-white text-nabu-green shadow-pill" aria-label={t("Rilievi")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
+          {pendHere > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber px-1 text-[10px] font-bold">{pendHere}</span>}
+        </button>
+      </div>
+
+      {/* azioni */}
+      {!sheet && (
+        <div className="absolute inset-x-3 z-[600] grid grid-cols-3 gap-2 rounded-[22px] bg-nabu-green p-2 shadow-cluster" style={{ bottom: "max(12px, env(safe-area-inset-bottom))" }}>
+          <Action label={t("Punto")} sub={t("nota e foto")} data="note" onClick={() => { setNWhere(fix ? "gps" : "center"); setSheet("note"); }}
+            icon={<path d="M12 21s-7-6.3-7-11.5A7 7 0 0 1 19 9.5C19 14.7 12 21 12 21Z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />} />
+          <Action label={t("Campione")} sub={samples.length ? t("{n} previsti", { n: fmt(samples.length) }) : t("di suolo")} data="sample" onClick={() => setSheet("sample")}
+            icon={<path d="M9 3h6M10 3v6.5L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-8.5V3M7.5 14h9" />} />
+          <Action label={t("Confine")} sub={t("camminando col GPS")} data="track" onClick={startTrack}
+            icon={<path d="M4 7l5-3 6 3 5-3v13l-5 3-6-3-5 3V7Z M9 4v13M15 7v13" />} />
+        </div>
+      )}
+
+      {/* ---------- foglio: punto */}
+      {sheet === "note" && (
+        <SheetBox title={t("Nuovo punto")} onClose={() => closeSheet()}>
+          <Seg value={nWhere} onChange={(v) => setNWhere(v as "gps" | "center")} opts={[["gps", `${t("La mia posizione")} ${fix ? accTxt : ""}`], ["center", t("Centro della mappa")]]} />
+          <input data-note-title value={nTitle} onChange={(e) => setNTitle(e.target.value)} placeholder={t("Titolo (es. pozzo, cabina, scolina)")} className="campo-in mt-3" />
+          <textarea data-note-text value={nText} onChange={(e) => setNText(e.target.value)} placeholder={t("Note")} rows={3} className="campo-in mt-2" />
+          <div className="mt-2 flex gap-2">{NOTE_COLORS.map((c) => <button key={c} type="button" onClick={() => setNColor(c)} className={`h-8 w-8 rounded-full border-2 ${nColor === c ? "border-nabu-green ring-2 ring-nabu-green/30" : "border-white"}`} style={{ background: c }} aria-label={c} />)}</div>
+          <PhotoRow photos={photos} onAdd={addPhotos} onDrop={dropPhoto} t={t} />
+          <button type="button" data-save-note className="btn-primary mt-4 w-full !py-3 text-[15px]" onClick={saveNote}>{t("Salva sul telefono")}</button>
+        </SheetBox>
+      )}
+
+      {/* ---------- foglio: campione */}
+      {sheet === "sample" && (
+        <SheetBox title={sCur ? `${t("Campione")} ${sCur.id}` : t("Campioni di suolo")} onClose={() => closeSheet()}
+          back={sSel ? () => setSSel("") : undefined}>
+          {!sSel ? (
+            <>
+              {!samples.length && <p className="text-justify text-[13px] text-sage-dark">{t("Il progetto non ha punti di campionamento previsti: puoi registrare un campione dove ti trovi.")}</p>}
+              <div className="max-h-[42vh] space-y-1.5 overflow-y-auto">
+                {sorted.map(({ s, d, b }) => {
+                  const done = doneIds.has(`${s.key}|${s.id}`);
+                  return (
+                    <button key={`${s.key}|${s.id}`} type="button" data-sample={s.id} onClick={() => { setSSel(`${s.key}|${s.id}`); mapRef.current?.setView([s.lat, s.lon], Math.max(mapRef.current.getZoom(), 17)); setFollow(false); }}
+                      className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left ${done ? "border-panel bg-panel/60" : "border-nabu-edge bg-white"}`}>
+                      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11px] font-bold ${done ? "bg-[#bbf7d0] text-[#166534]" : "bg-[#facc15] text-nabu-green"}`}>{done ? "✓" : s.zone}</span>
+                      <div className="min-w-0 flex-1"><div className="text-[14px] font-semibold">{s.id}</div><div className="text-[11px] text-sage-dark">{t("Zona")} {s.zone}{done ? ` · ${t("rilevato")}` : ""}</div></div>
+                      {d != null && <div className="flex items-center gap-1 text-[13px] font-semibold"><svg width="16" height="16" viewBox="0 0 24 24" style={{ transform: `rotate(${b}deg)` }}><path d="M12 3l6 16-6-4-6 4 6-16Z" fill="#3f8e4e" /></svg>{m(d)}</div>}
+                    </button>
+                  );
+                })}
+              </div>
+              <button type="button" data-sample-free className="btn-ghost mt-3 w-full" onClick={() => setSSel("__free")}>{t("Campione non previsto, qui dove sono")}</button>
+            </>
+          ) : (
+            <>
+              {sCur && fix && <div className="mb-2 rounded-xl bg-panel px-3 py-2 text-[12px]">{t("Sei a {d} dal punto previsto", { d: m(distM([fix.lng, fix.lat], [sCur.lon, sCur.lat])) })} · {accTxt}</div>}
+              <p className="mb-2 text-justify text-[12px] text-sage-dark">{t("campione composto: 10–15 carotaggi 0–30 cm entro 15 m dal punto")}</p>
+              <label className="campo-lb">{t("Profondità (cm)")}</label>
+              <input data-sample-depth value={sDepth} inputMode="numeric" onChange={(e) => setSDepth(e.target.value.replace(/[^\d]/g, "").slice(0, 3))} className="campo-in" />
+              <label className="campo-lb mt-3">{t("Tessitura al tatto")}</label>
+              <Chips value={sTex} opts={TEXTURES} onChange={setSTex} t={t} />
+              <label className="campo-lb mt-3">{t("Umidità")}</label>
+              <Chips value={sMoist} opts={MOIST} onChange={setSMoist} t={t} />
+              <label className="campo-lb mt-3">{t("pH misurato in campo (facoltativo)")}</label>
+              <input data-sample-ph value={sPh} inputMode="decimal" onChange={(e) => setSPh(e.target.value.replace(/[^\d.,]/g, "").slice(0, 4))} className="campo-in" placeholder="6,5" />
+              <textarea value={sNote} onChange={(e) => setSNote(e.target.value)} placeholder={t("Note (colore, sassi, ristagni, radici…)")} rows={2} className="campo-in mt-3" />
+              <PhotoRow photos={photos} onAdd={addPhotos} onDrop={dropPhoto} t={t} />
+              <button type="button" data-save-sample className="btn-primary mt-4 w-full !py-3 text-[15px]" onClick={saveSample}>{t("Salva sul telefono")}</button>
+            </>
+          )}
+        </SheetBox>
+      )}
+
+      {/* ---------- foglio: confine */}
+      {sheet === "track" && trk && (
+        <SheetBox title={t("Confine col GPS")} onClose={() => { if (trk.pts.length && !window.confirm(t("Scartare il confine tracciato?"))) return; setTrk(null); stopWake(); setSheet(null); }}>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <Stat k={t("Punti")} v={fmt(trk.pts.length)} />
+            <Stat k={t("Percorso")} v={m(pathLenM(trk.pts))} />
+            <Stat k={t("Area")} v={`${fmt(+ringAreaHa(trk.pts).toFixed(2))} ha`} />
+          </div>
+          <div className={`mt-2 rounded-xl px-3 py-2 text-[12px] ${fix && fix.acc <= 10 ? "bg-[#dcfce7]" : fix && fix.acc <= 25 ? "bg-amber/20" : "bg-rust/15"}`}>
+            {trk.paused ? t("In pausa: non registra.") : fix && fix.acc <= 25 ? t("Registra mentre cammini lungo il bordo. Precisione {a}.", { a: accTxt }) : t("Segnale GPS debole ({a}): aspetta all'aperto prima di camminare.", { a: accTxt })}
+            {" "}{t("Tieni l'app aperta con lo schermo acceso.")}
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <button type="button" className="btn-ghost !px-2" onClick={() => setTrk({ ...trk, paused: !trk.paused })}>{trk.paused ? t("Riprendi") : t("Pausa")}</button>
+            <button type="button" data-track-add className="btn-ghost !px-2" onClick={addHere}>{t("Punto qui")}</button>
+            <button type="button" className="btn-ghost !px-2" disabled={!trk.pts.length} onClick={() => setTrk({ ...trk, pts: trk.pts.slice(0, -1) })}>{t("Annulla ultimo")}</button>
+          </div>
+          <input value={tName} onChange={(e) => setTName(e.target.value)} placeholder={t("Nome del campo")} className="campo-in mt-3" data-track-name />
+          <button type="button" data-save-track className="btn-primary mt-3 w-full !py-3 text-[15px]" disabled={trk.pts.length < 3} onClick={saveTrack}>{t("Chiudi il confine e salva")}</button>
+        </SheetBox>
+      )}
+
+      {/* ---------- foglio: rilievi */}
+      {sheet === "list" && (
+        <SheetBox title={t("Rilievi del progetto")} onClose={() => setSheet(null)}>
+          {!recs.length && <p className="text-[13px] text-sage-dark">{t("Ancora nessun rilievo fatto con il telefono.")}</p>}
+          <div className="max-h-[48vh] space-y-1.5 overflow-y-auto">
+            {[...recs].sort((a, b) => b.created.localeCompare(a.created)).map((r) => (
+              <div key={r.uid} data-rec={r.state} className="flex items-center gap-3 rounded-xl border border-panel bg-white px-3 py-2">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-panel text-[15px]">{r.kind === "note" ? "📍" : r.kind === "sample" ? "🧪" : "🗺️"}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[13px] font-semibold">{String(r.data.title || r.data.name || (r.kind === "boundary" ? t("Confine") : t("Punto")))}</div>
+                  <div className="truncate text-[11px] text-sage-dark">{fmtTime(r.created, lang)}{r.photos.length ? ` · ${t("{n} foto", { n: fmt(r.photos.length) })}` : ""}{r.kind === "boundary" && r.data.area_ha ? ` · ${fmt(Number(r.data.area_ha))} ha` : ""}</div>
+                  {r.state === "error" && <div className="text-[11px] font-medium text-rust">{t("Non accettato")}: {r.err}</div>}
+                </div>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.state === "sent" ? "bg-[#dcfce7] text-[#166534]" : r.state === "error" ? "bg-rust/15 text-rust" : "bg-amber/30"}`}>{r.state === "sent" ? t("Inviato") : r.state === "error" ? t("Errore") : t("Da inviare")}</span>
+                {r.state !== "sent" && (
+                  <button type="button" className="text-[18px] text-sage" aria-label={t("Elimina")} onClick={async () => {
+                    if (!window.confirm(t("Eliminare questo rilievo dal telefono? Non è ancora stato inviato."))) return;
+                    for (const ph of r.photos) await fs.dropPhoto(ph);
+                    await fs.dropRec(r.uid); await reload();
+                  }}>×</button>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex gap-2">
+            <button type="button" className="btn-ghost flex-1" disabled={!online} onClick={onRefresh}>{t("Aggiorna dal server")}</button>
+          </div>
+        </SheetBox>
+      )}
+      {msg && <Toast msg={msg} />}
+    </main>
+  );
+}
+
+function Action({ label, sub, icon, onClick, data }: { label: string; sub: string; icon: React.ReactNode; onClick: () => void; data: string }) {
+  return (
+    <button type="button" data-action={data} onClick={onClick} className="flex flex-col items-center gap-0.5 rounded-2xl px-1 py-2 text-nabu-cream active:bg-nabu-greenDark">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#46d98a" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">{icon}</svg>
+      <span className="text-[13px] font-bold leading-tight">{label}</span>
+      <span className="text-[10px] leading-tight text-nabu-sage">{sub}</span>
+    </button>
+  );
+}
+function SheetBox({ title, children, onClose, back }: { title: string; children: React.ReactNode; onClose: () => void; back?: () => void }) {
+  return (
+    <div data-sheet className="absolute inset-x-0 bottom-0 z-[700] max-h-[82dvh] overflow-y-auto rounded-t-[26px] bg-nabu-panel px-4 pt-2 shadow-cluster" style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}>
+      <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-nabu-edge" />
+      <div className="mb-3 flex items-center gap-2">
+        {back && <button type="button" onClick={back} className="grid h-8 w-8 place-items-center rounded-full bg-panel" aria-label="←"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 18l-6-6 6-6" /></svg></button>}
+        <div className="flex-1 font-brand text-[17px] font-extrabold">{title}</div>
+        <button type="button" data-sheet-close onClick={onClose} className="grid h-8 w-8 place-items-center rounded-full bg-panel text-[18px]" aria-label="×">×</button>
+      </div>
+      {children}
+    </div>
+  );
+}
+function Seg({ value, onChange, opts }: { value: string; onChange: (v: string) => void; opts: [string, string][] }) {
+  return (
+    <div className="grid grid-cols-2 gap-1 rounded-xl bg-panel p-1">
+      {opts.map(([k, l]) => <button key={k} type="button" onClick={() => onChange(k)} className={`rounded-lg px-2 py-2 text-[12px] font-semibold ${value === k ? "bg-nabu-green text-nabu-cream" : "text-sage-dark"}`}>{l}</button>)}
+    </div>
+  );
+}
+function Chips({ value, opts, onChange, t }: { value: string; opts: string[]; onChange: (v: string) => void; t: (s: string) => string }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {opts.map((o) => <button key={o} type="button" data-chip={o} onClick={() => onChange(value === o ? "" : o)} className={`rounded-full border px-3 py-1.5 text-[13px] font-medium ${value === o ? "border-nabu-green bg-nabu-green text-nabu-cream" : "border-nabu-edge bg-white"}`}>{t(o)}</button>)}
+    </div>
+  );
+}
+function Stat({ k, v }: { k: string; v: string }) {
+  return <div className="rounded-xl bg-white px-2 py-2 shadow-widget"><div className="text-[10px] font-bold uppercase tracking-[0.08em] text-sage-dark">{k}</div><div data-stat={k} className="text-[16px] font-extrabold">{v}</div></div>;
+}
+function PhotoRow({ photos, onAdd, onDrop, t }: { photos: { uid: string; url: string }[]; onAdd: (f: FileList | null) => void; onDrop: (uid: string) => void; t: (s: string) => string }) {
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {photos.map((ph) => (
+        <div key={ph.uid} className="relative h-16 w-16 overflow-hidden rounded-xl">
+          <img src={ph.url} alt="" className="h-full w-full object-cover" />
+          <button type="button" onClick={() => onDrop(ph.uid)} className="absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-full bg-black/60 text-[12px] text-white" aria-label="×">×</button>
+        </div>
+      ))}
+      <label className="grid h-16 w-16 cursor-pointer place-items-center rounded-xl border-2 border-dashed border-nabu-edge bg-white text-center text-[10px] font-semibold leading-tight text-sage-dark">
+        <input data-photo-input type="file" accept="image/*" capture="environment" multiple className="hidden" onChange={(e) => { onAdd(e.target.files); e.target.value = ""; }} />
+        <span><svg className="mx-auto mb-0.5" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 8h3l2-3h6l2 3h3v11H4V8Z" /><circle cx="12" cy="13" r="3.5" /></svg>{t("Foto")}</span>
+      </label>
+    </div>
+  );
+}

@@ -24,7 +24,9 @@ export default function LoginPage() {
         ? await api.authRegister(email.trim(), password, org.trim() || t("La mia organizzazione"))
         : await api.authLogin(email.trim(), password);
       api.setToken(r.access_token);
-      router.replace("/");
+      // ritorno alla pagina di partenza (es. l'app da campo): solo percorsi interni
+      const nx = new URLSearchParams(window.location.search).get("next") || "/";
+      router.replace(nx.startsWith("/") && !nx.startsWith("//") ? nx : "/");
     } catch (e) {
       setErr(translateError(t, e instanceof Error ? e.message : String(e)));
     } finally { setBusy(false); }

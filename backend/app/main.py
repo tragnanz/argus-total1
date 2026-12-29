@@ -11,14 +11,14 @@ from fastapi.responses import JSONResponse
 
 from .config import cors_origin_list, settings
 from .db import init_db
-from .routers import (admin, auth, canal, dams, elevation, guided, layers, layout,
+from .routers import (admin, auth, canal, dams, field, elevation, guided, layers, layout,
                       macroareas, projects, report, satellite, share, suitability,
                       terrain, usage)
 from .schemas import HealthOut
 from .security import decode_token
 
 # Revisione backend: allineala alla REV del frontend a ogni versione.
-REV = "0.6.356"
+REV = "0.6.360"
 
 app = FastAPI(title=settings.app_name, version=REV)
 
@@ -81,6 +81,7 @@ app.include_router(guided.router)
 app.include_router(layers.router)
 app.include_router(terrain.router)
 app.include_router(dams.router)
+app.include_router(field.router)
 app.include_router(elevation.router)
 app.include_router(share.router)
 app.include_router(report.router)

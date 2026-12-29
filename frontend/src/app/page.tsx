@@ -7,6 +7,7 @@ import type { MapHandle, PivotItem, PivotSel, CircleInfo } from "@/components/Ma
 import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import ClimatePanel, { type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
+import FieldPhotos from "@/components/FieldPhotos";
 import { joinTouchingWater } from "@/lib/waterjoin";
 import { shortestPipes, mergeIntakes } from "@/lib/ewpipes";
 import { shapefileZip, wedge, type ShpFeature } from "@/lib/shapefile";
@@ -29,7 +30,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.359";
+const REV = "v0.6.360";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10849,10 +10850,14 @@ export default function Page() {
   }
   // ---- GEOMETRIA: aree escluse disegnate a mano e divisione dei campi in sottocampi ----
   // punti e note sulla mappa (di progetto, salvati nelle impostazioni)
-  type MapNote = { id: number; lat: number; lng: number; title: string; note: string; color: string };
+  // fuid/photos/at/by: punto arrivato dall'app da campo (con le sue foto)
+  type MapNote = { id: number; lat: number; lng: number; title: string; note: string; color: string; fuid?: string; photos?: string[]; at?: string; by?: string; acc?: number };
   const NOTE_COLORS = ["#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#2563eb", "#7c3aed"];
   const [mapNotes, setMapNotes] = useState<MapNote[]>([]);
   const [noteOpen, setNoteOpen] = useState<number | null>(null);
+  // punti dell'app da campo eliminati qui: il server non li rimette (vedi keep_field_data)
+  const [fieldRemoved, setFieldRemoved] = useState<string[]>([]);
+  const delNote = (n: MapNote) => { if (n.fuid) setFieldRemoved((x) => (x.includes(n.fuid!) ? x : [...x, n.fuid!])); setMapNotes((ns) => ns.filter((x) => x.id !== n.id)); };
   function addNote() {
     setMsg(t("Clicca sulla mappa dove mettere il punto."));
     mapApi.current?.pickPoint((lat, lng) => {
@@ -11271,7 +11276,7 @@ export default function Page() {
                   <span className="inline-block w-3 h-3 rounded-full shrink-0" style={{ background: n.color }} />
                   <button className="flex-1 min-w-0 truncate text-left text-brand-darker" onClick={() => setNoteOpen(noteOpen === n.id ? null : n.id)}>{n.title || t("Punto")}</button>
                   <button className="text-brand-mid shrink-0 px-1" title={t("Centra sulla mappa")} onClick={() => mapApi.current?.flyTo(n.lat, n.lng, 17)}>⌖</button>
-                  <button className="text-danger shrink-0 px-1" title={t("Rimuovi")} onClick={() => setMapNotes((ns) => ns.filter((x) => x.id !== n.id))} data-geo-note-del>✕</button>
+                  <button className="text-danger shrink-0 px-1" title={t("Rimuovi")} onClick={() => delNote(n)} data-geo-note-del>✕</button>
                 </div>
                 {noteOpen === n.id && (
                   <div className="space-y-1 mt-1">
@@ -11281,6 +11286,11 @@ export default function Page() {
                       {NOTE_COLORS.map((c) => <button key={c} className={"w-4 h-4 rounded-full border-2 " + (n.color === c ? "border-brand-darker" : "border-white")} style={{ background: c }} onClick={() => setNote(n.id, { color: c })} aria-label={c} />)}
                       <span className="ml-auto text-[10px] text-sage-dark tabular-nums">{c5(n.lat)}, {c5(n.lng)}</span>
                     </div>
+                    {n.fuid && projectId != null && (
+                      <div className="space-y-1 rounded-md bg-white/70 px-1.5 py-1" data-geo-note-field>
+                        <div className="text-[10px] text-sage-dark">{t("Dall'app da campo")}{n.by ? ` · ${n.by}` : ""}{n.at ? ` · ${new Date(n.at).toLocaleString(lang)}` : ""}{n.acc != null ? ` · GPS ±${fmt(n.acc)} m` : ""}</div>
+                        <FieldPhotos pid={projectId} uids={n.photos} />
+                      </div>)}
                   </div>)}
               </li>))}
           </ul>)}
@@ -12050,7 +12060,9 @@ export default function Page() {
     setDamCfg({ ...DAM_DEF, ...(dm?.cfg ?? {}) });
     { const mi = (dm as { mine?: { point?: number[]; ring?: number[][]; res: api.DamAssess } | null } | undefined)?.mine; setDamMine(mi && mi.res && (mi.res.kind === "dam" || mi.res.kind === "pond") ? mi : null); } setDamRes(dm?.res && Array.isArray(dm.res.sites) ? dm.res : null); setDamSel(dm?.res?.sites?.[0]?.id ?? null);
     const mn = (st as { map_notes?: MapNote[] }).map_notes;
-    setMapNotes(Array.isArray(mn) ? mn.filter((n) => n && Number.isFinite(n.lat) && Number.isFinite(n.lng)).map((n) => ({ id: n.id, lat: n.lat, lng: n.lng, title: String(n.title ?? ""), note: String(n.note ?? ""), color: n.color || "#dc2626" })) : []);
+    setMapNotes(Array.isArray(mn) ? mn.filter((n) => n && Number.isFinite(n.lat) && Number.isFinite(n.lng)).map((n) => ({ id: n.id, lat: n.lat, lng: n.lng, title: String(n.title ?? ""), note: String(n.note ?? ""), color: n.color || "#dc2626",
+      ...(n.fuid ? { fuid: String(n.fuid), photos: Array.isArray(n.photos) ? n.photos.filter((x) => typeof x === "string") : [], at: n.at, by: n.by, acc: n.acc } : {}) })) : []);
+    { const fr = (st as { field_removed?: string[] }).field_removed; setFieldRemoved(Array.isArray(fr) ? fr.filter((x) => typeof x === "string").slice(-500) : []); }
     const frs = (st as { frost?: Record<string, FrostP> }).frost;
     setFrostDesigns(frs && typeof frs === "object" ? Object.fromEntries(Object.entries(frs).filter(([, v]) => v && (v.kind === "sopra" || v.kind === "sotto")).map(([k, v]) => [k, { ...FROST_DEF, ...v }])) : {});
     projSaved.current = "";   // il primo salvataggio allinea le chiavi mancanti
@@ -12067,7 +12079,7 @@ export default function Page() {
       frost: Object.fromEntries(Object.entries(frostDesigns).filter(([k]) => k.startsWith("a"))),
       edge: { on: edgeOn, windbreak, sat: edgeSat },
       soil_study: Object.fromEntries(Object.entries(soilStudy).filter(([k]) => k.startsWith("a") || k.startsWith("d:"))),
-      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, dams: { cfg: damCfg, res: damRes, mine: damMine }, crop_season: cropSeason,
+      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, field_removed: fieldRemoved, dams: { cfg: damCfg, res: damRes, mine: damMine }, crop_season: cropSeason,
       zone_climate: zoneClim, climate_cfg: climCfg };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
@@ -12080,7 +12092,7 @@ export default function Page() {
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, damCfg, damRes, cropSeason, damMine, zoneClim, climCfg]);
+    resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, fieldRemoved, damCfg, damRes, cropSeason, damMine, zoneClim, climCfg]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);
@@ -14708,6 +14720,13 @@ export default function Page() {
                 title={t("Gestione utenti")} aria-label={t("Gestione utenti")}>👥</button>
             )}
             {me && (
+              <a href="/campo" data-open-campo
+                className="nabu-bar text-white px-3.5 py-2.5 hover:bg-nabu-greenDark"
+                title={t("App da campo (telefono, anche senza rete)")} aria-label={t("App da campo")}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></svg>
+              </a>
+            )}
+            {me && (
               <button onClick={logout}
                 className="nabu-bar text-white text-sm px-4 py-2.5 hover:bg-nabu-greenDark"
                 title={t("Esci")}>{t("Esci")}</button>
@@ -15500,7 +15519,8 @@ export default function Page() {
                       <thead><tr className="text-sage-dark text-left"><th className="font-normal"></th><th className="font-normal">pH</th><th className="font-normal">SO %</th><th className="font-normal">P ppm</th><th className="font-normal">K ppm</th><th className="font-normal">{t("Arg.")} %</th><th className="font-normal">{t("Sab.")} %</th></tr></thead>
                       <tbody>
                         {(study?.samples ?? []).map((x, i) => (
-                          <tr key={x.id + i} className="border-t border-black/5" data-sample-row={x.id}>
+                          <Fragment key={x.id + i}>
+                          <tr className="border-t border-black/5" data-sample-row={x.id}>
                             <td className="py-0.5 pr-1 whitespace-nowrap"><span className="inline-block w-2 h-2 rounded-sm mr-1" style={{ background: d.colors[x.zone - 1] }} />{x.id}</td>
                             {(["ph", "so", "p", "k", "clay", "sand"] as (keyof LabRes)[]).map((kk) => (
                               <td key={kk} className="py-0.5 pr-0.5">
@@ -15511,6 +15531,12 @@ export default function Page() {
                               </td>
                             ))}
                           </tr>
+                          {x.field && (
+                            <tr className="text-[10px] text-sage-dark" data-sample-field={x.id}><td colSpan={7} className="pb-1">
+                              <div>{t("In campo")}: {[x.field.depth_cm != null ? `0–${fmt(x.field.depth_cm)} cm` : "", x.field.texture ? t(x.field.texture) : "", x.field.moist ? t(x.field.moist) : "", x.field.ph != null ? `pH ${fmt(x.field.ph, { maximumFractionDigits: 1 })}` : "", x.field.note ?? ""].filter(Boolean).join(" · ") || "—"}{x.field.at ? ` (${new Date(x.field.at).toLocaleDateString(lang)})` : ""}</div>
+                              {projectId != null && <FieldPhotos pid={projectId} uids={x.field.photos} size={36} />}
+                            </td></tr>)}
+                          </Fragment>
                         ))}
                       </tbody>
                     </table>

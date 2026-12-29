@@ -2,7 +2,9 @@
 // turno irriguo, prescrizione a rateo variabile per il pivot (VRI a velocità) e concimazione P/K.
 
 export type LabRes = { ph?: number; so?: number; p?: number; k?: number; clay?: number; sand?: number };
-export type SoilSample = { id: string; zone: number; lon: number; lat: number; edge_m?: number; est?: Record<string, number>; lab?: LabRes };
+// field: osservazioni registrate con l'app da campo (profondità, tessitura al tatto, umidità, pH di campo, note, foto)
+export type FieldObs = { lat?: number; lon?: number; acc?: number; depth_cm?: number; texture?: string; moist?: string; ph?: number; note?: string; photos?: string[]; at?: string; by?: string; fuid?: string };
+export type SoilSample = { id: string; zone: number; lon: number; lat: number; edge_m?: number; est?: Record<string, number>; lab?: LabRes; field?: FieldObs };
 export type ZoneInfo = { zone: number; area_ha: number; prod_z: number | null; tpi_m: number | null; soil: Record<string, number> | null };
 export type ZoneFeature = { properties: { zone: number }; geometry: { coordinates: number[][][][] } };
 export type PMethod = "olsen" | "m3";

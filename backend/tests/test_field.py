@@ -1,0 +1,70 @@
+"""App da campo: foto e rilievi inviati più volte non si duplicano e finiscono nel progetto."""
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.routers.field import ring_area_ha
+
+c = TestClient(app)
+
+
+def _login():
+    """Utente nuovo in un'organizzazione nuova, creato direttamente nel database (la registrazione è chiusa)."""
+    from app.db import SessionLocal
+    from app.models import Organization, User
+    from app.security import create_token, hash_password
+    with SessionLocal() as db:
+        org = Organization(name=f"FD {uuid.uuid4().hex[:6]}"); db.add(org); db.flush()
+        u = User(email=f"fd-{uuid.uuid4().hex[:8]}@argus.test", password_hash=hash_password("Password123!"), organization_id=org.id)
+        db.add(u); db.commit(); db.refresh(u)
+        return {"Authorization": f"Bearer {create_token(u.id)}"}
+
+
+def test_ring_area():
+    # quadrato di ~1 km all'equatore ≈ 100 ha
+    d = 1000 / 111_195
+    assert abs(ring_area_ha([[0, 0], [d, 0], [d, d], [0, d]]) - 100) < 0.5
+
+
+def test_field_sync_idempotent_and_merge():
+    h = _login()
+    p = c.post("/api/projects", json={"name": "Campo"}, headers=h).json()
+    pid = p["id"]
+    st = {"soil_study": {"a1": {"gk": "x", "samples": [{"id": "Z1-1", "zone": 1, "lon": 2.6, "lat": 9.3}], "dose": {}, "pm": "olsen"}}, "map_notes": []}
+    c.patch(f"/api/projects/{pid}", json={"settings": st}, headers=h)
+    ph = uuid.uuid4().hex
+    assert c.put(f"/api/projects/{pid}/field/photos/{ph}", content=b"\xff\xd8jpeg", headers={**h, "Content-Type": "image/jpeg"}).status_code == 200
+    assert c.put(f"/api/projects/{pid}/field/photos/{ph}", content=b"\xff\xd8jpeg", headers={**h, "Content-Type": "image/jpeg"}).json()["dup"]
+    assert c.get(f"/api/projects/{pid}/field/photos/{ph}", headers=h).content == b"\xff\xd8jpeg"
+    d = 500 / 111_195
+    recs = [
+        {"uid": uuid.uuid4().hex, "kind": "note", "data": {"lat": 9.3, "lng": 2.6, "title": "Pozzo", "note": "acqua a 12 m", "photos": [ph], "color": "#16a34a"}},
+        {"uid": uuid.uuid4().hex, "kind": "sample", "data": {"key": "a1", "sample_id": "Z1-1", "lat": 9.3001, "lon": 2.6001, "depth_cm": 30, "texture": "franco", "ph": 6.4}},
+        {"uid": uuid.uuid4().hex, "kind": "sample", "data": {"sample_id": "NUOVO", "lat": 9.31, "lon": 2.61, "texture": "sabbioso"}},
+        {"uid": uuid.uuid4().hex, "kind": "boundary", "data": {"name": "Bordo", "ring": [[2.6, 9.3], [2.6 + d, 9.3], [2.6 + d, 9.3 + d], [2.6, 9.3 + d]]}},
+        {"uid": uuid.uuid4().hex, "kind": "boundary", "data": {"ring": [[2.6, 9.3]]}},
+    ]
+    r1 = c.post(f"/api/projects/{pid}/field/records", json={"records": recs}, headers=h).json()["results"]
+    assert [x["ok"] for x in r1] == [True, True, True, True, False]
+    import math
+    assert abs(r1[3]["area_ha"] - 25 * math.cos(math.radians(9.3))) < 0.1   # i gradi di longitudine si stringono con la latitudine
+    r2 = c.post(f"/api/projects/{pid}/field/records", json={"records": recs[:4]}, headers=h).json()["results"]
+    assert all(x.get("dup") for x in r2)
+    s = c.get(f"/api/projects/{pid}", headers=h).json()["settings"]
+    assert len(s["map_notes"]) == 2 and s["map_notes"][0]["photos"] == [ph]
+    assert s["soil_study"]["a1"]["samples"][0]["field"]["ph"] == 6.4
+    assert len([a for a in c.get(f"/api/projects/{pid}/areas", headers=h).json() if a["name"] == "Bordo"]) == 1
+    # il programma principale salva note e studio vecchi: i dati di campo restano
+    c.patch(f"/api/projects/{pid}", json={"settings": st}, headers=h)
+    s = c.get(f"/api/projects/{pid}", headers=h).json()["settings"]
+    assert len(s["map_notes"]) == 2 and s["soil_study"]["a1"]["samples"][0]["field"]["texture"] == "franco"
+    # una nota di campo eliminata apposta non torna
+    gone = s["map_notes"][0]["fuid"]
+    c.patch(f"/api/projects/{pid}", json={"settings": {"map_notes": [s["map_notes"][1]], "field_removed": [gone]}}, headers=h)
+    s = c.get(f"/api/projects/{pid}", headers=h).json()["settings"]
+    assert [n["fuid"] for n in s["map_notes"]] == [s["map_notes"][0]["fuid"]] and s["map_notes"][0]["fuid"] != gone
+    # altro utente: niente accesso
+    h2 = _login()
+    assert c.get(f"/api/projects/{pid}/field/photos/{ph}", headers=h2).status_code == 404

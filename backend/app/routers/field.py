@@ -1,0 +1,250 @@
+"""App da campo: foto e rilievi raccolti sul telefono, anche senza rete, e inviati più tardi.
+
+Ogni foto e ogni rilievo porta un codice unico (uid) generato sul telefono: un invio ripetuto
+(rete che cade a metà, app riaperta) non crea doppioni. I rilievi finiscono nel progetto:
+- punto con nota e foto  → settings.map_notes (le note della mappa, con fuid e foto)
+- campione di suolo      → settings.soil_study[…].samples[i].field (osservazioni di campo)
+- confine col GPS        → nuova area (campo) del progetto
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import math
+import re
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..access import own_project
+from ..db import get_db
+from ..models import Area, FieldPhoto, FieldRecord, User
+from ..security import get_current_user
+
+router = APIRouter(prefix="/api", tags=["field"])
+
+UID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+MAX_PHOTO = 6 * 1024 * 1024
+NOTE_COLORS = {"#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#2563eb", "#7c3aed"}
+
+
+def _uid(v: str) -> str:
+    if not UID_RE.match(v or ""):
+        raise HTTPException(400, "Codice del rilievo non valido")
+    return v
+
+
+def _settings(p) -> dict:
+    s = p.settings
+    return s if isinstance(s, dict) else {}
+
+
+def _save_settings(p, s: dict) -> None:
+    raw = json.dumps(s, ensure_ascii=False)
+    if len(raw) > 200_000:
+        raise HTTPException(413, "Impostazioni di progetto troppo grandi")
+    p.settings_json = raw
+
+
+def _num(v, lo=None, hi=None):
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(x) or (lo is not None and x < lo) or (hi is not None and x > hi):
+        return None
+    return x
+
+
+def _txt(v, n=2000) -> str:
+    return str(v or "").strip()[:n]
+
+
+def _photos(v) -> list[str]:
+    return [x for x in (v or []) if isinstance(x, str) and UID_RE.match(x)][:12]
+
+
+def ring_area_ha(ring: list[list[float]]) -> float:
+    """Area geodetica di un anello lon/lat (formula sferica, raggio medio WGS84)."""
+    if len(ring) < 3:
+        return 0.0
+    R = 6371008.8
+    tot = 0.0
+    n = len(ring)
+    for i in range(n):
+        lon1, lat1 = ring[i]
+        lon2, lat2 = ring[(i + 1) % n]
+        tot += math.radians(lon2 - lon1) * (2 + math.sin(math.radians(lat1)) + math.sin(math.radians(lat2)))
+    return abs(tot * R * R / 2) / 10_000
+
+
+# ---------------------------------------------------------------- foto
+
+@router.put("/projects/{project_id}/field/photos/{uid}")
+async def put_photo(project_id: int, uid: str, request: Request, db: Session = Depends(get_db),
+                    user: User = Depends(get_current_user)):
+    own_project(db, user, project_id)
+    _uid(uid)
+    old = db.scalar(select(FieldPhoto).where(FieldPhoto.uid == uid))
+    if old:
+        if old.project_id != project_id:
+            raise HTTPException(409, "Codice già usato")
+        return {"uid": uid, "size": old.size, "dup": True}
+    body = await request.body()
+    if not body:
+        raise HTTPException(400, "Foto vuota")
+    if len(body) > MAX_PHOTO:
+        raise HTTPException(413, "Foto troppo grande")
+    mime = (request.headers.get("content-type") or "image/jpeg").split(";")[0].strip()
+    if not mime.startswith("image/"):
+        raise HTTPException(415, "Serve un'immagine")
+    db.add(FieldPhoto(uid=uid, project_id=project_id, mime=mime[:80], size=len(body), data=body))
+    db.commit()
+    return {"uid": uid, "size": len(body)}
+
+
+@router.get("/projects/{project_id}/field/photos/{uid}")
+def get_photo(project_id: int, uid: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    own_project(db, user, project_id)
+    ph = db.scalar(select(FieldPhoto).where(FieldPhoto.uid == _uid(uid), FieldPhoto.project_id == project_id))
+    if not ph:
+        raise HTTPException(404, "Foto non trovata")
+    return Response(ph.data, media_type=ph.mime, headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
+# ---------------------------------------------------------------- rilievi
+
+class RecIn(BaseModel):
+    uid: str
+    kind: str
+    data: dict = Field(default_factory=dict)
+
+
+class RecsIn(BaseModel):
+    records: list[RecIn] = Field(default_factory=list, max_length=200)
+
+
+def _apply_note(s: dict, r: RecIn, user: User) -> dict:
+    d = r.data
+    lat, lng = _num(d.get("lat"), -90, 90), _num(d.get("lng"), -180, 180)
+    if lat is None or lng is None:
+        raise ValueError("coordinate mancanti")
+    notes = [n for n in (s.get("map_notes") or []) if isinstance(n, dict)]
+    nid = max([int(n.get("id") or 0) for n in notes] + [int(dt.datetime.now().timestamp() * 1000)]) + 1
+    color = d.get("color") if d.get("color") in NOTE_COLORS else "#2563eb"
+    n = {"id": nid, "lat": lat, "lng": lng, "title": _txt(d.get("title"), 120), "note": _txt(d.get("note")),
+         "color": color, "fuid": r.uid, "photos": _photos(d.get("photos")), "at": _txt(d.get("at"), 40),
+         "by": user.email, "acc": _num(d.get("acc"), 0, 10_000)}
+    notes.append(n)
+    s["map_notes"] = notes
+    return {"note_id": nid}
+
+
+def _apply_sample(s: dict, r: RecIn, user: User) -> dict:
+    d = r.data
+    sid, key = _txt(d.get("sample_id"), 40), _txt(d.get("key"), 80)
+    obs = {"lat": _num(d.get("lat"), -90, 90), "lon": _num(d.get("lon"), -180, 180), "acc": _num(d.get("acc"), 0, 10_000),
+           "depth_cm": _num(d.get("depth_cm"), 0, 300), "texture": _txt(d.get("texture"), 30),
+           "moist": _txt(d.get("moist"), 30), "ph": _num(d.get("ph"), 0, 14), "note": _txt(d.get("note")),
+           "photos": _photos(d.get("photos")), "at": _txt(d.get("at"), 40), "by": user.email, "fuid": r.uid}
+    obs = {k: v for k, v in obs.items() if v not in (None, "", [])}
+    studies = s.get("soil_study") if isinstance(s.get("soil_study"), dict) else {}
+    keys = [key] if key in studies else list(studies.keys())
+    for k in keys:
+        st = studies.get(k)
+        if not isinstance(st, dict):
+            continue
+        for smp in st.get("samples") or []:
+            if isinstance(smp, dict) and str(smp.get("id")) == sid:
+                smp["field"] = obs
+                s["soil_study"] = studies
+                return {"sample": sid, "key": k}
+    # campione non previsto (o studio rifatto nel frattempo): resta come nota della mappa
+    lat, lon = obs.get("lat"), obs.get("lon")
+    if lat is None or lon is None:
+        raise ValueError("campione non trovato e senza coordinate")
+    bits = [f"{obs['depth_cm']:g} cm" if "depth_cm" in obs else "", obs.get("texture", ""), obs.get("moist", ""),
+            f"pH {obs['ph']:g}" if "ph" in obs else "", obs.get("note", "")]
+    rr = RecIn(uid=r.uid, kind="note", data={"lat": lat, "lng": lon, "title": f"Campione {sid}".strip(),
+                                             "note": " · ".join(b for b in bits if b), "color": "#ca8a04",
+                                             "photos": obs.get("photos"), "at": obs.get("at"), "acc": obs.get("acc")})
+    out = _apply_note(s, rr, user)
+    return {**out, "sample": sid, "as_note": True}
+
+
+def _apply_boundary(db: Session, project_id: int, r: RecIn) -> dict:
+    d = r.data
+    ring = []
+    for p in d.get("ring") or []:
+        if isinstance(p, (list, tuple)) and len(p) >= 2:
+            lon, lat = _num(p[0], -180, 180), _num(p[1], -90, 90)
+            if lon is not None and lat is not None:
+                ring.append([lon, lat])
+    if len(ring) > 1 and ring[0] == ring[-1]:
+        ring = ring[:-1]
+    if len(ring) < 3:
+        raise ValueError("confine con meno di 3 punti")
+    ring = ring[:5000]
+    ha = round(ring_area_ha(ring), 4)
+    a = Area(project_id=project_id, name=_txt(d.get("name"), 200) or "Campo rilevato",
+             geojson=json.dumps({"type": "Polygon", "coordinates": [ring + [ring[0]]]}), area_ha=ha, kind="field")
+    db.add(a); db.flush()
+    return {"area_id": a.id, "area_ha": ha}
+
+
+@router.post("/projects/{project_id}/field/records")
+def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    p = own_project(db, user, project_id)
+    s = _settings(p)
+    out = []
+    changed = False
+    for r in body.records:
+        _uid(r.uid)
+        old = db.scalar(select(FieldRecord).where(FieldRecord.uid == r.uid))
+        if old:
+            out.append({"uid": r.uid, "ok": True, "dup": True, **json.loads(old.result or "{}")})
+            continue
+        try:
+            if r.kind == "note":
+                res = _apply_note(s, r, user); changed = True
+            elif r.kind == "sample":
+                res = _apply_sample(s, r, user); changed = True
+            elif r.kind == "boundary":
+                res = _apply_boundary(db, project_id, r)
+            else:
+                raise ValueError("tipo di rilievo sconosciuto")
+        except ValueError as e:
+            out.append({"uid": r.uid, "ok": False, "error": str(e)})
+            continue
+        db.add(FieldRecord(uid=r.uid, project_id=project_id, user_id=user.id, kind=r.kind,
+                           data=json.dumps(r.data, ensure_ascii=False)[:100_000], result=json.dumps(res)))
+        out.append({"uid": r.uid, "ok": True, **res})
+    if changed:
+        _save_settings(p, s)
+    db.commit()
+    return {"results": out}
+
+
+# ---------------------------------------------------------------- salvataggi dal programma principale
+
+def keep_field_data(cur: dict, patch: dict) -> None:
+    """Il programma principale salva le impostazioni intere: se era aperto mentre arrivavano i rilievi
+    dal campo, le sue note e i suoi campioni sono vecchi. Le note arrivate dal campo restano (salvo
+    quelle eliminate apposta, in field_removed) e le osservazioni di campo dei campioni non si perdono."""
+    if isinstance(patch.get("map_notes"), list):
+        removed = set(patch.get("field_removed") or cur.get("field_removed") or [])
+        have = {n.get("fuid") for n in patch["map_notes"] if isinstance(n, dict) and n.get("fuid")}
+        for n in cur.get("map_notes") or []:
+            if isinstance(n, dict) and n.get("fuid") and n["fuid"] not in have and n["fuid"] not in removed:
+                patch["map_notes"].append(n)
+    if isinstance(patch.get("soil_study"), dict) and isinstance(cur.get("soil_study"), dict):
+        for k, st in patch["soil_study"].items():
+            old = cur["soil_study"].get(k)
+            if not isinstance(st, dict) or not isinstance(old, dict):
+                continue
+            fo = {str(x.get("id")): x.get("field") for x in old.get("samples") or [] if isinstance(x, dict) and x.get("field")}
+            for smp in st.get("samples") or []:
+                if isinstance(smp, dict) and not smp.get("field") and str(smp.get("id")) in fo:
+                    smp["field"] = fo[str(smp.get("id"))]

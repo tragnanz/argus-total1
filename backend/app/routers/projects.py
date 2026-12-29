@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import Area, Client, Project, User
 from ..security import get_current_user
+from .field import keep_field_data
 from ..access import own_area, own_client, own_project, visible_projects_query
 from ..schemas import (AreaIn, AreaOut, AreaPatch, ClientIn, ClientOut,
                        ClientPatch, ProjectIn, ProjectOut, ProjectPatch)
@@ -106,6 +107,7 @@ def update_project(project_id: int, body: ProjectPatch, db: Session = Depends(ge
         setattr(p, k, v)
     if patch_settings is not None:
         cur = project_settings(p)
+        keep_field_data(cur, patch_settings)
         for k, v in patch_settings.items():
             if v is None:
                 cur.pop(k, None)

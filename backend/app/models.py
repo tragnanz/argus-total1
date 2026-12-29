@@ -263,3 +263,35 @@ class ShareEvent(Base):
     what: Mapped[str] = mapped_column(String(24), nullable=False, default="")
     who: Mapped[str] = mapped_column(String(16), nullable=False, default="")
     at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
+
+
+class FieldPhoto(Base):
+    """Foto scattata in campo con l'app da campo: legata al progetto e a un codice unico generato sul
+    telefono (uid), così un invio ripetuto dopo una rete instabile non crea doppioni.
+    Tabella nuova → create_all la crea senza migrazioni."""
+    __tablename__ = "field_photos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    uid: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    mime: Mapped[str] = mapped_column(String(80), nullable=False, default="image/jpeg")
+    size: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class FieldRecord(Base):
+    """Rilievo arrivato dall'app da campo (punto con nota, campione di suolo, confine GPS), registrato una
+    volta sola per uid: è il registro che rende idempotente la sincronizzazione."""
+    __tablename__ = "field_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    uid: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    data: Mapped[str] = mapped_column(Text, nullable=False)
+    result: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())

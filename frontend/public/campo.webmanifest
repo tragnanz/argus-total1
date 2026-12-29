@@ -1,0 +1,18 @@
+{
+  "name": "Argus Total · Campo",
+  "short_name": "Argus Campo",
+  "description": "Rilievi in campo per i progetti Argus Total: mappa, punti, note, foto, campioni di suolo e confini col GPS, anche senza rete.",
+  "id": "/campo",
+  "start_url": "/campo",
+  "scope": "/campo",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ecf4ee",
+  "theme_color": "#123524",
+  "lang": "it",
+  "icons": [
+    { "src": "/campo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/campo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/campo-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
