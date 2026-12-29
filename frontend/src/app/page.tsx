@@ -6,6 +6,7 @@ import JSZip from "jszip";
 import type { MapHandle, PivotItem, PivotSel, CircleInfo } from "@/components/MapCanvas";
 import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
+import ClimatePanel, { type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import { joinTouchingWater } from "@/lib/waterjoin";
 import { shortestPipes, mergeIntakes } from "@/lib/ewpipes";
 import { shapefileZip, wedge, type ShpFeature } from "@/lib/shapefile";
@@ -28,7 +29,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.356";
+const REV = "v0.6.357";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -151,6 +152,7 @@ const PIVOT_WET_W = 40;   // larghezza bagnata del pacchetto irriguo (m), assunz
 const TABS: { key: string; label: string }[] = [
   { key: "geometria", label: "Geometria" },
   { key: "analisi", label: "Analisi" },
+  { key: "clima", label: "Clima" },
   { key: "rilievo", label: "Rilievo" },
   { key: "dighe", label: "Dighe" },
   { key: "campi", label: "Campi" },
@@ -1285,6 +1287,7 @@ const navProps = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none",
   stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 const IcoNavAnalisi = () => (<svg {...navProps}><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>);
 const IcoNavRilievo = () => (<svg {...navProps}><path d="m3 20 6-9 4 5 3-4 5 8z" /></svg>);
+const IcoNavClima = () => (<svg {...navProps}><circle cx="8" cy="8" r="3" /><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" /><path d="M10 20h8a3 3 0 0 0 0-6 4.5 4.5 0 0 0-8.6 1.2A2.5 2.5 0 0 0 10 20z" /></svg>);
 const IcoNavDighe = () => (<svg {...navProps}><path d="M3 17c3-2 6 2 9 0s6-2 9 0" /><path d="M7 6h10l2 9H5z" /><path d="M9 6v9M15 6v9" /></svg>);
 const IcoNavDrenaggio = () => (<svg {...navProps}><path d="M12 3c-3 4-5 6.5-5 9a5 5 0 0 0 10 0c0-2.5-2-5-5-9Z" /><path d="M3 21c2 0 2-1.2 4.5-1.2S10 21 12 21s2-1.2 4.5-1.2S19 21 21 21" /></svg>);
 // ruspa stilizzata: lama e cumulo di terra
@@ -1305,7 +1308,7 @@ const IcoNavCampi = () => (<svg {...navProps}><path d="M5 4v16M12 4v16M19 4v16" 
 // geometria: poligono con un taglio e una zona esclusa
 const IcoNavGeometria = () => (<svg {...navProps}><path d="M4 6l7-3 9 5-2 11-12 2z" /><path d="M8 4.5 14 20" strokeDasharray="2 2" /><path d="M14 9l3 1-1 3-3-1z" /></svg>);
 const TAB_ICONS = {
-  geometria: IcoNavGeometria, dighe: IcoNavDighe, campi: IcoNavCampi, analisi: IcoNavAnalisi, rilievo: IcoNavRilievo, drenaggio: IcoNavDrenaggio, impianti: IcoNavImpianti, terra: IcoNavTerra,
+  geometria: IcoNavGeometria, clima: IcoNavClima, dighe: IcoNavDighe, campi: IcoNavCampi, analisi: IcoNavAnalisi, rilievo: IcoNavRilievo, drenaggio: IcoNavDrenaggio, impianti: IcoNavImpianti, terra: IcoNavTerra,
   fonte: IcoNavFonte, accessori: IcoNavAccessori, pompaggio: IcoNavPompaggio, solare: IcoNavSolare, strade: IcoNavStrade, irrigazione: IcoNavIrrigazione, export: IcoNavExport,
   informazioni: IcoNavInfo, finanza: IcoNavFinanza,
 };
@@ -10866,6 +10869,9 @@ export default function Page() {
   // ---- DIGHE: siti consigliati per piccole dighe in terra attorno ai campi (dal DEM) ----
   const DAM_DEF: api.DamsCfg = { radius_m: 3000, max_h: 10, max_len_m: 400, min_catch_ha: 25, max_catch_km2: 30, runoff_c: 0, crop: "", ha: 0, weeks: 12, start_month: 0, src: "fields", soil: "loam" };
   const [damCfg, setDamCfg] = useState<api.DamsCfg>(DAM_DEF);
+  // clima della zona (pagina Clima): dati di 10 anni salvati nel progetto e scelte di coltura/suolo
+  const [zoneClim, setZoneClim] = useState<ZoneClimate | null>(null);
+  const [climCfg, setClimCfg] = useState<ClimateCfg>({});
   const [damRes, setDamRes] = useState<api.DamsResult | null>(null);
   const [damBusy, setDamBusy] = useState(false);
   const [damSel, setDamSel] = useState<number | null>(null);
@@ -12039,6 +12045,7 @@ export default function Page() {
     setEdgeOn(edg?.on ?? true); setWindbreak(!!edg?.windbreak); setEdgeSat(edg?.sat && typeof edg.sat === "object" && edg.sat.by ? edg.sat : null);
     const sst = (st as { soil_study?: Record<string, SoilStudy> }).soil_study;
     setSoilStudy(sst && typeof sst === "object" ? Object.fromEntries(Object.entries(sst).filter(([, v]) => v && typeof v.gk === "string" && Array.isArray(v.samples))) : {});
+    { const zc = (st as { zone_climate?: ZoneClimate | null; climate_cfg?: ClimateCfg }); setZoneClim(zc.zone_climate && Array.isArray(zc.zone_climate.et0) ? zc.zone_climate : null); setClimCfg(zc.climate_cfg ?? {}); }
     const dm = (st as { dams?: { cfg?: Partial<api.DamsCfg>; res?: api.DamsResult | null } }).dams;
     setDamCfg({ ...DAM_DEF, ...(dm?.cfg ?? {}) });
     { const mi = (dm as { mine?: { point?: number[]; ring?: number[][]; res: api.DamAssess } | null } | undefined)?.mine; setDamMine(mi && mi.res && (mi.res.kind === "dam" || mi.res.kind === "pond") ? mi : null); } setDamRes(dm?.res && Array.isArray(dm.res.sites) ? dm.res : null); setDamSel(dm?.res?.sites?.[0]?.id ?? null);
@@ -12060,7 +12067,8 @@ export default function Page() {
       frost: Object.fromEntries(Object.entries(frostDesigns).filter(([k]) => k.startsWith("a"))),
       edge: { on: edgeOn, windbreak, sat: edgeSat },
       soil_study: Object.fromEntries(Object.entries(soilStudy).filter(([k]) => k.startsWith("a") || k.startsWith("d:"))),
-      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, dams: { cfg: damCfg, res: damRes, mine: damMine }, crop_season: cropSeason };
+      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, dams: { cfg: damCfg, res: damRes, mine: damMine }, crop_season: cropSeason,
+      zone_climate: zoneClim, climate_cfg: climCfg };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
     const pid = projectId;
@@ -12072,7 +12080,7 @@ export default function Page() {
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, damCfg, damRes, cropSeason, damMine]);
+    resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, damCfg, damRes, cropSeason, damMine, zoneClim, climCfg]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);
@@ -16842,6 +16850,18 @@ export default function Page() {
             <SectionHead title={t("Stazione di pompaggio")} help={t("Dimensionamento consigliato della stazione di pompaggio in base alla potenza: numero e potenza delle pompe, scorte, potenza installata e consumo annuo di energia. Usa portate e fabbisogno della pagina Irrigazione, la prevalenza calcolata nella pagina Tubazioni e il clima del sito mese per mese.")} />
             {renderTapList()}
             {renderPumpStation()}
+          </section>
+
+          <section hidden={tab !== "clima"}>
+            <SectionHead title={t("Clima della zona")} help={t("Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.")} />
+            {(() => {
+              const G = damGroup(); const fs = fields.filter((f) => !f.hidden && G.has(f.id));
+              const pts = fs.flatMap((f) => f.geom.coordinates[0]);
+              const c = pts.length ? [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length] : null;
+              const anchor = active && G.has(active.id) ? active : fs.find((f) => f.parentId == null) ?? fs[0];
+              return <ClimatePanel lat={c ? c[1] : null} lng={c ? c[0] : null} zoneName={anchor?.name} data={zoneClim} onData={setZoneClim}
+                cfg={climCfg} onCfg={setClimCfg} defaultCrop={(active && planOf(active)?.crop) || (active ? (fieldCrops[cropFKey(active)] ?? [])[0] : "") || cropKey} effPct={effPct} />;
+            })()}
           </section>
 
           <section hidden={tab !== "dighe"}>
