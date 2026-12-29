@@ -49,6 +49,21 @@ try {
   const v = await ctx2.newPage(); v.on("pageerror", (e) => errors.push(e.message));
   await v.goto(`${URL}/view/${sh.token}`); await v.waitForTimeout(4000);
   await check(v, "Link cliente (telefono)");
+  // tocco sul terreno: coordinate e navigazione con Google Maps o Mappe di Apple
+  await v.mouse.click(70, 640); await v.waitForTimeout(700);
+  const g = await v.locator("[data-nav-google]").getAttribute("href").catch(() => null);
+  const a = await v.locator("[data-nav-apple]").getAttribute("href").catch(() => null);
+  console.log("  " + g + " | " + a);
+  ok(!!g && /google\.com\/maps\/dir\/\?api=1&destination=-?\d+\.\d{6},-?\d+\.\d{6}/.test(g) && !!a && /maps\.apple\.com\/\?daddr=/.test(a), "Tocco sul terreno: link per guidare fino al punto");
+  const q = /destination=([-\d.]+),([-\d.]+)/.exec(g || "");
+  ok(q && Math.abs(+q[1] - lat0) < 0.05 && Math.abs(+q[2] - lng0) < 0.05, `Coordinate del punto toccato: ${q?.[1]}, ${q?.[2]}`);
+  await v.screenshot({ path: path.join(SH, "nav_phone_free.png") });
+  // tocco sul campo: la scheda del campo porta in fondo gli stessi link
+  await v.mouse.click(230, 470); await v.waitForTimeout(700);
+  const nf = await v.locator(".leaflet-popup [data-nav-google]").count();
+  const ft = await v.locator(".leaflet-popup").innerText().catch(() => "");
+  ok(nf === 1, "Tocco sul campo: link di navigazione (" + ft.replace(/\s+/g, " ").slice(0, 80) + ")");
+  await v.screenshot({ path: path.join(SH, "nav_phone.png") });
   // permesso negato
   const ctx3 = await browser.newContext({ viewport: { width: 1200, height: 800 } });
   const w = await ctx3.newPage(); let alerted = ""; w.on("dialog", (dl) => { alerted = dl.message(); dl.accept(); });

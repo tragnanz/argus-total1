@@ -115,6 +115,11 @@ export default function ViewPage({ params }: { params: { token: string } }) {
   const layerLabel = (id: string) => t(pack?.layers.find((l) => l.id === id)?.label ?? ({ campi: "Campi", pivot: "Pivot", tubazioni: "Tubazioni", acqua: "Acqua e pompaggio", impianti: "Altri impianti", suolo: "Suolo per zone" } as Record<string, string>)[id] ?? id);
   const refLabel = (ref?: string | null) => { if (!ref) return ""; const [l, ...rest] = ref.split("|"); return `${layerLabel(l)} · ${rest.join("|")}`; };
   useEffect(() => {
+    let tries = 0;
+    const iv = setInterval(() => { const m = mapApi.current; if (m?.getMap() || ++tries > 80) { clearInterval(iv); m?.enableNav?.(); } }, 100);
+    return () => clearInterval(iv);
+  }, []);
+  useEffect(() => {
     if (!pack) return;
     let tries = 0;
     const iv = setInterval(() => { const m = mapApi.current; if (m || ++tries > 50) { clearInterval(iv); m?.setInfoLayer?.(pack, vis, t, onObjComment); } }, 100);

@@ -3354,6 +3354,8 @@ const EN: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Soil water balance: TAW = available water × root depth; RAW = MAD × TAW (water usable without stress). Interval = RAW ÷ net daily use; net dose = RAW, gross dose = RAW ÷ efficiency.",
   "Clima della zona": "Local climate",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Like «Advanced › Climate and demand» in Ceres: climate of the last 10 years at the centre of the zone's fields, wind and storms, risks and recommended sprinklers, crop requirement with the FAO-56 curve, weekly peak and irrigation calendar with the soil.",
+  "Portami qui": "Take me here",
+  "Mappe di Apple": "Apple Maps",
 };
 
 const FR: Dict = {
@@ -6670,6 +6672,8 @@ const FR: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Bilan hydrique avec le sol : TAW = eau disponible × profondeur racinaire ; RAW = MAD × TAW (eau utilisable sans stress). Tour = RAW ÷ consommation nette journalière ; dose nette = RAW, dose brute = RAW ÷ efficience.",
   "Clima della zona": "Climat de la zone",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Comme «Avancé › Climat et besoin» de Ceres : climat des 10 dernières années au centre des champs de la zone, vent et orages, risques et asperseurs conseillés, besoin de la culture avec la courbe FAO-56, pic hebdomadaire et calendrier d'irrigation avec le sol.",
+  "Portami qui": "M'y emmener",
+  "Mappe di Apple": "Plans d'Apple",
 };
 
 const ES: Dict = {
@@ -9986,6 +9990,8 @@ const ES: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Balance hídrico con el suelo: TAW = agua disponible × profundidad de raíces; RAW = MAD × TAW (agua utilizable sin estrés). Turno = RAW ÷ consumo neto diario; dosis neta = RAW, dosis bruta = RAW ÷ eficiencia.",
   "Clima della zona": "Clima de la zona",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Como «Avanzado › Clima y necesidades» de Ceres: clima de los últimos 10 años en el centro de los campos de la zona, viento y tormentas, riesgos y aspersores aconsejados, necesidad del cultivo con la curva FAO-56, pico semanal y calendario de riego con el suelo.",
+  "Portami qui": "Llévame aquí",
+  "Mappe di Apple": "Mapas de Apple",
 };
 
 const PT: Dict = {
@@ -13302,6 +13308,8 @@ const PT: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Balanço hídrico com o solo: TAW = água disponível × profundidade das raízes; RAW = MAD × TAW (água utilizável sem stress). Turno = RAW ÷ consumo líquido diário; dose líquida = RAW, dose bruta = RAW ÷ eficiência.",
   "Clima della zona": "Clima da zona",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Como «Avançado › Clima e necessidade» do Ceres: clima dos últimos 10 anos no centro dos campos da zona, vento e trovoadas, riscos e aspersores aconselhados, necessidade da cultura com a curva FAO-56, pico semanal e calendário de rega com o solo.",
+  "Portami qui": "Levar-me aqui",
+  "Mappe di Apple": "Mapas da Apple",
 };
 
 const RO: Dict = {
@@ -16620,6 +16628,8 @@ const RO: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Bilanț hidric cu solul: TAW = apă disponibilă × adâncimea rădăcinilor; RAW = MAD × TAW (apă utilizabilă fără stres). Interval = RAW ÷ consum net zilnic; doza netă = RAW, doza brută = RAW ÷ eficiență.",
   "Clima della zona": "Clima zonei",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Ca «Avansat › Climă și necesar» din Ceres: clima ultimilor 10 ani în centrul câmpurilor zonei, vânt și furtuni, riscuri și aspersoare recomandate, necesarul culturii cu curba FAO-56, vârful săptămânal și calendarul de irigare cu solul.",
+  "Portami qui": "Du-mă aici",
+  "Mappe di Apple": "Hărți Apple",
 };
 
 const KK: Dict = {
@@ -19938,6 +19948,8 @@ const KK: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Топырақпен су балансы: TAW = қолжетімді су × тамыр тереңдігі; RAW = MAD × TAW (күйзеліссіз пайдаланылатын су). Аралық = RAW ÷ таза тәуліктік шығын; таза мөлшер = RAW, жалпы мөлшер = RAW ÷ тиімділік.",
   "Clima della zona": "Аймақ климаты",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Ceres-тегі «Кеңейтілген › Климат және қажеттілік» сияқты: аймақ алқаптарының ортасындағы соңғы 10 жылдың климаты, жел мен найзағай, қауіптер мен ұсынылатын жаңбырлатқыштар, FAO-56 қисығымен дақыл қажеттілігі, апталық шың және топырақпен суару кестесі.",
+  "Portami qui": "Мені осында апар",
+  "Mappe di Apple": "Apple Карталары",
 };
 
 const AR: Dict = {
@@ -23254,6 +23266,8 @@ const AR: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "الموازنة المائية مع التربة: TAW = الماء المتاح × عمق الجذور؛ RAW = MAD × TAW (ماء قابل للاستخدام دون إجهاد). الفترة = RAW ÷ الاستهلاك الصافي اليومي؛ الجرعة الصافية = RAW، والإجمالية = RAW ÷ الكفاءة.",
   "Clima della zona": "مناخ المنطقة",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "مثل «متقدم › المناخ والاحتياج» في Ceres: مناخ آخر 10 سنوات في مركز حقول المنطقة، الرياح والعواصف، المخاطر والرشاشات الموصى بها، احتياج المحصول بمنحنى FAO-56، الذروة الأسبوعية وجدول الري مع التربة.",
+  "Portami qui": "خذني إلى هنا",
+  "Mappe di Apple": "خرائط Apple",
 };
 
 const ZH: Dict = {
@@ -26572,6 +26586,8 @@ const ZH: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "土壤水分平衡：TAW = 有效水 × 根深；RAW = MAD × TAW（无胁迫可用水）。轮灌周期 = RAW ÷ 日净耗水；净灌水量 = RAW，毛灌水量 = RAW ÷ 效率。",
   "Clima della zona": "区域气候",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "与 Ceres 的«高级 › 气候与需水»相同：区域田块中心近 10 年气候，风和雷暴，风险和推荐喷头，按 FAO-56 曲线的作物需水，周峰值和结合土壤的灌溉日程。",
+  "Portami qui": "带我去这里",
+  "Mappe di Apple": "Apple 地图",
 };
 
 const HU: Dict = {
@@ -29890,6 +29906,8 @@ const HU: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Talajvízmérleg: TAW = hasznos víz × gyökérmélység; RAW = MAD × TAW (stressz nélkül felhasználható víz). Forduló = RAW ÷ napi nettó fogyasztás; nettó adag = RAW, bruttó adag = RAW ÷ hatásfok.",
   "Clima della zona": "A terület klímája",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Mint a Ceres «Haladó › Klíma és igény» paneljén: az utolsó 10 év klímája a zóna tábláinak közepén, szél és zivatarok, kockázatok és javasolt szórófejek, a kultúra igénye a FAO-56 görbével, heti csúcs és öntözési naptár a talajjal.",
+  "Portami qui": "Vigyél ide",
+  "Mappe di Apple": "Apple Térképek",
 };
 
 const ID: Dict = {
@@ -33208,6 +33226,8 @@ const ID: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Neraca air tanah: TAW = air tersedia × kedalaman akar; RAW = MAD × TAW (air terpakai tanpa stres). Interval = RAW ÷ konsumsi bersih harian; dosis bersih = RAW, dosis kotor = RAW ÷ efisiensi.",
   "Clima della zona": "Iklim zona",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Seperti «Lanjutan › Iklim & kebutuhan» di Ceres: iklim 10 tahun terakhir di tengah lahan zona, angin dan badai, risiko dan sprinkler yang disarankan, kebutuhan tanaman dengan kurva FAO-56, puncak mingguan dan jadwal irigasi dengan tanah.",
+  "Portami qui": "Antar saya ke sini",
+  "Mappe di Apple": "Apple Maps",
 };
 
 const DE: Dict = {
@@ -36520,6 +36540,8 @@ const DE: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Bodenwasserbilanz: TAW = verfügbares Wasser × Wurzeltiefe; RAW = MAD × TAW (ohne Stress nutzbares Wasser). Intervall = RAW ÷ täglicher Nettoverbrauch; Nettogabe = RAW, Bruttogabe = RAW ÷ Wirkungsgrad.",
   "Clima della zona": "Klima der Gegend",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Wie «Erweitert › Klima und Bedarf» in Ceres: Klima der letzten 10 Jahre in der Mitte der Felder der Zone, Wind und Gewitter, Risiken und empfohlene Regner, Bedarf der Kultur mit der FAO-56-Kurve, Wochenspitze und Bewässerungskalender mit dem Boden.",
+  "Portami qui": "Hierhin navigieren",
+  "Mappe di Apple": "Apple Karten",
 };
 
 const PL: Dict = {
@@ -39834,6 +39856,8 @@ const PL: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Bilans wodny z glebą: TAW = woda dostępna × głębokość korzeni; RAW = MAD × TAW (woda dostępna bez stresu). Odstęp = RAW ÷ dzienne zużycie netto; dawka netto = RAW, brutto = RAW ÷ sprawność.",
   "Clima della zona": "Klimat strefy",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Jak «Zaawansowane › Klimat i zapotrzebowanie» w Ceres: klimat z ostatnich 10 lat w środku pól strefy, wiatr i burze, ryzyka i zalecane zraszacze, zapotrzebowanie uprawy z krzywą FAO-56, szczyt tygodniowy i kalendarz nawadniania z glebą.",
+  "Portami qui": "Zaprowadź mnie tutaj",
+  "Mappe di Apple": "Mapy Apple",
 };
 
 const BG: Dict = {
@@ -43148,6 +43172,8 @@ const BG: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Воден баланс с почвата: TAW = достъпна вода × дълбочина на корените; RAW = MAD × TAW (вода без стрес). Интервал = RAW ÷ нетно дневно потребление; нетна норма = RAW, брутна = RAW ÷ ефективност.",
   "Clima della zona": "Климат на зоната",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Като «Разширени › Климат и нужда» в Ceres: климат за последните 10 години в центъра на полетата на зоната, вятър и бури, рискове и препоръчани разпръсквачи, нужда на културата с кривата FAO-56, седмичен пик и поливен календар с почвата.",
+  "Portami qui": "Заведи ме тук",
+  "Mappe di Apple": "Apple Карти",
 };
 
 const RU: Dict = {
@@ -46462,6 +46488,8 @@ const RU: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Водный баланс с почвой: TAW = доступная вода × глубина корней; RAW = MAD × TAW (вода без стресса). Межполивной период = RAW ÷ суточное нетто-потребление; нетто-норма = RAW, брутто = RAW ÷ КПД.",
   "Clima della zona": "Климат зоны",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Как «Дополнительно › Климат и потребность» в Ceres: климат за последние 10 лет в центре полей зоны, ветер и грозы, риски и рекомендуемые дождеватели, потребность культуры по кривой FAO-56, недельный пик и календарь поливов с почвой.",
+  "Portami qui": "Проложить маршрут сюда",
+  "Mappe di Apple": "Карты Apple",
 };
 
 const AF: Dict = {
@@ -49776,6 +49804,8 @@ const AF: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Grondwaterbalans: TAW = beskikbare water × worteldiepte; RAW = MAD × TAW (water bruikbaar sonder stres). Interval = RAW ÷ netto daaglikse verbruik; netto dosis = RAW, bruto dosis = RAW ÷ doeltreffendheid.",
   "Clima della zona": "Klimaat van die sone",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Soos «Gevorderd › Klimaat en behoefte» in Ceres: klimaat van die afgelope 10 jaar in die middel van die sone se lande, wind en storms, risiko's en aanbevole sproeiers, gewasbehoefte met die FAO-56-kurwe, weeklikse piek en besproeiingskalender met die grond.",
+  "Portami qui": "Neem my hierheen",
+  "Mappe di Apple": "Apple Kaarte",
 };
 
 const MS: Dict = {
@@ -53090,6 +53120,8 @@ const MS: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Imbangan air tanah: TAW = air tersedia × kedalaman akar; RAW = MAD × TAW (air boleh guna tanpa tekanan). Selang = RAW ÷ penggunaan bersih harian; dos bersih = RAW, dos kasar = RAW ÷ kecekapan.",
   "Clima della zona": "Iklim zon",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Seperti «Lanjutan › Iklim & keperluan» dalam Ceres: iklim 10 tahun terakhir di tengah ladang zon, angin dan ribut, risiko dan pemercik yang disyorkan, keperluan tanaman dengan lengkung FAO-56, puncak mingguan dan kalendar pengairan dengan tanah.",
+  "Portami qui": "Bawa saya ke sini",
+  "Mappe di Apple": "Peta Apple",
 };
 
 const VI: Dict = {
@@ -56404,6 +56436,8 @@ const VI: Dict = {
   "Bilancio idrico col suolo: TAW = acqua disponibile × profondità radici; RAW = MAD × TAW (acqua utilizzabile senza stress). Turno = RAW ÷ consumo netto giornaliero; dose netta = RAW, dose lorda = RAW ÷ efficienza.": "Cân bằng nước với đất: TAW = nước hữu hiệu × độ sâu rễ; RAW = MAD × TAW (nước dùng được không gây stress). Chu kỳ = RAW ÷ lượng tiêu thụ ròng hằng ngày; lượng tưới ròng = RAW, tổng = RAW ÷ hiệu suất.",
   "Clima della zona": "Khí hậu vùng",
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Như «Nâng cao › Khí hậu & nhu cầu» trong Ceres: khí hậu 10 năm gần nhất ở tâm các cánh đồng của vùng, gió và giông, rủi ro và đầu phun khuyến nghị, nhu cầu cây trồng theo đường cong FAO-56, đỉnh tuần và lịch tưới với đất.",
+  "Portami qui": "Đưa tôi đến đây",
+  "Mappe di Apple": "Bản đồ Apple",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

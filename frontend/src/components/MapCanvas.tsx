@@ -166,6 +166,8 @@ export type MapHandle = {
   // siti consigliati per dighe: invaso (azzurro), asse della diga (rosso) e impluvi (tratteggio)
   setDams: (sites: { id: number; axis: number[][]; lake: number[][]; label: string }[], streams: number[][][], sel: number | null,
     onClick?: (id: number) => void) => void;
+  // link del cliente: toccando il terreno o un oggetto, link per guidare fino al punto (Google Maps, Mappe di Apple)
+  enableNav: () => void;
   drawUndo: () => void;      // rimuove l'ultimo punto tracciato
   drawFinish: () => void;    // chiude/conclude il tracciato in corso
   drawCancel: () => void;    // annulla e chiude la modalità disegno
@@ -254,6 +256,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const { t, lang } = useI18n();
   const geoWatchRef = useRef<number | null>(null);
   const locToggleRef = useRef<(() => void) | null>(null);
+  const navInitRef = useRef(false);
   const tRef = useRef(t);
   tRef.current = t;
   const elRef = useRef<HTMLDivElement | null>(null);
@@ -1343,6 +1346,43 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         for (const l of d.lines) {
           const ll = l.parts ? l.parts.map((pp) => pp.map((q) => [q[1], q[0]] as [number, number])) : l.coords.map((q) => [q[1], q[0]] as [number, number]);
           g.addLayer(L.polyline(ll, { color: l.color, weight: l.weight ?? 2, opacity: l.opacity ?? 1, dashArray: l.dashed ? "6,4" : undefined, interactive: false }));
+        }
+      },
+      enableNav() {
+        const esc = (x: string) => String(x).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[ch] as string));
+        // navigazione verso il punto toccato: Google Maps e Mappe di Apple (link del cliente)
+        const navHtml = (lat: number, lng: number) => {
+          const q = `${lat.toFixed(6)},${lng.toFixed(6)}`;
+          const b = "flex:1;display:block;text-align:center;border-radius:8px;padding:5px 6px;font:600 11px Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap";
+          return `<div data-nav style="margin-top:6px;border-top:1px solid #e3ebe5;padding-top:6px"><div style="font:11px Inter,system-ui,sans-serif;color:#5b6b60;margin-bottom:4px">${esc(tRef.current("Portami qui"))} · ${q}</div>`
+            + `<div style="display:flex;gap:6px"><a data-nav-google href="https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving" target="_blank" rel="noopener" style="${b};background:#123524;color:#fff">Google Maps</a>`
+            + `<a data-nav-apple href="https://maps.apple.com/?daddr=${q}&dirflg=d" target="_blank" rel="noopener" style="${b};background:#f3f7f4;color:#123524;border:1px solid #c9d6cd">${esc(tRef.current("Mappe di Apple"))}</a></div></div>`;
+        };
+        const m0 = mapRef.current;
+        if (m0 && !navInitRef.current) {
+          navInitRef.current = true;
+          // scheda di un oggetto: in fondo i link per arrivare al punto toccato
+          m0.on("popupopen", (e: L.PopupEvent) => {
+            const src = (e.popup as unknown as { _source?: L.Layer })._source;
+            if (!src || !infoRef.current?.hasLayer(src)) return;
+            const el = e.popup.getElement()?.querySelector(".leaflet-popup-content");
+            const ll = e.popup.getLatLng();
+            if (!el || !ll || el.querySelector("[data-nav]")) return;
+            el.insertAdjacentHTML("beforeend", navHtml(ll.lat, ll.lng));
+            e.popup.update();
+          });
+          // tocco sul terreno libero: coordinate e navigazione
+          m0.on("click", (e: L.LeafletMouseEvent) => {
+            if (pickRef.current || drawModeRef.current) return;
+            const tg = e.originalEvent?.target as HTMLElement | null;
+            if (tg && tg.closest && tg.closest(".leaflet-popup, .leaflet-control")) return;
+            // se il tocco ha aperto la scheda di un oggetto, i link sono già lì
+            let opened = false; const onOpen = () => { opened = true; };
+            m0.once("popupopen", onOpen);
+            setTimeout(() => { m0.off("popupopen", onOpen); if (opened) return;
+            L.popup({ maxWidth: 260, className: "argus-nav-popup" }).setLatLng(e.latlng)
+              .setContent(`<div style="min-width:230px">${navHtml(e.latlng.lat, e.latlng.lng).replace("margin-top:6px;border-top:1px solid #e3ebe5;padding-top:6px", "")}</div>`).openOn(m0); }, 40);
+          });
         }
       },
       setInfoLayer(pack, visible, tr, onComment) {
