@@ -9,13 +9,13 @@ type Fmt = (n: number, o?: Intl.NumberFormatOptions) => string;
 type T = (k: string, v?: Record<string, string | number>) => string;
 export type SimSite = { key: string; label: string; site: api.DamSite };
 
-const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-const DEAD = 0.1;               // volume morto: il 10% resta sul fondo (come nel bilancio del server)
-const STRIP_M = 0.3;            // scotico del terreno vegetale sotto il rilevato
-const BANK = 1.15;              // m³ in banco per m³ compattato (calo di volume con la compattazione)
-const LOOSE = 1.25;             // rigonfiamento: m³ sciolti (sul camion) per m³ in banco
-const TEAM_M3_DAY = 500;        // squadra tipo (escavatore, 2–3 dumper, rullo, autobotte): m³ compattati al giorno
-const TRUCK_M3 = 10;            // dumper/camion: m³ sciolti a viaggio
+export const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+export const DEAD = 0.1;               // volume morto: il 10% resta sul fondo (come nel bilancio del server)
+export const STRIP_M = 0.3;            // scotico del terreno vegetale sotto il rilevato
+export const BANK = 1.15;              // m³ in banco per m³ compattato (calo di volume con la compattazione)
+export const LOOSE = 1.25;             // rigonfiamento: m³ sciolti (sul camion) per m³ in banco
+export const TEAM_M3_DAY = 500;        // squadra tipo (escavatore, 2–3 dumper, rullo, autobotte): m³ compattati al giorno
+export const TRUCK_M3 = 10;            // dumper/camion: m³ sciolti a viaggio
 
 export type DamEdit = { h: number; fb: number; b: number; up: number; dn: number };
 
@@ -58,7 +58,7 @@ function embankment(profile: number[][] | null | undefined, crest: number, b: nu
   return { fill, foot, len, openEnds };
 }
 // bilancio mensile, 3 anni partendo vuoto (si tiene il terzo): come simulate_reservoir del server
-function simulate(vmax: number, amax: number, inflow: number[], rain: number[], eto: number[], draw: number[] | null, dead = 0.1) {
+export function simulate(vmax: number, amax: number, inflow: number[], rain: number[], eto: number[], draw: number[] | null, dead = 0.1) {
   let V = 0;
   let out = { store: [] as number[], evap: [] as number[], draw: [] as number[], spill: [] as number[], rainLake: [] as number[], short: [] as number[], delivered: 0, spillT: 0, evapT: 0 };
   for (let yr = 0; yr < 3; yr++) {
@@ -327,7 +327,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
   );
 }
 
-function Kpi({ k, v, s, accent, data }: { k: string; v: string; s: string; accent?: "amber"; data?: string }) {
+export function Kpi({ k, v, s, accent, data }: { k: string; v: string; s: string; accent?: "amber"; data?: string }) {
   return (
     <div className="rounded-lg bg-white border border-black/5 px-2.5 py-2" data-dam-sim-kpi-item={data}>
       <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-sage-dark">{k}</div>
@@ -336,7 +336,7 @@ function Kpi({ k, v, s, accent, data }: { k: string; v: string; s: string; accen
     </div>
   );
 }
-function Row({ k, v, b }: { k: string; v: string; b?: boolean }) {
+export function Row({ k, v, b }: { k: string; v: string; b?: boolean }) {
   return <tr className={"border-t border-black/5 " + (b ? "font-semibold text-brand-darker" : "text-sage-dark")}><td className="py-0.5 pr-2">{k}</td><td className="py-0.5 text-right whitespace-nowrap">{v}</td></tr>;
 }
 
@@ -401,7 +401,7 @@ function DamSection({ H, hw, b, up, dn, trD, t, fmt }: { H: number; hw: number; 
 }
 
 // Barre: sopra l'acqua che entra, sotto quella che esce; linea: acqua nell'invaso a fine mese.
-function WaterChart({ inflow, rainLake, evap, draw, spill, store, vmax, monS, t, fmt }: {
+export function WaterChart({ inflow, rainLake, evap, draw, spill, store, vmax, monS, t, fmt }: {
   inflow: number[]; rainLake: number[]; evap: number[]; draw: number[]; spill: number[]; store: number[]; vmax: number; monS: (i: number) => string; t: T; fmt: Fmt;
 }) {
   const W = 320, Hh = 150, pl = 6, pr = 6, mid = 78, top = 10, bot = 18;

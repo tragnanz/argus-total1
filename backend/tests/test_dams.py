@@ -59,3 +59,23 @@ def test_dam_curve_profile_and_monthly_balance():
     assert pr and len(pr) >= 5 and pr == sorted(pr, key=lambda p: p[0])
     # il fondo dell'asse è al punto più basso del profilo (circa)
     assert min(p[1] for p in pr) <= s["z_bed"] + 0.5
+
+
+def test_model_ground_rectangle():
+    """«Modella»: griglia del terreno dentro un rettangolo, distanza dal bordo, perimetro, asse e afflusso."""
+    from analysis.dams import model_ground
+    to = pyproj.Transformer.from_crs(4326, 32631, always_xy=True)
+    fr = pyproj.Transformer.from_crs(32631, 4326, always_xy=True)
+    x, y = to.transform(2.6, 9.3)
+    ring = [list(fr.transform(x + dx, y + dy)) for dx, dy in ((-200, -100), (200, -100), (200, 100), (-200, 100), (-200, -100))]
+    out = model_ground(_Valleys(), ring, climate={"rain_month_mm": [120] * 6 + [10] * 6, "eto_year_mm": 1600})
+    assert abs(out["area_m2"] - 80000) < 800 and abs(out["perim_m"] - 1200) < 10
+    n = len(out["z"])
+    assert n == len(out["dist"]) and abs(n * out["cell_m2"] - 80000) / 80000 < 0.06
+    assert max(out["dist"]) <= 100.5 and min(out["dist"]) >= 0
+    assert abs(len(out["perim_z"]) * out["perim_ds"] - 1200) < 1
+    ax = out["axis"]
+    assert len(ax["t"]) == len(ax["z"]) == len(ax["d"]) == 120
+    assert ax["d"][0] < 0 and ax["d"][-1] < 0 and max(ax["d"]) > 50       # parte fuori, passa dentro, esce
+    assert abs(ax["t"][-1] - 480) < 2                                    # 400 m di lato lungo + 40 m per parte
+    assert len(out["inflow_month_m3"]) == 12 and out["catch_ha"] >= 8

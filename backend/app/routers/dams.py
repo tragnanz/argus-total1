@@ -116,6 +116,23 @@ def dams_assess(body: DamsAtIn, client=Depends(get_client), user: User = Depends
     return out
 
 
+@router.post("/dams/model")
+def dams_model(body: DamsAtIn, client=Depends(get_client), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Terreno di un'area disegnata (rettangolo o poligono) per la pagina «Modella»."""
+    from analysis.dams import model_ground
+    if not body.ring or len(body.ring) < 4:
+        raise HTTPException(422, "Serve l'area: un rettangolo o un poligono")
+    charge(db, user)
+    fields = [f.model_dump() for f in body.fields]
+    clim, need = _climate_and_need(body, fields)
+    try:
+        return model_ground(client, body.ring, climate=clim, need=need, soil=body.soil, runoff_c=body.runoff_c)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Errore nella lettura del terreno: {e}")
+
+
 @router.post("/dams")
 def dams(body: DamsIn, client=Depends(get_client), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from analysis.dams import find_dam_sites

@@ -753,3 +753,131 @@ def assess_pond(client, ring: list[list[float]], fields: list[dict], climate: di
             "cn": round(cn, 1) if cn else None, "runoff_c": round(sum(q_m) / max(sum(rain_m), 1.0), 3), "slope_in": slope_in,
             "options": opts, "rec": rec_o, "pump_lps": pump_lps, "area_needed_ha": area_needed_ha, "pump_months": [i + 1 for i in wet] if pump_lps else [],
             "rain_m": [round(x, 1) for x in rain_m], "need": need, "res_m": round(res, 1)}
+
+
+def _seg_dist(px: np.ndarray, py: np.ndarray, ring: list[tuple[float, float]]) -> np.ndarray:
+    """Distanza (m) di ogni punto dal contorno del poligono (segmenti in UTM)."""
+    out = np.full(px.shape, np.inf)
+    for (x1, y1), (x2, y2) in zip(ring[:-1], ring[1:]):
+        dx, dy = x2 - x1, y2 - y1
+        L2 = dx * dx + dy * dy
+        if L2 <= 0:
+            continue
+        t = np.clip(((px - x1) * dx + (py - y1) * dy) / L2, 0.0, 1.0)
+        out = np.minimum(out, np.hypot(px - (x1 + t * dx), py - (y1 + t * dy)))
+    return out
+
+
+def model_ground(client, ring: list[list[float]], climate: dict | None = None, need: dict | None = None,
+                 soil: str = "loam", runoff_c: float | None = None, max_pts: int = 12000) -> dict:
+    """Terreno dentro un'area disegnata (rettangolo o poligono) per modellare una vasca arginata:
+    quote del terreno su una griglia fitta con la distanza dal bordo, quote lungo il perimetro e lungo
+    l'asse lungo, e il bacino proprio dell'area (afflusso mensile). I volumi d'acqua, di scavo e di
+    riporto li calcola la pagina «Modella» al variare di profondità, argini e scarpe."""
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    lon0 = sum(p[0] for p in ring) / len(ring); lat0 = sum(p[1] for p in ring) / len(ring)
+    epsg = _epsg(lon0, lat0)
+    to_utm = pyproj.Transformer.from_crs(4326, epsg, always_xy=True)
+    to_wgs = pyproj.Transformer.from_crs(epsg, 4326, always_xy=True)
+    pu = [to_utm.transform(x, y) for x, y, *_ in ring]
+    if pu[0] != pu[-1]:
+        pu.append(pu[0])
+    A = 0.0; P = 0.0
+    for (x1, y1), (x2, y2) in zip(pu[:-1], pu[1:]):
+        A += x1 * y2 - x2 * y1; P += math.hypot(x2 - x1, y2 - y1)
+    A = abs(A) / 2.0
+    if A < 200:
+        raise ValueError("Area troppo piccola")
+    if A > 2.0e7:
+        raise ValueError("Area troppo grande (oltre 2.000 ha)")
+    xs = [x for x, _ in pu]; ys = [y for _, y in pu]
+    # DEM largo per il bacino proprio, come per l'invaso disegnato
+    mg = 3000.0
+    minx, maxx, miny, maxy = min(xs) - mg, max(xs) + mg, min(ys) - mg, max(ys) + mg
+    res = max(15.0, max(maxx - minx, maxy - miny) / 360.0)
+    wp = int(math.ceil((maxx - minx) / res)); hp = int(math.ceil((maxy - miny) / res))
+    maxx = minx + wp * res; miny = maxy - hp * res
+    try:
+        dem = client.fetch_dem([minx, miny, maxx, maxy], epsg, wp, hp, dem_instance="COPERNICUS_30")
+    except TypeError:
+        dem = client.fetch_dem([minx, miny, maxx, maxy], epsg, wp, hp)
+    dem = np.asarray(dem, dtype="float64")
+    dem = np.where(np.isfinite(dem), dem, np.nanmin(dem))
+    z = gaussian_filter(dem, 0.8)
+    tr = from_origin(minx, maxy, res, res)
+
+    def zat(x, y):
+        cc = (np.asarray(x) - minx) / res - 0.5; rr = (maxy - np.asarray(y)) / res - 0.5
+        return map_coordinates(z, [np.clip(rr, 0, hp - 1), np.clip(cc, 0, wp - 1)], order=1)
+
+    # bacino proprio dell'area: la cella che drena di più
+    m = features.rasterize([({"type": "Polygon", "coordinates": [pu]}, 1)], out_shape=(hp, wp), transform=tr, fill=0, dtype="uint8").astype(bool)
+    if not m.any():
+        m[int((maxy - sum(ys) / len(ys)) / res), int((sum(xs) / len(xs) - minx) / res)] = True
+    rec, order = _priority_flood(z)
+    n = hp * wp
+    acc = np.ones(n)
+    gy, gx = np.gradient(z, res)
+    slope = np.hypot(gx, gy).ravel() * 100.0
+    sacc = slope.copy()
+    for i in order[::-1].tolist():
+        j = rec[i]
+        if j >= 0:
+            acc[j] += acc[i]; sacc[j] += sacc[i]
+    idx = np.nonzero(m.ravel())[0]
+    out_i = int(idx[np.argmax(acc[idx])])
+    catch_ha = float(acc[out_i] * res * res / 1e4)
+    sl = float(sacc[out_i] / acc[out_i])
+    rain_m = [float(x) for x in ((climate or {}).get("rain_month_mm") or [])] or [50.0] * 12
+    eto_m = [float(x) for x in ((climate or {}).get("eto_month_mm") or [])] or [float((climate or {}).get("eto_year_mm") or 1600.0) / 12.0] * 12
+    if runoff_c:
+        cn = None; q_m = [float(runoff_c) * r for r in rain_m]
+    else:
+        cn = cn_slope(CN2_SOIL.get(soil, CN2_SOIL["loam"]), sl / 100.0)
+        q_m = [monthly_runoff_mm(r, cn) for r in rain_m]
+    cat_net = max(0.0, catch_ha * 1e4 - A)
+    inflow_m = [cat_net * q / 1000.0 for q in q_m]
+
+    # griglia fitta dentro l'area
+    s = max(2.0, math.sqrt(A / max_pts))
+    gw = int(math.ceil((max(xs) - min(xs)) / s)) + 1; gh = int(math.ceil((max(ys) - min(ys)) / s)) + 1
+    gtr = from_origin(min(xs), max(ys), s, s)
+    gm = features.rasterize([({"type": "Polygon", "coordinates": [pu]}, 1)], out_shape=(gh, gw), transform=gtr, fill=0, dtype="uint8").astype(bool)
+    rr, cc = np.nonzero(gm)
+    px = min(xs) + (cc + 0.5) * s; py = max(ys) - (rr + 0.5) * s
+    zg = zat(px, py)
+    dg = _seg_dist(px, py, pu)
+    # perimetro ogni s metri
+    per_z = []
+    for (x1, y1), (x2, y2) in zip(pu[:-1], pu[1:]):
+        L = math.hypot(x2 - x1, y2 - y1); k = max(1, int(round(L / s)))
+        tt = (np.arange(k) + 0.5) / k
+        per_z += zat(x1 + tt * (x2 - x1), y1 + tt * (y2 - y1)).tolist()
+    per_ds = P / max(1, len(per_z))
+    # asse lungo (componente principale dei vertici), dal terreno esterno a quello esterno: per la sezione
+    V = np.array(pu[:-1]); c0 = V.mean(axis=0)
+    w_, vecs = np.linalg.eigh(np.cov((V - c0).T))
+    ax = vecs[:, int(np.argmax(w_))]
+    proj = (V - c0) @ ax
+    t0, t1 = float(proj.min()) - 40.0, float(proj.max()) + 40.0
+    tt = np.linspace(t0, t1, 120)
+    lx = c0[0] + tt * ax[0]; ly = c0[1] + tt * ax[1]
+    lz = zat(lx, ly)
+    ld = _seg_dist(lx, ly, pu)
+    lin = features.rasterize([({"type": "Polygon", "coordinates": [pu]}, 1)], out_shape=(gh, gw), transform=gtr, fill=0, dtype="uint8").astype(bool)
+    ci = np.clip(((lx - min(xs)) / s).astype(int), 0, gw - 1); ri = np.clip(((max(ys) - ly) / s).astype(int), 0, gh - 1)
+    inside = lin[ri, ci] & (lx >= min(xs)) & (lx <= max(xs)) & (ly >= min(ys)) & (ly <= max(ys))
+    sd = np.where(inside, ld, -ld)                      # distanza dal bordo: + dentro, − fuori
+    ends = [list(to_wgs.transform(lx[0], ly[0])), list(to_wgs.transform(lx[-1], ly[-1]))]
+    return {
+        "area_m2": round(A, 1), "perim_m": round(P, 1), "cell_m2": round(s * s, 3), "step_m": round(s, 2),
+        "z": [round(float(v), 2) for v in zg], "dist": [round(float(v), 1) for v in dg],
+        "perim_z": [round(float(v), 2) for v in per_z], "perim_ds": round(per_ds, 3),
+        "axis": {"t": [round(float(v - t0), 1) for v in tt], "z": [round(float(v), 2) for v in lz], "d": [round(float(v), 1) for v in sd], "ends": ends},
+        "z_min": round(float(zg.min()) if zg.size else 0.0, 2), "z_max": round(float(zg.max()) if zg.size else 0.0, 2),
+        "z_mean": round(float(zg.mean()) if zg.size else 0.0, 2),
+        "catch_ha": round(catch_ha, 1), "slope_pct": round(sl, 1), "cn": round(cn, 1) if cn else None,
+        "runoff_c": round(sum(q_m) / max(sum(rain_m), 1.0), 3),
+        "inflow_month_m3": [round(v, 1) for v in inflow_m], "rain_m": [round(v, 1) for v in rain_m], "eto_m": [round(v, 1) for v in eto_m],
+        "need": need, "dem_res_m": round(res, 1),
+    }

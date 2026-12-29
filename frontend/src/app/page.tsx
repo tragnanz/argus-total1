@@ -9,6 +9,8 @@ import NumInput from "@/components/NumInput";
 import ClimatePanel, { type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import FieldPhotos from "@/components/FieldPhotos";
 import DamSim from "@/components/DamSim";
+import DamModel, { MODEL_DEF } from "@/components/DamModel";
+import { shapeRing, rectFromAxis } from "@/lib/pondmodel";
 import { joinTouchingWater } from "@/lib/waterjoin";
 import { shortestPipes, mergeIntakes } from "@/lib/ewpipes";
 import { shapefileZip, wedge, type ShpFeature } from "@/lib/shapefile";
@@ -31,7 +33,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.362";
+const REV = "v0.6.363";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10969,6 +10971,42 @@ export default function Page() {
     setWatercourses((cur) => { const arr: WaterL[] = [...cur, { geojson: d.lake, kind: "basin", area_ha: d.area_ha, source: "manual", name }]; renderWater(arr); return arr; });
     setMsg(t("«{name}» aggiunto agli invasi ✓: pivot e strade lo eviteranno.", { name }));
   }
+  const [damPage, setDamPage] = useState<"siti" | "sim" | "model">("siti");
+  // «Modella»: area scelta dall'utente e terreno letto dal server (non salvato: si rilegge)
+  const [modelG, setModelG] = useState<api.ModelGround | null>(null);
+  const [modelBusy, setModelBusy] = useState(false);
+  const [modelErr, setModelErr] = useState<string | null>(null);
+  const modelShape = damCfg.model?.shape ?? null;
+  const modelP = { ...MODEL_DEF, ...(damCfg.model?.p ?? {}) };
+  const setModelShape = (sh: api.DamModelShape | null) => setDamCfg((c) => ({ ...c, model: { shape: sh, p: { ...MODEL_DEF, ...(c.model?.p ?? {}) } } }));
+  const setModelP = (p: api.DamModelParams) => setDamCfg((c) => ({ ...c, model: { shape: c.model?.shape ?? null, p } }));
+  const modelRingKey = modelShape ? JSON.stringify(shapeRing(modelShape).map((q) => q.map((v) => Math.round(v * 1e6)))) : "";
+  const [modelTick, setModelTick] = useState(0);
+  useEffect(() => {
+    if (damPage !== "model" || !modelShape) { if (!modelShape) setModelG(null); return; }
+    const A = damNeedArgs(); if (!A) return;
+    let dead = false;
+    const h = window.setTimeout(async () => {
+      setModelBusy(true); setModelErr(null);
+      try { const g = await api.fetchDamModel(A.polys, damCfg, A.kc, A.ha, A.eff, A.nf, shapeRing(modelShape)); if (!dead) setModelG(g); }
+      catch (e) { if (!dead) { setModelErr((e as Error).message); setModelG(null); } }
+      finally { if (!dead) setModelBusy(false); }
+    }, 700);
+    return () => { dead = true; window.clearTimeout(h); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [damPage, modelRingKey, modelTick, damCfg.soil, damCfg.runoff_c, damCfg.src, damCfg.crop, damCfg.ha, damCfg.weeks, damCfg.start_month]);
+  function modelDraw(k: "axis" | "poly" | "center") {
+    if (k === "axis") {
+      setMsg(t("Traccia il lato lungo della vasca: clic sui due estremi, poi Fine."));
+      mapApi.current?.drawShape("Line", (coords) => { if (coords.length >= 2) setModelShape(rectFromAxis(coords[0], coords[coords.length - 1], modelShape?.kind === "rect" ? modelShape.W : undefined)); });
+    } else if (k === "poly") {
+      setMsg(t("Disegna l'area dell'invaso: clic sui vertici, clic sul primo punto per chiudere."));
+      mapApi.current?.drawShape("Polygon", (coords) => setModelShape({ kind: "poly", ring: [...coords, coords[0]] }));
+    } else {
+      const c = mapApi.current?.getMap()?.getCenter(); if (!c) return;
+      setModelShape(modelShape?.kind === "rect" ? { ...modelShape, c: [c.lng, c.lat] } : { kind: "rect", c: [c.lng, c.lat], L: 200, W: 100, rot: 0 });
+    }
+  }
   useEffect(() => {
     const on = tab === "dighe" && damRes && (damCfg.mode ?? "auto") === "auto";
     const showStreams = tab === "dighe" && damRes;
@@ -10978,10 +11016,11 @@ export default function Page() {
       if (M.kind === "dam" && M.sites[0]) mine.push({ id: 0, axis: M.sites[0].axis.coordinates, lake: M.sites[0].lake.coordinates[0], label: t("Tua") });
       if (M.kind === "pond" && damMine.ring) mine.push({ id: 0, axis: [], lake: damMine.ring, label: t("Tuo") });
     }
+    if (tab === "dighe" && damPage === "model" && modelShape) mine.push({ id: -1, axis: [], lake: shapeRing(modelShape), label: t("Modello") });
     mapApi.current?.setDams?.([...(on ? damRes.sites.map((d) => ({ id: d.id, axis: d.axis.coordinates, lake: d.lake.coordinates[0], label: `D${d.id}` })) : []), ...mine],
       showStreams ? damRes.streams.features.map((f) => f.geometry.coordinates as number[][]) : [], damSel, (id) => setDamSel(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [damRes, damSel, tab, damMine, damCfg.mode]);
+  }, [damRes, damSel, tab, damMine, damCfg.mode, damPage, modelRingKey]);
   // primo mese in cui l'invaso è pieno, partendo dal mese in cui è più vuoto
   function damFillMonth(d: api.DamSite): number | null {
     const f = d.fill_month_pct; if (!f || f.length !== 12) return null;
@@ -11070,7 +11109,6 @@ export default function Page() {
         }} data-dam-mine-towater>＋ {t("Aggiungi agli invasi")}</button>
       </div>);
   }
-  const [damPage, setDamPage] = useState<"siti" | "sim">("siti");
   function renderDams() {
     const n0 = (v: number) => fmt(Math.round(v)), n1 = (v: number) => fmt(v, { maximumFractionDigits: 1 });
     const m3 = (v: number) => `${n0(v)} m³`;
@@ -11092,10 +11130,18 @@ export default function Page() {
       ...(damMine?.res.kind === "dam" && damMine.res.sites[0] ? [{ key: "mine", label: t("Tua"), site: damMine.res.sites[0] }] : [])];
     const simNeed = damMine?.res.kind === "dam" && damPage === "sim" && !R ? damMine.res.need : (R?.need ?? (damMine?.res.kind === "dam" ? damMine.res.need : null));
     const pageTabs = (
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-panel p-1" data-dam-pages>
-        {([["siti", "Ricerca e siti"], ["sim", "Simulazione"]] as const).map(([k, l]) => (
+      <div className="grid grid-cols-3 gap-1 rounded-lg bg-panel p-1" data-dam-pages>
+        {([["siti", "Ricerca e siti"], ["sim", "Simulazione"], ["model", "Modella"]] as const).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setDamPage(k)} data-dam-page={k}
             className={"rounded-md px-2 py-1.5 text-[12px] font-semibold " + (damPage === k ? "bg-brand-darker text-white" : "text-brand-darker")}>{t(l)}</button>))}
+      </div>);
+    if (damPage === "model") return (
+      <div className="space-y-3" data-dams>
+        {pageTabs}
+        <DamModel shape={modelShape} P={modelP} G={modelG} busy={modelBusy} err={modelErr} need={modelG?.need ?? simNeed}
+          coverTarget={damCfg.cover_target ?? 100} onCoverTarget={(p) => setDamCfg((c) => ({ ...c, cover_target: p }))}
+          onShape={setModelShape} onParams={setModelP} onDraw={modelDraw} onRefresh={() => setModelTick((x) => x + 1)}
+          t={t} fmt={fmt} lang={lang} uM={uM} uHa={uHa} />
       </div>);
     if (damPage === "sim") return (
       <div className="space-y-3" data-dams>
