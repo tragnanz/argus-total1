@@ -116,7 +116,7 @@ export default function ViewPage({ params }: { params: { token: string } }) {
   const refLabel = (ref?: string | null) => { if (!ref) return ""; const [l, ...rest] = ref.split("|"); return `${layerLabel(l)} · ${rest.join("|")}`; };
   useEffect(() => {
     let tries = 0;
-    const iv = setInterval(() => { const m = mapApi.current; if (m?.getMap() || ++tries > 80) { clearInterval(iv); m?.enableNav?.(); } }, 100);
+    const iv = setInterval(() => { const m = mapApi.current; if (m?.getMap() || ++tries > 80) { clearInterval(iv); m?.enableNav?.(); m?.addLayerSwitch?.(); } }, 100);
     return () => clearInterval(iv);
   }, []);
   useEffect(() => {

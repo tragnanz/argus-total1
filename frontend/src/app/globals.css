@@ -248,6 +248,13 @@ body.print-map .print-sheet { display: block; position: fixed; left: 0; top: 0; 
 .leaflet-tooltip.argus-dam-label::before { display: none; }
 .argus-locate { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; background: #fff; color: #123524; border: 2px solid rgba(0,0,0,.2) !important; border-radius: 4px; cursor: pointer; }
 .argus-locate:hover { background: #f4f4f4; }
+.argus-layers { position: relative; border: none !important; }
+.argus-layers-pnl { position: absolute; left: 42px; bottom: 0; width: 220px; background: #fff; border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.22); padding: 10px; font: 13px Inter, system-ui, sans-serif; color: #123524; }
+.argus-layers-pnl .hd { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #5b6b60; margin-bottom: 6px; }
+.argus-layers-pnl .opts { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.argus-layers-pnl .opts button { text-align: left; border: 1px solid #dfe7e1; background: #f6f9f7; border-radius: 8px; padding: 7px 9px; font: 600 13px Inter, system-ui, sans-serif; color: #123524; cursor: pointer; }
+.argus-layers-pnl .opts button.on { background: #123524; color: #fff; border-color: #123524; }
+.argus-layers-pnl label { display: flex; align-items: center; gap: 7px; border-top: 1px solid #eef2ef; padding-top: 8px; cursor: pointer; }
 .argus-locate.on { color: #2563eb; }
 .argus-locate.wait svg { animation: argus-loc-pulse 1s ease-in-out infinite; }
 .argus-locate.err { color: #b91c1c; }

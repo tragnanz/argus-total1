@@ -58,6 +58,24 @@ try {
   const q = /destination=([-\d.]+),([-\d.]+)/.exec(g || "");
   ok(q && Math.abs(+q[1] - lat0) < 0.05 && Math.abs(+q[2] - lng0) < 0.05, `Coordinate del punto toccato: ${q?.[1]}, ${q?.[2]}`);
   await v.screenshot({ path: path.join(SH, "nav_phone_free.png") });
+  // tipo di mappa ed etichette dei luoghi
+  await v.locator(".leaflet-popup-close-button").click().catch(() => {});
+  // tocco vero al centro del pulsante (come un dito sul telefono)
+  const tap = async (sel) => { const r = await v.evaluate((q) => { const e = document.querySelector(q); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, sel); await v.mouse.click(r[0], r[1]); };
+  await tap("[data-layer-switch]"); await v.waitForTimeout(300);
+  await v.screenshot({ path: path.join(SH, "view_layers_open.png") });
+  await tap('[data-base="street"]'); await v.waitForTimeout(1500);
+  const tiles = await v.evaluate(() => [...document.querySelectorAll(".leaflet-tile")].map((i) => i.src).filter(Boolean));
+  ok(tiles.some((u) => !/World_Imagery/.test(u)) && !tiles.some((u) => /World_Imagery/.test(u)), "Mappa stradale attiva (" + (tiles[0] || "").slice(0, 60) + ")");
+  await tap("[data-map-labels]"); await v.waitForTimeout(1500);
+  const panes = await v.evaluate(() => document.querySelectorAll(".leaflet-tile-pane .leaflet-layer").length);
+  ok(panes >= 2, "Etichette dei luoghi sopra la mappa (" + panes + " livelli)");
+  await v.screenshot({ path: path.join(SH, "view_layers.png") });
+  await v.reload(); await v.waitForTimeout(3500);
+  const kept = await v.evaluate(() => document.querySelectorAll(".leaflet-tile-pane .leaflet-layer").length);
+  ok(kept >= 2, "Scelta ricordata alla riapertura del link (" + kept + " livelli)");
+  await tap("[data-layer-switch]"); await v.waitForTimeout(300); await tap('[data-base="sat"]'); await tap("[data-map-labels]"); await v.waitForTimeout(800);
+  await v.mouse.click(300, 760); await v.waitForTimeout(500);
   // tocco sul campo: la scheda del campo porta in fondo gli stessi link
   await v.mouse.click(230, 470); await v.waitForTimeout(700);
   const nf = await v.locator(".leaflet-popup [data-nav-google]").count();

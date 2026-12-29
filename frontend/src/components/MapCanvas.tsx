@@ -168,6 +168,8 @@ export type MapHandle = {
     onClick?: (id: number) => void) => void;
   // link del cliente: toccando il terreno o un oggetto, link per guidare fino al punto (Google Maps, Mappe di Apple)
   enableNav: () => void;
+  // link del cliente: pulsante per scegliere la mappa di base e le etichette dei luoghi
+  addLayerSwitch: () => void;
   drawUndo: () => void;      // rimuove l'ultimo punto tracciato
   drawFinish: () => void;    // chiude/conclude il tracciato in corso
   drawCancel: () => void;    // annulla e chiude la modalità disegno
@@ -257,6 +259,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const geoWatchRef = useRef<number | null>(null);
   const locToggleRef = useRef<(() => void) | null>(null);
   const navInitRef = useRef(false);
+  const laySwRef = useRef(false);
   const tRef = useRef(t);
   tRef.current = t;
   const elRef = useRef<HTMLDivElement | null>(null);
@@ -1347,6 +1350,44 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           const ll = l.parts ? l.parts.map((pp) => pp.map((q) => [q[1], q[0]] as [number, number])) : l.coords.map((q) => [q[1], q[0]] as [number, number]);
           g.addLayer(L.polyline(ll, { color: l.color, weight: l.weight ?? 2, opacity: l.opacity ?? 1, dashArray: l.dashed ? "6,4" : undefined, interactive: false }));
         }
+      },
+      addLayerSwitch() {
+        const map = mapRef.current; if (!map || laySwRef.current) return;
+        laySwRef.current = true;
+        const tt = (k: string) => tRef.current(k);
+        const api = this;
+        let kind: "sat" | "street" | "topo" = "sat", lab = false;
+        try { const v = JSON.parse(localStorage.getItem("argus.view.map") || "{}"); if (v.k === "street" || v.k === "topo") kind = v.k; lab = !!v.l; } catch { /* */ }
+        if (kind !== "sat") api.setBasemap(kind);
+        if (lab) api.setMapLabels(true);
+        const save = () => { try { localStorage.setItem("argus.view.map", JSON.stringify({ k: kind, l: lab })); } catch { /* */ } };
+        const Sw = L.Control.extend({
+          onAdd() {
+            const w = L.DomUtil.create("div", "argus-layers");
+            L.DomEvent.disableClickPropagation(w); L.DomEvent.disableScrollPropagation(w);
+            const b = L.DomUtil.create("button", "argus-locate leaflet-bar", w) as HTMLButtonElement;
+            b.type = "button"; b.title = tt("Tipo di mappa"); b.setAttribute("data-layer-switch", "");
+            b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".5"/></svg>';
+            const pnl = L.DomUtil.create("div", "argus-layers-pnl", w);
+            pnl.style.display = "none";
+            // costruito una volta sola: rifare l'HTML al clic staccherebbe il bersaglio e il tocco passerebbe alla mappa
+            const opt = ([["sat", "Satellite"], ["street", "Stradale"], ["topo", "Topografica"]] as const).map(([k, l]) =>
+              `<button type="button" data-base="${k}">${tt(l)}</button>`).join("");
+            pnl.innerHTML = `<div class="hd">${tt("Mappa di base")}</div><div class="opts">${opt}</div>`
+              + `<label><input type="checkbox" data-map-labels /> <span>${tt("Etichette (confini e nomi)")}</span></label>`;
+            const cb = pnl.querySelector<HTMLInputElement>("[data-map-labels]")!;
+            const draw = () => {
+              pnl.querySelectorAll<HTMLButtonElement>("[data-base]").forEach((x) => x.classList.toggle("on", x.dataset.base === kind));
+              cb.checked = lab;
+            };
+            pnl.querySelectorAll<HTMLButtonElement>("[data-base]").forEach((x) => { x.onclick = () => { kind = x.dataset.base as typeof kind; api.setBasemap(kind); save(); draw(); }; });
+            cb.onchange = () => { lab = cb.checked; api.setMapLabels(lab); save(); };
+            b.onclick = () => { const open = pnl.style.display === "none"; if (open) draw(); pnl.style.display = open ? "block" : "none"; b.classList.toggle("on", open); };
+            map.on("click", () => { pnl.style.display = "none"; b.classList.remove("on"); });
+            return w;
+          },
+        });
+        new Sw({ position: "bottomleft" }).addTo(map);
       },
       enableNav() {
         const esc = (x: string) => String(x).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[ch] as string));

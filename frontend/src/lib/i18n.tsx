@@ -3356,6 +3356,7 @@ const EN: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Like «Advanced › Climate and demand» in Ceres: climate of the last 10 years at the centre of the zone's fields, wind and storms, risks and recommended sprinklers, crop requirement with the FAO-56 curve, weekly peak and irrigation calendar with the soil.",
   "Portami qui": "Take me here",
   "Mappe di Apple": "Apple Maps",
+  "Tipo di mappa": "Map type",
 };
 
 const FR: Dict = {
@@ -6674,6 +6675,7 @@ const FR: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Comme «Avancé › Climat et besoin» de Ceres : climat des 10 dernières années au centre des champs de la zone, vent et orages, risques et asperseurs conseillés, besoin de la culture avec la courbe FAO-56, pic hebdomadaire et calendrier d'irrigation avec le sol.",
   "Portami qui": "M'y emmener",
   "Mappe di Apple": "Plans d'Apple",
+  "Tipo di mappa": "Type de carte",
 };
 
 const ES: Dict = {
@@ -9992,6 +9994,7 @@ const ES: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Como «Avanzado › Clima y necesidades» de Ceres: clima de los últimos 10 años en el centro de los campos de la zona, viento y tormentas, riesgos y aspersores aconsejados, necesidad del cultivo con la curva FAO-56, pico semanal y calendario de riego con el suelo.",
   "Portami qui": "Llévame aquí",
   "Mappe di Apple": "Mapas de Apple",
+  "Tipo di mappa": "Tipo de mapa",
 };
 
 const PT: Dict = {
@@ -13310,6 +13313,7 @@ const PT: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Como «Avançado › Clima e necessidade» do Ceres: clima dos últimos 10 anos no centro dos campos da zona, vento e trovoadas, riscos e aspersores aconselhados, necessidade da cultura com a curva FAO-56, pico semanal e calendário de rega com o solo.",
   "Portami qui": "Levar-me aqui",
   "Mappe di Apple": "Mapas da Apple",
+  "Tipo di mappa": "Tipo de mapa",
 };
 
 const RO: Dict = {
@@ -16630,6 +16634,7 @@ const RO: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Ca «Avansat › Climă și necesar» din Ceres: clima ultimilor 10 ani în centrul câmpurilor zonei, vânt și furtuni, riscuri și aspersoare recomandate, necesarul culturii cu curba FAO-56, vârful săptămânal și calendarul de irigare cu solul.",
   "Portami qui": "Du-mă aici",
   "Mappe di Apple": "Hărți Apple",
+  "Tipo di mappa": "Tip de hartă",
 };
 
 const KK: Dict = {
@@ -19950,6 +19955,7 @@ const KK: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Ceres-тегі «Кеңейтілген › Климат және қажеттілік» сияқты: аймақ алқаптарының ортасындағы соңғы 10 жылдың климаты, жел мен найзағай, қауіптер мен ұсынылатын жаңбырлатқыштар, FAO-56 қисығымен дақыл қажеттілігі, апталық шың және топырақпен суару кестесі.",
   "Portami qui": "Мені осында апар",
   "Mappe di Apple": "Apple Карталары",
+  "Tipo di mappa": "Карта түрі",
 };
 
 const AR: Dict = {
@@ -23268,6 +23274,7 @@ const AR: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "مثل «متقدم › المناخ والاحتياج» في Ceres: مناخ آخر 10 سنوات في مركز حقول المنطقة، الرياح والعواصف، المخاطر والرشاشات الموصى بها، احتياج المحصول بمنحنى FAO-56، الذروة الأسبوعية وجدول الري مع التربة.",
   "Portami qui": "خذني إلى هنا",
   "Mappe di Apple": "خرائط Apple",
+  "Tipo di mappa": "نوع الخريطة",
 };
 
 const ZH: Dict = {
@@ -26588,6 +26595,7 @@ const ZH: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "与 Ceres 的«高级 › 气候与需水»相同：区域田块中心近 10 年气候，风和雷暴，风险和推荐喷头，按 FAO-56 曲线的作物需水，周峰值和结合土壤的灌溉日程。",
   "Portami qui": "带我去这里",
   "Mappe di Apple": "Apple 地图",
+  "Tipo di mappa": "地图类型",
 };
 
 const HU: Dict = {
@@ -29908,6 +29916,7 @@ const HU: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Mint a Ceres «Haladó › Klíma és igény» paneljén: az utolsó 10 év klímája a zóna tábláinak közepén, szél és zivatarok, kockázatok és javasolt szórófejek, a kultúra igénye a FAO-56 görbével, heti csúcs és öntözési naptár a talajjal.",
   "Portami qui": "Vigyél ide",
   "Mappe di Apple": "Apple Térképek",
+  "Tipo di mappa": "Térképtípus",
 };
 
 const ID: Dict = {
@@ -33228,6 +33237,7 @@ const ID: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Seperti «Lanjutan › Iklim & kebutuhan» di Ceres: iklim 10 tahun terakhir di tengah lahan zona, angin dan badai, risiko dan sprinkler yang disarankan, kebutuhan tanaman dengan kurva FAO-56, puncak mingguan dan jadwal irigasi dengan tanah.",
   "Portami qui": "Antar saya ke sini",
   "Mappe di Apple": "Apple Maps",
+  "Tipo di mappa": "Jenis peta",
 };
 
 const DE: Dict = {
@@ -36542,6 +36552,7 @@ const DE: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Wie «Erweitert › Klima und Bedarf» in Ceres: Klima der letzten 10 Jahre in der Mitte der Felder der Zone, Wind und Gewitter, Risiken und empfohlene Regner, Bedarf der Kultur mit der FAO-56-Kurve, Wochenspitze und Bewässerungskalender mit dem Boden.",
   "Portami qui": "Hierhin navigieren",
   "Mappe di Apple": "Apple Karten",
+  "Tipo di mappa": "Kartentyp",
 };
 
 const PL: Dict = {
@@ -39858,6 +39869,7 @@ const PL: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Jak «Zaawansowane › Klimat i zapotrzebowanie» w Ceres: klimat z ostatnich 10 lat w środku pól strefy, wiatr i burze, ryzyka i zalecane zraszacze, zapotrzebowanie uprawy z krzywą FAO-56, szczyt tygodniowy i kalendarz nawadniania z glebą.",
   "Portami qui": "Zaprowadź mnie tutaj",
   "Mappe di Apple": "Mapy Apple",
+  "Tipo di mappa": "Typ mapy",
 };
 
 const BG: Dict = {
@@ -43174,6 +43186,7 @@ const BG: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Като «Разширени › Климат и нужда» в Ceres: климат за последните 10 години в центъра на полетата на зоната, вятър и бури, рискове и препоръчани разпръсквачи, нужда на културата с кривата FAO-56, седмичен пик и поливен календар с почвата.",
   "Portami qui": "Заведи ме тук",
   "Mappe di Apple": "Apple Карти",
+  "Tipo di mappa": "Тип карта",
 };
 
 const RU: Dict = {
@@ -46490,6 +46503,7 @@ const RU: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Как «Дополнительно › Климат и потребность» в Ceres: климат за последние 10 лет в центре полей зоны, ветер и грозы, риски и рекомендуемые дождеватели, потребность культуры по кривой FAO-56, недельный пик и календарь поливов с почвой.",
   "Portami qui": "Проложить маршрут сюда",
   "Mappe di Apple": "Карты Apple",
+  "Tipo di mappa": "Тип карты",
 };
 
 const AF: Dict = {
@@ -49806,6 +49820,7 @@ const AF: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Soos «Gevorderd › Klimaat en behoefte» in Ceres: klimaat van die afgelope 10 jaar in die middel van die sone se lande, wind en storms, risiko's en aanbevole sproeiers, gewasbehoefte met die FAO-56-kurwe, weeklikse piek en besproeiingskalender met die grond.",
   "Portami qui": "Neem my hierheen",
   "Mappe di Apple": "Apple Kaarte",
+  "Tipo di mappa": "Kaarttipe",
 };
 
 const MS: Dict = {
@@ -53122,6 +53137,7 @@ const MS: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Seperti «Lanjutan › Iklim & keperluan» dalam Ceres: iklim 10 tahun terakhir di tengah ladang zon, angin dan ribut, risiko dan pemercik yang disyorkan, keperluan tanaman dengan lengkung FAO-56, puncak mingguan dan kalendar pengairan dengan tanah.",
   "Portami qui": "Bawa saya ke sini",
   "Mappe di Apple": "Peta Apple",
+  "Tipo di mappa": "Jenis peta",
 };
 
 const VI: Dict = {
@@ -56438,6 +56454,7 @@ const VI: Dict = {
   "Come «Avanzate › Clima e fabbisogno» di Ceres: clima degli ultimi 10 anni sul centro dei campi della zona, vento e temporali, rischi e irrigatori consigliati, fabbisogno della coltura con la curva FAO-56, picco settimanale e calendario irriguo col suolo.": "Như «Nâng cao › Khí hậu & nhu cầu» trong Ceres: khí hậu 10 năm gần nhất ở tâm các cánh đồng của vùng, gió và giông, rủi ro và đầu phun khuyến nghị, nhu cầu cây trồng theo đường cong FAO-56, đỉnh tuần và lịch tưới với đất.",
   "Portami qui": "Đưa tôi đến đây",
   "Mappe di Apple": "Bản đồ Apple",
+  "Tipo di mappa": "Loại bản đồ",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
