@@ -90,17 +90,24 @@ def simulate_reservoir(vmax: float, amax: float, inflow: list[float], rain: list
     out = None
     for yr in range(3):
         st, de, sp, ev, wd = [], 0.0, 0.0, 0.0, 0.0
+        ev_m, wd_m, sp_m, rl_m, short_m = [], [], [], [], []
         for m in range(12):
             A = amax * (V / vmax) ** (2.0 / 3.0) if V > 0 else 0.0
             V += inflow[m] + A * (rain[m] - eto[m] * 1.05) / 1000.0
-            ev += A * eto[m] * 1.05 / 1000.0
+            e = A * eto[m] * 1.05 / 1000.0
+            ev += e
             V = max(0.0, V)
+            s_ = 0.0
             if V > vmax:
-                sp += V - vmax; V = vmax
-            w = min((draw or [0.0] * 12)[m], max(0.0, V - dead * vmax))
+                s_ = V - vmax; sp += s_; V = vmax
+            want = (draw or [0.0] * 12)[m]
+            w = min(want, max(0.0, V - dead * vmax))
             V -= w; wd += w
             st.append(V)
-        out = {"store": st, "spill": sp, "evap": ev, "delivered": wd}
+            ev_m.append(e); wd_m.append(w); sp_m.append(s_); rl_m.append(A * rain[m] / 1000.0); short_m.append(want - w)
+        # mese per mese (terzo anno): evaporazione, prelievo, sfioro, pioggia sullo specchio, acqua mancante
+        out = {"store": st, "spill": sp, "evap": ev, "delivered": wd,
+               "evap_m": ev_m, "draw_m": wd_m, "spill_m": sp_m, "rain_lake_m": rl_m, "short_m": short_m}
     return out
 
 
@@ -393,12 +400,15 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
         bar = np.zeros_like(sub)
         ends = []
         fill = 0.0
+        foot = 0.0                                     # impronta del rilevato a terra (m²): scotico e taglione
         for (rr, cc, zz) in sides:
             k = int(np.nonzero(zz >= crest)[0][0])
             ends.append((rr[k], cc[k]))
             hh = np.clip(crest - zz[:k + 1], 0, None)
             b = 3.0 if h < 6 else 4.0
+            # sezione trapezia: coronamento b, scarpa di monte 1:3 e di valle 1:2,5 → area b·h + 2,75·h²
             fill += float(np.sum(b * hh + 2.75 * hh * hh) * 0.3 * res)
+            foot += float(np.sum((b + 5.5 * hh) * (hh > 0)) * 0.3 * res)
             ri = np.round(rr[:k + 1]).astype(int) - r0; ci = np.round(cc[:k + 1]).astype(int) - c0
             okk = (ri >= 0) & (ri < sub.shape[0]) & (ci >= 0) & (ci < sub.shape[1])
             bar[ri[okk], ci[okk]] = True
@@ -455,7 +465,7 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
         pen = 1.0 / (1.0 + 5.0 * fl_ha / max(f_tot_ha, 1.0))     # campi occupati dall'invaso
         score = pen * ratio * (1.35 if grav == "all" else 1.15 if grav == "part" else 1.0) / (1.0 + dist / 4000.0)
         gi = (np.nonzero(comp)[0] + r0) * wp + (np.nonzero(comp)[1] + c0)
-        found.append(dict(i=i, h=h, fsl=fsl, crest=crest, z0=z0, len=L[h][i], fill=fill, vol=vol, area=area,
+        found.append(dict(i=i, h=h, fsl=fsl, crest=crest, z0=z0, len=L[h][i], fill=fill, foot=foot, vol=vol, area=area,
                           catch=cha, trunc=bool(edge[i]), slope=sl, c=C, cn=cn, inflow=inflow, inflow_m=inflow_m, sim=sim, evap=evap, net=net,
                           ratio=ratio, dz=dz, grav=grav, dist=dist, score=score, cells=gi, ends=ends, floods=floods, fl_ha=fl_ha, pen=pen))
 
@@ -517,6 +527,43 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
         lo, la = to_wgs.transform(x, y)
         return [round(lo, 6), round(la, 6)]
 
+    by_i: dict = {}
+    for x in found_all:
+        by_i.setdefault(x["i"], []).append(x)
+
+    def curve_of(d):
+        """Tutte le altezze valutate per questo sito: volumi d'acqua, terra da muovere, bilancio mensile."""
+        out = []
+        for x in sorted(by_i.get(d["i"], []), key=lambda q: q["h"]):
+            sm = x["sim"]
+            out.append({"h_m": round(x["h"], 1), "z_fsl": round(x["fsl"], 1), "z_crest": round(x["crest"], 1), "len_m": round(x["len"]),
+                        "fill_m3": round(x["fill"], -1), "foot_m2": round(x["foot"], -1), "vol_m3": round(x["vol"], -2), "area_ha": round(x["area"] / 1e4, 2),
+                        "net_m3": round(x["net"], -2), "evap_m3": round(x["evap"], -2), "spill_m3": round(sm["spill"], -2),
+                        "floods_fields": bool(x["floods"]), "flooded_field_ha": round(x["fl_ha"], 1),
+                        "store_m3": [round(v, -1) for v in sm["store"]], "evap_m": [round(v, -1) for v in sm["evap_m"]],
+                        "draw_m": [round(v, -1) for v in sm["draw_m"]], "spill_m": [round(v, -1) for v in sm["spill_m"]],
+                        "rain_lake_m": [round(v, -1) for v in sm["rain_lake_m"]], "short_m": [round(v, -1) for v in sm["short_m"]]})
+        return out
+
+    def profile_of(d):
+        """Terreno lungo l'asse della diga (m dalla spalla sinistra, quota): per disegnare la sezione."""
+        z0, sides = prof[d["i"]]
+        top = max([x["crest"] for x in by_i.get(d["i"], [])] + [d["crest"]]) + 2.0
+        segs = []
+        for (_rr, _cc, zz) in sides:
+            hit = np.nonzero(zz >= top)[0]
+            k = int(hit[0]) if hit.size else int(np.sum(zz > -1e8)) - 1
+            k = max(0, min(k, len(zz) - 1))
+            segs.append([(float(sgrid[j] * res), float(zz[j])) for j in range(0, k + 1)])
+        if len(segs) < 2:
+            return None
+        a, b = segs[0], segs[1]
+        L0 = a[-1][0] if a else 0.0
+        pts = [(L0 - dd, zz) for dd, zz in reversed(a)] + [(L0, z0)] + [(L0 + dd, zz) for dd, zz in b]
+        step = max(1, len(pts) // 120)
+        pts = pts[::step] + ([pts[-1]] if (len(pts) - 1) % step else [])
+        return [[round(x, 1), round(y, 2)] for x, y in pts]
+
     sites = []
     for k, d in enumerate(taken):
         r, c = d["rc"]
@@ -554,6 +601,7 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
             "irrigable_ha": round(d["net"] / max(need["m3"] / max(need["ha"], 0.01), 1.0), 1) if need and need.get("m3") else round(d["net"] / max(need_m3_ha, 1.0), 1),
             "cover_pct": round(min(999.0, d["net"] / need["m3"] * 100.0)) if need and need.get("m3") else None,
             "gravity": d["grav"], "dz_fields_m": round(d["dz"], 1), "dist_m": round(d["dist"]), "floods_fields": bool(d.get("floods")), "flooded_field_ha": round(d.get("fl_ha", 0.0), 1),
+            "foot_m2": round(d["foot"], -1), "curve": curve_of(d), "profile": profile_of(d),
         })
 
     # impluvi per la mappa: tracciati dalle teste verso valle (solo vicino ai campi)

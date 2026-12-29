@@ -8,6 +8,7 @@ import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import ClimatePanel, { type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import FieldPhotos from "@/components/FieldPhotos";
+import DamSim from "@/components/DamSim";
 import { joinTouchingWater } from "@/lib/waterjoin";
 import { shortestPipes, mergeIntakes } from "@/lib/ewpipes";
 import { shapefileZip, wedge, type ShpFeature } from "@/lib/shapefile";
@@ -30,7 +31,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.360";
+const REV = "v0.6.361";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1275,6 +1276,7 @@ const IcoExpand = () => (<svg {...svgProps}><rect x="3" y="3" width="18" height=
 const IcoCross = () => (<svg {...svgProps}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>);
 const IcoHome = () => (<svg {...svgProps}><path d="m3 11 9-7 9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></svg>);
 const IcoBell = () => (<svg {...svgProps}><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>);
+const IcoPencil = () => (<svg {...svgProps}><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="M13.5 6.5l4 4" /></svg>);
 const IcoPipeNew = () => (<svg {...svgProps}><path d="M3 20h6l6-12h6" /><path d="M15 5h5v5" /></svg>);
 const IcoPipeBranch = () => (<svg {...svgProps}><path d="M4 20h6a4 4 0 0 0 4-4V4" /><path d="M14 10h6" /><circle cx="14" cy="10" r="1.6" /></svg>);
 const IcoPipePoint = () => (<svg {...svgProps}><path d="M3 12h18" /><circle cx="12" cy="12" r="3" /></svg>);
@@ -2187,6 +2189,20 @@ export default function Page() {
   function showErr(e: unknown) { setMsg(translateError(t, e instanceof Error ? e.message : String(e))); refreshUsage(); }
 
   // ---- clienti / progetti ----
+  // rinomina in linea: la tendina diventa una casella di testo (Invio salva, Esc annulla)
+  const [renaming, setRenaming] = useState<{ kind: "client" | "project"; value: string } | null>(null);
+  useEffect(() => { setRenaming(null); }, [clientId, projectId]);
+  async function saveRename() {
+    const r = renaming; if (!r) return;
+    const name = r.value.trim();
+    if (!name) { setRenaming(null); return; }
+    try {
+      if (r.kind === "client" && clientId != null) { await api.updateClient(clientId, { name }); await refreshClients(); }
+      if (r.kind === "project" && projectId != null) { await api.updateProject(projectId, { name }); await refreshProjects(clientId); }
+      setRenaming(null);
+      setMsg(r.kind === "client" ? t("Cliente rinominato in «{name}».", { name }) : t("Progetto rinominato in «{name}».", { name }));
+    } catch (e) { showErr(e); }
+  }
   async function newClient() {
     const name = prompt(t("Nome cliente")); if (!name) return;
     try { const c = await api.createClient(name); await refreshClients(); setClientId(c.id); }
@@ -11051,6 +11067,7 @@ export default function Page() {
         }} data-dam-mine-towater>＋ {t("Aggiungi agli invasi")}</button>
       </div>);
   }
+  const [damPage, setDamPage] = useState<"siti" | "sim">("siti");
   function renderDams() {
     const n0 = (v: number) => fmt(Math.round(v)), n1 = (v: number) => fmt(v, { maximumFractionDigits: 1 });
     const m3 = (v: number) => `${n0(v)} m³`;
@@ -11066,8 +11083,28 @@ export default function Page() {
     const MONTHS = Array.from({ length: 12 }, (_, i) => monL(i));
     const fHa = damFieldsHa();
     const nd = R?.need;
+    // pagina Simulazione: i siti trovati da Argus e la diga valutata a mano
+    const simSites: { key: string; label: string; site: api.DamSite }[] = [
+      ...(R?.sites ?? []).map((d) => ({ key: `D${d.id}`, label: `D${d.id}`, site: d })),
+      ...(damMine?.res.kind === "dam" && damMine.res.sites[0] ? [{ key: "mine", label: t("Tua"), site: damMine.res.sites[0] }] : [])];
+    const simNeed = damMine?.res.kind === "dam" && damPage === "sim" && !R ? damMine.res.need : (R?.need ?? (damMine?.res.kind === "dam" ? damMine.res.need : null));
+    const pageTabs = (
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-panel p-1" data-dam-pages>
+        {([["siti", "Ricerca e siti"], ["sim", "Simulazione"]] as const).map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setDamPage(k)} data-dam-page={k}
+            className={"rounded-md px-2 py-1.5 text-[12px] font-semibold " + (damPage === k ? "bg-brand-darker text-white" : "text-brand-darker")}>{t(l)}</button>))}
+      </div>);
+    if (damPage === "sim") return (
+      <div className="space-y-3" data-dams>
+        {pageTabs}
+        <p className="text-[11px] text-sage-dark leading-snug text-justify">{t("Per la diga scelta e l'altezza d'acqua: terra da scavare e da riportare, acqua che entra ed esce dall'invaso mese per mese in un anno medio, e quanti giorni o mesi di irrigazione restano immagazzinati.")}</p>
+        <DamSim key={simSites.map((x) => x.key).join(",") + (damSel ?? "")} sites={simSites} need={simNeed} rain={R?.rain_m ?? (damMine?.res.kind === "dam" ? damMine.res.rain_m ?? [] : [])}
+          eto={R?.eto_m ?? (damMine?.res.kind === "dam" ? damMine.res.eto_m ?? [] : [])} t={t} fmt={fmt} lang={lang} uM={uM} uHa={uHa}
+          initial={damSel === 0 ? "mine" : damSel != null ? `D${damSel}` : null} />
+      </div>);
     return (
       <div className="space-y-3" data-dams>
+        {pageTabs}
         <p className="text-[11px] text-sage-dark leading-snug">{t("Cerca sul rilievo attorno ai campi le strette degli impluvi dove una diga in terra corta trattiene molta acqua di pioggia. Per ogni sito stima invaso, bacino a monte, afflusso di un anno medio, evaporazione e terra del rilevato. Serve all'inizio del progetto, dove non c'è un fiume perenne da cui prendere l'acqua.")}</p>
         {(() => { const G = damGroup(); const tops = fields.filter((f) => f.parentId == null && !f.hidden); const inG = tops.filter((f) => G.has(f.id));
           return tops.length > inG.length && inG.length ? <p className="text-[11px] text-brand-darker bg-panel rounded-lg px-2.5 py-1.5" data-dam-zone>{t("Zona: {n} campi entro 15 km da «{f}» ({a}). Per un'altra zona seleziona un suo campo.", { n: String(inG.length), f: (active && G.has(active.id) ? active : inG[0]).name, a: uHa(damFieldsHa(), 0) })}</p> : null; })()}
@@ -11192,6 +11229,7 @@ export default function Page() {
                         <div className="flex gap-3 pt-1">
                           <button className="text-brand-mid" onClick={() => mapApi.current?.flyTo(d.dam[1], d.dam[0], 16)}>⌖ {t("Centra sulla mappa")}</button>
                           <button className="text-brand-mid" onClick={() => damToWater(d)} data-dam-towater>＋ {t("Aggiungi agli invasi")}</button>
+                          <button className="text-brand-mid" onClick={() => setDamPage("sim")} data-dam-to-sim>▤ {t("Simulazione")}</button>
                         </div>
                       </div>)}
                   </li>);
@@ -12072,6 +12110,8 @@ export default function Page() {
   }, [projectId, projects]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId) return;
+    // le curve della simulazione dighe pesano: se il salvataggio diventa troppo grande si salvano solo i siti
+    const damResSaved = damRes && JSON.stringify(damRes).length > 110_000 ? { ...damRes, sites: damRes.sites.map(({ curve: _c, ...x }) => x) } : damRes;
     const payload = { pivot_brand: pivotBrand, span_vmax: spanVmax, water_rules: waterRules, pivot_slope: pivSlope, free_layout: freeLayout, fonte: fonteState(), terra: { mounds: mounds.map((m) => [m.lon, m.lat, m.d, m.man ? 1 : 0]), cfg: termCfg, meta: termMeta, track: trackRes, ground: ground.map(({ flags: _f, ...L }) => L) }, terrain: { dem: demModel, smooth: demSmooth },
       crops: { base: farmCrops, fields: fieldCrops }, solar_pv: solarCfg, canal_design: { lin: canalLin, q: canalQ, fb: canalFb }, cu_model: cuModel, fert, ndvi, drain: { on: drainOn, c: drainC, s: drainS, b: drainB, prof: drainProf }, soil_sat: soilSat, irr_prog: { root: rootDepth, p: rawP, v100 },
       systems: Object.fromEntries(Object.entries(sysDesigns).filter(([k]) => k.startsWith("a"))),
@@ -12079,7 +12119,7 @@ export default function Page() {
       frost: Object.fromEntries(Object.entries(frostDesigns).filter(([k]) => k.startsWith("a"))),
       edge: { on: edgeOn, windbreak, sat: edgeSat },
       soil_study: Object.fromEntries(Object.entries(soilStudy).filter(([k]) => k.startsWith("a") || k.startsWith("d:"))),
-      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, field_removed: fieldRemoved, dams: { cfg: damCfg, res: damRes, mine: damMine }, crop_season: cropSeason,
+      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, field_removed: fieldRemoved, dams: { cfg: damCfg, res: damResSaved, mine: damMine }, crop_season: cropSeason,
       zone_climate: zoneClim, climate_cfg: climCfg };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
@@ -14786,28 +14826,54 @@ export default function Page() {
           <section>
             <h3 className="text-sm font-semibold text-brand-darker mb-1">{t("Cliente")}</h3>
             <div className="flex gap-2">
+              {renaming?.kind === "client" ? (
+                <>
+                  <input autoFocus className="field-input" value={renaming.value} data-rename-input="client"
+                    onChange={(e) => setRenaming({ kind: "client", value: e.target.value })}
+                    onKeyDown={(e) => { if (e.key === "Enter") saveRename(); if (e.key === "Escape") setRenaming(null); }} />
+                  <button className="btn-primary shrink-0 px-2.5" onClick={saveRename} data-rename-save="client" title={t("Salva")} aria-label={t("Salva")}>✓</button>
+                  <button className="btn-ghost shrink-0 px-2.5" onClick={() => setRenaming(null)} title={t("Annulla")} aria-label={t("Annulla")}>✕</button>
+                </>
+              ) : (<>
               <select className="field-input" value={clientId ?? ""}
                 onChange={(e) => setClientId(e.target.value ? Number(e.target.value) : null)}>
                 <option value="">{t("Seleziona o crea")}</option>
                 {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
               <button className="btn-primary shrink-0" onClick={newClient}>+</button>
+              <button className="btn-ghost shrink-0 px-2 disabled:opacity-40 disabled:cursor-not-allowed" disabled={clientId == null} data-rename="client"
+                onClick={() => setRenaming({ kind: "client", value: clients.find((c) => c.id === clientId)?.name ?? "" })}
+                title={t("Rinomina")} aria-label={t("Rinomina")}><IcoPencil /></button>
               <button className="btn-ghost shrink-0 text-danger px-2 disabled:opacity-40 disabled:cursor-not-allowed" disabled={clientId == null} onClick={deleteCurrentClient}
                 title={t("Elimina cliente")} aria-label={t("Elimina cliente")}><IcoTrash /></button>
+              </>)}
             </div>
           </section>
 
           <section>
             <h3 className="text-sm font-semibold text-brand-darker mb-1">{t("Progetto")}</h3>
             <div className="flex gap-2">
+              {renaming?.kind === "project" ? (
+                <>
+                  <input autoFocus className="field-input" value={renaming.value} data-rename-input="project"
+                    onChange={(e) => setRenaming({ kind: "project", value: e.target.value })}
+                    onKeyDown={(e) => { if (e.key === "Enter") saveRename(); if (e.key === "Escape") setRenaming(null); }} />
+                  <button className="btn-primary shrink-0 px-2.5" onClick={saveRename} data-rename-save="project" title={t("Salva")} aria-label={t("Salva")}>✓</button>
+                  <button className="btn-ghost shrink-0 px-2.5" onClick={() => setRenaming(null)} title={t("Annulla")} aria-label={t("Annulla")}>✕</button>
+                </>
+              ) : (<>
               <select className="field-input" value={projectId ?? ""}
                 onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : null)}>
                 <option value="">{t("Seleziona o crea")}</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
               <button className="btn-primary shrink-0" onClick={newProject}>+</button>
+              <button className="btn-ghost shrink-0 px-2 disabled:opacity-40 disabled:cursor-not-allowed" disabled={projectId == null} data-rename="project"
+                onClick={() => setRenaming({ kind: "project", value: projects.find((p) => p.id === projectId)?.name ?? "" })}
+                title={t("Rinomina")} aria-label={t("Rinomina")}><IcoPencil /></button>
               <button className="btn-ghost shrink-0 text-danger px-2 disabled:opacity-40 disabled:cursor-not-allowed" disabled={projectId == null} onClick={deleteCurrentProject}
                 title={t("Elimina progetto")} aria-label={t("Elimina progetto")}><IcoTrash /></button>
+              </>)}
             </div>
           </section>
 

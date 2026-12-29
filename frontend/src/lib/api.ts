@@ -409,8 +409,13 @@ export type DamSite = {
   runoff_c: number; inflow_m3: number; evap_m3: number; fills: boolean; net_m3: number; ratio: number; irrigable_ha: number;
   gravity: "all" | "part" | "no"; dz_fields_m: number; dist_m: number; cover_pct?: number | null;
   cn?: number | null; inflow_month_m3?: number[]; fill_month_pct?: number[]; spill_m3?: number; max_fill_pct?: number; floods_fields?: boolean; flooded_field_ha?: number;
+  // per la simulazione: impronta del rilevato, tutte le altezze valutate (acqua, terra, bilancio mensile) e profilo dell'asse [m, quota]
+  foot_m2?: number; curve?: DamCurvePt[]; profile?: number[][] | null;
 };
-export type DamNeed = { m3: number; mm: number; ha: number; weeks: number; kc: number | null; eff: number; source?: string; month_from: number; month_to: number; peak_mm_day: number; eto_window_mm: number };
+export type DamCurvePt = { h_m: number; z_fsl: number; z_crest: number; len_m: number; fill_m3: number; foot_m2: number; vol_m3: number; area_ha: number;
+  net_m3: number; evap_m3: number; spill_m3: number; floods_fields: boolean; flooded_field_ha: number;
+  store_m3: number[]; evap_m: number[]; draw_m: number[]; spill_m: number[]; rain_lake_m: number[]; short_m: number[] };
+export type DamNeed = { m3: number; mm: number; ha: number; weeks: number; kc: number | null; eff: number; source?: string; month_from: number; month_to: number; peak_mm_day: number; eto_window_mm: number; month_m3?: number[] };
 export type DamsResult = {
   sites: DamSite[]; streams: GeoJSONFC; res_m: number; candidates: number; evaluated: number;
   rain_year_mm: number; eto_year_mm: number; fields_z_mean: number; fields_z_min: number; fields_z_max: number;

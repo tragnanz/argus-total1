@@ -86,6 +86,32 @@ try {
     ok(cov.length === n, `Copertura del fabbisogno per ogni sito: ${cov.join(", ")}`);
     ok(await page.locator("path.argus-dam-axis").count() === n && await page.locator("path.argus-dam-lake").count() === n, "Dighe e invasi sulla mappa");
     await page.screenshot({ path: path.join(SH, "d1_dighe.png") });
+    // pagina Simulazione: movimenti terra, acqua mese per mese, giorni di scorta
+    await page.locator("[data-dam-to-sim]").first().click(); await page.waitForTimeout(600);
+    ok(await page.locator("[data-dam-sim]").isVisible(), "Pagina Simulazione aperta dal sito");
+    const hs = await page.locator("[data-dam-sim-h]").count();
+    ok(hs >= 3, `Altezze d'acqua da provare: ${hs}`);
+    ok(await page.locator("[data-dam-sim-profile] polyline").count() === 1 && await page.locator("[data-dam-sim-section] polygon").count() >= 2, "Profilo dell'asse e sezione tipo disegnati");
+    const kpi = async () => (await page.locator("[data-dam-sim-kpi]").innerText()).replace(/\s+/g, " ");
+    const rows = async () => (await page.locator("[data-dam-sim-earth-table]").innerText()).replace(/\s+/g, " ");
+    const k1 = await kpi(), e1 = await rows(); console.log("  " + k1); console.log("  " + e1.slice(0, 400));
+    ok(/Rilevato compattato \(corpo diga\) [\d.]+ m³/.test(e1) && /Scotico/.test(e1) && /taglione/.test(e1) && /Totale scavi e riporti [\d.]+ m³/.test(e1), "Movimenti terra: scotico, taglione, sfioratore, rilevato, cava e totale");
+    ok(await page.locator("[data-dam-sim-month-table] tbody tr").count() === 12 && await page.locator("[data-dam-sim-chart] polyline").count() === 1, "Bilancio mese per mese: grafico e tabella di 12 mesi");
+    const rt = await page.locator("[data-dam-sim-reserve-txt]").innerText(); console.log("  " + rt);
+    ok(/l'invaso contiene [\d.]+ m³ utili: [\d.,]+ (giorni|mesi) di irrigazione al consumo medio/.test(rt), "Scorta immagazzinata in giorni o mesi");
+    const vol = (txt) => Number((txt.match(/Acqua invasata ([\d.]+) m³/i) || [0, "0"])[1].replace(/\./g, ""));
+    const fill = (txt) => Number((txt.match(/Rilevato compattato \(corpo diga\) ([\d.]+) m³/) || [0, "0"])[1].replace(/\./g, ""));
+    const hb = page.locator("[data-dam-sim-h]");
+    await hb.first().click(); await page.waitForTimeout(300);
+    const k2 = await kpi(), e2 = await rows();
+    ok(vol(k2) < vol(k1) && fill(e2) < fill(e1), `Diga più bassa: meno acqua (${vol(k1)} → ${vol(k2)} m³) e meno terra (${fill(e1)} → ${fill(e2)} m³)`);
+    await hb.last().click(); await page.waitForTimeout(300);
+    const k3 = await kpi(), e3 = await rows();
+    ok(vol(k3) >= vol(k1) && fill(e3) >= fill(e1) && vol(k3) > vol(k2), `Diga più alta: più acqua (${vol(k3)} m³) e più terra (${fill(e3)} m³)`);
+    await page.setViewportSize({ width: 1700, height: 3000 }); await page.waitForTimeout(500);
+    await page.locator("[data-dam-sim]").screenshot({ path: path.join(SH, "d_sim.png") });
+    await page.setViewportSize({ width: 1700, height: 950 }); await page.waitForTimeout(500);
+    await page.locator('[data-dam-page="siti"]').click(); await page.waitForTimeout(300);
     await page.locator("[data-dam-towater]").first().click(); await page.waitForTimeout(600);
     ok(/aggiunto agli invasi ✓/.test(await page.locator("body").innerText()), "Invaso aggiunto ai corsi d'acqua");
     // sito dell'utente: punto della diga accanto alla D1
@@ -123,12 +149,21 @@ try {
     await page.screenshot({ path: path.join(SH, "d2_mine.png") });
   }
   await page.waitForTimeout(6000);
+  // nomi di cliente e progetto modificabili
+  await page.locator('[data-rename="client"]').click();
+  await page.locator('[data-rename-input="client"]').fill(CN + " srl"); await page.locator('[data-rename-save="client"]').click(); await page.waitForTimeout(800);
+  await page.locator('[data-rename="project"]').click();
+  await page.locator('[data-rename-input="project"]').fill(PN + " – diga"); await page.keyboard.press("Enter"); await page.waitForTimeout(800);
+  const cls = await call("/clients", null, tok, "GET"), prs = await call(`/projects`, null, tok, "GET");
+  ok(cls.some((c) => c.id === cl.id && c.name === CN + " srl") && prs.some((x) => x.id === p.id && x.name === PN + " – diga"), "Cliente e progetto rinominati");
+  ok(await page.locator(`option:text-is("${PN} – diga")`).count() === 1 && await page.locator(`select:has(option:text-is("${CN} srl"))`).inputValue() === String(cl.id), "Nomi nuovi nelle tendine, selezione invariata");
   const pj = await call(`/projects/${p.id}`, null, tok, "GET");
+  console.log("  impostazioni del progetto: " + Math.round(JSON.stringify(pj.settings).length / 1000) + " kB, dighe " + Math.round(JSON.stringify(pj.settings?.dams ?? {}).length / 1000) + " kB");
   const dm = pj.settings?.dams;
   ok(dm?.mine?.res?.kind === "pond" && dm?.cfg?.mode === "manual" && dm?.cfg?.placement === "both", "Sito dell'utente e modo salvati nel progetto");
   ok(dm?.cfg?.src === "manual" && dm?.cfg?.crop === "mais" && dm?.cfg?.weeks === 10 && (dm?.res?.sites?.length ?? 0) === n, `Ricerca salvata nel progetto (${dm?.res?.sites?.length ?? 0} siti)`);
   ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
-} catch (e) { console.log("✗ ERRORE", e.message); fail++; }
+} catch (e) { console.log("✗ ERRORE", e.message); fail++; await page.screenshot({ path: path.join(SH, "d_err.png") }).catch(() => {}); }
 await browser.close();
 console.log(fail ? `${fail} controlli falliti` : "Tutto ok");
 process.exit(fail ? 1 : 0);

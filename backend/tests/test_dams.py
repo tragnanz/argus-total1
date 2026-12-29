@@ -33,3 +33,29 @@ def test_dam_sites_upstream_of_axis_and_outside_fields():
     assert all(a["vol_m3"] > 0 and a["fill_m3"] > 0 and a["len_m"] <= 400 for a in s)
     assert s[0]["ratio"] >= s[-1]["ratio"]
     assert out["streams"]["features"]
+
+
+def test_dam_curve_profile_and_monthly_balance():
+    """Per la pagina di simulazione: ogni sito porta la curva delle altezze (acqua e terra) e il profilo dell'asse."""
+    from analysis.dams import service_need
+    ring = [[11.0, 45.0], [11.004, 45.0], [11.004, 45.003], [11.0, 45.003], [11.0, 45.0]]
+    clim = {"rain_month_mm": [120, 110, 90, 60, 30, 10, 5, 10, 40, 90, 130, 140], "eto_month_mm": [30, 40, 70, 100, 140, 170, 180, 160, 110, 70, 40, 30]}
+    need = service_need(clim, 1.0, 10, 0.85, 20.0)
+    out = find_dam_sites(_Valleys(), [{"type": "Polygon", "coordinates": [ring]}], radius_m=2500, max_h=8, climate=clim, need=need)
+    assert out["sites"]
+    s = out["sites"][0]
+    cv = s["curve"]
+    assert len(cv) >= 2 and any(abs(c["h_m"] - s["h_m"]) < 0.01 for c in cv)
+    hs = [c["h_m"] for c in cv]
+    assert hs == sorted(hs)
+    # più alta la diga, più acqua e più terra
+    assert cv[-1]["vol_m3"] > cv[0]["vol_m3"] and cv[-1]["fill_m3"] > cv[0]["fill_m3"] and cv[-1]["foot_m2"] > cv[0]["foot_m2"]
+    for c in cv:
+        assert len(c["store_m3"]) == 12 and len(c["draw_m"]) == 12 and len(c["evap_m"]) == 12
+        assert max(c["store_m3"]) <= c["vol_m3"] * 1.001
+        # prelievi mai oltre il fabbisogno del mese
+        assert all(w <= m + 10 for w, m in zip(c["draw_m"], need["month_m3"]))
+    pr = s["profile"]
+    assert pr and len(pr) >= 5 and pr == sorted(pr, key=lambda p: p[0])
+    # il fondo dell'asse è al punto più basso del profilo (circa)
+    assert min(p[1] for p in pr) <= s["z_bed"] + 0.5
