@@ -424,7 +424,9 @@ export type DamsResult = {
 // crop: coltura da irrigare; ha: 0 = tutti i campi; weeks: settimane che l'invaso deve servire; start_month: 0 = le settimane più asciutte
 export type DamsCfg = { radius_m: number; max_h: number; max_len_m: number; min_catch_ha: number; max_catch_km2: number; runoff_c: number;
   crop: string; ha: number; weeks: number; start_month: number; src?: "fields" | "manual"; soil?: "sand" | "loam" | "clay" | "rock";
-  mode?: "auto" | "manual"; snap?: boolean; inside?: boolean; placement?: "in" | "out" | "both" };
+  mode?: "auto" | "manual"; snap?: boolean; inside?: boolean; placement?: "in" | "out" | "both";
+  // Simulazione: copertura della stagione richiesta dal cliente (%) e dati della diga modificati per sito (D1…, mine)
+  cover_target?: number; sim_edit?: Record<string, { h: number; fb: number; b: number; up: number; dn: number }> };
 export type DamNeedFields = { need_m3: number; need_months: number[]; need_peak_m3_day: number; ha: number; need_month_m3?: number[] };
 export const fetchDams = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: number, eff: number, nf?: DamNeedFields | null) =>
   req<DamsResult>("/api/dams", { method: "POST", body: JSON.stringify({ fields, radius_m: cfg.radius_m, max_h: cfg.max_h, max_len_m: cfg.max_len_m,

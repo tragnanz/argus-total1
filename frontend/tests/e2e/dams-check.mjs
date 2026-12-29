@@ -87,27 +87,42 @@ try {
     ok(await page.locator("path.argus-dam-axis").count() === n && await page.locator("path.argus-dam-lake").count() === n, "Dighe e invasi sulla mappa");
     await page.screenshot({ path: path.join(SH, "d1_dighe.png") });
     // pagina Simulazione: movimenti terra, acqua mese per mese, giorni di scorta
+    const detNow = await page.locator("[data-dam-detail]").innerText();
+    const covNow = await page.locator("[data-dam-site]:has([data-dam-detail]) [data-dam-cover]").innerText();
     await page.locator("[data-dam-to-sim]").first().click(); await page.waitForTimeout(600);
     ok(await page.locator("[data-dam-sim]").isVisible(), "Pagina Simulazione aperta dal sito");
-    const hs = await page.locator("[data-dam-sim-h]").count();
-    ok(hs >= 3, `Altezze d'acqua da provare: ${hs}`);
     ok(await page.locator("[data-dam-sim-profile] polyline").count() === 1 && await page.locator("[data-dam-sim-section] polygon").count() >= 2, "Profilo dell'asse e sezione tipo disegnati");
     const kpi = async () => (await page.locator("[data-dam-sim-kpi]").innerText()).replace(/\s+/g, " ");
     const rows = async () => (await page.locator("[data-dam-sim-earth-table]").innerText()).replace(/\s+/g, " ");
-    const k1 = await kpi(), e1 = await rows(); console.log("  " + k1); console.log("  " + e1.slice(0, 400));
+    const vol = (txt) => Number((txt.match(/Acqua invasata ([\d.]+) m³/i) || [0, "0"])[1].replace(/\./g, ""));
+    const fill = (txt) => Number((txt.match(/Rilevato compattato \(corpo diga\) ([\d.]+) m³/) || [0, "0"])[1].replace(/\./g, ""));
+    const covV = async () => Number((await page.locator("[data-dam-sim-cover-val]").innerText()).replace(/\D/g, ""));
+    const k1 = await kpi(), e1 = await rows(); console.log("  " + k1); console.log("  " + e1.slice(0, 300));
     ok(/Rilevato compattato \(corpo diga\) [\d.]+ m³/.test(e1) && /Scotico/.test(e1) && /taglione/.test(e1) && /Totale scavi e riporti [\d.]+ m³/.test(e1), "Movimenti terra: scotico, taglione, sfioratore, rilevato, cava e totale");
+    ok(Math.abs(fill(e1) - Number(String(detNow.match(/Terra del rilevato: ([\d.]+) m³/)?.[1] ?? "0").replace(/\./g, ""))) / Math.max(1, fill(e1)) < 0.01, `Rilevato con i dati di Argus uguale a quello a quello della ricerca (${fill(e1)} m³)`);
     ok(await page.locator("[data-dam-sim-month-table] tbody tr").count() === 12 && await page.locator("[data-dam-sim-chart] polyline").count() === 1, "Bilancio mese per mese: grafico e tabella di 12 mesi");
     const rt = await page.locator("[data-dam-sim-reserve-txt]").innerText(); console.log("  " + rt);
     ok(/l'invaso contiene [\d.]+ m³ utili: [\d.,]+ (giorni|mesi) di irrigazione al consumo medio/.test(rt), "Scorta immagazzinata in giorni o mesi");
-    const vol = (txt) => Number((txt.match(/Acqua invasata ([\d.]+) m³/i) || [0, "0"])[1].replace(/\./g, ""));
-    const fill = (txt) => Number((txt.match(/Rilevato compattato \(corpo diga\) ([\d.]+) m³/) || [0, "0"])[1].replace(/\./g, ""));
-    const hb = page.locator("[data-dam-sim-h]");
-    await hb.first().click(); await page.waitForTimeout(300);
+    const c0 = await covV(); const cb = /copre il fabbisogno/.test(covNow) ? 100 : Number(covNow.replace(/\D/g, ""));
+    ok(c0 >= 100 ? cb >= 100 : Math.abs(c0 - cb) <= 1, `Copertura ricalcolata uguale a quella della ricerca (${c0}% · ${covNow})`);
+    // dati della diga modificabili: profondità dell'acqua più bassa → meno acqua e meno terra
+    const setNum = async (k, v) => { const el = page.locator(`[data-dam-edit="${k}"]`); await el.click({ clickCount: 3 }); await el.fill(String(v)); await el.press("Tab"); await page.waitForTimeout(350); };
+    await setNum("h", "2,5");
     const k2 = await kpi(), e2 = await rows();
-    ok(vol(k2) < vol(k1) && fill(e2) < fill(e1), `Diga più bassa: meno acqua (${vol(k1)} → ${vol(k2)} m³) e meno terra (${fill(e1)} → ${fill(e2)} m³)`);
-    await hb.last().click(); await page.waitForTimeout(300);
-    const k3 = await kpi(), e3 = await rows();
-    ok(vol(k3) >= vol(k1) && fill(e3) >= fill(e1) && vol(k3) > vol(k2), `Diga più alta: più acqua (${vol(k3)} m³) e più terra (${fill(e3)} m³)`);
+    ok(vol(k2) < vol(k1) && fill(e2) < fill(e1) && await covV() < c0, `Acqua a 2,5 m: meno acqua (${vol(k1)} → ${vol(k2)} m³), meno terra (${fill(e1)} → ${fill(e2)} m³), copertura ${await covV()}%`);
+    await setNum("b", 6);
+    const e3 = await rows(); ok(fill(e3) > fill(e2), `Coronamento di 6 m: più rilevato (${fill(e2)} → ${fill(e3)} m³)`);
+    await setNum("dn", 3);
+    const e4 = await rows(); ok(fill(e4) > fill(e3), `Scarpa di valle 1:3: più rilevato (${fill(e4)} m³)`);
+    // copertura richiesta dal cliente: altezza che basta e pulsante per usarla
+    const ct = page.locator("[data-dam-cover-target]"); await ct.click({ clickCount: 3 }); await ct.fill("60"); await ct.press("Tab"); await page.waitForTimeout(400);
+    const ctx = await page.locator("[data-dam-sim-cover-txt]").innerText(); console.log("  " + ctx);
+    ok(/Per coprire il 60% della stagione basta l'acqua a [\d,]+ m/.test(ctx), "Altezza che basta per la copertura richiesta");
+    if (await page.locator("[data-dam-sim-use-h]").count()) { await page.locator("[data-dam-sim-use-h]").click(); await page.waitForTimeout(400); }
+    const cv = await covV(); const hv = await page.locator("[data-dam-sim-hval]").innerText();
+    ok(cv >= 60 && cv < 75, `Con «Usa»: acqua a ${hv}, copertura ${cv}% (richiesta 60%)`);
+    await page.locator("[data-dam-edit-reset]").click(); await page.waitForTimeout(400);
+    ok(vol(await kpi()) === vol(k1) && fill(await rows()) === fill(e1), "«Valori di Argus» riporta la diga consigliata");
     await page.setViewportSize({ width: 1700, height: 3000 }); await page.waitForTimeout(500);
     await page.locator("[data-dam-sim]").screenshot({ path: path.join(SH, "d_sim.png") });
     await page.setViewportSize({ width: 1700, height: 950 }); await page.waitForTimeout(500);

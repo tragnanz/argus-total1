@@ -31,7 +31,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.361";
+const REV = "v0.6.362";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10912,6 +10912,8 @@ export default function Page() {
     try {
       const r = await api.fetchDams(A.polys, damCfg, A.kc, A.ha, A.eff, A.nf);
       setDamRes(r); setDamSel(r.sites[0]?.id ?? null);
+      // siti nuovi: le modifiche fatte in Simulazione ai siti D1… di prima non valgono più
+      setDamCfg((c) => (c.sim_edit ? { ...c, sim_edit: Object.fromEntries(Object.entries(c.sim_edit).filter(([k]) => k === "mine")) } : c));
       if (r.sites[0]) mapApi.current?.flyTo(r.sites[0].dam[1], r.sites[0].dam[0], 14);
       setMsg(r.sites.length ? t("Trovati {n} siti per dighe ✓", { n: String(r.sites.length) }) : t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga."));
     } catch (e) { setMsg((e as Error).message); }
@@ -10926,6 +10928,7 @@ export default function Page() {
       const r = await api.assessDam(A.polys, damCfg, A.kc, A.ha, A.eff, A.nf, where);
       const { snap: _sn, ...geo } = where;
       setDamMine({ ...geo, res: r }); setDamSel(0);
+      setDamCfg((c) => (c.sim_edit?.mine ? { ...c, sim_edit: Object.fromEntries(Object.entries(c.sim_edit).filter(([k]) => k !== "mine")) } : c));
       setMsg(t("Consiglio sulle dimensioni pronto ✓"));
     } catch (e) { setMsg((e as Error).message); }
     finally { setDamBusy(false); }
@@ -11100,6 +11103,8 @@ export default function Page() {
         <p className="text-[11px] text-sage-dark leading-snug text-justify">{t("Per la diga scelta e l'altezza d'acqua: terra da scavare e da riportare, acqua che entra ed esce dall'invaso mese per mese in un anno medio, e quanti giorni o mesi di irrigazione restano immagazzinati.")}</p>
         <DamSim key={simSites.map((x) => x.key).join(",") + (damSel ?? "")} sites={simSites} need={simNeed} rain={R?.rain_m ?? (damMine?.res.kind === "dam" ? damMine.res.rain_m ?? [] : [])}
           eto={R?.eto_m ?? (damMine?.res.kind === "dam" ? damMine.res.eto_m ?? [] : [])} t={t} fmt={fmt} lang={lang} uM={uM} uHa={uHa}
+          coverTarget={damCfg.cover_target ?? 100} onCoverTarget={(p) => setDamCfg((c) => ({ ...c, cover_target: p }))}
+          edits={damCfg.sim_edit ?? {}} onEdit={(k, e) => setDamCfg((c) => { const se = { ...(c.sim_edit ?? {}) }; if (e) se[k] = e; else delete se[k]; return { ...c, sim_edit: se }; })}
           initial={damSel === 0 ? "mine" : damSel != null ? `D${damSel}` : null} />
       </div>);
     return (

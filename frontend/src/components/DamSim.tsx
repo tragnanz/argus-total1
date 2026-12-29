@@ -3,6 +3,7 @@
 // bilancio dell'invaso mese per mese (anno medio) e giorni/mesi di scorta immagazzinati.
 import { useMemo, useState } from "react";
 import type * as api from "@/lib/api";
+import NumInput from "@/components/NumInput";
 
 type Fmt = (n: number, o?: Intl.NumberFormatOptions) => string;
 type T = (k: string, v?: Record<string, string | number>) => string;
@@ -16,50 +17,144 @@ const LOOSE = 1.25;             // rigonfiamento: m³ sciolti (sul camion) per m
 const TEAM_M3_DAY = 500;        // squadra tipo (escavatore, 2–3 dumper, rullo, autobotte): m³ compattati al giorno
 const TRUCK_M3 = 10;            // dumper/camion: m³ sciolti a viaggio
 
-export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, initial }: {
+export type DamEdit = { h: number; fb: number; b: number; up: number; dn: number };
+
+// ---- calcoli locali (stesse regole del server), per qualsiasi altezza e geometria della diga
+type CurvePt = api.DamCurvePt;
+// volume e superficie dell'invaso a una profondità qualsiasi: legge di potenza fra le altezze valutate dal server
+function lakeAt(curve: CurvePt[], h: number): { vol: number; areaM2: number; floods: boolean; floodHa: number } {
+  const pts = curve.filter((c) => c.vol_m3 > 0 && c.area_ha > 0);
+  if (!pts.length) return { vol: 0, areaM2: 0, floods: false, floodHa: 0 };
+  const pw = (h0: number, v0: number, h1: number, v1: number, x: number) => {
+    const k = Math.log(v1 / v0) / Math.log(h1 / h0);
+    return v0 * Math.pow(x / h0, Number.isFinite(k) ? k : 1);
+  };
+  let i = pts.findIndex((c) => c.h_m >= h);
+  if (i < 0) i = pts.length - 1;
+  const a = pts[Math.max(0, i - 1)], b = pts[Math.max(1, i)] ?? pts[0];
+  const exact = pts.find((c) => Math.abs(c.h_m - h) < 1e-6);
+  if (exact) return { vol: exact.vol_m3, areaM2: exact.area_ha * 1e4, floods: exact.floods_fields, floodHa: exact.flooded_field_ha };
+  if (pts.length === 1) { const p = pts[0]; return { vol: p.vol_m3 * Math.pow(h / p.h_m, 2.5), areaM2: p.area_ha * 1e4 * Math.pow(h / p.h_m, 1.5), floods: p.floods_fields, floodHa: p.flooded_field_ha }; }
+  const lo = h < pts[0].h_m ? pts[0] : a, hi = h < pts[0].h_m ? pts[1] : b;
+  const fl = [...pts].reverse().find((c) => c.h_m <= h) ?? pts[0];
+  return { vol: pw(lo.h_m, lo.vol_m3, hi.h_m, hi.vol_m3, h), areaM2: pw(lo.h_m, lo.area_ha, hi.h_m, hi.area_ha, h) * 1e4, floods: fl.floods_fields, floodHa: fl.flooded_field_ha };
+}
+// rilevato dal profilo dell'asse: sezione trapezia b·h + (m+v)/2·h², impronta (b + (m+v)·h), lunghezza dove serve
+function embankment(profile: number[][] | null | undefined, crest: number, b: number, up: number, dn: number) {
+  if (!profile || profile.length < 2) return null;
+  const s = (up + dn) / 2;
+  let fill = 0, foot = 0, len = 0;
+  for (let i = 1; i < profile.length; i++) {
+    const [x0, z0] = profile[i - 1], [x1, z1] = profile[i];
+    const dx = x1 - x0; if (dx <= 0) continue;
+    const h0 = Math.max(0, crest - z0), h1 = Math.max(0, crest - z1);
+    if (h0 <= 0 && h1 <= 0) continue;
+    const f = h0 > 0 && h1 > 0 ? 1 : h0 > 0 ? h0 / (h0 + (z1 - crest)) : h1 / (h1 + (z0 - crest));   // tratto in cui il terreno sta sotto
+    const w = dx * Math.max(0, Math.min(1, f));
+    const A = (hh: number) => (hh > 0 ? b * hh + s * hh * hh : 0), W = (hh: number) => (hh > 0 ? b + 2 * s * hh : 0);
+    fill += ((A(h0) + A(h1)) / 2) * w; foot += ((W(h0) + W(h1)) / 2) * w; len += w;
+  }
+  const openEnds = profile[0][1] < crest || profile[profile.length - 1][1] < crest;
+  return { fill, foot, len, openEnds };
+}
+// bilancio mensile, 3 anni partendo vuoto (si tiene il terzo): come simulate_reservoir del server
+function simulate(vmax: number, amax: number, inflow: number[], rain: number[], eto: number[], draw: number[] | null, dead = 0.1) {
+  let V = 0;
+  let out = { store: [] as number[], evap: [] as number[], draw: [] as number[], spill: [] as number[], rainLake: [] as number[], short: [] as number[], delivered: 0, spillT: 0, evapT: 0 };
+  for (let yr = 0; yr < 3; yr++) {
+    const o = { store: [] as number[], evap: [] as number[], draw: [] as number[], spill: [] as number[], rainLake: [] as number[], short: [] as number[], delivered: 0, spillT: 0, evapT: 0 };
+    for (let m = 0; m < 12; m++) {
+      const A = V > 0 && vmax > 0 ? amax * Math.pow(V / vmax, 2 / 3) : 0;
+      V += (inflow[m] ?? 0) + (A * ((rain[m] ?? 0) - (eto[m] ?? 0) * 1.05)) / 1000;
+      const e = (A * (eto[m] ?? 0) * 1.05) / 1000;
+      V = Math.max(0, V);
+      let sp = 0; if (V > vmax) { sp = V - vmax; V = vmax; }
+      const want = draw ? draw[m] ?? 0 : 0;
+      const w = Math.min(want, Math.max(0, V - dead * vmax));
+      V -= w;
+      o.store.push(V); o.evap.push(e); o.draw.push(w); o.spill.push(sp); o.rainLake.push((A * (rain[m] ?? 0)) / 1000); o.short.push(want - w);
+      o.delivered += w; o.spillT += sp; o.evapT += e;
+    }
+    out = o;
+  }
+  return out;
+}
+
+export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, initial, coverTarget, onCoverTarget, edits, onEdit }: {
   sites: SimSite[]; need: api.DamNeed | null | undefined; rain: number[]; eto: number[];
   t: T; fmt: Fmt; lang: string; uM: (m: number, dp?: number) => string; uHa: (ha: number, dp?: number) => string; initial?: string | null;
+  coverTarget: number; onCoverTarget: (p: number) => void; edits: Record<string, DamEdit>; onEdit: (key: string, e: DamEdit | null) => void;
 }) {
   const [key, setKey] = useState<string>(initial && sites.some((s) => s.key === initial) ? initial : sites[0]?.key ?? "");
   const cur = sites.find((s) => s.key === key) ?? sites[0];
-  const curve = useMemo(() => (cur?.site.curve ?? []).filter((c) => c.store_m3?.length === 12), [cur]);
-  const [hSel, setHSel] = useState<Record<string, number>>({});
+  const curve = useMemo(() => (cur?.site.curve ?? []).filter((c) => c.vol_m3 > 0).sort((a, b) => a.h_m - b.h_m), [cur]);
   if (!cur) return <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-3 text-center" data-dam-sim-empty>{t("Prima cerca i siti (o valuta un sito tuo): la simulazione parte da una diga trovata.")}</p>;
   const d = cur.site;
-  const h = hSel[cur.key] ?? d.h_m;
-  const c = curve.find((x) => Math.abs(x.h_m - h) < 0.01) ?? curve.find((x) => Math.abs(x.h_m - d.h_m) < 0.01) ?? null;
   const n0 = (v: number) => fmt(Math.round(v)), n1 = (v: number) => fmt(v, { maximumFractionDigits: 1 });
   const m3 = (v: number) => `${n0(v)} m³`;
   const monS = (i: number) => { try { return new Date(2000, i, 1).toLocaleString(lang, { month: "short" }); } catch { return String(i + 1); } };
   const monL = (i: number) => { try { return new Date(2000, i, 1).toLocaleString(lang, { month: "long" }); } catch { return String(i + 1); } };
 
-  // ---- dati dell'altezza scelta (dal server, per ogni altezza valutata)
-  const H = c ?? { h_m: d.h_m, z_fsl: d.z_fsl, z_crest: d.z_crest, len_m: d.len_m, fill_m3: d.fill_m3, foot_m2: d.foot_m2 ?? d.fill_m3 / Math.max(1, d.h_m) * 2,
-    vol_m3: d.vol_m3, area_ha: d.area_ha, net_m3: d.net_m3, evap_m3: d.evap_m3, spill_m3: d.spill_m3 ?? 0, floods_fields: !!d.floods_fields, flooded_field_ha: d.flooded_field_ha ?? 0,
-    store_m3: (d.fill_month_pct ?? Array(12).fill(0)).map((p) => (p / 100) * d.vol_m3), evap_m: Array(12).fill(0), draw_m: Array(12).fill(0), spill_m: Array(12).fill(0), rain_lake_m: Array(12).fill(0), short_m: Array(12).fill(0) };
+  // ---- dati della diga: quelli di Argus o quelli modificati
+  const base: DamEdit = { h: d.h_m, fb: +(d.z_crest - d.z_fsl).toFixed(2), b: d.h_m < 6 ? 3 : 4, up: 3, dn: 2.5 };
+  const E: DamEdit = { ...base, ...(edits[cur.key] ?? {}) };
+  const edited = !!edits[cur.key] && (["h", "fb", "b", "up", "dn"] as const).some((k) => Math.abs(E[k] - base[k]) > 1e-9);
+  const hMax = curve.length ? curve[curve.length - 1].h_m : d.h_m;
+  const hMin = Math.min(0.5, d.h_m);
+  const setE = (patch: Partial<DamEdit>) => onEdit(cur.key, { ...E, ...patch });
+
+  const dm = need?.month_m3 && need.month_m3.length === 12 ? need.month_m3 : null;
   const inflow = d.inflow_month_m3 ?? Array(12).fill(0);
-  const hDam = H.z_crest - d.z_bed;                         // altezza del rilevato sul fondo
-  const crestW = H.h_m < 6 ? 3 : 4;
-  const fb = H.z_crest - H.z_fsl;
+  const calc = (h: number) => {
+    const L = curve.length ? lakeAt(curve, h) : { vol: d.vol_m3, areaM2: d.area_ha * 1e4, floods: !!d.floods_fields, floodHa: d.flooded_field_ha ?? 0 };
+    const S = simulate(L.vol, L.areaM2, inflow, rain, eto, dm);
+    const net = dm ? S.delivered : Math.max(0, Math.max(...S.store) - 0.1 * L.vol);
+    return { ...L, S, net, cover: need?.m3 ? (net / need.m3) * 100 : null };
+  };
+  const C = calc(E.h);
+  // altezza più bassa che copre la percentuale richiesta (passi di 10 cm fino all'altezza massima valutata)
+  const hFor = (() => {
+    if (!need?.m3 || !dm) return null;
+    for (let h = Math.max(0.5, hMin); h <= hMax + 1e-9; h = Math.round((h + 0.1) * 10) / 10) {
+      const c = calc(h).cover ?? 0;
+      if (Math.round(c) >= coverTarget) return h;
+    }
+    return -1;
+  })();
+
+  const zFsl = d.z_bed + E.h, zCrest = zFsl + E.fb, hDam = zCrest - d.z_bed;
+  const emb = embankment(d.profile, zCrest, E.b, E.up, E.dn);
+  // il profilo è campionato più largo del rilievo usato nella ricerca: lo si tara sull'altezza valutata più vicina,
+  // così con i dati di Argus i numeri coincidono con quelli della ricerca e le modifiche restano coerenti
+  const near = curve.reduce<CurvePt | null>((a, c) => (!a || Math.abs(c.h_m - E.h) < Math.abs(a.h_m - E.h) ? c : a), null);
+  const cal = (() => {
+    if (!emb || !near) return { f: 1, a: 1, l: 1 };
+    const ref = embankment(d.profile, near.z_crest, near.h_m < 6 ? 3 : 4, 3, 2.5);
+    if (!ref || ref.fill <= 0) return { f: 1, a: 1, l: 1 };
+    const r = (x: number, y: number) => (y > 0 && x > 0 ? Math.max(0.6, Math.min(1.6, x / y)) : 1);
+    return { f: r(near.fill_m3, ref.fill), a: r(near.foot_m2, ref.foot), l: r(near.len_m, ref.len) };
+  })();
+  const embank = emb ? emb.fill * cal.f : near?.fill_m3 ?? d.fill_m3;
+  const footM2 = emb ? emb.foot * cal.a : near?.foot_m2 ?? d.foot_m2 ?? 0;
+  const lenM = emb ? emb.len * cal.l : near?.len_m ?? d.len_m;
 
   // ---- movimenti terra
-  const strip = (H.foot_m2 ?? 0) * STRIP_M;
+  const strip = footM2 * STRIP_M;
   const trD = Math.max(1.5, Math.min(3, hDam / 3)), trW = 3;
-  const trench = H.len_m * trW * trD;
+  const trench = lenM * trW * trD;
   const spW = Math.max(5, Math.min(40, Math.round((d.catch_ha / 100) * 3)));    // ~3 m di soglia per km² di bacino
   const spL = Math.max(30, Math.round(hDam * 6));
-  const spill = spW * spL * (fb + 0.5);
-  const embank = H.fill_m3;
+  const spill = spW * spL * (E.fb + 0.5);
   const borrowBank = (embank + trench) * BANK;
   const borrowLoose = borrowBank * LOOSE;
   const totalMoved = strip + trench + spill + borrowBank;
   const days = Math.ceil((embank + trench) / TEAM_M3_DAY);
   const trips = Math.ceil(borrowLoose / TRUCK_M3);
-  const lakeM2 = H.area_ha * 1e4;
+  const lakeM2 = C.areaM2;
   const borrowDepth = lakeM2 > 0 ? borrowBank / (lakeM2 * 0.5) : 0;            // presa nella metà più bassa dell'invaso
 
   // ---- acqua e scorta
-  const dm = need?.month_m3 && need.month_m3.length === 12 ? need.month_m3 : null;
+  const H = { vol_m3: C.vol, store_m3: C.S.store, evap_m: C.S.evap, draw_m: C.S.draw, spill_m: C.S.spill, rain_lake_m: C.S.rainLake, short_m: C.S.short };
   const irrDays = dm ? dm.reduce((a, v, i) => a + (v > 0 ? MDAYS[i] : 0), 0) : 0;
   const dayAvg = dm && irrDays ? dm.reduce((a, v) => a + v, 0) / irrDays : need?.m3 && need.weeks ? need.m3 / (need.weeks * 7) : 0;
   const dayPeak = dm ? Math.max(...dm.map((v, i) => v / MDAYS[i])) : need?.peak_mm_day && need.ha ? need.peak_mm_day * 10 * need.ha : dayAvg;
@@ -69,8 +164,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
   const best = usable(H.store_m3[mMax] ?? 0);
   const bestDays = dayAvg > 0 ? best / dayAvg : null, bestPeak = dayPeak > 0 ? best / dayPeak : null;
   const short = H.short_m.reduce((a, v) => a + v, 0);
-  const cover = need?.m3 ? Math.min(999, Math.round((H.net_m3 / need.m3) * 100)) : null;
-  // durata della scorta senza altre piogge, partendo pieno quanto a fine mMax: prelievi del calendario + evaporazione
+  const cover = C.cover != null ? Math.min(999, Math.round(C.cover)) : null;   // intero, come nella ricerca
   const autonomy = (() => {
     if (!dm || best <= 0) return null;
     let V = H.store_m3[mMax], n = 0;
@@ -86,47 +180,92 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
     return { days: n, until: -1 };
   })();
   const dTxt = (v: number | null) => (v == null ? "–" : v >= 365 ? `${n1(v / 30.4)} ${t("mesi")}` : `${n0(v)} ${t("giorni")}`);
+  const ok = cover != null && cover >= coverTarget;
+  const num = (k: keyof DamEdit, lab: string, min: number, max: number, step: number, unit: string) => (
+    <label className="text-[11px] text-sage-dark">{lab}
+      <div className="mt-0.5 flex items-center gap-1">
+        <NumInput type="number" min={min} max={max} step={step} value={+E[k].toFixed(2)} data-dam-edit={k}
+          onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && e.target.value !== "") setE({ [k]: Math.max(min, Math.min(max, v)) } as Partial<DamEdit>); }}
+          className="field-input px-2 py-1.5 text-sm" />
+        <span className="shrink-0 text-[11px]">{unit}</span>
+      </div>
+    </label>);
 
   return (
     <div className="space-y-3" data-dam-sim>
-      {/* scelta del sito e dell'altezza */}
+      {/* scelta del sito */}
       <div className="flex flex-wrap gap-1" data-dam-sim-sites>
         {sites.map((s) => (
           <button key={s.key} type="button" onClick={() => setKey(s.key)} data-dam-sim-site={s.key}
-            className={"rounded-md px-2.5 py-1 text-[11px] font-bold " + (s.key === cur.key ? "bg-[#b91c1c] text-white" : "bg-panel text-brand-darker")}>{s.label}</button>))}
+            className={"rounded-md px-2.5 py-1 text-[11px] font-bold " + (s.key === cur.key ? "bg-[#b91c1c] text-white" : "bg-panel text-brand-darker")}>{s.label}{edits[s.key] ? " ✎" : ""}</button>))}
       </div>
-      {curve.length > 1 && (
-        <div>
-          <div className="text-[11px] text-sage-dark mb-1">{t("Altezza d'acqua alla diga")}</div>
-          <div className="flex flex-wrap gap-1" data-dam-sim-heights>
-            {curve.map((x) => (
-              <button key={x.h_m} type="button" onClick={() => setHSel((o) => ({ ...o, [cur.key]: x.h_m }))} data-dam-sim-h={x.h_m}
-                title={x.floods_fields ? t("allaga {a} di campo", { a: uHa(x.flooded_field_ha, 1) }) : undefined}
-                className={"relative rounded-md px-2 py-1 text-[11px] font-semibold tabular-nums " + (Math.abs(x.h_m - H.h_m) < 0.01 ? "bg-brand-darker text-white" : "bg-panel text-brand-darker")}>
-                {n1(x.h_m)} m{x.floods_fields ? " ⚠" : ""}
-                {Math.abs(x.h_m - d.h_m) < 0.01 && <span className="absolute -top-1.5 -right-1 rounded-full bg-brand-mid px-1 text-[8px] leading-[12px] text-white">★</span>}
-              </button>))}
-          </div>
-          <p className="mt-1 text-[10px] text-sage-dark">★ {t("altezza consigliata da Argus")}</p>
+
+      {/* dati della diga, modificabili */}
+      <section className="rounded-lg bg-panel px-2.5 py-2 space-y-2" data-dam-sim-edit>
+        <div className="flex items-baseline gap-2">
+          <div className="flex-1 text-[12px] font-semibold text-brand-darker">{t("Dati della diga")}</div>
+          {edited && <button type="button" className="text-[11px] text-brand-mid" onClick={() => onEdit(cur.key, null)} data-dam-edit-reset>↺ {t("Valori di Argus")}</button>}
         </div>
-      )}
+        <div>
+          <div className="flex items-center justify-between text-[11px] text-sage-dark"><span>{t("Profondità dell'acqua alla diga")}</span>
+            <b className="text-brand-darker tabular-nums" data-dam-sim-hval>{uM(E.h, 1)}{Math.abs(E.h - d.h_m) < 0.05 ? " ★" : ""}</b></div>
+          <input type="range" min={hMin} max={hMax} step={0.1} value={E.h} onChange={(e) => setE({ h: Number(e.target.value) })} className="w-full accent-[#123524]" data-dam-sim-range />
+          <div className="flex justify-between text-[10px] text-sage-dark"><span>{uM(hMin, 1)}</span><span>★ {t("Argus: {h}", { h: uM(d.h_m, 1) })}</span><span>{uM(hMax, 1)}</span></div>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {num("h", t("Profondità dell'acqua"), hMin, hMax, 0.1, "m")}
+          {num("fb", t("Franco sopra l'acqua"), 0.5, 2.5, 0.1, "m")}
+          {num("b", t("Larghezza del coronamento"), 2, 8, 0.5, "m")}
+          <div className="grid grid-cols-2 gap-1">
+            {num("up", t("Scarpa di monte"), 2, 4, 0.1, "1:x")}
+            {num("dn", t("Scarpa di valle"), 1.5, 3.5, 0.1, "1:x")}
+          </div>
+        </div>
+        <p className="text-[10px] text-sage-dark leading-snug text-justify">{t("Profondità fino a {h}: più in alto il sito non regge (spalle troppo basse o invaso troppo esteso) oppure si supera l'«Altezza d'acqua massima» della ricerca. Volume e superficie fra un'altezza valutata e l'altra sono interpolati.", { h: uM(hMax, 1) })}</p>
+        {emb?.openEnds && <p className="text-[11px] text-amber-700">{t("Con questo coronamento la diga supera il terreno misurato ai lati: le spalle vanno verificate, la terra è sottostimata.")}</p>}
+      </section>
+
+      {/* copertura richiesta della stagione irrigua */}
+      {need?.m3 ? (
+        <section className={"rounded-lg px-2.5 py-2 space-y-1.5 border " + (ok ? "border-brand-mid/40 bg-white" : "border-amber-300 bg-amber-50")} data-dam-sim-cover>
+          <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+            <label className="text-[11px] text-sage-dark">{t("Copertura richiesta della stagione irrigua")}
+              <div className="mt-0.5 flex items-center gap-1">
+                <NumInput type="number" min={5} max={100} step={5} value={coverTarget} data-dam-cover-target
+                  onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && e.target.value !== "") onCoverTarget(Math.max(5, Math.min(100, Math.round(v)))); }}
+                  className="field-input px-2 py-1.5 text-sm w-24" /><span className="text-[11px]">%</span>
+              </div></label>
+            <div className="text-right"><div className="text-[10px] text-sage-dark">{t("Copertura con questa diga")}</div>
+              <b className={"text-[18px] tabular-nums " + (ok ? "text-brand-mid" : "text-amber-700")} data-dam-sim-cover-val>{cover == null ? "–" : `${fmt(cover)}%`}</b></div>
+          </div>
+          <p className="text-[12px] text-brand-darker" data-dam-sim-cover-txt>
+            {hFor == null ? null : hFor < 0
+              ? t("Neanche a {h} si arriva al {p}%: serve un secondo invaso o meno ettari.", { h: uM(hMax, 1), p: String(coverTarget) })
+              : t("Per coprire il {p}% della stagione basta l'acqua a {h} ({v} di invaso).", { p: String(coverTarget), h: uM(hFor, 1), v: m3(calc(hFor).vol) })}
+            {hFor != null && hFor > 0 && Math.abs(hFor - E.h) >= 0.05 && (
+              <button type="button" className="ml-2 rounded-md bg-brand-darker px-2 py-0.5 text-[11px] font-semibold text-white" onClick={() => setE({ h: hFor })} data-dam-sim-use-h>{t("Usa {h}", { h: uM(hFor, 1) })}</button>)}
+          </p>
+          <p className="text-[10px] text-sage-dark">{t("Fabbisogno della stagione {v}: il {p}% sono {q}.", { v: m3(need.m3), p: String(coverTarget), q: m3((need.m3 * coverTarget) / 100) })}</p>
+        </section>
+      ) : null}
 
       {/* numeri principali */}
       <div className="grid grid-cols-2 gap-1.5" data-dam-sim-kpi>
-        <Kpi k={t("Acqua invasata")} v={m3(H.vol_m3)} s={`${uHa(H.area_ha, 1)} · ${t("profondità media {d}", { d: uM(H.vol_m3 / Math.max(1, lakeM2), 1) })}`} />
-        <Kpi k={t("Acqua utile in un anno")} v={m3(H.net_m3)} s={cover != null ? (cover >= 100 ? t("copre il fabbisogno") : t("copre il {p}%", { p: String(cover) })) : t("senza prelievi")} accent={cover != null && cover < 100 ? "amber" : undefined} />
-        <Kpi k={t("Terra da muovere")} v={m3(totalMoved)} s={t("{r} m³ d'acqua per m³ di rilevato", { r: n1(H.vol_m3 / Math.max(1, embank)) })} />
+        <Kpi k={t("Acqua invasata")} v={m3(C.vol)} s={`${uHa(C.areaM2 / 1e4, 1)} · ${t("profondità media {d}", { d: uM(C.vol / Math.max(1, lakeM2), 1) })}`} />
+        <Kpi k={t("Acqua utile in un anno")} v={m3(C.net)} s={cover != null ? (cover >= 100 ? t("copre il fabbisogno") : t("copre il {p}%", { p: String(cover) })) : t("senza prelievi")} accent={cover != null && !ok ? "amber" : undefined} />
+        <Kpi k={t("Terra da muovere")} v={m3(totalMoved)} s={t("{r} m³ d'acqua per m³ di rilevato", { r: n1(C.vol / Math.max(1, embank)) })} />
         <Kpi k={t("Scorta a fine {m}", { m: monL(mMax) })} v={dTxt(bestDays)} s={bestPeak != null ? t("{d} al consumo di punta", { d: dTxt(bestPeak) }) : m3(best)} data="reserve" />
       </div>
 
       {/* ---------------- movimenti terra */}
       <section className="rounded-lg bg-panel px-2.5 py-2 space-y-2" data-dam-sim-earth>
         <div className="text-[12px] font-semibold text-brand-darker">{t("Movimenti terra")}</div>
-        {d.profile && d.profile.length > 3 && <AxisProfile pts={d.profile} zFsl={H.z_fsl} zCrest={H.z_crest} t={t} fmt={fmt} />}
-        <DamSection H={hDam} hw={H.h_m} b={crestW} trD={trD} t={t} fmt={fmt} />
+        {d.profile && d.profile.length > 3 && <AxisProfile pts={d.profile} zFsl={zFsl} zCrest={zCrest} t={t} fmt={fmt} />}
+        <DamSection H={hDam} hw={E.h} b={E.b} up={E.up} dn={E.dn} trD={trD} t={t} fmt={fmt} />
         <table className="w-full text-[11px] tabular-nums" data-dam-sim-earth-table>
           <tbody>
-            <Row k={t("Scotico del terreno vegetale ({c} cm sotto il rilevato, {a})", { c: String(STRIP_M * 100), a: `${n0(H.foot_m2 ?? 0)} m²` })} v={m3(strip)} />
+            <Row k={t("Lunghezza della diga al coronamento")} v={`${n0(lenM)} m`} />
+            <Row k={t("Scotico del terreno vegetale ({c} cm sotto il rilevato, {a})", { c: String(STRIP_M * 100), a: `${n0(footM2)} m²` })} v={m3(strip)} />
             <Row k={t("Scavo del taglione ({w} × {d} m lungo l'asse)", { w: String(trW), d: n1(trD) })} v={m3(trench)} />
             <Row k={t("Scavo dello sfioratore laterale (soglia {w} m, lungo {l} m, stima di massima)", { w: String(spW), l: String(spL) })} v={m3(spill)} />
             <Row k={t("Rilevato compattato (corpo diga)")} v={m3(embank)} b />
@@ -141,7 +280,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
           <div className="rounded-md bg-white px-2 py-1.5"><div className="text-sage-dark text-[10px]">{t("Viaggi di camion")}</div><b className="text-brand-darker">{n0(trips)}</b><div className="text-[10px] text-sage-dark">{t("da {v} m³ sciolti", { v: String(TRUCK_M3) })}</div></div>
         </div>
         {lakeM2 > 0 && <p className="text-[11px] text-brand-darker">{t("Se la terra si prende dentro l'invaso, nella metà più bassa, il fondo scende di circa {d} e l'invaso guadagna {v}.", { d: uM(borrowDepth, 1), v: m3(borrowBank) })}</p>}
-        <p className="text-[10px] text-sage-dark leading-snug text-justify">{t("Diga omogenea in terra: coronamento {b} m, scarpa di monte 1:3, di valle 1:2,5, franco {f} sopra l'acqua. Sfioratore laterale su terreno naturale dimensionato a stima sul bacino: va verificato sulla piena di progetto.", { b: String(crestW), f: uM(fb, 1) })}</p>
+        <p className="text-[10px] text-sage-dark leading-snug text-justify">{t("Diga omogenea in terra: coronamento {b} m, scarpa di monte 1:{u}, di valle 1:{v}, franco {f} sopra l'acqua. Sfioratore laterale su terreno naturale dimensionato a stima sul bacino: va verificato sulla piena di progetto.", { b: n1(E.b), u: n1(E.up), v: n1(E.dn), f: uM(E.fb, 1) })}</p>
       </section>
 
       {/* ---------------- acqua mese per mese */}
@@ -179,9 +318,9 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
           {autonomy && <p className="text-sage-dark text-justify">{autonomy.until >= 0
             ? t("Senza altre piogge, con i prelievi della stagione e l'evaporazione, la scorta dura {n} giorni: si esaurisce a {m}.", { n: n0(autonomy.days), m: monL(autonomy.until) })
             : t("Senza altre piogge, con i prelievi della stagione e l'evaporazione, la scorta dura più di due anni.")}</p>}
-          <p className="text-sage-dark">{t("Fabbisogno della stagione: {v} · acqua consegnata in un anno medio: {n}", { v: m3(need?.m3 ?? 0), n: m3(H.net_m3) })}</p>
+          <p className="text-sage-dark">{t("Fabbisogno della stagione: {v} · acqua consegnata in un anno medio: {n}", { v: m3(need?.m3 ?? 0), n: m3(C.net) })}</p>
         </>) : <p className="text-sage-dark">{t("Imposta coltura, ettari e settimane in «Dimensionamento dell'invaso» per calcolare i giorni di scorta.")}</p>}
-        {H.floods_fields && <p className="text-amber-700">{t("Con questa altezza l'invaso allaga {a} di campo.", { a: uHa(H.flooded_field_ha, 1) })}</p>}
+        {C.floods && <p className="text-amber-700">{t("Con questa altezza l'invaso allaga {a} di campo.", { a: uHa(C.floodHa, 1) })}</p>}
       </section>
       <p className="text-[10px] text-sage-dark leading-snug text-justify">{t("Simulazione di massima dal rilievo satellitare: per il progetto servono rilievo topografico, prove geotecniche della terra di cava e della fondazione, e il calcolo dello sfioratore sulla piena.")}</p>
     </div>
@@ -236,8 +375,7 @@ function AxisProfile({ pts, zFsl, zCrest, t, fmt }: { pts: number[][]; zFsl: num
 }
 
 // Sezione tipo del rilevato nel punto più alto, con le quote.
-function DamSection({ H, hw, b, trD, t, fmt }: { H: number; hw: number; b: number; trD: number; t: T; fmt: Fmt }) {
-  const up = 3, dn = 2.5;
+function DamSection({ H, hw, b, up, dn, trD, t, fmt }: { H: number; hw: number; b: number; up: number; dn: number; trD: number; t: T; fmt: Fmt }) {
   const base = b + (up + dn) * H;
   const W = 320, Hh = 96, pad = 14;
   const k = Math.min((W - 2 * pad) / base, (Hh - 22) / Math.max(H + trD, 1));
@@ -254,8 +392,8 @@ function DamSection({ H, hw, b, trD, t, fmt }: { H: number; hw: number; b: numbe
         <rect x={gx(up * H + b / 2) - (3 * k) / 2} y={gy(0)} width={3 * k} height={trD * k} fill="#78350f" opacity="0.75" />
         <polygon points={`${gx(0)},${gy(0)} ${gx(wx)},${gy(Math.min(hw, H))} ${gx(0) - 20},${gy(Math.min(hw, H))} ${gx(0) - 20},${gy(0)}`} fill="#93c5fd" opacity="0.6" />
         <polygon points={p.map(([x, z]) => `${gx(x).toFixed(1)},${gy(z).toFixed(1)}`).join(" ")} fill="#a16207" opacity="0.85" stroke="#713f12" strokeWidth="1" />
-        <text x={gx(up * H + b / 2)} y={gy(H) - 3} textAnchor="middle" fontSize="8" fill="#713f12">{t("coronamento")} {b} m</text>
-        <text x={gx(up * H * 0.45)} y={gy(H * 0.45) - 4} textAnchor="end" fontSize="8" fill="#1e3a8a">1:{up}</text>
+        <text x={gx(up * H + b / 2)} y={gy(H) - 3} textAnchor="middle" fontSize="8" fill="#713f12">{t("coronamento")} {fmt(b, { maximumFractionDigits: 1 })} m</text>
+        <text x={gx(up * H * 0.45)} y={gy(H * 0.45) - 4} textAnchor="end" fontSize="8" fill="#1e3a8a">1:{fmt(up, { maximumFractionDigits: 1 })}</text>
         <text x={gx(up * H + b + dn * H * 0.55)} y={gy(H * 0.45) - 4} fontSize="8" fill="#713f12">1:{fmt(dn)}</text>
       </svg>
     </figure>
