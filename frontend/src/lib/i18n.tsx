@@ -3669,6 +3669,10 @@ const EN: Dict = {
   "di cui dentro i campi": "of which inside the fields",
   "Superficie occupata dalle dighe": "Area occupied by the dams",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Water surface with the reservoir full; dam body: embankment footprint at the toe of the slopes.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Point saved in the project ✓: you'll find it in Geometry › Points and notes, where you can give it a title and a note.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Invalid coordinates: type latitude, longitude (e.g. 7.587733, 1.799905).",
+  "Salva il punto": "Save the point",
+  "Togli il segnaposto": "Remove the marker",
 };
 
 const FR: Dict = {
@@ -7300,6 +7304,10 @@ const FR: Dict = {
   "di cui dentro i campi": "dont dans les champs",
   "Superficie occupata dalle dighe": "Surface occupée par les barrages",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Plan d'eau à retenue pleine ; corps du barrage : emprise du remblai au pied des talus.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Point enregistré dans le projet ✓ : vous le trouverez dans Géométrie › Points et notes, où vous pouvez lui donner un titre et une note.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Coordonnées non valides : saisissez latitude, longitude (ex. 7.587733, 1.799905).",
+  "Salva il punto": "Enregistrer le point",
+  "Togli il segnaposto": "Retirer le repère",
 };
 
 const ES: Dict = {
@@ -10931,6 +10939,10 @@ const ES: Dict = {
   "di cui dentro i campi": "de la cual dentro de los campos",
   "Superficie occupata dalle dighe": "Superficie ocupada por las presas",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Lámina de agua con el embalse lleno; cuerpo de la presa: huella del terraplén al pie de los taludes.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Punto guardado en el proyecto ✓: lo encontrarás en Geometría › Puntos y notas, donde puedes darle título y nota.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Coordenadas no válidas: escribe latitud, longitud (p. ej. 7.587733, 1.799905).",
+  "Salva il punto": "Guardar el punto",
+  "Togli il segnaposto": "Quitar el marcador",
 };
 
 const PT: Dict = {
@@ -14562,6 +14574,10 @@ const PT: Dict = {
   "di cui dentro i campi": "da qual dentro dos campos",
   "Superficie occupata dalle dighe": "Área ocupada pelas barragens",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Espelho de água com a albufeira cheia; corpo da barragem: pegada do aterro no pé dos taludes.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Ponto guardado no projeto ✓: encontra-o em Geometria › Pontos e notas, onde lhe pode dar título e nota.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Coordenadas inválidas: escreva latitude, longitude (ex. 7.587733, 1.799905).",
+  "Salva il punto": "Guardar o ponto",
+  "Togli il segnaposto": "Remover o marcador",
 };
 
 const RO: Dict = {
@@ -18195,6 +18211,10 @@ const RO: Dict = {
   "di cui dentro i campi": "din care în câmpuri",
   "Superficie occupata dalle dighe": "Suprafața ocupată de baraje",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Oglinda apei cu lacul plin; corpul barajului: amprenta rambleului la piciorul taluzurilor.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Punct salvat în proiect ✓: îl găsești în Geometrie › Puncte și note, unde îi poți da titlu și notă.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Coordonate nevalide: scrie latitudine, longitudine (ex. 7.587733, 1.799905).",
+  "Salva il punto": "Salvează punctul",
+  "Togli il segnaposto": "Elimină marcajul",
 };
 
 const KK: Dict = {
@@ -21828,6 +21848,10 @@ const KK: Dict = {
   "di cui dentro i campi": "оның ішінде егістік ішінде",
   "Superficie occupata dalle dighe": "Бөгеттер алып жатқан аудан",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Қойма толы кездегі су айдыны; бөгет денесі: еңістердің етегіндегі үйінді ізі.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Нүкте жобаға сақталды ✓: оны Геометрия › Нүктелер мен жазбалар бөлімінен табасыз, онда атау мен жазба беруге болады.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Координаттар жарамсыз: ендік, бойлықты жазыңыз (мысалы 7.587733, 1.799905).",
+  "Salva il punto": "Нүктені сақтау",
+  "Togli il segnaposto": "Белгіні алып тастау",
 };
 
 const AR: Dict = {
@@ -25459,6 +25483,10 @@ const AR: Dict = {
   "di cui dentro i campi": "منها داخل الحقول",
   "Superficie occupata dalle dighe": "المساحة التي تشغلها السدود",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "سطح الماء والخزان ممتلئ؛ جسم السد: بصمة الردم عند أسفل المنحدرات.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "تم حفظ النقطة في المشروع ✓: تجدها في الهندسة › النقاط والملاحظات، حيث يمكنك إعطاؤها عنوانًا وملاحظة.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "إحداثيات غير صالحة: اكتب خط العرض، خط الطول (مثال 7.587733, 1.799905).",
+  "Salva il punto": "حفظ النقطة",
+  "Togli il segnaposto": "إزالة العلامة",
 };
 
 const ZH: Dict = {
@@ -29092,6 +29120,10 @@ const ZH: Dict = {
   "di cui dentro i campi": "其中在田块内",
   "Superficie occupata dalle dighe": "水坝占地面积",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "水面按满库计；坝体按坡脚处的坝基占地计。",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "点已保存到项目 ✓：可在「几何 › 点与备注」中找到，并为其添加标题和备注。",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "坐标无效：请输入纬度, 经度（例如 7.587733, 1.799905）。",
+  "Salva il punto": "保存该点",
+  "Togli il segnaposto": "移除标记",
 };
 
 const HU: Dict = {
@@ -32725,6 +32757,10 @@ const HU: Dict = {
   "di cui dentro i campi": "ebből a táblákon belül",
   "Superficie occupata dalle dighe": "A gátak által elfoglalt terület",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Vízfelület telt tározónál; gáttest: a töltés alapterülete a rézsűk lábánál.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "A pont mentve a projektbe ✓: a Geometria › Pontok és jegyzetek alatt találod, ahol címet és jegyzetet adhatsz neki.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Érvénytelen koordináták: írd be a szélességet, hosszúságot (pl. 7.587733, 1.799905).",
+  "Salva il punto": "Pont mentése",
+  "Togli il segnaposto": "Jelölő eltávolítása",
 };
 
 const ID: Dict = {
@@ -36358,6 +36394,10 @@ const ID: Dict = {
   "di cui dentro i campi": "di antaranya di dalam lahan",
   "Superficie occupata dalle dighe": "Luas yang ditempati bendungan",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Permukaan air saat waduk penuh; tubuh bendungan: jejak timbunan di kaki lereng.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Titik disimpan di proyek ✓: ada di Geometri › Titik dan catatan, tempat Anda bisa memberi judul dan catatan.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Koordinat tidak valid: tulis lintang, bujur (mis. 7.587733, 1.799905).",
+  "Salva il punto": "Simpan titik",
+  "Togli il segnaposto": "Hapus penanda",
 };
 
 const DE: Dict = {
@@ -39985,6 +40025,10 @@ const DE: Dict = {
   "di cui dentro i campi": "davon innerhalb der Felder",
   "Superficie occupata dalle dighe": "Von den Dämmen belegte Fläche",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Wasserfläche bei vollem Speicher; Dammkörper: Aufstandsfläche der Schüttung am Böschungsfuß.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Punkt im Projekt gespeichert ✓: Du findest ihn unter Geometrie › Punkte und Notizen, wo du ihm Titel und Notiz geben kannst.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Ungültige Koordinaten: Breite, Länge eingeben (z. B. 7.587733, 1.799905).",
+  "Salva il punto": "Punkt speichern",
+  "Togli il segnaposto": "Markierung entfernen",
 };
 
 const PL: Dict = {
@@ -43614,6 +43658,10 @@ const PL: Dict = {
   "di cui dentro i campi": "w tym wewnątrz pól",
   "Superficie occupata dalle dighe": "Powierzchnia zajęta przez zapory",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Lustro wody przy pełnym zbiorniku; korpus zapory: obrys nasypu u podnóża skarp.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Punkt zapisany w projekcie ✓: znajdziesz go w Geometria › Punkty i notatki, gdzie możesz nadać mu tytuł i notatkę.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Nieprawidłowe współrzędne: wpisz szerokość, długość (np. 7.587733, 1.799905).",
+  "Salva il punto": "Zapisz punkt",
+  "Togli il segnaposto": "Usuń znacznik",
 };
 
 const BG: Dict = {
@@ -47243,6 +47291,10 @@ const BG: Dict = {
   "di cui dentro i campi": "от тях в полетата",
   "Superficie occupata dalle dighe": "Площ, заета от стените",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Водна площ при пълен язовир; тяло на стената: отпечатък на насипа в петата на откосите.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Точката е запазена в проекта ✓: ще я намериш в Геометрия › Точки и бележки, където можеш да ѝ дадеш заглавие и бележка.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Невалидни координати: напиши ширина, дължина (напр. 7.587733, 1.799905).",
+  "Salva il punto": "Запази точката",
+  "Togli il segnaposto": "Премахни маркера",
 };
 
 const RU: Dict = {
@@ -50872,6 +50924,10 @@ const RU: Dict = {
   "di cui dentro i campi": "в том числе внутри полей",
   "Superficie occupata dalle dighe": "Площадь, занятая плотинами",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Зеркало воды при полном водохранилище; тело плотины: площадь основания насыпи по подошве откосов.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Точка сохранена в проекте ✓: она в разделе Геометрия › Точки и заметки, где можно задать название и заметку.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Неверные координаты: введите широту, долготу (напр. 7.587733, 1.799905).",
+  "Salva il punto": "Сохранить точку",
+  "Togli il segnaposto": "Убрать метку",
 };
 
 const AF: Dict = {
@@ -54501,6 +54557,10 @@ const AF: Dict = {
   "di cui dentro i campi": "waarvan binne die lande",
   "Superficie occupata dalle dighe": "Oppervlak deur die damwalle beslaan",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Wateroppervlak met ’n vol dam; damwalliggaam: voetspoor van die wal aan die voet van die hellings.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Punt in die projek gestoor ✓: jy kry dit in Geometrie › Punte en notas, waar jy dit ’n titel en nota kan gee.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Ongeldige koördinate: tik breedte, lengte (bv. 7.587733, 1.799905).",
+  "Salva il punto": "Stoor die punt",
+  "Togli il segnaposto": "Verwyder die merker",
 };
 
 const MS: Dict = {
@@ -58130,6 +58190,10 @@ const MS: Dict = {
   "di cui dentro i campi": "daripadanya di dalam ladang",
   "Superficie occupata dalle dighe": "Keluasan diduduki empangan",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Permukaan air ketika takungan penuh; badan empangan: tapak tambakan di kaki cerun.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Titik disimpan dalam projek ✓: ada di Geometri › Titik dan nota, di mana anda boleh beri tajuk dan nota.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Koordinat tidak sah: taip latitud, longitud (cth. 7.587733, 1.799905).",
+  "Salva il punto": "Simpan titik",
+  "Togli il segnaposto": "Buang penanda",
 };
 
 const VI: Dict = {
@@ -61759,6 +61823,10 @@ const VI: Dict = {
   "di cui dentro i campi": "trong đó nằm trong ruộng",
   "Superficie occupata dalle dighe": "Diện tích các đập chiếm dụng",
   "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Mặt nước khi hồ đầy; thân đập: diện tích chân khối đắp tại chân mái.",
+  "Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota.": "Đã lưu điểm vào dự án ✓: xem tại Hình học › Điểm và ghi chú, nơi bạn có thể đặt tiêu đề và ghi chú.",
+  "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Tọa độ không hợp lệ: nhập vĩ độ, kinh độ (vd. 7.587733, 1.799905).",
+  "Salva il punto": "Lưu điểm",
+  "Togli il segnaposto": "Gỡ điểm đánh dấu",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

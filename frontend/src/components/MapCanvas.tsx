@@ -161,6 +161,8 @@ export type MapHandle = {
   // aree escluse dei campi (tratteggio rosso, non cliccabili)
   setExclusions: (polys: { ring: number[][]; label?: string }[]) => void;
   // punti e note sulla mappa: segnaposto trascinabili con titolo e testo
+  // segnaposto della ricerca per coordinate o indirizzo (null = togli)
+  setSearchPin: (pin: { lat: number; lng: number; label: string } | null) => void;
   setNotes: (notes: { id: number; lat: number; lng: number; title: string; note: string; color: string }[],
     cbs?: { onMove?: (id: number, lat: number, lng: number) => void; onClick?: (id: number) => void }) => void;
   // siti consigliati per dighe: invaso (azzurro), asse della diga (rosso) e impluvi (tratteggio)
@@ -334,6 +336,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const shapeCbRef = useRef<((coords: number[][]) => void) | null>(null);
   const userExclRef = useRef<L.LayerGroup | null>(null);
   const notesRef = useRef<L.LayerGroup | null>(null);
+  const searchPinRef = useRef<L.LayerGroup | null>(null);
   const damsRef = useRef<L.LayerGroup | null>(null);
   const pipeManualCbRef = useRef<((coords: number[][]) => void) | null>(null);
   const pipeSnapRef = useRef<{ pts: number[][]; lines: number[][][] }>({ pts: [], lines: [] });
@@ -577,6 +580,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     infoRef.current = L.layerGroup().addTo(map);
     userExclRef.current = L.layerGroup().addTo(map);
     notesRef.current = L.layerGroup().addTo(map);
+    searchPinRef.current = L.layerGroup().addTo(map);
     damsRef.current = L.layerGroup().addTo(map);
     // mappa informativa del link: centri e nomi dei pivot solo da vicino (da lontano si sovrappongono)
     const infoZoom = () => map.getContainer().classList.toggle("argus-zlow", map.getZoom() < 15);
@@ -879,6 +883,17 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         const map = mapRef.current; if (!map) return;
         drawModeRef.current = "shape"; shapeCbRef.current = cb;
         try { (map as any).pm.enableDraw(kind, { allowSelfIntersection: false }); } catch { /* */ }
+      },
+      setSearchPin(pin) {
+        const g = searchPinRef.current; if (!g) return;
+        g.clearLayers();
+        if (!pin) return;
+        const icon = L.divIcon({ className: "argus-note-icon", iconSize: [22, 30], iconAnchor: [11, 29],
+          html: `<div class="argus-note-pin argus-search-pin" style="background:#dc2626"><span></span></div>` });
+        const m = L.marker([pin.lat, pin.lng], { icon, keyboard: false, interactive: false, zIndexOffset: 1000 });
+        const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+        m.bindTooltip(esc(pin.label), { permanent: true, direction: "right", offset: [10, -16], className: "argus-note-label" });
+        g.addLayer(m);
       },
       setNotes(notes, cbs) {
         const g = notesRef.current; if (!g) return;

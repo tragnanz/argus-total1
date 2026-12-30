@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.379";
+const REV = "v0.6.380";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10102,14 +10102,28 @@ export default function Page() {
 
   // ---- ricerca località (Nominatim) ----
   const [q, setQ] = useState("");
+  // segnaposto dell'ultima ricerca: si può salvare fra i «Punti e note» del progetto
+  const [searchPin, setSearchPin] = useState<{ lat: number; lng: number; label: string } | null>(null);
+  useEffect(() => { mapApi.current?.setSearchPin?.(searchPin); }, [searchPin]);
+  function saveSearchPin() {
+    const p = searchPin; if (!p) return;
+    setMapNotes((ns) => { const id = (ns.reduce((a, n) => Math.max(a, n.id), 0) || 0) + 1;
+      setNoteOpen(id); return [...ns, { id, lat: p.lat, lng: p.lng, title: p.label.slice(0, 80), note: "", color: NOTE_COLORS[(id - 1) % NOTE_COLORS.length] }]; });
+    setSearchPin(null); goTab("geometria");
+    setMsg(t("Punto salvato nel progetto ✓: lo trovi in Geometria › Punti e note, dove puoi dargli titolo e nota."));
+  }
   async function geocode(e: React.FormEvent) {
     e.preventDefault(); const s = q.trim(); if (!s) return;
-    const m = s.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
-    if (m) { mapApi.current?.flyTo(parseFloat(m[1]), parseFloat(m[2]), 13); return; }
+    const m = s.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/);
+    if (m) {
+      const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+      if (Math.abs(lat) > 90 || Math.abs(lng) > 180) { setMsg(t("Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).")); return; }
+      setSearchPin({ lat, lng, label: `${lat.toFixed(6)}, ${lng.toFixed(6)}` }); mapApi.current?.flyTo(lat, lng, 16); return;
+    }
     try {
       const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(s)}`);
       const j = await r.json();
-      if (j[0]) mapApi.current?.flyTo(parseFloat(j[0].lat), parseFloat(j[0].lon), 13);
+      if (j[0]) { const lat = parseFloat(j[0].lat), lng = parseFloat(j[0].lon); setSearchPin({ lat, lng, label: s }); mapApi.current?.flyTo(lat, lng, 13); }
       else setMsg(t("Località non trovata."));
     } catch { setMsg(t("Località non trovata.")); }
   }
@@ -15097,7 +15111,7 @@ export default function Page() {
 
           {/* 3 — ricerca e progetto rapido sulla stessa riga, al centro (vanno a capo solo su schermi stretti) */}
           <div className="justify-self-center flex flex-wrap items-center justify-center gap-2 min-w-0">
-          <form onSubmit={geocode} className="nabu-cluster gap-2 pl-1.5 pr-1.5 py-1.5 flex-1 basis-[15rem] max-w-[22rem] min-w-[200px]">
+          <form onSubmit={geocode} className="relative nabu-cluster gap-2 pl-1.5 pr-1.5 py-1.5 flex-1 basis-[15rem] max-w-[22rem] min-w-[200px]">
             <button type="button" onClick={() => mapApi.current?.locate()}
               className="bg-nabu-accent text-white rounded-[9px] w-9 h-9 grid place-items-center shrink-0 hover:bg-nabu-accentDark"
               title={t("Usa la mia posizione (GPS)")} aria-label={t("La mia posizione")}><IcoCross /></button>
@@ -15108,6 +15122,14 @@ export default function Page() {
               className="bg-nabu-accent text-white text-[13px] font-semibold rounded-[9px] px-3.5 py-2 shrink-0 hover:bg-nabu-accentDark">
               {t("Cerca")}
             </button>
+            {searchPin && (
+              <div className="absolute left-0 right-0 top-full mt-1.5 z-[1200] flex items-center gap-2 rounded-xl bg-white shadow-lg border border-black/10 px-2.5 py-1.5 text-[12px]" data-search-pin>
+                <span className="text-red-600">📍</span>
+                <span className="flex-1 min-w-0 truncate text-brand-darker tabular-nums">{searchPin.label}</span>
+                <button type="button" className="text-brand-mid shrink-0" title={t("Centra sulla mappa")} onClick={() => mapApi.current?.flyTo(searchPin.lat, searchPin.lng, 16)}>⌖</button>
+                <button type="button" className="shrink-0 font-semibold text-white bg-nabu-accent rounded-md px-2 py-0.5 hover:bg-nabu-accentDark" onClick={saveSearchPin} data-search-pin-save>{t("Salva il punto")}</button>
+                <button type="button" className="text-sage-dark shrink-0 px-1" title={t("Togli il segnaposto")} onClick={() => setSearchPin(null)} data-search-pin-clear>✕</button>
+              </div>)}
           </form>
         {!elevOn && projectId != null && (() => {
             // PROGETTO RAPIDO: i quattro passi fino al computo, con lo stato di ciascuno

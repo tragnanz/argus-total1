@@ -116,6 +116,11 @@ try {
   const lbl = await page.locator(".argus-note-label").first().innerText().catch(() => "");
   ok(/Pozzo esistente/.test(lbl) && /Portata da verificare/.test(lbl), `Punto sulla mappa con titolo e nota: «${lbl.replace(/\s+/g, " ")}»`);
   ok(await page.locator(".argus-note-pin").count() === 1, "Segnaposto sulla mappa");
+  // ricerca per coordinate: segnaposto e salvataggio fra i punti
+  { const inp = page.locator('input[placeholder^="Indirizzo o coordinate"]'); await inp.fill("41.4602, 15.5521"); await inp.press("Enter"); await page.waitForTimeout(1500);
+    ok(await page.locator("[data-search-pin]").isVisible() && await page.locator(".argus-search-pin").count() === 1, "Ricerca per coordinate: segnaposto sulla mappa");
+    await page.locator("[data-search-pin-save]").click(); await page.waitForTimeout(600);
+    ok(!(await page.locator("[data-search-pin]").count()) && /41\.460200, 15\.552100/.test(await page.locator("[data-geo-note-list]").innerText()), "Segnaposto salvato fra i punti del progetto"); }
   await page.screenshot({ path: path.join(SH, "g3_nota.png") });
   // salvataggio: aree e area esclusa nel progetto
   await page.waitForTimeout(6000);
@@ -132,7 +137,7 @@ try {
   ok(pond && pond.depth_m === 4, `Invaso salvato nel progetto con la profondità media: ${pond ? pond.name + " " + pond.depth_m + " m" : "assente"}`);
   const pj = await call(`/projects/${p.id}`, null, tok, "GET");
   const mn = pj.settings?.map_notes || [];
-  ok(mn.length === 1 && mn[0].title === "Pozzo esistente" && /40 m/.test(mn[0].note), `Punto salvato nel progetto: ${mn.map((n) => n.title).join(", ")}`);
+  ok(mn.length === 2 && mn[0].title === "Pozzo esistente" && /40 m/.test(mn[0].note), `Punto salvato nel progetto: ${mn.map((n) => n.title).join(", ")}`);
   ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; }
 await browser.close();
