@@ -230,13 +230,13 @@ export default function CampoPage() {
           <div className="rounded-2xl bg-white p-4 shadow-widget">
             <div className="font-brand text-[15px] font-bold">{t("Accedi con il tuo account Argus")}</div>
             <p className="mt-1 text-justify text-[13px] text-sage-dark">{t("Serve la rete solo la prima volta e per scaricare i progetti; poi l'app lavora anche senza.")}</p>
-            <a href="/login?next=/campo" className="btn-primary mt-3 inline-block">{t("Accedi")}</a>
+            <CampoLogin t={t} />
           </div>
         )}
         {authErr && (
           <div className="rounded-2xl border border-amber bg-amber/15 p-3 text-[13px]">
             {t("Accesso scaduto: accedi di nuovo per inviare i rilievi. Quelli fatti restano sul telefono.")}{" "}
-            <a href="/login?next=/campo" className="font-semibold underline">{t("Accedi")}</a>
+            <CampoLogin t={t} />
           </div>
         )}
         {!standalone && (
@@ -771,4 +771,22 @@ function PhotoRow({ photos, onAdd, onDrop, t }: { photos: { uid: string; url: st
       </label>
     </div>
   );
+}
+
+// Accesso dentro l'app da campo: resta nell'app installata (una pagina fuori da /campo si aprirebbe in una
+// finestra del browser e, dopo l'accesso, porterebbe al programma completo)
+function CampoLogin({ t }: { t: (k: string, v?: Record<string, string | number>) => string }) {
+  const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  async function go(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setErr("");
+    try { const r = await api.authLogin(email.trim(), pw); api.setToken(r.access_token); location.reload(); }
+    catch (x) { setErr(x instanceof Error ? x.message : String(x)); } finally { setBusy(false); }
+  }
+  return (
+    <form onSubmit={go} className="mt-3 space-y-2" data-campo-login>
+      <input type="email" required autoComplete="username" className="field-input w-full" placeholder={t("Email")} value={email} onChange={(e) => setEmail(e.target.value)} />
+      <input type="password" required autoComplete="current-password" className="field-input w-full" placeholder={t("Password")} value={pw} onChange={(e) => setPw(e.target.value)} />
+      {err && <div className="text-[12px] text-danger">{err}</div>}
+      <button type="submit" className="btn-primary w-full" disabled={busy}>{busy ? t("Accesso…") : t("Accedi")}</button>
+    </form>);
 }

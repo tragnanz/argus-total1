@@ -134,7 +134,9 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     // Sessione scaduta/assente: torna al login (se non è già una pagina pubblica).
     if (res.status === 401 && typeof window !== "undefined" && !path.startsWith("/api/auth") && !path.startsWith("/api/share/")) {
       clearToken();
-      if (!location.pathname.startsWith("/login") && !location.pathname.startsWith("/view")) location.href = "/login";
+      // l'app da campo gestisce da sé l'accesso scaduto (login dentro l'app installata, senza uscire)
+      if (!location.pathname.startsWith("/login") && !location.pathname.startsWith("/view") && !location.pathname.startsWith("/campo"))
+        location.href = location.pathname === "/" ? "/login" : `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
     }
     throw new ApiError(res.status, typeof detail === "string" ? detail : JSON.stringify(detail));
   }
@@ -601,7 +603,9 @@ export async function downloadReport(geom: Polygon, p: LayoutParams, info: Repor
     try { detail = (await res.json())?.detail ?? detail; } catch { /* */ }
     if (res.status === 401 && typeof window !== "undefined") {
       clearToken();
-      if (!location.pathname.startsWith("/login") && !location.pathname.startsWith("/view")) location.href = "/login";
+      // l'app da campo gestisce da sé l'accesso scaduto (login dentro l'app installata, senza uscire)
+      if (!location.pathname.startsWith("/login") && !location.pathname.startsWith("/view") && !location.pathname.startsWith("/campo"))
+        location.href = location.pathname === "/" ? "/login" : `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
     }
     throw new ApiError(res.status, typeof detail === "string" ? detail : JSON.stringify(detail));
   }

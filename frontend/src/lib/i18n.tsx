@@ -3704,6 +3704,7 @@ const EN: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "The full program is made for the computer. In the field use Argus Campo: map, points, photos, soil samples and GPS boundaries, even offline.",
   "Apri Argus Campo": "Open Argus Campo",
   "Resta qui": "Stay here",
+  "Accesso…": "Signing in…",
 };
 
 const FR: Dict = {
@@ -7370,6 +7371,7 @@ const FR: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Le programme complet est fait pour l'ordinateur. Sur le terrain, utilisez Argus Campo : carte, points, photos, échantillons de sol et limites au GPS, même sans réseau.",
   "Apri Argus Campo": "Ouvrir Argus Campo",
   "Resta qui": "Rester ici",
+  "Accesso…": "Connexion…",
 };
 
 const ES: Dict = {
@@ -11036,6 +11038,7 @@ const ES: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "El programa completo está pensado para el ordenador. En el campo usa Argus Campo: mapa, puntos, fotos, muestras de suelo y límites con GPS, incluso sin red.",
   "Apri Argus Campo": "Abrir Argus Campo",
   "Resta qui": "Quedarme aquí",
+  "Accesso…": "Accediendo…",
 };
 
 const PT: Dict = {
@@ -14702,6 +14705,7 @@ const PT: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "O programa completo é feito para o computador. No campo use o Argus Campo: mapa, pontos, fotos, amostras de solo e limites com GPS, mesmo sem rede.",
   "Apri Argus Campo": "Abrir o Argus Campo",
   "Resta qui": "Ficar aqui",
+  "Accesso…": "A entrar…",
 };
 
 const RO: Dict = {
@@ -18370,6 +18374,7 @@ const RO: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Programul complet este făcut pentru calculator. În teren folosește Argus Campo: hartă, puncte, fotografii, probe de sol și limite cu GPS, chiar și fără rețea.",
   "Apri Argus Campo": "Deschide Argus Campo",
   "Resta qui": "Rămân aici",
+  "Accesso…": "Se conectează…",
 };
 
 const KK: Dict = {
@@ -22038,6 +22043,7 @@ const KK: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Толық бағдарлама компьютерге арналған. Далада Argus Campo қолданыңыз: карта, нүктелер, фото, топырақ сынамалары және GPS шекаралары, желісіз де.",
   "Apri Argus Campo": "Argus Campo ашу",
   "Resta qui": "Осында қалу",
+  "Accesso…": "Кіру…",
 };
 
 const AR: Dict = {
@@ -25704,6 +25710,7 @@ const AR: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "البرنامج الكامل مصمم للحاسوب. في الحقل استخدم Argus Campo: خريطة ونقاط وصور وعينات تربة وحدود بنظام GPS، حتى دون اتصال.",
   "Apri Argus Campo": "افتح Argus Campo",
   "Resta qui": "البقاء هنا",
+  "Accesso…": "جارٍ الدخول…",
 };
 
 const ZH: Dict = {
@@ -29372,6 +29379,7 @@ const ZH: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "完整程序适用于电脑。在田间请使用 Argus Campo：地图、点位、照片、土样和 GPS 边界，离线也可用。",
   "Apri Argus Campo": "打开 Argus Campo",
   "Resta qui": "留在这里",
+  "Accesso…": "正在登录…",
 };
 
 const HU: Dict = {
@@ -33040,6 +33048,7 @@ const HU: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "A teljes program számítógépre készült. Terepen használd az Argus Campót: térkép, pontok, fotók, talajminták és GPS-határok, hálózat nélkül is.",
   "Apri Argus Campo": "Argus Campo megnyitása",
   "Resta qui": "Maradok",
+  "Accesso…": "Belépés…",
 };
 
 const ID: Dict = {
@@ -36708,6 +36717,7 @@ const ID: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Program lengkap dibuat untuk komputer. Di lapangan gunakan Argus Campo: peta, titik, foto, sampel tanah dan batas GPS, bahkan tanpa sinyal.",
   "Apri Argus Campo": "Buka Argus Campo",
   "Resta qui": "Tetap di sini",
+  "Accesso…": "Masuk…",
 };
 
 const DE: Dict = {
@@ -40370,6 +40380,7 @@ const DE: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Das vollständige Programm ist für den Computer gemacht. Im Feld nutze Argus Campo: Karte, Punkte, Fotos, Bodenproben und GPS-Grenzen, auch offline.",
   "Apri Argus Campo": "Argus Campo öffnen",
   "Resta qui": "Hier bleiben",
+  "Accesso…": "Anmeldung…",
 };
 
 const PL: Dict = {
@@ -44034,6 +44045,7 @@ const PL: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Pełny program jest przeznaczony na komputer. W terenie używaj Argus Campo: mapa, punkty, zdjęcia, próbki gleby i granice z GPS, także bez sieci.",
   "Apri Argus Campo": "Otwórz Argus Campo",
   "Resta qui": "Zostań tutaj",
+  "Accesso…": "Logowanie…",
 };
 
 const BG: Dict = {
@@ -47698,6 +47710,7 @@ const BG: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Пълната програма е за компютър. На терен използвай Argus Campo: карта, точки, снимки, почвени проби и граници с GPS, и без мрежа.",
   "Apri Argus Campo": "Отвори Argus Campo",
   "Resta qui": "Остани тук",
+  "Accesso…": "Вход…",
 };
 
 const RU: Dict = {
@@ -51362,6 +51375,7 @@ const RU: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Полная программа рассчитана на компьютер. В поле используйте Argus Campo: карта, точки, фото, пробы почвы и границы по GPS, даже без сети.",
   "Apri Argus Campo": "Открыть Argus Campo",
   "Resta qui": "Остаться здесь",
+  "Accesso…": "Вход…",
 };
 
 const AF: Dict = {
@@ -55026,6 +55040,7 @@ const AF: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Die volle program is vir die rekenaar gemaak. Gebruik Argus Campo in die veld: kaart, punte, foto’s, grondmonsters en GPS-grense, selfs sonder netwerk.",
   "Apri Argus Campo": "Maak Argus Campo oop",
   "Resta qui": "Bly hier",
+  "Accesso…": "Teken aan…",
 };
 
 const MS: Dict = {
@@ -58690,6 +58705,7 @@ const MS: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Program penuh dibuat untuk komputer. Di ladang gunakan Argus Campo: peta, titik, foto, sampel tanah dan sempadan GPS, walaupun tanpa rangkaian.",
   "Apri Argus Campo": "Buka Argus Campo",
   "Resta qui": "Kekal di sini",
+  "Accesso…": "Log masuk…",
 };
 
 const VI: Dict = {
@@ -62354,6 +62370,7 @@ const VI: Dict = {
   "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Chương trình đầy đủ dành cho máy tính. Ngoài đồng hãy dùng Argus Campo: bản đồ, điểm, ảnh, mẫu đất và ranh giới GPS, kể cả khi không có mạng.",
   "Apri Argus Campo": "Mở Argus Campo",
   "Resta qui": "Ở lại đây",
+  "Accesso…": "Đang đăng nhập…",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
