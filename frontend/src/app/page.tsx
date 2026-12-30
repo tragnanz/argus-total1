@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.384";
+const REV = "v0.6.385";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10952,7 +10952,24 @@ export default function Page() {
     const blockHa = (a: number, b: number) => (a * b) / 10000;
     // ettari per blocco impostati a mano: il blocco è lungo quanto il tratto fra le capezzagne, la strada si mette alla larghezza che dà quegli ettari
     const blockLen = Math.max(1, Math.min(R.spanY - 2 * hl2, alleyStep));
-    const laneForHa = (ha: number) => Math.max(50, Math.min(3000, Math.round((ha * 10000) / blockLen)));
+    // blocchi di «ha» ettari divisi nei due sensi, il più possibile quadrati: lungo i filari con capezzagne interne
+    // (se quelle della raccolta sono già più fitte restano), di traverso con le strade parallele ai filari
+    const blocksFor = (ha: number): Partial<FieldPlan> => {
+      const Ly = Math.max(1, R.spanY - 2 * hl2), side = Math.sqrt(ha * 10000);
+      // numero di blocchi nei due sensi: ettari più vicini a quelli chiesti, con blocchi non troppo allungati
+      let nY = Math.max(1, Math.round(Ly / side)), nX = 1, best = Infinity;
+      for (let y = 1; y <= Math.max(1, Math.ceil(Ly / 30)) && y <= 60; y++) {
+        const sy = Ly / y, x = Math.max(1, Math.round(widthX * sy / (ha * 10000))), sx = widthX / x;
+        const sc = Math.abs((sx * sy) / 10000 - ha) / ha + 0.15 * Math.abs(Math.log(sx / sy));
+        if (sc < best) { best = sc; nY = y; nX = x; }
+      }
+      let stepY = Ly / nY;
+      const keepAlleys = !!pl.alleyL && alleyStep < stepY;   // capezzagne della raccolta già più fitte: restano
+      if (keepAlleys) { stepY = alleyStep; nX = Math.max(1, Math.round(widthX * stepY / (ha * 10000))); }
+      return {
+        alleyL: keepAlleys ? pl.alleyL : nY > 1 ? Math.ceil(stepY) + 1 : undefined, alleyW: keepAlleys || nY > 1 ? pl.alleyW ?? rule.W : pl.alleyW,
+        laneL: nX > 1 ? Math.max(50, Math.min(3000, Math.ceil(widthX / nX) + 1)) : Math.max(50, Math.ceil(widthX) + 10), laneW: pl.laneW ?? rule.W };
+    };
     // 4. frangivento
     const W = wbOf(f, pl);
     const PO = POLLIN[pl.crop];
@@ -11001,13 +11018,14 @@ export default function Page() {
         </> })}
         {item({ k: "blocks", ok: !needLanes, title: t("Divisione in blocchi"), children: <>
           {pl.laneL ? (<>
-            {t("Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.", { a: n1(blockHa((widthX) / (R.laneN + 1), Math.min(R.spanY - 2 * hl2, alleyStep))), n: fmt(R.laneN), w: n1(pl.laneW ?? rule.W) })}{" "}
+            {t("Campo diviso in blocchi di circa {a} ha da {n} strade parallele ai filari larghe {w} m.", { a: n1(blockHa((widthX) / (R.laneN + 1), Math.min(R.spanY - 2 * hl2, alleyStep))), n: fmt(R.laneN), w: n1(pl.laneW ?? rule.W) })}
+            {pl.alleyL && R.alleyN > 0 ? " " + t("Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.", { n: fmt(R.alleyN), x: fmt(R.laneN + 1), y: fmt(R.alleyN + 1) }) : ""}{" "}
             {act(t("Togli"), () => setPlan({ ...pl, laneL: undefined, laneW: undefined }), "data-advice-lanes-off")}
             <div className="grid grid-cols-2 gap-2 mt-1">
               <label>{t("Distanza fra le strade (m)")}<NumInput type="number" min={50} max={3000} step={10} value={pl.laneL} onChange={(e) => { const x = Number(e.target.value); if (x >= 50) setPlan({ ...pl, laneL: Math.min(3000, x) }); }} className="field-input mt-0.5 py-0.5 text-[12px]" /></label>
               <label>{t("Larghezza (m)")}<NumInput type="number" min={3} max={20} step={0.5} value={pl.laneW ?? rule.W} onChange={(e) => { const x = Number(e.target.value); if (x >= 3) setPlan({ ...pl, laneW: Math.min(20, x) }); }} className="field-input mt-0.5 py-0.5 text-[12px]" /></label>
               <label className="col-span-2">{t("Ettari per blocco")}<NumInput type="number" min={0.5} max={500} step={0.5} value={blockHaWant ?? +blockHa(widthX / (R.laneN + 1), blockLen).toFixed(1)}
-                onChange={(e) => { const x = Number(e.target.value); if (x > 0) { setBlockHaWant(Math.min(500, x)); setPlan({ ...pl, laneL: laneForHa(Math.min(500, x)) }); } }} className="field-input mt-0.5 py-0.5 text-[12px]" data-advice-block-ha /></label>
+                onChange={(e) => { const x = Number(e.target.value); if (x > 0) { setBlockHaWant(Math.min(500, x)); setPlan({ ...pl, ...blocksFor(Math.min(500, x)) }); } }} className="field-input mt-0.5 py-0.5 text-[12px]" data-advice-block-ha /></label>
             </div></>)
           : needLanes && RL ? (<>
             {t("Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.", { x: n0(widthX), n: fmt(RL.laneN), d: n0(widthX / (RL.laneN + 1)), w: n1(rule.W), a: n1(blockHa(widthX / (RL.laneN + 1), Math.min(R.spanY - 2 * hl2, alleyStep))), q: pl.alleyL ? t(", quadrati con le capezzagne interne") : "", ha: n1(Math.max(0, R.plantedHa - RL.plantedHa)) })}{" "}
@@ -11017,7 +11035,7 @@ export default function Page() {
             <div className="flex items-end gap-2 mt-1">
               <label className="flex-1">{t("Ettari per blocco")}<NumInput type="number" min={0.5} max={500} step={0.5} value={blockHaWant ?? 10}
                 onChange={(e) => { const x = Number(e.target.value); if (x > 0) setBlockHaWant(Math.min(500, x)); }} className="field-input mt-0.5 py-0.5 text-[12px]" data-advice-block-ha-want /></label>
-              {act(t("Dividi in blocchi da {a} ha", { a: n1(blockHaWant ?? 10) }), () => setPlan({ ...pl, laneL: laneForHa(blockHaWant ?? 10), laneW: pl.laneW ?? rule.W }), "data-advice-lanes-ha")}
+              {act(t("Dividi in blocchi da {a} ha", { a: n1(blockHaWant ?? 10) }), () => setPlan({ ...pl, ...blocksFor(blockHaWant ?? 10) }), "data-advice-lanes-ha")}
             </div>)}
         </> })}
         {item({ k: "headland", ok: pl.headland >= rule.HL, title: t("Capezzagna di testata"), children: <>

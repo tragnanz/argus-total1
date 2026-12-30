@@ -72,7 +72,7 @@ try {
     const inp = page.locator("[data-advice-block-ha]"); await inp.click({ clickCount: 3 }); await inp.fill("5"); await inp.press("Tab"); await page.waitForTimeout(1500);
     const bl3 = await adv("blocks"); console.log("  5 ha: " + bl3.replace(/\s+/g, " ").slice(0, 160));
     const ha3 = Number((/blocchi di circa ([\d,]+) ha/.exec(bl3) ?? [0, "0"])[1].replace(",", "."));
-    ok(nOf(bl3) > nOf(bl2) && Math.abs(ha3 - 5) <= 1.5, `Ettari per blocco a mano: circa ${ha3} ha con ${nOf(bl3)} strade`);
+    ok(Math.abs(ha3 - 5) <= 1.5 && /capezzagne interne: \d+ × \d+ blocchi/.test(bl3), `Ettari per blocco a mano: circa ${ha3} ha, divisi nei due sensi`);
   }
   await page.locator("[data-advice-headland]").click(); await page.waitForTimeout(800);
   ok(/sufficienti/.test(await adv("headland")), "Capezzagna portata a 8 m");
@@ -91,7 +91,7 @@ try {
   await page.waitForTimeout(4000);
   const pj = await call(`/projects/${p.id}`, null, tok, "GET");
   const fpl = Object.values(pj.settings?.field_plans ?? {})[0] || {};
-  ok(fpl.alleyL === 300 && fpl.wbShow === true && fpl.harvest === "man", `Salvato nel progetto: ${JSON.stringify({ alleyL: fpl.alleyL, alleyW: fpl.alleyW, wbShow: fpl.wbShow, harvest: fpl.harvest })}`);
+  ok(fpl.alleyL > 0 && fpl.laneL > 0 && fpl.wbShow === true && fpl.harvest === "man", `Salvato nel progetto: ${JSON.stringify({ alleyL: fpl.alleyL, alleyW: fpl.alleyW, wbShow: fpl.wbShow, harvest: fpl.harvest })}`);
   ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; }
 await browser.close();

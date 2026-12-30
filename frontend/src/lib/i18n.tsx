@@ -3698,6 +3698,7 @@ const EN: Dict = {
   "Disegna il campo": "Draw the field",
   "Ettari per blocco": "Hectares per block",
   "Dividi in blocchi da {a} ha": "Divide into blocks of {a} ha",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Along the rows it is divided by {n} internal headlands: {x} × {y} blocks.",
 };
 
 const FR: Dict = {
@@ -7358,6 +7359,7 @@ const FR: Dict = {
   "Disegna il campo": "Dessiner le champ",
   "Ettari per blocco": "Hectares par bloc",
   "Dividi in blocchi da {a} ha": "Diviser en blocs de {a} ha",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Le long des rangs, {n} tournières internes le divisent : {x} × {y} blocs.",
 };
 
 const ES: Dict = {
@@ -11018,6 +11020,7 @@ const ES: Dict = {
   "Disegna il campo": "Dibujar el campo",
   "Ettari per blocco": "Hectáreas por bloque",
   "Dividi in blocchi da {a} ha": "Dividir en bloques de {a} ha",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "A lo largo de las filas lo dividen {n} cabeceras internas: {x} × {y} bloques.",
 };
 
 const PT: Dict = {
@@ -14678,6 +14681,7 @@ const PT: Dict = {
   "Disegna il campo": "Desenhar o campo",
   "Ettari per blocco": "Hectares por bloco",
   "Dividi in blocchi da {a} ha": "Dividir em blocos de {a} ha",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Ao longo das linhas dividem-no {n} cabeceiras internas: {x} × {y} blocos.",
 };
 
 const RO: Dict = {
@@ -18340,6 +18344,7 @@ const RO: Dict = {
   "Disegna il campo": "Desenează câmpul",
   "Ettari per blocco": "Hectare pe bloc",
   "Dividi in blocchi da {a} ha": "Împarte în blocuri de {a} ha",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "De-a lungul rândurilor îl împart {n} zone de întoarcere interne: {x} × {y} blocuri.",
 };
 
 const KK: Dict = {
@@ -22002,6 +22007,7 @@ const KK: Dict = {
   "Disegna il campo": "Егістікті сызу",
   "Ettari per blocco": "Блокқа гектар",
   "Dividi in blocchi da {a} ha": "{a} га блоктарға бөлу",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Қатарлар бойымен оны {n} ішкі бұрылыс жолағы бөледі: {x} × {y} блок.",
 };
 
 const AR: Dict = {
@@ -25662,6 +25668,7 @@ const AR: Dict = {
   "Disegna il campo": "ارسم الحقل",
   "Ettari per blocco": "هكتار لكل قطعة",
   "Dividi in blocchi da {a} ha": "التقسيم إلى قطع من {a} هكتار",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "على طول الصفوف تقسمه {n} ممرات داخلية: {x} × {y} قطعة.",
 };
 
 const ZH: Dict = {
@@ -29324,6 +29331,7 @@ const ZH: Dict = {
   "Disegna il campo": "绘制田块",
   "Ettari per blocco": "每块公顷数",
   "Dividi in blocchi da {a} ha": "划分为每块 {a} 公顷",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "沿种植行方向由 {n} 条内部地头道分隔：{x} × {y} 个地块。",
 };
 
 const HU: Dict = {
@@ -32986,6 +32994,7 @@ const HU: Dict = {
   "Disegna il campo": "Tábla rajzolása",
   "Ettari per blocco": "Hektár blokkonként",
   "Dividi in blocchi da {a} ha": "Felosztás {a} ha-os blokkokra",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "A sorok mentén {n} belső forduló osztja: {x} × {y} blokk.",
 };
 
 const ID: Dict = {
@@ -36648,6 +36657,7 @@ const ID: Dict = {
   "Disegna il campo": "Gambar lahan",
   "Ettari per blocco": "Hektar per blok",
   "Dividi in blocchi da {a} ha": "Bagi menjadi blok {a} ha",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Sepanjang baris dibagi oleh {n} jalan kepala dalam: {x} × {y} blok.",
 };
 
 const DE: Dict = {
@@ -40304,6 +40314,7 @@ const DE: Dict = {
   "Disegna il campo": "Feld zeichnen",
   "Ettari per blocco": "Hektar pro Block",
   "Dividi in blocchi da {a} ha": "In Blöcke zu {a} ha teilen",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Entlang der Reihen teilen ihn {n} innere Vorgewende: {x} × {y} Blöcke.",
 };
 
 const PL: Dict = {
@@ -43962,6 +43973,7 @@ const PL: Dict = {
   "Disegna il campo": "Narysuj pole",
   "Ettari per blocco": "Hektary na blok",
   "Dividi in blocchi da {a} ha": "Podziel na bloki po {a} ha",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Wzdłuż rzędów dzieli je {n} wewnętrznych uwrocia: {x} × {y} bloków.",
 };
 
 const BG: Dict = {
@@ -47620,6 +47632,7 @@ const BG: Dict = {
   "Disegna il campo": "Начертай полето",
   "Ettari per blocco": "Хектара на блок",
   "Dividi in blocchi da {a} ha": "Раздели на блокове по {a} ха",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "По дължината на редовете го делят {n} вътрешни обръщала: {x} × {y} блока.",
 };
 
 const RU: Dict = {
@@ -51278,6 +51291,7 @@ const RU: Dict = {
   "Disegna il campo": "Нарисовать поле",
   "Ettari per blocco": "Гектаров на блок",
   "Dividi in blocchi da {a} ha": "Разделить на блоки по {a} га",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Вдоль рядов его делят {n} внутренних разворотных полос: {x} × {y} блоков.",
 };
 
 const AF: Dict = {
@@ -54936,6 +54950,7 @@ const AF: Dict = {
   "Disegna il campo": "Teken die land",
   "Ettari per blocco": "Hektaar per blok",
   "Dividi in blocchi da {a} ha": "Verdeel in blokke van {a} ha",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Langs die rye verdeel {n} interne draaistroke dit: {x} × {y} blokke.",
 };
 
 const MS: Dict = {
@@ -58594,6 +58609,7 @@ const MS: Dict = {
   "Disegna il campo": "Lukis ladang",
   "Ettari per blocco": "Hektar setiap blok",
   "Dividi in blocchi da {a} ha": "Bahagi kepada blok {a} ha",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Sepanjang barisan ia dibahagi oleh {n} jalan pusing dalaman: {x} × {y} blok.",
 };
 
 const VI: Dict = {
@@ -62252,6 +62268,7 @@ const VI: Dict = {
   "Disegna il campo": "Vẽ ruộng",
   "Ettari per blocco": "Ha mỗi lô",
   "Dividi in blocchi da {a} ha": "Chia thành lô {a} ha",
+  "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Dọc theo hàng cây được chia bởi {n} đường quay đầu bên trong: {x} × {y} lô.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
