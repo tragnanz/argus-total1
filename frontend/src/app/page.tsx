@@ -8,7 +8,7 @@ import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import ClimatePanel, { type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import FieldPhotos from "@/components/FieldPhotos";
-import DamSim, { digVol } from "@/components/DamSim";
+import DamSim, { digVol, simulate as damSimulate } from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import DamCombo from "@/components/DamCombo";
 import { shapeRing, rectFromAxis } from "@/lib/pondmodel";
@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.375";
+const REV = "v0.6.376";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10312,7 +10312,7 @@ export default function Page() {
         <input type="checkbox" className="w-3 h-3" checked={waterCheck.has(i)} onChange={() => {}} onClick={(e) => toggle(i, e)} data-wl-check={i} />
         <button className="text-brand-mid w-4" title={t("Mostra/Nascondi")} onClick={() => toggleWaterHidden(i)}>{w.hidden ? "○" : "◉"}</button>
         <button className="flex-1 text-left leading-tight truncate" title={t("Seleziona sulla mappa · trascina su un campo per assegnarlo")}
-          onClick={() => { zoomToCoords(waterCoords(w)); selectWater({ kind: w.kind, idx: i }); }}>
+          onClick={() => { if (w.geojson.type === "Polygon") { zoomToCoords(waterCoords(w)); openLakeSettings(i); return; } zoomToCoords(waterCoords(w)); selectWater({ kind: w.kind, idx: i }); }}>
           <span className="inline-block w-2 h-2 rounded-sm mr-1 align-middle" style={{ background: WATER_COL[w.kind] ?? "#0369a1" }} />
           {waterKindName(w.kind)} {codes[i]}{w.name ? <span className="text-sage-dark"> · {w.name}</span> : null}{w.length_m ? <span className="text-sage-dark"> · {uM(w.length_m)}</span> : null}
         </button>
@@ -11186,7 +11186,28 @@ export default function Page() {
       </div>);
   }
   // invaso all'altezza scelta per quel sito (− / + nella sua scheda, o in Simulazione): numeri, lago e asse dell'altezza valutata più vicina
-  function damSiteAt(d: api.DamSite, need?: api.DamNeed | null): api.DamSite & { hEdited?: boolean } {
+  // sito con le modifiche della Simulazione: altezza d'acqua e scavo dentro l'invaso (bordi e fondo)
+  function damSiteAt(d: api.DamSite, need?: api.DamNeed | null): api.DamSite & { hEdited?: boolean; dug?: number } {
+    const base = damSiteAtH(d, need);
+    const e = damCfg.sim_edit?.[`D${d.id}`];
+    const ds = e?.ds ?? 0, db = e?.db ?? 0;
+    if ((!ds && !db) || !d.curve?.length) return base;
+    const curve = d.curve.filter((c) => c.vol_m3 > 0).sort((a, b) => a.h_m - b.h_m);
+    const dug = digVol(curve, base.h_m, ds, db).total;
+    if (dug <= 0) return base;
+    const vol = base.vol_m3 + dug, areaM2 = base.area_ha * 1e4;
+    const N = need ?? damRes?.need ?? null;
+    const dm = N?.month_m3 && N.month_m3.length === 12 ? N.month_m3 : null;
+    const S = damSimulate(vol, areaM2, d.inflow_month_m3 ?? Array(12).fill(0), damRes?.rain_m ?? [], damRes?.eto_m ?? [], dm);
+    const net = dm ? S.delivered : Math.max(0, Math.max(...S.store) - 0.1 * vol);
+    const req = N?.m3 ?? 0, mx = Math.max(...S.store);
+    return { ...base, dug, vol_m3: vol, depth_mean_m: +(vol / Math.max(1, areaM2)).toFixed(1), net_m3: net, evap_m3: S.evapT, spill_m3: S.spillT,
+      ratio: net / Math.max(1, base.fill_m3), cover_pct: req ? Math.round((net / req) * 100) : base.cover_pct,
+      irrigable_ha: base.net_m3 > 0 ? base.irrigable_ha * (net / base.net_m3) : base.irrigable_ha,
+      fill_month_pct: S.store.map((v) => Math.min(100, Math.round((v / Math.max(1, vol)) * 1000) / 10)), max_fill_pct: Math.min(100, (mx / Math.max(1, vol)) * 100),
+      fills: mx >= 0.98 * vol || S.spillT > 0 };
+  }
+  function damSiteAtH(d: api.DamSite, need?: api.DamNeed | null): api.DamSite & { hEdited?: boolean } {
     const h = damCfg.sim_edit?.[`D${d.id}`]?.h;
     if (h == null || !d.curve?.length || Math.abs(h - d.h_m) < 0.05) return d;
     const c = d.curve.reduce((a, x) => (Math.abs(x.h_m - h) < Math.abs(a.h_m - h) ? x : a), d.curve[0]);
@@ -11456,7 +11477,7 @@ export default function Page() {
                     {on && (
                       <div className="mt-1.5 space-y-0.5 text-[11px] text-sage-dark" data-dam-detail>
                         <div>{t("Diga in terra: acqua alta {h}, lunga {l}, coronamento a {z} s.l.m. (franco {f})", { h: uM(d.h_m, 1), l: uM(d.len_m), z: uM(d.z_crest, 1), f: uM(d.freeboard_m, 1) })}</div>
-                        <div>{t("Invaso: {v} su {a} (profondità media {d})", { v: m3(d.vol_m3), a: uHa(d.area_ha, 1), d: uM(d.depth_mean_m, 1) })}</div>
+                        <div>{t("Invaso: {v} su {a} (profondità media {d})", { v: m3(d.vol_m3), a: uHa(d.area_ha, 1), d: uM(d.depth_mean_m, 1) })}{(d as { dug?: number }).dug ? <b className="text-brand-darker" data-dam-dug> · {t("con lo scavo: +{v}", { v: m3((d as { dug?: number }).dug ?? 0) })}</b> : null}</div>
                         <div>{(d.catch_truncated ? t("Bacino a monte: almeno {a}", { a: uHa(d.catch_ha) }) : t("Bacino a monte: {a}", { a: uHa(d.catch_ha) })) + " · " + t("pendenza {s}% · deflusso {c}", { s: n1(d.slope_pct), c: fmt(d.runoff_c, { maximumFractionDigits: 2 }) })}{d.cn ? ` · CN ${fmt(d.cn, { maximumFractionDigits: 0 })}` : ""}</div>
                         <div>{t("Afflusso di un anno medio: {v}", { v: m3(d.inflow_m3) })} ({t("{p}% della pioggia sul bacino", { p: fmt(d.runoff_c * 100, { maximumFractionDigits: 0 }) })}) · {fillTxt}</div>
                         {d.fill_month_pct && d.inflow_month_m3 && renderDamFill(d)}

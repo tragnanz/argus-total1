@@ -3653,6 +3653,7 @@ const EN: Dict = {
   "LAGO": "LAKE",
   "INVASO": "RESERVOIR",
   "Impostazioni": "Settings",
+  "con lo scavo: +{v}": "with the digging: +{v}",
 };
 
 const FR: Dict = {
@@ -7268,6 +7269,7 @@ const FR: Dict = {
   "LAGO": "LAC",
   "INVASO": "RETENUE",
   "Impostazioni": "Réglages",
+  "con lo scavo: +{v}": "avec le creusement : +{v}",
 };
 
 const ES: Dict = {
@@ -10883,6 +10885,7 @@ const ES: Dict = {
   "LAGO": "LAGO",
   "INVASO": "EMBALSE",
   "Impostazioni": "Ajustes",
+  "con lo scavo: +{v}": "con la excavación: +{v}",
 };
 
 const PT: Dict = {
@@ -14498,6 +14501,7 @@ const PT: Dict = {
   "LAGO": "LAGO",
   "INVASO": "ALBUFEIRA",
   "Impostazioni": "Definições",
+  "con lo scavo: +{v}": "com a escavação: +{v}",
 };
 
 const RO: Dict = {
@@ -18115,6 +18119,7 @@ const RO: Dict = {
   "LAGO": "LAC",
   "INVASO": "ACUMULARE",
   "Impostazioni": "Setări",
+  "con lo scavo: +{v}": "cu săpătura: +{v}",
 };
 
 const KK: Dict = {
@@ -21732,6 +21737,7 @@ const KK: Dict = {
   "LAGO": "КӨЛ",
   "INVASO": "СУ ҚОЙМАСЫ",
   "Impostazioni": "Баптаулар",
+  "con lo scavo: +{v}": "қазумен: +{v}",
 };
 
 const AR: Dict = {
@@ -25347,6 +25353,7 @@ const AR: Dict = {
   "LAGO": "بحيرة",
   "INVASO": "خزان",
   "Impostazioni": "الإعدادات",
+  "con lo scavo: +{v}": "مع الحفر: +{v}",
 };
 
 const ZH: Dict = {
@@ -28964,6 +28971,7 @@ const ZH: Dict = {
   "LAGO": "湖泊",
   "INVASO": "水库",
   "Impostazioni": "设置",
+  "con lo scavo: +{v}": "含开挖：+{v}",
 };
 
 const HU: Dict = {
@@ -32581,6 +32589,7 @@ const HU: Dict = {
   "LAGO": "TÓ",
   "INVASO": "TÁROZÓ",
   "Impostazioni": "Beállítások",
+  "con lo scavo: +{v}": "a kotrással: +{v}",
 };
 
 const ID: Dict = {
@@ -36198,6 +36207,7 @@ const ID: Dict = {
   "LAGO": "DANAU",
   "INVASO": "WADUK",
   "Impostazioni": "Pengaturan",
+  "con lo scavo: +{v}": "dengan penggalian: +{v}",
 };
 
 const DE: Dict = {
@@ -39809,6 +39819,7 @@ const DE: Dict = {
   "LAGO": "SEE",
   "INVASO": "SPEICHER",
   "Impostazioni": "Einstellungen",
+  "con lo scavo: +{v}": "mit Aushub: +{v}",
 };
 
 const PL: Dict = {
@@ -43422,6 +43433,7 @@ const PL: Dict = {
   "LAGO": "JEZIORO",
   "INVASO": "ZBIORNIK",
   "Impostazioni": "Ustawienia",
+  "con lo scavo: +{v}": "z wykopem: +{v}",
 };
 
 const BG: Dict = {
@@ -47035,6 +47047,7 @@ const BG: Dict = {
   "LAGO": "ЕЗЕРО",
   "INVASO": "ЯЗОВИР",
   "Impostazioni": "Настройки",
+  "con lo scavo: +{v}": "с изкопа: +{v}",
 };
 
 const RU: Dict = {
@@ -50648,6 +50661,7 @@ const RU: Dict = {
   "LAGO": "ОЗЕРО",
   "INVASO": "ВОДОЁМ",
   "Impostazioni": "Настройки",
+  "con lo scavo: +{v}": "с выемкой: +{v}",
 };
 
 const AF: Dict = {
@@ -54261,6 +54275,7 @@ const AF: Dict = {
   "LAGO": "MEER",
   "INVASO": "OPGAARDAM",
   "Impostazioni": "Instellings",
+  "con lo scavo: +{v}": "met die uitgrawing: +{v}",
 };
 
 const MS: Dict = {
@@ -57874,6 +57889,7 @@ const MS: Dict = {
   "LAGO": "TASIK",
   "INVASO": "TAKUNGAN",
   "Impostazioni": "Tetapan",
+  "con lo scavo: +{v}": "dengan korekan: +{v}",
 };
 
 const VI: Dict = {
@@ -61487,6 +61503,7 @@ const VI: Dict = {
   "LAGO": "HỒ",
   "INVASO": "HỒ CHỨA",
   "Impostazioni": "Cài đặt",
+  "con lo scavo: +{v}": "kèm phần đào: +{v}",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

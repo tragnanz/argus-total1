@@ -74,6 +74,10 @@ try {
   await page.mouse.click(px, py); await page.waitForTimeout(900);
   ok(await page.locator("[data-geometry]").isVisible() && await page.locator("[data-geo-lake].ring-2").count() === 1, "Clic sull'invaso nella mappa: si aprono le sue impostazioni");
   ok(await page.evaluate(() => document.activeElement?.hasAttribute("data-geo-lake-depth")), "Profondità media pronta da modificare");
+  await page.locator('button[title="Clima"]').first().click(); await page.waitForTimeout(400);
+  await page.locator("[data-wl-row] button", { hasText: "Invaso 1" }).first().click({ timeout: 5000 }).catch(async () => { await page.locator("[data-left-lake-open]").first().click(); });
+  await page.waitForTimeout(700);
+  ok(await page.locator("[data-geometry]").isVisible() && await page.locator("[data-geo-lake].ring-2").count() === 1, "Clic sull'invaso nella lista a sinistra: si apre Geometria");
   // i filari la evitano
   await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(1200);
   const pl1 = await plants();

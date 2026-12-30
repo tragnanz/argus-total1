@@ -170,6 +170,9 @@ try {
     ok(await covV() >= c0, `Copertura con lo scavo: ${await covV()}% (prima ${c0}%)`);
     await page.locator('[data-dam-page="siti"]').click(); await page.waitForTimeout(400);
     ok(/Scavo nell'invaso: \+[\d.]+ m³/.test(await page.locator("[data-dam-dig-line]").innerText().catch(() => "")), "Nella scheda del sito: riga dello scavo");
+    const dugTxt = await page.locator("[data-dam-detail]").innerText().catch(() => "");
+    console.log("  " + dugTxt.split("\n").slice(0, 2).join(" | "));
+    ok(await page.locator("[data-dam-dug]").count() === 1 && /Invaso: 1\.4\d\d\.\d{3} m³/.test(dugTxt), "La pagina dei siti usa il volume con lo scavo fatto in Simulazione");
     await page.locator("[data-dam-dig-open]").click(); await page.waitForTimeout(400);
     await page.locator("[data-dam-edit-reset]").click(); await page.waitForTimeout(300);
     ok(vol(await kpi()) === vol(k1), "«Valori di Argus» toglie anche lo scavo");
