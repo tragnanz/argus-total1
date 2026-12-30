@@ -40,19 +40,21 @@ try {
   ok(await page.locator("[data-geo-sep-drop]").isChecked(), "Di base l'area usata diventa il nuovo campo");
   await page.locator("[data-geo-sep-run]").click(); await page.waitForTimeout(1500);
   const msg = await page.locator("body").innerText();
-  const m = msg.match(/Creati due campi: «Zone des manguiers» \(([\d,]+) ha\) e «Domaine – intorno» \(([\d,]+) ha/);
+  const m = msg.match(/«Domaine» resta intero; sotto ci sono due campi nuovi: «Zone des manguiers» \(([\d,]+) ha\) e «Domaine – intorno» \(([\d,]+) ha/);
   console.log("  " + (m ? m[0] : msg.slice(0, 200)));
   ok(m && Math.abs(Number(m[1].replace(",", ".")) - 100) < 1 && Math.abs(Number(m[2].replace(",", ".")) - 500) < 1, "Manghi ritagliati nel dominio: 100 ha; intorno 500 ha");
   const net = await page.locator("[data-geo-net]").innerText(); console.log("  " + net);
   ok(/lorda 600 ha · esclusa 100 ha · netta 500 ha/.test(net.replace(/\s+/g, " ")), "Il campo intorno tiene i manghi come area esclusa");
   ok(await page.locator("path.argus-excl").count() >= 1, "Area esclusa sulla mappa");
   const list = await page.locator("body").innerText();
-  ok(/Domaine – intorno/.test(list) && (list.match(/Zone des manguiers/g) || []).length >= 1 && !/AREA\s*Domaine ·/.test(list), "Elenco campi: «Domaine – intorno» e «Zone des manguiers»");
+  ok(/Domaine – intorno/.test(list) && /Zone des manguiers/.test(list) && /AREA\s*Domaine\s*·/.test(list), "Elenco campi: «Domaine» intero con sotto «Domaine – intorno» e «Zone des manguiers»");
   await page.screenshot({ path: path.join(SH, "sep_1.png") });
   await page.waitForTimeout(6000);   // salvataggio automatico
   const areas = await call(`/projects/${p.id}/areas`, null, tok, "GET");
   console.log("  aree salvate: " + areas.map((a) => `${a.name} ${Math.round(a.area_ha)} ha`).join(", "));
-  ok(areas.length === 2 && areas.some((a) => a.name === "Domaine – intorno") && areas.some((a) => a.name === "Zone des manguiers" && Math.abs(a.area_ha - 100) < 2), "Nel progetto restano 2 campi (il vecchio dominio e l'area originale tolti)");
+  const dom = areas.find((a) => a.name === "Domaine"), ri = areas.find((a) => a.name === "Domaine – intorno"), mg = areas.filter((a) => a.name === "Zone des manguiers");
+  ok(areas.length === 3 && dom && ri && mg.length === 1 && Math.abs(mg[0].area_ha - 100) < 2, "Nel progetto: il Domaine intero, «Domaine – intorno» e i manghi ritagliati (l'area originale da 120 ha tolta)");
+  ok(ri?.parent_area_id === dom?.id && mg[0]?.parent_area_id === dom?.id, "I due campi nuovi sono figli del Domaine");
   ok(!errors.length, "Nessun errore JS" + (errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""));
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; await page.screenshot({ path: path.join(SH, "sep_err.png") }).catch(() => {}); }
 await browser.close();
