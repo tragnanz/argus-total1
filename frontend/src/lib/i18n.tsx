@@ -3696,6 +3696,8 @@ const EN: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Draw inside «{f}» a field for another crop, for example citrus where you removed some pivots: it becomes a separate field with its own crop and rows, and the rest of the field keeps it as an excluded area so pivots avoid it.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Draw the {c} field: click the vertices, click the first point to close.",
   "Disegna il campo": "Draw the field",
+  "Ettari per blocco": "Hectares per block",
+  "Dividi in blocchi da {a} ha": "Divide into blocks of {a} ha",
 };
 
 const FR: Dict = {
@@ -7354,6 +7356,8 @@ const FR: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Dessinez dans « {f} » un champ pour une autre culture, par exemple des agrumes là où vous avez retiré des pivots : il devient un champ à part avec sa culture et ses rangs, et le reste du champ le garde en zone exclue pour que les pivots l'évitent.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Dessinez le champ de {c} : cliquez sur les sommets, puis sur le premier point pour fermer.",
   "Disegna il campo": "Dessiner le champ",
+  "Ettari per blocco": "Hectares par bloc",
+  "Dividi in blocchi da {a} ha": "Diviser en blocs de {a} ha",
 };
 
 const ES: Dict = {
@@ -11012,6 +11016,8 @@ const ES: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Dibuja dentro de «{f}» un campo para otro cultivo, por ejemplo cítricos donde quitaste pivots: se convierte en un campo propio con su cultivo y sus filas, y el resto del campo lo mantiene como área excluida para que los pivots lo eviten.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Dibuja el campo de {c}: clic en los vértices, clic en el primer punto para cerrar.",
   "Disegna il campo": "Dibujar el campo",
+  "Ettari per blocco": "Hectáreas por bloque",
+  "Dividi in blocchi da {a} ha": "Dividir en bloques de {a} ha",
 };
 
 const PT: Dict = {
@@ -14670,6 +14676,8 @@ const PT: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Desenhe dentro de «{f}» um campo para outra cultura, por exemplo citrinos onde retirou pivôs: torna-se um campo próprio com a sua cultura e linhas, e o resto do campo mantém-no como área excluída para que os pivôs o evitem.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Desenhe o campo de {c}: clique nos vértices, clique no primeiro ponto para fechar.",
   "Disegna il campo": "Desenhar o campo",
+  "Ettari per blocco": "Hectares por bloco",
+  "Dividi in blocchi da {a} ha": "Dividir em blocos de {a} ha",
 };
 
 const RO: Dict = {
@@ -18330,6 +18338,8 @@ const RO: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Desenează în «{f}» un câmp pentru altă cultură, de exemplu citrice unde ai scos pivoți: devine un câmp separat cu cultura și rândurile lui, iar restul câmpului îl păstrează ca zonă exclusă, astfel încât pivoții îl evită.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Desenează câmpul de {c}: clic pe vârfuri, clic pe primul punct pentru a închide.",
   "Disegna il campo": "Desenează câmpul",
+  "Ettari per blocco": "Hectare pe bloc",
+  "Dividi in blocchi da {a} ha": "Împarte în blocuri de {a} ha",
 };
 
 const KK: Dict = {
@@ -21990,6 +22000,8 @@ const KK: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "«{f}» ішінде басқа дақылға арналған егістік сызыңыз, мысалы пивоттарды алып тастаған жерге цитрустар: ол өз дақылы мен қатарлары бар бөлек егістікке айналады, ал егістіктің қалған бөлігі оны алынып тасталған аймақ ретінде сақтайды, пивоттар оны айналып өтеді.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "{c} егістігін сызыңыз: төбелерді басыңыз, жабу үшін бірінші нүктені басыңыз.",
   "Disegna il campo": "Егістікті сызу",
+  "Ettari per blocco": "Блокқа гектар",
+  "Dividi in blocchi da {a} ha": "{a} га блоктарға бөлу",
 };
 
 const AR: Dict = {
@@ -25648,6 +25660,8 @@ const AR: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "ارسم داخل «{f}» حقلًا لمحصول آخر، مثل الحمضيات حيث أزلت بعض المحاور الدوارة: يصبح حقلًا مستقلًا بمحصوله وصفوفه، ويحتفظ به باقي الحقل كمنطقة مستبعدة فتتجنبه المحاور الدوارة.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "ارسم حقل {c}: انقر على الرؤوس، ثم على النقطة الأولى للإغلاق.",
   "Disegna il campo": "ارسم الحقل",
+  "Ettari per blocco": "هكتار لكل قطعة",
+  "Dividi in blocchi da {a} ha": "التقسيم إلى قطع من {a} هكتار",
 };
 
 const ZH: Dict = {
@@ -29308,6 +29322,8 @@ const ZH: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "在「{f}」内绘制另一种作物的田块，例如在移除了中心支轴的位置种柑橘：它成为独立田块，有自己的作物和种植行，其余部分将其作为排除区，中心支轴会避开。",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "绘制{c}田块：点击各顶点，点击第一个点闭合。",
   "Disegna il campo": "绘制田块",
+  "Ettari per blocco": "每块公顷数",
+  "Dividi in blocchi da {a} ha": "划分为每块 {a} 公顷",
 };
 
 const HU: Dict = {
@@ -32968,6 +32984,8 @@ const HU: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Rajzolj «{f}» belsejébe egy táblát más kultúrának, például citrusnak oda, ahonnan pivotokat vettél ki: önálló tábla lesz saját kultúrával és sorokkal, a tábla többi része kizárt területként kezeli, így a pivotok elkerülik.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Rajzold meg a(z) {c} táblát: kattints a csúcsokra, majd az első pontra a lezáráshoz.",
   "Disegna il campo": "Tábla rajzolása",
+  "Ettari per blocco": "Hektár blokkonként",
+  "Dividi in blocchi da {a} ha": "Felosztás {a} ha-os blokkokra",
 };
 
 const ID: Dict = {
@@ -36628,6 +36646,8 @@ const ID: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Gambar di dalam «{f}» lahan untuk tanaman lain, misalnya jeruk di tempat pivot dihapus: menjadi lahan tersendiri dengan tanaman dan barisnya, dan sisa lahan menjadikannya area dikecualikan sehingga pivot menghindarinya.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Gambar lahan {c}: klik titik sudut, klik titik pertama untuk menutup.",
   "Disegna il campo": "Gambar lahan",
+  "Ettari per blocco": "Hektar per blok",
+  "Dividi in blocchi da {a} ha": "Bagi menjadi blok {a} ha",
 };
 
 const DE: Dict = {
@@ -40282,6 +40302,8 @@ const DE: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Zeichne in «{f}» ein Feld für eine andere Kultur, zum Beispiel Zitrus dort, wo du Pivots entfernt hast: Es wird ein eigenes Feld mit Kultur und Reihen, und der Rest des Feldes führt es als Ausschlussfläche, sodass die Pivots es meiden.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Zeichne das Feld ({c}): Eckpunkte anklicken, zum Schließen den ersten Punkt anklicken.",
   "Disegna il campo": "Feld zeichnen",
+  "Ettari per blocco": "Hektar pro Block",
+  "Dividi in blocchi da {a} ha": "In Blöcke zu {a} ha teilen",
 };
 
 const PL: Dict = {
@@ -43938,6 +43960,8 @@ const PL: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Narysuj w «{f}» pole dla innej uprawy, np. cytrusów tam, gdzie usunąłeś pivoty: stanie się osobnym polem z własną uprawą i rzędami, a reszta pola zachowa je jako obszar wyłączony, więc pivoty je ominą.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Narysuj pole ({c}): kliknij wierzchołki, kliknij pierwszy punkt, aby zamknąć.",
   "Disegna il campo": "Narysuj pole",
+  "Ettari per blocco": "Hektary na blok",
+  "Dividi in blocchi da {a} ha": "Podziel na bloki po {a} ha",
 };
 
 const BG: Dict = {
@@ -47594,6 +47618,8 @@ const BG: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Начертай в «{f}» поле за друга култура, например цитруси там, където махна пивоти: става отделно поле със своя култура и редове, а останалата част на полето го пази като изключена площ, така че пивотите го заобикалят.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Начертай полето ({c}): щракни върховете, после първата точка, за да затвориш.",
   "Disegna il campo": "Начертай полето",
+  "Ettari per blocco": "Хектара на блок",
+  "Dividi in blocchi da {a} ha": "Раздели на блокове по {a} ха",
 };
 
 const RU: Dict = {
@@ -51250,6 +51276,8 @@ const RU: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Нарисуйте внутри «{f}» поле для другой культуры, например цитрусовых там, где вы убрали пивоты: оно станет отдельным полем со своей культурой и рядами, а остальная часть поля сохранит его как исключённую зону, и пивоты будут его обходить.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Нарисуйте поле ({c}): щёлкайте по вершинам, щёлкните первую точку, чтобы замкнуть.",
   "Disegna il campo": "Нарисовать поле",
+  "Ettari per blocco": "Гектаров на блок",
+  "Dividi in blocchi da {a} ha": "Разделить на блоки по {a} га",
 };
 
 const AF: Dict = {
@@ -54906,6 +54934,8 @@ const AF: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Teken binne «{f}» ’n land vir ’n ander gewas, byvoorbeeld sitrus waar jy spilpunte verwyder het: dit word ’n aparte land met sy eie gewas en rye, en die res van die land hou dit as ’n uitgeslote gebied sodat spilpunte dit vermy.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Teken die land ({c}): klik op die hoekpunte, klik op die eerste punt om toe te maak.",
   "Disegna il campo": "Teken die land",
+  "Ettari per blocco": "Hektaar per blok",
+  "Dividi in blocchi da {a} ha": "Verdeel in blokke van {a} ha",
 };
 
 const MS: Dict = {
@@ -58562,6 +58592,8 @@ const MS: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Lukis di dalam «{f}» ladang untuk tanaman lain, contohnya sitrus di tempat pivot dibuang: ia menjadi ladang tersendiri dengan tanaman dan barisannya, dan baki ladang menyimpannya sebagai kawasan dikecualikan supaya pivot mengelakkannya.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Lukis ladang {c}: klik bucu, klik titik pertama untuk menutup.",
   "Disegna il campo": "Lukis ladang",
+  "Ettari per blocco": "Hektar setiap blok",
+  "Dividi in blocchi da {a} ha": "Bahagi kepada blok {a} ha",
 };
 
 const VI: Dict = {
@@ -62218,6 +62250,8 @@ const VI: Dict = {
   "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Vẽ trong «{f}» một ruộng cho cây trồng khác, ví dụ cây có múi ở chỗ bạn đã bỏ pivot: nó thành ruộng riêng với cây trồng và hàng cây của nó, phần còn lại của ruộng giữ nó là vùng loại trừ để pivot tránh.",
   "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Vẽ ruộng {c}: nhấp các đỉnh, nhấp điểm đầu tiên để khép lại.",
   "Disegna il campo": "Vẽ ruộng",
+  "Ettari per blocco": "Ha mỗi lô",
+  "Dividi in blocchi da {a} ha": "Chia thành lô {a} ha",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

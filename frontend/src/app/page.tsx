@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.383";
+const REV = "v0.6.384";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1951,7 +1951,8 @@ export default function Page() {
 
   const [tab, setTab] = useState("analisi");
   const tabRef = useRef(tab); tabRef.current = tab;
-  const [lakeFocus, setLakeFocus] = useState<number | null>(null);   // lago aperto dal clic sulla mappa
+  const [lakeFocus, setLakeFocus] = useState<number | null>(null);
+  const [blockHaWant, setBlockHaWant] = useState<number | null>(null);   // null = quelli attuali (o 10 ha)   // ettari per blocco chiesti in «Divisione in blocchi»   // lago aperto dal clic sulla mappa
   // Menu verticale: clic su una voce apre la sua finestra; ri-clic sulla voce
   // attiva la chiude (mappa libera). Usato anche dai salti automatici di pagina.
   function goTab(k: string) { setTab(k); setRightMin(false); }
@@ -10949,6 +10950,9 @@ export default function Page() {
     const needLanes = !pl.laneL && widthX > laneStep * 1.5;
     const RL = needLanes ? planRows(f, { ...pl, laneL: laneStep, laneW: rule.W }) : null;
     const blockHa = (a: number, b: number) => (a * b) / 10000;
+    // ettari per blocco impostati a mano: il blocco è lungo quanto il tratto fra le capezzagne, la strada si mette alla larghezza che dà quegli ettari
+    const blockLen = Math.max(1, Math.min(R.spanY - 2 * hl2, alleyStep));
+    const laneForHa = (ha: number) => Math.max(50, Math.min(3000, Math.round((ha * 10000) / blockLen)));
     // 4. frangivento
     const W = wbOf(f, pl);
     const PO = POLLIN[pl.crop];
@@ -11002,11 +11006,19 @@ export default function Page() {
             <div className="grid grid-cols-2 gap-2 mt-1">
               <label>{t("Distanza fra le strade (m)")}<NumInput type="number" min={50} max={3000} step={10} value={pl.laneL} onChange={(e) => { const x = Number(e.target.value); if (x >= 50) setPlan({ ...pl, laneL: Math.min(3000, x) }); }} className="field-input mt-0.5 py-0.5 text-[12px]" /></label>
               <label>{t("Larghezza (m)")}<NumInput type="number" min={3} max={20} step={0.5} value={pl.laneW ?? rule.W} onChange={(e) => { const x = Number(e.target.value); if (x >= 3) setPlan({ ...pl, laneW: Math.min(20, x) }); }} className="field-input mt-0.5 py-0.5 text-[12px]" /></label>
+              <label className="col-span-2">{t("Ettari per blocco")}<NumInput type="number" min={0.5} max={500} step={0.5} value={blockHaWant ?? +blockHa(widthX / (R.laneN + 1), blockLen).toFixed(1)}
+                onChange={(e) => { const x = Number(e.target.value); if (x > 0) { setBlockHaWant(Math.min(500, x)); setPlan({ ...pl, laneL: laneForHa(Math.min(500, x)) }); } }} className="field-input mt-0.5 py-0.5 text-[12px]" data-advice-block-ha /></label>
             </div></>)
           : needLanes && RL ? (<>
             {t("Il campo è largo {x} m di traverso ai filari: con {n} strade parallele ai filari ogni circa {d} m, larghe {w} m, lo dividi in blocchi di circa {a} ha{q}. Perdi {ha} ha di filari.", { x: n0(widthX), n: fmt(RL.laneN), d: n0(widthX / (RL.laneN + 1)), w: n1(rule.W), a: n1(blockHa(widthX / (RL.laneN + 1), Math.min(R.spanY - 2 * hl2, alleyStep))), q: pl.alleyL ? t(", quadrati con le capezzagne interne") : "", ha: n1(Math.max(0, R.plantedHa - RL.plantedHa)) })}{" "}
             {act(t("Dividi in blocchi"), () => setPlan({ ...pl, laneL: laneStep, laneW: rule.W }), "data-advice-lanes")}</>)
           : t("Campo largo {x} m di traverso ai filari: non serve dividerlo in blocchi.", { x: n0(widthX) })}
+          {!pl.laneL && (
+            <div className="flex items-end gap-2 mt-1">
+              <label className="flex-1">{t("Ettari per blocco")}<NumInput type="number" min={0.5} max={500} step={0.5} value={blockHaWant ?? 10}
+                onChange={(e) => { const x = Number(e.target.value); if (x > 0) setBlockHaWant(Math.min(500, x)); }} className="field-input mt-0.5 py-0.5 text-[12px]" data-advice-block-ha-want /></label>
+              {act(t("Dividi in blocchi da {a} ha", { a: n1(blockHaWant ?? 10) }), () => setPlan({ ...pl, laneL: laneForHa(blockHaWant ?? 10), laneW: pl.laneW ?? rule.W }), "data-advice-lanes-ha")}
+            </div>)}
         </> })}
         {item({ k: "headland", ok: pl.headland >= rule.HL, title: t("Capezzagna di testata"), children: <>
           {pl.headland >= rule.HL ? t("{w} m: sufficienti per girare con le macchine della raccolta {h}.", { w: n1(pl.headland), h: hv === "mec" ? t("meccanica") : t("manuale") })

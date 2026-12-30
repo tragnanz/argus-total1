@@ -67,6 +67,12 @@ try {
     await page.locator("[data-advice-lanes]").click(); await page.waitForTimeout(1500);
     const bl2 = await adv("blocks"); console.log("  dopo: " + bl2.replace(/\s+/g, " "));
     ok(/Campo diviso in blocchi di circa [\d,]+ ha da \d+ strade parallele/.test(bl2), "Campo diviso in blocchi");
+    // ettari per blocco a mano: 5 ha → blocchi più piccoli, più strade
+    const nOf = (x) => Number((/da (\d+) strade/.exec(x) ?? [0, 0])[1]);
+    const inp = page.locator("[data-advice-block-ha]"); await inp.click({ clickCount: 3 }); await inp.fill("5"); await inp.press("Tab"); await page.waitForTimeout(1500);
+    const bl3 = await adv("blocks"); console.log("  5 ha: " + bl3.replace(/\s+/g, " ").slice(0, 160));
+    const ha3 = Number((/blocchi di circa ([\d,]+) ha/.exec(bl3) ?? [0, "0"])[1].replace(",", "."));
+    ok(nOf(bl3) > nOf(bl2) && Math.abs(ha3 - 5) <= 1.5, `Ettari per blocco a mano: circa ${ha3} ha con ${nOf(bl3)} strade`);
   }
   await page.locator("[data-advice-headland]").click(); await page.waitForTimeout(800);
   ok(/sufficienti/.test(await adv("headland")), "Capezzagna portata a 8 m");
