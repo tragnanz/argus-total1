@@ -36,7 +36,8 @@ function sectorLatLngs(lat: number, lng: number, r: number, deg = 360, az = 0): 
   return out;
 }
 export type PivotModel = { pivots: PivotItem[]; lines: { kind: string; coords: number[][]; dn?: number[]; qs?: number[]; tip?: string }[] };
-export type PivotSel = { mode: "none" | "group" | "single"; idx: number };
+// fid = campo del gruppo selezionato (assente: tutti i pivot); members = indici evidenziati sulla mappa
+export type PivotSel = { mode: "none" | "group" | "single"; idx: number; fid?: number; members?: Set<number> };
 // Stato dello strumento «cerchi»: cerchi fissati (n, ettari totali) e cerchio in corso (r, ha).
 export type CircleInfo = { n: number; totHa: number; r: number | null; ha: number | null };
 export type PivotCbs = {
@@ -574,7 +575,8 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     // fascia di clic delle tubazioni sopra i cerchi dei pivot: passando su un tubo si prende il tubo, non il pivot
     const pipePane = map.createPane("argusPipeHit"); pipePane.style.zIndex = "450";
     const exclPane = map.createPane("argusExcluded");
-    exclPane.style.zIndex = "390"; exclPane.style.pointerEvents = "none";
+    exclPane.style.zIndex = "405";   // sopra i cerchi dei pivot: una zona rossa coperta si deve vedere
+    exclPane.style.pointerEvents = "none";
     exclRendererRef.current = L.svg({ padding: 0.5, pane: "argusExcluded" });
     exclRef.current = L.layerGroup().addTo(map);
     layoutRef.current = L.layerGroup().addTo(map);
@@ -1245,11 +1247,11 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
             }
           }
         });
-        const groupSel = sel.mode === "group" || sel.mode === "single";
         const pvLabels: { tt: L.Tooltip; r: number; lat: number }[] = [];
         const structs: { g: L.LayerGroup; p: PivotStruct }[] = [];
         model.pivots.forEach((pv, i) => {
           const isSingle = sel.mode === "single" && sel.idx === i;
+          const groupSel = (sel.mode === "group" || sel.mode === "single") && (!sel.members || sel.members.has(i));
           const PH = ["#4CAF4F", "#20aae2", "#f0b429", "#a855f7", "#ef4444", "#0f766e"];
           const base = pv.phaseColor ? PH[((pv.phase ?? 1) - 1) % PH.length] : PIVOT_GREEN;
           const style = isSingle

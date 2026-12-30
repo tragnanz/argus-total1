@@ -563,6 +563,11 @@ export const fetchSuitability = (geom: Polygon, date: string, p: SuitParams) =>
   });
 
 // ---- Layout pivot ----
+// Zone rosse del campo (senza posare i pivot, senza addebito)
+export type ExclZones = { features: { type: "Feature"; properties: { kind: string; reason: string }; geometry: { type: "Polygon"; coordinates: number[][][] } }[];
+  excluded_slope_ha: number; excluded_steep_ha: number; excluded_water_ha: number; slope_max_pct: number };
+export const fetchExclZones = (body: { geom: Polygon; slope_max_pct: number; pivot_slope_max_pct: number; dem: string; dem_smooth_m: number; roads: unknown[] | null }) =>
+  req<ExclZones>("/api/layout/zones", { method: "POST", body: JSON.stringify(body) });
 export const fetchLayout = (geom: Polygon, p: LayoutParams) =>
   req<LayoutResult>("/api/layout", { method: "POST", body: JSON.stringify({ geom, ...p }) });
 

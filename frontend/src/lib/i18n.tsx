@@ -3712,6 +3712,9 @@ const EN: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Still under the pivot circles",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivots moved to avoid them, with the same irrigated area.",
   "Campate dei pivot": "Pivot spans",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Delete the {n} pivots of “{f}” and their pipelines?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Press “Place on” for the area to slide the pivots out of the red zone, keeping the same area when there is room.",
+  "Elimina i pivot di «{f}»": "Delete the pivots of “{f}”",
 };
 
 const FR: Dict = {
@@ -7386,6 +7389,9 @@ const FR: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Encore sous les cercles des pivots",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivots déplacés pour les éviter, à surface irriguée égale.",
   "Campate dei pivot": "Travées des pivots",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Supprimer les {n} pivots de « {f} » et leurs conduites ?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Appuyez sur « Insérer » sur la zone pour faire glisser les pivots hors de la zone rouge, à surface égale s'il y a la place.",
+  "Elimina i pivot di «{f}»": "Supprimer les pivots de « {f} »",
 };
 
 const ES: Dict = {
@@ -11060,6 +11066,9 @@ const ES: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Aún bajo los círculos de los pivotes",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivotes desplazados para evitarlas, con la misma superficie regada.",
   "Campate dei pivot": "Tramos de los pivotes",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "¿Eliminar los {n} pivotes de «{f}» y sus tuberías?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Pulsa «Insertar» en el área para desplazar los pivotes fuera de la zona roja, con la misma superficie si hay espacio.",
+  "Elimina i pivot di «{f}»": "Eliminar los pivotes de «{f}»",
 };
 
 const PT: Dict = {
@@ -14734,6 +14743,9 @@ const PT: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Ainda sob os círculos dos pivôs",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivôs deslocados para as evitar, com a mesma área irrigada.",
   "Campate dei pivot": "Lances dos pivôs",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Eliminar os {n} pivôs de «{f}» e as suas tubagens?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Prima «Inserir» na área para deslocar os pivôs para fora da zona vermelha, com a mesma área quando há espaço.",
+  "Elimina i pivot di «{f}»": "Eliminar os pivôs de «{f}»",
 };
 
 const RO: Dict = {
@@ -18410,6 +18422,9 @@ const RO: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Rămase sub cercurile pivoților",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivoți mutați pentru a le evita, cu aceeași suprafață irigată.",
   "Campate dei pivot": "Tronsoanele pivoților",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Ștergeți cei {n} pivoți din „{f}” și conductele lor?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Apăsați „Introdu” pe zonă pentru a muta pivoții în afara zonei roșii, cu aceeași suprafață dacă este loc.",
+  "Elimina i pivot di «{f}»": "Șterge pivoții din „{f}”",
 };
 
 const KK: Dict = {
@@ -22086,6 +22101,9 @@ const KK: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Пивот шеңберлерінің астында қалғаны",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "Оларды айналып өту үшін {n} пивот жылжытылды, суарылатын аудан өзгерген жоқ.",
   "Campate dei pivot": "Пивот аралықтары",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "«{f}» алаңындағы {n} пивотты және олардың құбырларын жою керек пе?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Пивоттарды қызыл аймақтан шығару үшін алаңда «үстіне қою» түймесін басыңыз; орын болса, аудан өзгермейді.",
+  "Elimina i pivot di «{f}»": "«{f}» пивоттарын жою",
 };
 
 const AR: Dict = {
@@ -25760,6 +25778,9 @@ const AR: Dict = {
   "Rimaste sotto i cerchi dei pivot": "المتبقية تحت دوائر المحاور",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "نُقل {n} من المحاور لتجنبها مع الحفاظ على المساحة المروية نفسها.",
   "Campate dei pivot": "باعات المحاور",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "حذف {n} من محاور «{f}» وأنابيبها؟",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "اضغط «إدراج» على المنطقة لإزاحة المحاور خارج المنطقة الحمراء مع الحفاظ على المساحة نفسها عند توفر المكان.",
+  "Elimina i pivot di «{f}»": "حذف محاور «{f}»",
 };
 
 const ZH: Dict = {
@@ -29436,6 +29457,9 @@ const ZH: Dict = {
   "Rimaste sotto i cerchi dei pivot": "仍在喷灌圈内的区域",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "已移动 {n} 台中心支轴机以避开这些区域，灌溉面积不变。",
   "Campate dei pivot": "中心支轴机跨体",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "删除“{f}”的 {n} 台中心支轴机及其管道？",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "在该区域点击“插入”，可将支轴机移出红色区域；空间足够时灌溉面积不变。",
+  "Elimina i pivot di «{f}»": "删除“{f}”的中心支轴机",
 };
 
 const HU: Dict = {
@@ -33112,6 +33136,9 @@ const HU: Dict = {
   "Rimaste sotto i cerchi dei pivot": "A körök alatt maradt terület",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivot áthelyezve az elkerülésükhöz, változatlan öntözött területtel.",
   "Campate dei pivot": "Pivotok fesztávjai",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Törli a(z) „{f}” {n} pivotját és csővezetékeit?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Nyomja meg az „Elhelyezés” gombot a területen, hogy a pivotok kikerüljenek a piros zónából, hely esetén azonos területtel.",
+  "Elimina i pivot di «{f}»": "A(z) „{f}” pivotjainak törlése",
 };
 
 const ID: Dict = {
@@ -36788,6 +36815,9 @@ const ID: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Masih di bawah lingkaran pivot",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivot dipindahkan untuk menghindarinya, dengan luas irigasi yang sama.",
   "Campate dei pivot": "Bentang pivot",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Hapus {n} pivot di «{f}» beserta pipanya?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Tekan «Tambah» pada area untuk menggeser pivot keluar dari zona merah, dengan luas yang sama bila ada ruang.",
+  "Elimina i pivot di «{f}»": "Hapus pivot di «{f}»",
 };
 
 const DE: Dict = {
@@ -40458,6 +40488,9 @@ const DE: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Noch unter den Pivotkreisen",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} Pivots verschoben, um sie zu meiden, bei gleicher Beregnungsfläche.",
   "Campate dei pivot": "Pivotfelder",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Die {n} Pivots von „{f}“ und ihre Leitungen löschen?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Klicken Sie auf der Fläche auf „Einfügen“, um die Pivots aus der roten Zone zu schieben, bei gleicher Fläche, wenn Platz ist.",
+  "Elimina i pivot di «{f}»": "Pivots von „{f}“ löschen",
 };
 
 const PL: Dict = {
@@ -44130,6 +44163,9 @@ const PL: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Pozostałe pod okręgami deszczowni",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "Przesunięto deszczownie ({n}), aby je ominąć, przy tej samej powierzchni nawadnianej.",
   "Campate dei pivot": "Przęsła deszczowni",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Usunąć deszczownie ({n}) z „{f}” i ich rurociągi?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Naciśnij „Wstaw” na obszarze, aby przesunąć deszczownie poza czerwoną strefę, przy tej samej powierzchni, jeśli jest miejsce.",
+  "Elimina i pivot di «{f}»": "Usuń deszczownie z „{f}”",
 };
 
 const BG: Dict = {
@@ -47802,6 +47838,9 @@ const BG: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Останали под кръговете на пивотите",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "Преместени са {n} пивота, за да се избегнат, при същата напоявана площ.",
   "Campate dei pivot": "Секции на пивотите",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Да се изтрият ли {n} пивота на „{f}“ и техните тръбопроводи?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Натиснете „Постави“ върху площта, за да се преместят пивотите извън червената зона, със същата площ, ако има място.",
+  "Elimina i pivot di «{f}»": "Изтрий пивотите на „{f}“",
 };
 
 const RU: Dict = {
@@ -51474,6 +51513,9 @@ const RU: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Остались под кругами пивотов",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "Сдвинуто пивотов: {n}, чтобы обойти эти зоны; орошаемая площадь прежняя.",
   "Campate dei pivot": "Пролёты пивотов",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Удалить пивоты ({n}) участка «{f}» и их трубопроводы?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Нажмите «Разместить» на участке, чтобы сдвинуть пивоты из красной зоны; при наличии места площадь не изменится.",
+  "Elimina i pivot di «{f}»": "Удалить пивоты участка «{f}»",
 };
 
 const AF: Dict = {
@@ -55146,6 +55188,9 @@ const AF: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Steeds onder die spilpuntsirkels",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} spilpunte geskuif om hulle te vermy, met dieselfde besproeide oppervlakte.",
   "Campate dei pivot": "Spilpuntspanne",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Verwyder die {n} spilpunte van “{f}” en hul pypleidings?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Druk “Voeg in” op die area om die spilpunte uit die rooi sone te skuif, met dieselfde oppervlakte as daar plek is.",
+  "Elimina i pivot di «{f}»": "Verwyder die spilpunte van “{f}”",
 };
 
 const MS: Dict = {
@@ -58818,6 +58863,9 @@ const MS: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Masih di bawah bulatan pivot",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivot dialihkan untuk mengelakkannya, dengan keluasan pengairan yang sama.",
   "Campate dei pivot": "Rentang pivot",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Padam {n} pivot di «{f}» berserta paipnya?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Tekan «Masukkan» pada kawasan untuk mengalihkan pivot keluar dari zon merah, dengan keluasan sama jika ada ruang.",
+  "Elimina i pivot di «{f}»": "Padam pivot di «{f}»",
 };
 
 const VI: Dict = {
@@ -62490,6 +62538,9 @@ const VI: Dict = {
   "Rimaste sotto i cerchi dei pivot": "Còn nằm dưới vòng tròn pivot",
   "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "Đã dời {n} pivot để tránh các vùng này, diện tích tưới không đổi.",
   "Campate dei pivot": "Các nhịp pivot",
+  "Eliminare i {n} pivot di «{f}» e le loro tubazioni?": "Xóa {n} pivot của «{f}» và đường ống của chúng?",
+  "Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.": "Nhấn «Thêm vào» trên khu vực để dời các pivot ra khỏi vùng đỏ, giữ nguyên diện tích nếu đủ chỗ.",
+  "Elimina i pivot di «{f}»": "Xóa pivot của «{f}»",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.400";
+const REV = "v0.6.401";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1819,7 +1819,6 @@ export default function Page() {
   const [tapVer, setTapVer] = useState(0);
   const [tapElev, setTapElev] = useState<Record<string, number | null>>({});   // quote dei nodi delle tubazioni
   // strumenti di gruppo sui pivot (settore e irrigatore finale)
-  const [grpScope, setGrpScope] = useState<"all" | "field">("all");
   const [grpDeg, setGrpDeg] = useState(180);
   const [grpAz, setGrpAz] = useState(0);
   const [grpGun, setGrpGun] = useState(25);
@@ -1914,6 +1913,7 @@ export default function Page() {
   const [openRoadGroups, setOpenRoadGroups] = useState<Set<string>>(new Set());
   const toggleRoadGroup = (k: string) => setOpenRoadGroups((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const [openFolders, setOpenFolders] = useState({ campi: true, canali: true, strade: true, invasi: true, pivot: true }); // cartelle del pannello Livelli
+  const lastGrpFid = useRef<number | null>(null);   // area dell'ultimo gruppo di pivot selezionato
   const [pivotSel, setPivotSel] = useState<PivotSel>({ mode: "none", idx: -1 });
   // Livello Strade (linee, con spessore) disegnabile/importabile: i pivot le rispettano.
   const [roads, setRoads] = useState<RoadL[]>([]);
@@ -2462,6 +2462,15 @@ export default function Page() {
     setPivots([]); setPivotLines([]); setPivotSel({ mode: "none", idx: -1 }); setGuided(null);
     setFields((fs) => fs.map((f) => (f.lay || f.layGeo ? { ...f, lay: null, layGeo: null } : f)));
     setMsg(t("Pivot eliminati ✓"));
+  }
+  // gruppo selezionato: solo i pivot della sua area (o tutti, se si è scelto «Tutti i pivot»)
+  const inPivotGroup = (p: PivotItem) => pivotSel.fid == null || (p.field ?? -1) === pivotSel.fid;
+  const groupName = () => fields.find((f) => f.id === pivotSel.fid)?.name ?? t("Poligono selezionato");
+  function removeGroupPivots() {
+    if (pivotSel.fid == null) { removeAllPivots(); return; }
+    const n = pivots.filter(inPivotGroup).length; if (!n) return;
+    if (!confirm(t("Eliminare i {n} pivot di «{f}» e le loro tubazioni?", { n: fmt(n), f: groupName() }))) return;
+    removePivotsOfField(pivotSel.fid); setMsg(t("Pivot eliminati ✓"));
   }
   function removePivotsOfField(fid: number) {
     const mp = pivots.filter((p) => (p.field ?? -1) !== fid);          // -1 = pivot senza campo
@@ -4058,6 +4067,9 @@ export default function Page() {
     if (!visP.length && !visL.length) { api2.clearPivots?.(); return; }
     let selForShow = pivotSel;
     if (pivotSel.mode === "single") { const vpos = visIdx.indexOf(pivotSel.idx); selForShow = vpos >= 0 ? { mode: "single", idx: vpos } : { mode: "none", idx: -1 }; }
+    // si evidenziano solo i pivot dell'area del gruppo (o del pivot in modifica)
+    const selFid = pivotSel.mode === "single" ? (pivots[pivotSel.idx]?.field ?? -1) : pivotSel.fid;
+    if (selForShow.mode !== "none" && selFid != null) selForShow = { ...selForShow, members: new Set(visIdx.map((k, v) => ((pivots[k].field ?? -1) === selFid ? v : -1)).filter((v) => v >= 0)) };
     const pipeSelForShow = pipeSel;
     api2.showPivots?.({ pivots: visP, lines: visL.map((l) => (l.kind === "canal" ? { ...l, tip: t("Canale · clic per dimensioni e tavola di disegno") } : l)) }, selForShow, {
       onClick: (i) => {
@@ -4065,7 +4077,12 @@ export default function Page() {
         // lavorare sui pivot chiude la modifica di una tubazione
         if (editPipeRef.current != null) { editPipeRef.current = null; api2.endPipeEdit?.(); }
         setPipeSel({ mode: "none", idx: -1 }); setFieldPicked(false); setSrcPicked(false);
-        setPivotSel((s) => (s.mode === "none" ? { mode: "group", idx: -1 } : { mode: "single", idx: real }));
+        // primo clic: i pivot di quell'area; secondo clic nella stessa area: il singolo; un'altra area: il suo gruppo
+        const fid = pivots[real].field ?? -1;
+        setPivotSel((s) => {
+          const cur = s.mode === "single" ? (pivots[s.idx]?.field ?? -1) : s.fid;
+          return s.mode === "none" || (cur != null && cur !== fid) ? { mode: "group", idx: -1, fid } : { mode: "single", idx: real };
+        });
       },
       onMove: (i, lat, lng) => {
         const real = visIdx[i], old = pivots[real];
@@ -4161,7 +4178,7 @@ export default function Page() {
   function deleteSelPivot() {
     if (pivotSel.mode !== "single") return;
     commitPivots(pivots.filter((_, k) => k !== pivotSel.idx));
-    setPivotSel({ mode: "group", idx: -1 });
+    setPivotSel({ mode: "group", idx: -1, fid: pivots[pivotSel.idx]?.field ?? -1 });
   }
   // ---- Componente selezionato (canale, strada, tubazione): dimensioni e tavola di disegno
   const sigOf = (c: number[][]) => `${c[0][0].toFixed(6)},${c[0][1].toFixed(6)},${c[c.length - 1][0].toFixed(6)},${c[c.length - 1][1].toFixed(6)}`;
@@ -4259,7 +4276,7 @@ export default function Page() {
       // corsi d'acqua: prima quelli spuntati nell'elenco, altrimenti quello selezionato sulla mappa
       if (waterCheck.size) { waterBulkRemove([...waterCheck]); return true; }
       if (waterSelRef.current.idx != null && !waterEditRef.current) { removeWater(waterSelRef.current.idx); return true; }
-      if (pivotSel.mode === "group" && pivots.length) { removeAllPivots(); return true; }
+      if (pivotSel.mode === "group" && pivots.length) { removeGroupPivots(); return true; }
       if (pipeSel.mode === "group") { setMsg(t("Clicca ancora l'elemento da eliminare: il primo clic seleziona il gruppo.")); return true; }
       return false;
     },
@@ -4282,7 +4299,7 @@ export default function Page() {
       return any;
     },
   };
-  function applyRadiusToAll() { commitPivots(pivots.map((p) => ({ ...p, r: pivotR }))); }
+  function applyRadiusToAll() { commitPivots(pivots.map((p) => (inPivotGroup(p) ? { ...p, r: pivotR } : p))); }
 
   // ---- livello Strade (linee) ----
   const rid = () => `r${roads.length}_${roads.reduce((s, r) => s + r.coords.length, 0)}`;
@@ -5255,14 +5272,64 @@ export default function Page() {
     }
     return { feats, ha: m2 / 10000 };
   }, [ground, fields]);
+  // Zone rosse di ogni campo con pivot: si chiedono al server appena si apre il progetto e quando cambiano
+  // confine, pendenze o corsi d'acqua (prima vivevano solo dopo «Inserisci» e ricaricando sparivano).
+  const [exclZones, setExclZones] = useState<Record<number, { key: string; z: api.ExclZones }>>({});
+  const exclAsk = useRef(new Map<number, string>());
   useEffect(() => {
-    const fcs = fields.filter((f) => !f.hidden && f.layGeo).map((f) => ({ type: "FeatureCollection" as const,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      features: ((f.layGeo as any).features || []).filter((ft: any) => ft?.properties?.kind === "excluded") }))
+    const h = window.setTimeout(() => {
+      const withPv = new Set(pivots.map((p) => p.field));
+      const obs = obstacleLines(wcRef.current);
+      for (const f of fields) {
+        if (f.hidden || !withPv.has(f.id) || !f.geom?.coordinates?.[0]?.length) continue;
+        const p = paramsFrom(effSettings(f));
+        const body = { geom: f.geom, slope_max_pct: p.slope_max_pct ?? 7, pivot_slope_max_pct: p.pivot_slope_max_pct ?? 0, dem: demModel, dem_smooth_m: demSmooth, roads: obs };
+        const key = JSON.stringify(body);
+        if (exclAsk.current.get(f.id) === key) continue;
+        exclAsk.current.set(f.id, key);
+        api.fetchExclZones(body)
+          .then((z) => { if (exclAsk.current.get(f.id) === key) setExclZones((m) => ({ ...m, [f.id]: { key, z } })); })
+          .catch(() => { if (exclAsk.current.get(f.id) === key) exclAsk.current.delete(f.id); });   // si riprova alla prossima modifica
+      }
+    }, 900);
+    return () => window.clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fields, pivots, watercourses, roads, canals, waterRules, pivSlope, gset, sameRules, demModel, demSmooth]);
+  // poligoni rossi di un campo: quelli chiesti al server o, finché non arrivano, quelli dell'ultima posa
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const exclOf = (f: Field): any[] => exclZones[f.id]?.z.features ?? ((f.layGeo as any)?.features ?? []).filter((ft: any) => ft?.properties?.kind === "excluded");
+  useEffect(() => {
+    const fcs = fields.filter((f) => !f.hidden).map((f) => ({ type: "FeatureCollection" as const, features: exclOf(f) }))
       .filter((fc) => fc.features.length);
     if (wetZones.feats.length) fcs.push({ type: "FeatureCollection" as const, features: wetZones.feats });
     mapApi.current?.setExcluded(fcs as GeoJSONFC[]);
-  }, [fields, wetZones]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fields, wetZones, exclZones]);
+  // quanta zona rossa sta ADESSO sotto i cerchi (anche dopo spostamenti a mano), e di quali pivot
+  const redUnder = useMemo(() => {
+    const polys: number[][][][] = [];
+    for (const f of fields) if (!f.hidden) for (const ft of exclOf(f)) if (ft.properties?.reason !== "water") polys.push(ft.geometry.coordinates);
+    for (const ft of wetZones.feats) polys.push(ft.geometry.coordinates);
+    const hit = new Set<number>(); let m2 = 0;
+    const vis = pivots.map((p, k) => ({ p, k })).filter(({ p }) => !hiddenPivotFields.has(p.field ?? -1));
+    for (const rg of polys.slice(0, 5000)) {
+      const xs = rg[0].map((q) => q[0]), ys = rg[0].map((q) => q[1]);
+      const w = Math.min(...xs), e = Math.max(...xs), s = Math.min(...ys), n = Math.max(...ys);
+      const kx = 111320 * Math.cos((s * Math.PI) / 180), ky = 110574;
+      const near = vis.filter(({ p }) => p.lng + p.r / kx > w && p.lng - p.r / kx < e && p.lat + p.r / ky > s && p.lat - p.r / ky < n);
+      if (!near.length) continue;
+      const st = Math.max(4, Math.sqrt(((e - w) * kx * (n - s) * ky) / 1500));
+      const nx = Math.max(1, Math.round(((e - w) * kx) / st)), ny = Math.max(1, Math.round(((n - s) * ky) / st));
+      const cell = ((e - w) * kx * (n - s) * ky) / (nx * ny);
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+        const lng = w + ((i + 0.5) * (e - w)) / nx, lat = s + ((j + 0.5) * (n - s)) / ny;
+        const c = near.filter(({ p }) => Math.hypot((lng - p.lng) * kx, (lat - p.lat) * ky) < p.r - 1);
+        if (c.length && pointInPolygon([lng, lat], rg)) { m2 += cell; c.forEach((x) => hit.add(x.k)); }
+      }
+    }
+    return { ha: m2 / 10000, idx: [...hit] };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fields, exclZones, wetZones, pivots, hiddenPivotFields]);
   // termitai sulla mappa: nella pagina Terraforming (o se ce ne sono) — rossi quelli sotto un pivot
   useEffect(() => {
     if ((!mounds.length && tab !== "terra") || (groundHide.term && !moundMode)) { mapApi.current?.showMounds(null); return; }
@@ -14956,16 +15023,48 @@ export default function Page() {
     );
   }
 
+  // zone dove i pivot non possono stare: ettari per motivo e quanto ne resta sotto i cerchi
+  function renderRedZones() {
+    type Ex = { excluded_slope_ha?: number; excluded_steep_ha?: number; excluded_water_ha?: number; slope_max_pct?: number; slid_pivots?: number };
+    const lf = fields.filter((f) => !f.hidden).map((f) => (exclZones[f.id]?.z ?? f.lay) as Ex | null | undefined).filter((x): x is Ex => !!x);
+    const sum = (k: keyof Ex) => lf.reduce((s, x) => s + (Number(x[k]) || 0), 0);
+    const rows: [string, number][] = [];
+    if (lf.length) {
+      rows.push([t("Pendenza oltre {p}% al centro del pivot", { p: fmt(Number(lf[0].slope_max_pct), { maximumFractionDigits: 1 }) }), sum("excluded_slope_ha")]);
+      rows.push([t("Scarpate oltre {p}% sotto il pivot", { p: fmt(pivSlope.max, { maximumFractionDigits: 1 }) }), sum("excluded_steep_ha")]);
+      rows.push([t("Corsi d'acqua da evitare e fasce di rispetto"), sum("excluded_water_ha")]);
+    }
+    rows.push([t("Ristagni e specchi d'acqua (Terraforming)"), wetZones.ha]);
+    const shown = rows.filter((r) => r[1] > 0.05);
+    if (!shown.length) return null;
+    const slid = fields.reduce((s, f) => s + (Number((f.lay as Ex | null | undefined)?.slid_pivots) || 0), 0);
+    return (
+      <div data-excluded-box className="mt-3 text-xs rounded-lg p-2 leading-relaxed border border-danger/40 border-dashed text-danger"
+        style={{ background: "repeating-linear-gradient(45deg, rgba(217,45,32,.10) 0 2px, transparent 2px 6px)" }}>
+        <div className="font-semibold">{t("Zone dove i pivot non possono stare (tratteggio rosso)")}</div>
+        {shown.map(([l, ha]) => (
+          <div key={l} className="flex justify-between gap-2"><span>{l}</span><b className="whitespace-nowrap">{uHa(ha, ha < 10 ? 1 : 0)}</b></div>
+        ))}
+        {redUnder.ha > 0.05 && (
+          <div className="mt-1 pt-1 border-t border-danger/30" data-red-under>
+            <div className="flex justify-between gap-2 font-semibold"><span>{t("Rimaste sotto i cerchi dei pivot")}: {redUnder.idx.map(pvCode).sort().join(", ")}</span><b className="whitespace-nowrap">{uHa(redUnder.ha, redUnder.ha < 10 ? 1 : 0)}</b></div>
+            <div>{t("Premi «Inserisci» sull'area per far scorrere i pivot fuori dalla zona rossa, a parità di superficie quando c'è spazio.")}</div>
+          </div>)}
+        {slid > 0 && redUnder.ha <= 0.05 && <div className="text-brand-darker mt-1" data-slid-pivots>{t("Spostati {n} pivot per evitarle, a parità di superficie irrigata.", { n: slid })}</div>}
+      </div>
+    );
+  }
   // strumenti di gruppo: settore e irrigatore finale su tutti i pivot o su quelli del poligono selezionato
+  if (pivotSel.mode === "group" && pivotSel.fid != null) lastGrpFid.current = pivotSel.fid;
   function renderGroupPivotTools() {
-    const inScope = (p: PivotItem) => grpScope === "all" || p.field === active?.id;
+    const inScope = inPivotGroup;
     const n = pivots.filter(inScope).length;
     const apply = (patch: (p: PivotItem) => PivotItem, what: string) => { commitPivots(pivots.map((p) => (inScope(p) ? patch(p) : p))); setMsg(t("{w} applicato a {n} pivot ✓", { w: what, n })); };
     return (
       <div className="mt-2 space-y-2 bg-panel rounded-lg p-2" data-group-tools>
         <div className="seg">
-          <div className="seg-item" data-active={grpScope === "all"} onClick={() => setGrpScope("all")}>{t("Tutti i pivot")} ({pivots.length})</div>
-          <div className="seg-item" data-active={grpScope === "field"} onClick={() => setGrpScope("field")}>{active ? `«${active.name}»` : t("Poligono selezionato")} ({pivots.filter((p) => p.field === active?.id).length})</div>
+          {lastGrpFid.current != null && <div className="seg-item min-w-0 truncate" data-active={pivotSel.fid != null} data-grp-field onClick={() => setPivotSel({ mode: "group", idx: -1, fid: lastGrpFid.current! })}>«{fields.find((f) => f.id === lastGrpFid.current)?.name ?? t("Poligono selezionato")}» ({pivots.filter((p) => (p.field ?? -1) === lastGrpFid.current).length})</div>}
+          <div className="seg-item" data-active={pivotSel.fid == null} data-grp-all onClick={() => setPivotSel({ mode: "group", idx: -1 })}>{t("Tutti i pivot")} ({pivots.length})</div>
         </div>
         <div className="text-[11px] font-semibold text-brand-darker">{t("Settore irrigato")}</div>
         <div className="flex gap-2 items-end">
@@ -15787,7 +15886,7 @@ export default function Page() {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <b className="text-brand-darker text-sm">{t("Pivot")} #{pivotSel.idx + 1}</b>
-                    <button className="text-[11px] text-brand-mid" onClick={() => setPivotSel({ mode: "group", idx: -1 })}>← {t("Gruppo")}</button>
+                    <button className="text-[11px] text-brand-mid" onClick={() => setPivotSel({ mode: "group", idx: -1, fid: pivots[pivotSel.idx]?.field ?? -1 })}>← {t("Gruppo")}</button>
                   </div>
                   <p className="text-[11px] text-sage-dark mb-2">{t("Trascina il pallino giallo sulla mappa per spostarlo e i quadratini sul bordo per cambiare il raggio. Ctrl+C / Ctrl+V per copiarlo.")}</p>
                   <div className="flex gap-2">
@@ -15865,10 +15964,10 @@ export default function Page() {
                 </div>
               ) : pivots.length && pivotSel.mode === "group" ? (
                 <div>
-                  <b className="text-brand-darker text-sm">{t("Gruppo pivot")} · {pivots.length}</b>
+                  <b className="text-brand-darker text-sm">{t("Gruppo pivot")}{pivotSel.fid != null ? ` · ${groupName()}` : ""} · {pivots.filter(inPivotGroup).length}</b>
                   <p className="text-[11px] text-sage-dark mt-1">{t("Sulla mappa: 2° clic su un pivot per modificarlo singolarmente.")}</p>
                   <button className="btn-ghost w-full mt-2" onClick={applyRadiusToAll}>{t("Applica raggio {r} m a tutti", { r: pivotR })}</button>
-                  <button className="btn-ghost w-full mt-1 text-danger" onClick={removeAllPivots} data-del-all-pivots>{t("Elimina tutti i pivot")}</button>
+                  <button className="btn-ghost w-full mt-1 text-danger" onClick={removeGroupPivots} data-del-all-pivots>{pivotSel.fid == null ? t("Elimina tutti i pivot") : t("Elimina i pivot di «{f}»", { f: groupName() })}</button>
                   {renderGroupPivotTools()}
                   <label className="flex items-center gap-2 text-xs text-sage-dark mt-2">
                     <input type="checkbox" checked={pivotLabels} onChange={(e) => setPivotLabels(e.target.checked)} />
@@ -15885,10 +15984,10 @@ export default function Page() {
                       </tr>
                     </thead>
                     <tbody>
-                      {pivots.map((pv, i) => (
+                      {pivots.map((pv, i) => !inPivotGroup(pv) ? null : (
                         <tr key={i} className="hover:bg-black/5 cursor-pointer" title={t("Modifica")}
                           onClick={() => setPivotSel({ mode: "single", idx: i })}>
-                          <td className="py-0.5 text-brand-mid">{i + 1}</td>
+                          <td className="py-0.5 text-brand-mid">{pvCode(i)}</td>
                           <td className="text-right">{Math.round(pv.r)}</td>
                           <td className="text-right">{uHa(pvAreaM2(pv) / 10000, 1)}</td>
                           <td className="text-right">{fmt(Math.round(pivotFlow(pv)))}{pv.q && pv.q > 0 ? "*" : ""}</td>
@@ -17161,6 +17260,8 @@ export default function Page() {
             </div>
 
 
+            {renderRedZones()}
+
             {/* Riepilogo disposizione + dimensionamento idraulico */}
             {agg.count > 0 && (
               <div className="mt-3 space-y-2">
@@ -17194,37 +17295,6 @@ export default function Page() {
                 <div className="text-xs text-sage-dark bg-panel rounded-lg p-2 leading-relaxed">
                   {t("Rete totale")}: <b>{uKm(agg.pipe / 1000, 1)}</b>
                 </div>
-                {(() => {
-                  type Ex = { excluded_slope_ha?: number; excluded_steep_ha?: number; excluded_water_ha?: number };
-                  const lf = fields.filter((f) => !f.hidden && f.lay);
-                  const sum = (k: keyof Ex) => lf.reduce((s, f) => s + (Number((f.lay as Ex)[k]) || 0), 0);
-                  const rows: [string, number][] = [];
-                  if (lf.length) {
-                    rows.push([t("Pendenza oltre {p}% al centro del pivot", { p: fmt(Number(lf[0].lay!.slope_max_pct), { maximumFractionDigits: 1 }) }), sum("excluded_slope_ha")]);
-                    rows.push([t("Scarpate oltre {p}% sotto il pivot", { p: fmt(pivSlope.max, { maximumFractionDigits: 1 }) }), sum("excluded_steep_ha")]);
-                    rows.push([t("Corsi d'acqua da evitare e fasce di rispetto"), sum("excluded_water_ha")]);
-                  }
-                  rows.push([t("Ristagni e specchi d'acqua (Terraforming)"), wetZones.ha]);
-                  const shown = rows.filter((r) => r[1] > 0.05);
-                  if (!shown.length) return null;
-                  return (
-                    <div data-excluded-box className="text-xs rounded-lg p-2 leading-relaxed border border-danger/40 border-dashed text-danger"
-                      style={{ background: "repeating-linear-gradient(45deg, rgba(217,45,32,.10) 0 2px, transparent 2px 6px)" }}>
-                      <div className="font-semibold">{t("Zone dove i pivot non possono stare (tratteggio rosso)")}</div>
-                      {shown.map(([l, ha]) => (
-                        <div key={l} className="flex justify-between gap-2"><span>{l}</span><b className="whitespace-nowrap">{uHa(ha, ha < 10 ? 1 : 0)}</b></div>
-                      ))}
-                      {(() => {
-                        const m = lf.map((f) => f.lay as unknown as { slid_pivots?: number; red_after_ha?: number });
-                        const n = m.reduce((x, y) => x + (y.slid_pivots || 0), 0), left = m.reduce((x, y) => x + (y.red_after_ha || 0), 0);
-                        return (<>
-                          {left > 0.05 && <div className="flex justify-between gap-2"><span>{t("Rimaste sotto i cerchi dei pivot")}</span><b className="whitespace-nowrap">{uHa(left, left < 10 ? 1 : 0)}</b></div>}
-                          {n > 0 && <div className="text-brand-darker mt-1" data-slid-pivots>{t("Spostati {n} pivot per evitarle, a parità di superficie irrigata.", { n })}</div>}
-                        </>);
-                      })()}
-                    </div>
-                  );
-                })()}
                 {renderPowerSupply()}
               </div>
             )}
