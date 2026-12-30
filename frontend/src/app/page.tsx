@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.373";
+const REV = "v0.6.374";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1679,12 +1679,18 @@ export default function Page() {
   }), [watercourses]);
   const lakeCut = useRef(new Map<string, number>());
   // m² di invasi dentro un anello (campo, cerchio di un pivot…)
-  const lakeM2In = (ring: number[][]): number => {
-    if (!lakeRings.length || ring.length < 4) return 0;
+  // extra: altri laghi (es. gli invasi delle dighe trovate e non ancora salvate)
+  const lakeM2In = (ring: number[][], extra: number[][][] = [], onlyExtra = false): number => {
+    const ex = extra.filter((r) => r.length >= 4).map((r) => {
+      let a = 180, b = 90, c = -180, d = -90; for (const p of r) { if (p[0] < a) a = p[0]; if (p[1] < b) b = p[1]; if (p[0] > c) c = p[0]; if (p[1] > d) d = p[1]; }
+      return { ring: r, bb: [a, b, c, d] };
+    });
+    const pool = onlyExtra ? ex : [...lakeRings, ...ex];
+    if (!pool.length || ring.length < 4) return 0;
     let a = 180, b = 90, c = -180, d = -90; for (const p of ring) { if (p[0] < a) a = p[0]; if (p[1] < b) b = p[1]; if (p[0] > c) c = p[0]; if (p[1] > d) d = p[1]; }
-    const hit = lakeRings.filter((x) => !(x.bb[0] > c || x.bb[2] < a || x.bb[1] > d || x.bb[3] < b));
+    const hit = pool.filter((x) => !(x.bb[0] > c || x.bb[2] < a || x.bb[1] > d || x.bb[3] < b));
     if (!hit.length) return 0;
-    const key = JSON.stringify([ring.length, ring[0], ring[ring.length >> 1], a, b, c, d, hit.map((x) => x.bb)]);
+    const key = JSON.stringify([ring.length, ring[0], ring[ring.length >> 1], a, b, c, d, hit.map((x) => [x.bb, x.ring.length])]);
     const got = lakeCut.current.get(key); if (got != null) return got;
     let m2 = 0;
     try {
@@ -11212,7 +11218,8 @@ export default function Page() {
   function saveDamSite(d0: api.DamSite) {
     const d = damSiteAt(d0);
     const name = damSavedName(d.id), bodyName = `${t("Rilevato")} ${name}`;
-    const ring = d.lake.coordinates[0] as GLL[];
+    const ring = (d.lake?.coordinates?.[0] ?? []) as GLL[];
+    if (ring.length < 4) { setMsg(t("Contorno del lago non disponibile: ripeti la ricerca delle dighe.")); return; }
     const c = ringCentroid(ring);
     const host = fields.filter((f) => !f.hidden && pointInRing(c, f.geom.coordinates[0] as GLL[]))
       .sort((a, b) => polyAreaM2(a.geom.coordinates) - polyAreaM2(b.geom.coordinates))[0]
@@ -11798,9 +11805,14 @@ export default function Page() {
     const pl = planOf(f), own = fieldCrops[cropFKey(f)] ?? [];
     const ck = (pl?.crop ?? (own.length === 1 ? own[0] : "")) || cropsOfField(f).reduce((b, x) => (!b || x.kc > cropOf(b).kc ? x.key : b), "");
     if (!ck) return null;
-    const ha = pl ? planRows(f, pl).plantedHa : polyAreaM2(f.geom.coordinates) / 10000;
+    // invasi nel campo: laghi disegnati e dighe salvate (i filari li evitano già), più i laghi delle dighe trovate e non salvate
+    const r0 = f.geom.coordinates[0] as number[][];
+    const damLakes = (damRes?.sites ?? []).filter((d) => !watercourses.some((w) => w.dam === d.id)).map((d) => (damSiteAt(d).lake?.coordinates?.[0] ?? []) as number[][]).filter((r) => r.length >= 4);
+    const gross0 = pl ? planRows(f, pl).plantedHa : polyAreaM2(f.geom.coordinates) / 10000;
+    const lakeHa = (pl ? lakeM2In(r0, damLakes, true) : lakeM2In(r0, damLakes)) / 1e4;
+    const ha = Math.max(0, gross0 - lakeHa);
     const w = fieldWaterCalc(f, ck, ha);
-    return w ? { f, ck, ...w } : null;
+    return w ? { f, ck, ...w, lakeHa: pl ? lakeM2In(r0, damLakes) / 1e4 : lakeHa } : null;
   }
   // somma dei campi: acqua della stagione, mesi in cui serve, m³ di punta al giorno
   function farmWater(only?: Set<number>) {
@@ -11829,8 +11841,11 @@ export default function Page() {
       <div className="space-y-1" data-farm-water>
         <table className="w-full text-[11px]"><tbody>
           {FW.per.map((w) => (
-            <tr key={w.f.id}><td className="text-brand-darker pr-1 truncate max-w-[7rem]">{w.f.name}</td><td className="text-sage-dark">{t(w.c.label)} · {uHa(w.ha, 1)}</td>
+            <tr key={w.f.id}><td className="text-brand-darker pr-1 truncate max-w-[7rem]">{w.f.name}</td><td className="text-sage-dark">{t(w.c.label)} · {uHa(w.ha, 1)}
+              {w.lakeHa > 0.05 && <span className="block text-[10px] text-sky-700" data-farm-lake>{t("invasi tolti: {a}", { a: uHa(w.lakeHa, 1) })}</span>}</td>
               <td className="text-sage-dark whitespace-nowrap">{monL(w.mon[0])}–{monL(w.mon[w.n - 1])}</td><td className="text-right tabular-nums font-semibold text-brand-darker">{n0(w.seasonM3)} m³</td></tr>))}
+          {FW.per.some((w) => w.lakeHa > 0.05) && <tr className="border-t border-black/10"><td className="text-sky-700" colSpan={3}>{t("Superficie degli invasi, tolta dagli ettari irrigui")}</td>
+            <td className="text-right tabular-nums font-semibold text-sky-700" data-farm-lake-tot>{uHa(FW.per.reduce((a, w) => a + w.lakeHa, 0), 1)}</td></tr>}
           <tr className="border-t border-black/10"><td className="font-semibold text-brand-darker" colSpan={3}>{t("Stagione, tutti i campi")}</td><td className="text-right tabular-nums font-bold text-brand-darker" data-farm-water-tot>{n0(FW.seasonM3)} m³</td></tr>
         </tbody></table>
         <p className="text-[10px] text-sage-dark leading-snug">{t("Dalla coltura e dalla stagione di ogni campo (pagina Campi): l'invaso deve avere tutta l'acqua della stagione irrigua, più l'evaporazione di quei mesi. Punta {p} m³ al giorno.", { p: n0(FW.peakDayM3) })}{" "}

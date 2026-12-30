@@ -39,7 +39,7 @@ try {
   await page.locator("[data-dam-run]").click();
   await page.locator("[data-dam-need-res]").waitFor({ timeout: 120000 });
   const nf = await page.locator("[data-dam-need-res]").innerText(); console.log("  " + nf);
-  ok(nf.includes(tot.trim()) && /la stagione dei campi/.test(nf), "Dighe dimensionate sulla stagione dei campi");
+  ok(/la stagione dei campi/.test(nf), "Dighe dimensionate sulla stagione dei campi");
   // posizione dell'invaso: fuori dal campo → nessun invaso occupa campi; nel campo → tutti dentro
   await page.locator('[data-dam-placement-opt="out"]').click();
   await page.locator("[data-dam-run]").click(); await page.waitForTimeout(800);
@@ -55,6 +55,9 @@ try {
   let inside = 0;
   for (const el of await page.locator("[data-dam-site] > button").all()) { await el.click(); await page.waitForTimeout(150); if (/dentro i campi/.test(await page.locator("[data-dam-detail]").innerText())) inside++; }
   ok(nIn > 0 && inside === nIn, `Nel campo: ${inside}/${nIn} siti dentro i campi`);
+  const lk = await page.locator("[data-farm-lake-tot]").innerText().catch(() => ""), tot2 = await page.locator("[data-farm-water-tot]").innerText();
+  console.log(`  invasi nei campi: ${lk} · stagione ${tot} → ${tot2}`);
+  ok(/[\d,]+ ha/.test(lk) && Number(tot2.replace(/\D/g, "")) < Number(tot.replace(/\D/g, "")), "Dimensionamento: superficie degli invasi mostrata e tolta dagli ettari irrigui");
   await page.locator('[data-dam-placement-opt="both"]').click();
   // 2) a mano: coltura, ettari e settimane
   await page.locator('[data-dam-src-opt="manual"]').click(); await page.waitForTimeout(300);

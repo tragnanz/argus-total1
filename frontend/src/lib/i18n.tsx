@@ -3642,6 +3642,9 @@ const EN: Dict = {
   "Togli dal progetto": "Remove from project",
   "Distanza di pivot e filari da laghi e invasi": "Distance of pivots and rows from lakes and reservoirs",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Gross area {g} ha · excluded {e} ha · reservoirs {l} ha · net {n} ha",
+  "invasi tolti: {a}": "reservoirs removed: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Reservoir area, deducted from irrigated hectares",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Lake outline not available: run the dam search again.",
 };
 
 const FR: Dict = {
@@ -7246,6 +7249,9 @@ const FR: Dict = {
   "Togli dal progetto": "Retirer du projet",
   "Distanza di pivot e filari da laghi e invasi": "Distance des pivots et rangs aux lacs et retenues",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Surface brute {g} ha · exclue {e} ha · retenues {l} ha · nette {n} ha",
+  "invasi tolti: {a}": "retenues déduites : {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Surface des retenues, déduite des hectares irrigués",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Contour du lac indisponible : relancez la recherche des barrages.",
 };
 
 const ES: Dict = {
@@ -10850,6 +10856,9 @@ const ES: Dict = {
   "Togli dal progetto": "Quitar del proyecto",
   "Distanza di pivot e filari da laghi e invasi": "Distancia de pivots y filas a lagos y embalses",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Superficie bruta {g} ha · excluida {e} ha · embalses {l} ha · neta {n} ha",
+  "invasi tolti: {a}": "embalses descontados: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Superficie de los embalses, descontada de las hectáreas regadas",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Contorno del lago no disponible: repite la búsqueda de presas.",
 };
 
 const PT: Dict = {
@@ -14454,6 +14463,9 @@ const PT: Dict = {
   "Togli dal progetto": "Retirar do projeto",
   "Distanza di pivot e filari da laghi e invasi": "Distância de pivôs e linhas a lagos e albufeiras",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Área bruta {g} ha · excluída {e} ha · albufeiras {l} ha · líquida {n} ha",
+  "invasi tolti: {a}": "albufeiras descontadas: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Área das albufeiras, descontada dos hectares regados",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Contorno do lago indisponível: repita a pesquisa de barragens.",
 };
 
 const RO: Dict = {
@@ -18060,6 +18072,9 @@ const RO: Dict = {
   "Togli dal progetto": "Scoate din proiect",
   "Distanza di pivot e filari da laghi e invasi": "Distanța pivoților și rândurilor față de lacuri și acumulări",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Suprafață brută {g} ha · exclusă {e} ha · acumulări {l} ha · netă {n} ha",
+  "invasi tolti: {a}": "acumulări scăzute: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Suprafața acumulărilor, scăzută din hectarele irigate",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Conturul lacului nu este disponibil: repetă căutarea barajelor.",
 };
 
 const KK: Dict = {
@@ -21666,6 +21681,9 @@ const KK: Dict = {
   "Togli dal progetto": "Жобадан алып тастау",
   "Distanza di pivot e filari da laghi e invasi": "Пивоттар мен қатарлардың көлдер мен су қоймаларынан қашықтығы",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Жалпы ауданы {g} га · шығарылғаны {e} га · су қоймалары {l} га · таза {n} га",
+  "invasi tolti: {a}": "шегерілген су қоймалары: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Су қоймаларының ауданы, суармалы гектарлардан шегерілді",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Көл контуры жоқ: бөгеттерді іздеуді қайталаңыз.",
 };
 
 const AR: Dict = {
@@ -25270,6 +25288,9 @@ const AR: Dict = {
   "Togli dal progetto": "إزالة من المشروع",
   "Distanza di pivot e filari da laghi e invasi": "مسافة المحاور الدوارة والصفوف عن البحيرات والخزانات",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "المساحة الإجمالية {g} هكتار · المستبعدة {e} هكتار · الخزانات {l} هكتار · الصافية {n} هكتار",
+  "invasi tolti: {a}": "الخزانات المطروحة: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "مساحة الخزانات، مطروحة من الهكتارات المروية",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "حدود البحيرة غير متاحة: أعد البحث عن السدود.",
 };
 
 const ZH: Dict = {
@@ -28876,6 +28897,9 @@ const ZH: Dict = {
   "Togli dal progetto": "从项目中移除",
   "Distanza di pivot e filari da laghi e invasi": "中心支轴和种植行与湖泊、水库的距离",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "毛面积 {g} 公顷 · 排除 {e} 公顷 · 水库 {l} 公顷 · 净面积 {n} 公顷",
+  "invasi tolti: {a}": "已扣除水库：{a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "水库面积，已从灌溉公顷中扣除",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "湖泊轮廓不可用：请重新搜索水坝。",
 };
 
 const HU: Dict = {
@@ -32482,6 +32506,9 @@ const HU: Dict = {
   "Togli dal progetto": "Eltávolítás a projektből",
   "Distanza di pivot e filari da laghi e invasi": "Pivotok és sorok távolsága a tavaktól és tározóktól",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Bruttó terület {g} ha · kizárt {e} ha · tározók {l} ha · nettó {n} ha",
+  "invasi tolti: {a}": "levont tározók: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "A tározók területe, levonva az öntözött hektárokból",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "A tó körvonala nem érhető el: futtasd újra a gátkeresést.",
 };
 
 const ID: Dict = {
@@ -36088,6 +36115,9 @@ const ID: Dict = {
   "Togli dal progetto": "Hapus dari proyek",
   "Distanza di pivot e filari da laghi e invasi": "Jarak pivot dan baris dari danau dan waduk",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Luas kotor {g} ha · dikecualikan {e} ha · waduk {l} ha · bersih {n} ha",
+  "invasi tolti: {a}": "waduk dikurangi: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Luas waduk, dikurangi dari hektar irigasi",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Garis danau tidak tersedia: ulangi pencarian bendungan.",
 };
 
 const DE: Dict = {
@@ -39688,6 +39718,9 @@ const DE: Dict = {
   "Togli dal progetto": "Aus dem Projekt entfernen",
   "Distanza di pivot e filari da laghi e invasi": "Abstand von Pivots und Reihen zu Seen und Speichern",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Bruttofläche {g} ha · ausgeschlossen {e} ha · Speicher {l} ha · netto {n} ha",
+  "invasi tolti: {a}": "abgezogene Speicher: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Fläche der Speicher, von den bewässerten Hektar abgezogen",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Seeumriss nicht verfügbar: Dammsuche erneut ausführen.",
 };
 
 const PL: Dict = {
@@ -43290,6 +43323,9 @@ const PL: Dict = {
   "Togli dal progetto": "Usuń z projektu",
   "Distanza di pivot e filari da laghi e invasi": "Odległość pivotów i rzędów od jezior i zbiorników",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Powierzchnia brutto {g} ha · wykluczona {e} ha · zbiorniki {l} ha · netto {n} ha",
+  "invasi tolti: {a}": "odjęte zbiorniki: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Powierzchnia zbiorników, odjęta od hektarów nawadnianych",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Kontur jeziora niedostępny: powtórz wyszukiwanie zapór.",
 };
 
 const BG: Dict = {
@@ -46892,6 +46928,9 @@ const BG: Dict = {
   "Togli dal progetto": "Премахни от проекта",
   "Distanza di pivot e filari da laghi e invasi": "Разстояние на пивотите и редовете от езера и язовири",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Брутна площ {g} ха · изключена {e} ха · язовири {l} ха · нетна {n} ха",
+  "invasi tolti: {a}": "извадени язовири: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Площ на язовирите, извадена от напояваните хектари",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Контурът на езерото не е наличен: повтори търсенето на стени.",
 };
 
 const RU: Dict = {
@@ -50494,6 +50533,9 @@ const RU: Dict = {
   "Togli dal progetto": "Убрать из проекта",
   "Distanza di pivot e filari da laghi e invasi": "Расстояние пивотов и рядов от озёр и водохранилищ",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Площадь брутто {g} га · исключено {e} га · водоёмы {l} га · нетто {n} га",
+  "invasi tolti: {a}": "вычтены водоёмы: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Площадь водоёмов, вычтена из орошаемых гектаров",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Контур озера недоступен: повторите поиск плотин.",
 };
 
 const AF: Dict = {
@@ -54096,6 +54138,9 @@ const AF: Dict = {
   "Togli dal progetto": "Verwyder uit projek",
   "Distanza di pivot e filari da laghi e invasi": "Afstand van spilpunte en rye tot mere en opgaardamme",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Bruto oppervlak {g} ha · uitgesluit {e} ha · damme {l} ha · netto {n} ha",
+  "invasi tolti: {a}": "damme afgetrek: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Oppervlak van die damme, afgetrek van die besproeide hektaar",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Meeromtrek nie beskikbaar nie: soek weer na damme.",
 };
 
 const MS: Dict = {
@@ -57698,6 +57743,9 @@ const MS: Dict = {
   "Togli dal progetto": "Buang dari projek",
   "Distanza di pivot e filari da laghi e invasi": "Jarak pivot dan barisan dari tasik dan takungan",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Keluasan kasar {g} ha · dikecualikan {e} ha · takungan {l} ha · bersih {n} ha",
+  "invasi tolti: {a}": "takungan ditolak: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Keluasan takungan, ditolak daripada hektar diairi",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Garis tasik tidak tersedia: ulang carian empangan.",
 };
 
 const VI: Dict = {
@@ -61300,6 +61348,9 @@ const VI: Dict = {
   "Togli dal progetto": "Gỡ khỏi dự án",
   "Distanza di pivot e filari da laghi e invasi": "Khoảng cách của pivot và hàng cây tới hồ và hồ chứa",
   "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Diện tích gộp {g} ha · loại trừ {e} ha · hồ chứa {l} ha · thực {n} ha",
+  "invasi tolti: {a}": "đã trừ hồ chứa: {a}",
+  "Superficie degli invasi, tolta dagli ettari irrigui": "Diện tích hồ chứa, trừ khỏi số ha tưới",
+  "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Không có đường viền hồ: hãy tìm đập lại.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
