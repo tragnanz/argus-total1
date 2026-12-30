@@ -35,7 +35,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.366";
+const REV = "v0.6.367";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -91,6 +91,9 @@ const CROP_LIST: { key: string; label: string; kc: number; tree?: boolean }[] = 
   { key: "ciliegio", label: "Ciliegio", kc: 0.95, tree: true },
   { key: "susino", label: "Susino", kc: 0.9, tree: true },
   { key: "agrumi", label: "Agrumi", kc: 0.65, tree: true },
+  // tropicali: mango (letteratura 0,75–0,90 a metà stagione) e ananas (FAO-56: 0,30 con suolo nudo, fino a 0,5 inerbito)
+  { key: "mango", label: "Mango", kc: 0.85, tree: true },
+  { key: "ananas", label: "Ananas", kc: 0.3, tree: true },
   { key: "altro", label: "Altro", kc: 1.1 },
 ];
 const DEFAULT_KC = 1.15;   // Kc di partenza delle impostazioni del campo (finché non si sceglie la coltura)
@@ -115,6 +118,9 @@ const TREE: Record<string, TreeSpec> = {
   ciliegio: { row: 4.5, plant: 2.5, lines: 1, emSp: 0.75, emQ: 2 },
   susino: { row: 4.5, plant: 2.5, lines: 1, emSp: 0.75, emQ: 2 },
   agrumi: { row: 5, plant: 3, lines: 2, emSp: 0.8, emQ: 2 },
+  mango: { row: 8, plant: 5, lines: 2, emSp: 1, emQ: 4 },
+  // ananas su prose a doppia fila: prose a 1,5 m, una pianta ogni 0,15 m lungo la prosa (due file a 0,30 m) ≈ 44.000/ha, un'ala per prosa
+  ananas: { row: 1.5, plant: 0.15, lines: 1, emSp: 0.3, emQ: 1 },
 };
 // Consigli di impianto per gruppo di coltura (solo consigli): raccolta, tratto massimo del filare fra due
 // capezzagne (L), larghezza delle capezzagne interne (W) e di testata (HL) per girare con le macchine.
@@ -122,7 +128,7 @@ type TreeGroup = "vite" | "uvatavola" | "olivo" | "superint" | "guscio" | "frutt
 const TREE_GROUP: Record<string, TreeGroup> = {
   vite_vino: "vite", vite_tavola: "uvatavola", olivo: "olivo", olivo_int: "olivo", olivo_sint: "superint",
   mandorlo: "guscio", nocciolo: "guscio", noce: "guscio", pistacchio: "guscio",
-  melo: "frutta", pero: "frutta", pesco: "frutta", albicocco: "frutta", ciliegio: "frutta", susino: "frutta", agrumi: "frutta" };
+  melo: "frutta", pero: "frutta", pesco: "frutta", albicocco: "frutta", ciliegio: "frutta", susino: "frutta", agrumi: "frutta", mango: "frutta", ananas: "frutta" };
 type HarvestRule = { L: number; W: number; HL: number };
 const HARVEST: Record<TreeGroup, { def: "man" | "mec"; man: HarvestRule; mec: HarvestRule | null }> = {
   vite: { def: "mec", man: { L: 120, W: 5, HL: 6 }, mec: { L: 300, W: 6, HL: 8 } },
@@ -11511,7 +11517,7 @@ export default function Page() {
       </div>);
   }
   // Consumo d'acqua della coltura del campo: giorno, settimana e stagione dal clima del sito (ET₀ × Kc − pioggia utile) / efficienza
-  const SEASON_LEN: Record<string, number> = { canna: 12, mais: 5, medica: 8, cereali: 5, ortive: 4, nocciolo: 6, noce: 6, melo: 6 };
+  const SEASON_LEN: Record<string, number> = { canna: 12, mais: 5, medica: 8, cereali: 5, ortive: 4, nocciolo: 6, noce: 6, melo: 6, mango: 6, ananas: 12 };
   const [cropSeason, setCropSeason] = useState<Record<string, { s: number; n: number }>>({});
   const siteClimMonthly = () => (siteClimNow?.eto_month_mm?.length === 12 ? siteClimNow : null) ?? (fields.map((x) => (x.lay as { climate?: { eto_month_mm?: number[]; rain_month_mm?: number[] } } | null | undefined)?.climate)
     .find((x) => x && x.eto_month_mm?.length === 12 && x.rain_month_mm?.length === 12) as { eto_month_mm: number[]; rain_month_mm: number[]; source?: string } | undefined) ?? null;
