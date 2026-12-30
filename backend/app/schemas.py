@@ -71,6 +71,35 @@ class AreaIn(BaseModel):
     kind: str = "field"                  # "field" | "macro"
 
 
+class TreeArea(BaseModel):
+    """Un campo (o sotto-area) nel salvataggio unico: `ref` è il riferimento usato dal
+    frontend, `id` l'area già salvata (assente se il campo è nuovo)."""
+    ref: int
+    id: int | None = None
+    parent_ref: int | None = None
+    name: str
+    geojson: GeoPolygon
+    area_ha: float | None = None
+    kind: str = "field"
+
+
+class TreeLayer(BaseModel):
+    kind: str
+    name: str
+    data: dict[str, Any]
+
+
+class TreeIn(BaseModel):
+    areas: list[TreeArea]            # i padri prima dei figli
+    layers: list[TreeLayer] = []     # dentro `data`, "@ref:N" diventa l'id dell'area N
+    replace_kinds: list[str] = []    # tipi di livello da sostituire
+    known: list[int] = []            # aree che questa finestra conosceva: quelle non più presenti si eliminano
+
+
+class TreeOut(BaseModel):
+    ids: dict[int, int]              # ref → id area
+
+
 class AreaPatch(BaseModel):
     name: str | None = None
     geojson: GeoPolygon | None = None

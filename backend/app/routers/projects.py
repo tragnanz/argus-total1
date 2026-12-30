@@ -8,11 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Area, Client, Project, User
+from ..models import Area, Client, Project, ProjectLayer, User
 from ..security import get_current_user
 from .field import keep_field_data
 from ..access import own_area, own_client, own_project, visible_projects_query
-from ..schemas import (AreaIn, AreaOut, AreaPatch, ClientIn, ClientOut,
+from ..schemas import (TreeIn, TreeOut, AreaIn, AreaOut, AreaPatch, ClientIn, ClientOut,
                        ClientPatch, ProjectIn, ProjectOut, ProjectPatch)
 
 router = APIRouter(prefix="/api", tags=["projects"])
@@ -152,6 +152,81 @@ def create_area(body: AreaIn, db: Session = Depends(get_db), user: User = Depend
              parent_area_id=body.parent_area_id, kind=body.kind or "field")
     db.add(a); db.commit(); db.refresh(a)
     return _area_out(a)
+
+
+def _resolve_refs(x, ids: dict[int, int]):
+    """Sostituisce "@ref:N" (valori e chiavi) con l'id dell'area salvata; se manca, None."""
+    def one(s: str):
+        return ids.get(int(s[5:]))
+    if isinstance(x, str):
+        return one(x) if x.startswith("@ref:") else x
+    if isinstance(x, list):
+        return [_resolve_refs(v, ids) for v in x]
+    if isinstance(x, dict):
+        out = {}
+        for k, v in x.items():
+            if k.startswith("@ref:"):
+                i = one(k)
+                if i is None:
+                    continue
+                k = str(i)
+            out[k] = _resolve_refs(v, ids)
+        return out
+    return x
+
+
+@router.put("/projects/{project_id}/tree", response_model=TreeOut)
+def save_tree(project_id: int, body: TreeIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Salva campi e livelli in UNA transazione: o passa tutto o non cambia niente.
+
+    I campi già salvati si aggiornano tenendo il loro id: un salvataggio interrotto
+    o due finestre aperte non possono più lasciare due copie degli stessi campi."""
+    own_project(db, user, project_id)
+    # un salvataggio alla volta per progetto
+    db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
+    if len({a.ref for a in body.areas}) != len(body.areas):
+        raise HTTPException(400, "Riferimenti ripetuti")
+    cur = {a.id: a for a in db.scalars(select(Area).where(Area.project_id == project_id)).all()}
+    ids: dict[int, int] = {}
+    used: set[int] = set()
+    same: set[tuple[str, str]] = set()
+    for n in body.areas:
+        parent = None
+        if n.parent_ref is not None:
+            parent = ids.get(n.parent_ref)
+            if parent is None:
+                raise HTTPException(400, "Area padre inesistente")
+        a = cur.get(n.id) if n.id is not None and n.id not in used else None
+        gj = n.geojson.model_dump_json()
+        if a is None:
+            a = Area(project_id=project_id)
+            db.add(a)
+        a.name, a.geojson, a.area_ha, a.kind, a.parent_area_id = n.name, gj, n.area_ha, n.kind or "field", parent
+        db.flush()
+        ids[n.ref] = a.id
+        used.add(a.id)
+        same.add((n.name, gj))
+    # Via i campi tolti in questa finestra e le copie identiche di quelli appena
+    # salvati; un campo aggiunto da un'altra finestra, che questa non ha mai visto, resta.
+    known = set(body.known)
+    drop = {i for i, a in cur.items() if i not in used and (i in known or (a.name, a.geojson) in same)}
+    for i, a in cur.items():
+        if i not in used and i not in drop and a.parent_area_id in drop:
+            a.parent_area_id = None
+    for i in drop:
+        cur[i].parent_area_id = None
+    db.flush()
+    for i in drop:
+        db.delete(cur[i])
+    kinds = set(body.replace_kinds) | {x.kind for x in body.layers}
+    for x in db.scalars(select(ProjectLayer).where(ProjectLayer.project_id == project_id)).all():
+        if x.kind in kinds:
+            db.delete(x)
+    for x in body.layers:
+        db.add(ProjectLayer(project_id=project_id, kind=x.kind, name=x.name,
+                            data=json.dumps(_resolve_refs(x.data, ids))))
+    db.commit()
+    return TreeOut(ids=ids)
 
 
 @router.get("/areas/{area_id}", response_model=AreaOut)
