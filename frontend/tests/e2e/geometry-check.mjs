@@ -65,11 +65,24 @@ try {
   const vtxt = await lk.locator("[data-geo-lake-vol]").innerText(); const v = Number(vtxt.replace(/\D/g, ""));
   console.log(`  invaso ${ha} ha × 4 m = ${vtxt}`);
   ok(Math.abs(v - ha * 4e4) <= Math.max(200, ha * 4e4 * 0.01), `Volume dalla profondità media: ${vtxt}`);
+  const netL = await page.locator("[data-geo-net]").innerText(); console.log("  " + netL);
+  ok(/invasi 1,[78] ha · netta 109,[67] ha/.test(netL), "Gli ettari dell'invaso si tolgono dalla superficie netta");
   await page.screenshot({ path: path.join(SH, "g1b_invaso.png") });
+  // clic sull'invaso dalla mappa, da un'altra pagina: si aprono le sue impostazioni in Geometria
+  await page.locator('button[title="Clima"]').first().click(); await page.waitForTimeout(600);
+  await page.mouse.click(px, py); await page.waitForTimeout(900);
+  ok(await page.locator("[data-geometry]").isVisible() && await page.locator("[data-geo-lake].ring-2").count() === 1, "Clic sull'invaso nella mappa: si aprono le sue impostazioni");
+  ok(await page.evaluate(() => document.activeElement?.hasAttribute("data-geo-lake-depth")), "Profondità media pronta da modificare");
   // i filari la evitano
   await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(1200);
   const pl1 = await plants();
   ok(pl1 > 0 && pl1 < pl0, `Filari: piante ${pl0} → ${pl1} dopo l'area esclusa`);
+  // distanza dai laghi e invasi: i filari si allontanano dall'invaso
+  await page.locator('button[title="Geometria"]').first().click(); await page.waitForTimeout(500);
+  const bIn = page.locator("[data-geo-lake-buf]"); await bIn.click({ clickCount: 3 }); await bIn.fill("60"); await bIn.press("Tab"); await page.waitForTimeout(300);
+  await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(1500);
+  const pl2 = await plants();
+  ok(pl2 > 0 && pl2 < pl1, `Filari a 60 m dall'invaso: piante ${pl1} → ${pl2}`);
   // divisione in 2 × 1 parti uguali
   await page.locator('button[title="Geometria"]').first().click(); await page.waitForTimeout(500);
   await page.locator("[data-geo-along]").fill("2"); await page.locator("[data-geo-across]").fill("1"); await page.waitForTimeout(300);

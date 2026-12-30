@@ -210,8 +210,8 @@ try {
     await page.locator("div[data-dam-model]").screenshot({ path: path.join(SH, "d_model.png") });
     await page.setViewportSize({ width: 1700, height: 950 }); await page.waitForTimeout(500);
     await page.locator('[data-dam-page="siti"]').click(); await page.waitForTimeout(300);
-    await page.locator("[data-dam-towater]").first().click(); await page.waitForTimeout(600);
-    ok(/aggiunto agli invasi ✓/.test(await page.locator("body").innerText()), "Invaso aggiunto ai corsi d'acqua");
+    await page.locator("[data-dam-save]").first().click(); await page.waitForTimeout(600);
+    ok(/salvata nel progetto ✓/.test(await page.locator("body").innerText()) && await page.locator("[data-dam-saved]").count() === 1, "Diga salvata nel progetto (invaso + rilevato escluso)");
     // sito dell'utente: punto della diga accanto alla D1
     const ax = await page.evaluate(() => { for (const el of document.querySelectorAll("path.argus-dam-axis")) { const b = el.getBoundingClientRect(); const cx = b.x + b.width / 2, cy = b.y + b.height / 2; if (cx > 380 && cx < 1250 && cy > 120 && cy < 880) return { x: b.x, y: b.y, width: b.width, height: b.height }; } return null; })
       ?? await page.locator("path.argus-dam-axis").first().boundingBox();   // un asse visibile nella mappa
@@ -259,6 +259,10 @@ try {
     ok(ids.length === n0 - 1 && !ids.includes(delId), `Invaso D${delId} eliminato: restano ${ids.join(", ")}`);
     ok(!(await page.locator(".argus-dam-label", { hasText: new RegExp(`^D${delId}$`) }).count()), "Tolto anche dalla mappa");
     ok(await page.locator("[data-dam-site]:has([data-dam-detail])").getAttribute("data-dam-site") === ids[0], `Scheda aperta sul primo invaso rimasto (D${ids[0]})`);
+    // salvataggio della diga nel progetto: invaso + rilevato come area esclusa
+    if (await page.locator("[data-dam-save]").count()) { await page.locator("[data-dam-save]").click(); await page.waitForTimeout(700); }
+    ok(await page.locator("[data-dam-saved]").count() === 1, `Diga D${ids[0]} salvata nel progetto`);
+    globalThis.__savedDam = Number(ids[0]);
   }
   // nomi di cliente e progetto modificabili
   await page.locator('[data-rename="client"]').click();
@@ -268,6 +272,13 @@ try {
   const cls = await call("/clients", null, tok, "GET"), prs = await call(`/projects`, null, tok, "GET");
   ok(cls.some((c) => c.id === cl.id && c.name === CN + " srl") && prs.some((x) => x.id === p.id && x.name === PN + " – diga"), "Cliente e progetto rinominati");
   ok(await page.locator(`option:text-is("${PN} – diga")`).count() === 1 && await page.locator(`select:has(option:text-is("${CN} srl"))`).inputValue() === String(cl.id), "Nomi nuovi nelle tendine, selezione invariata");
+  {
+    const lays = await call(`/projects/${p.id}/layers`, null, tok, "GET");
+    const L = Array.isArray(lays) ? lays : lays.items || [];
+    const wi = (L.find((l) => l.kind === "waters")?.data?.items || []).find((w) => w.dam === globalThis.__savedDam);
+    const ex = Object.values(L.find((l) => l.kind === "styles")?.data?.excl || {}).flat().filter((e) => e.dam === globalThis.__savedDam);
+    ok(wi && wi.role === "pond" && wi.depth_m > 0, `Diga salvata: invaso ${wi ? wi.area_ha + " ha, prof. media " + wi.depth_m + " m" : "assente"}, rilevato escluso in ${ex.length} campi (la D1 è fuori dai campi)`);
+  }
   const pj = await call(`/projects/${p.id}`, null, tok, "GET");
   console.log("  impostazioni del progetto: " + Math.round(JSON.stringify(pj.settings).length / 1000) + " kB, dighe " + Math.round(JSON.stringify(pj.settings?.dams ?? {}).length / 1000) + " kB");
   const dm = pj.settings?.dams;

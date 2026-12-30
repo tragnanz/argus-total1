@@ -13,6 +13,7 @@ import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import DamCombo from "@/components/DamCombo";
 import { shapeRing, rectFromAxis } from "@/lib/pondmodel";
 import polygonClipping from "polygon-clipping";
+import { bufferRings } from "@/lib/geobuf";
 import { joinTouchingWater } from "@/lib/waterjoin";
 import { shortestPipes, mergeIntakes } from "@/lib/ewpipes";
 import { shapefileZip, wedge, type ShpFeature } from "@/lib/shapefile";
@@ -35,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.371";
+const REV = "v0.6.373";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -265,7 +266,7 @@ type Field = {
   style?: { color?: string; fillColor?: string; fillOpacity?: number };   // stile perimetro/riempimento
   level?: "area" | "campo";            // AREA = disegnata/importata dall'utente; CAMPO = generata dal sistema dopo l'analisi
   score?: number;                      // idoneità media (solo per i CAMPO generati dall'analisi)
-  excl?: { name: string; geom: Polygon }[];   // aree escluse disegnate a mano (case, boschetti, tare): pivot e filari le evitano
+  excl?: { name: string; geom: Polygon; dam?: number }[];   // aree escluse disegnate a mano (case, boschetti, tare): pivot e filari le evitano
 };
 
 // Wrapper front-end con visibilità per-oggetto e proprietario (campo) per il
@@ -277,7 +278,7 @@ type WaterL = Watercourse & { hidden?: boolean; uid?: number; owner?: number; fo
   // idraulica per la stima della portata (Manning): profondità a larghezza tipica, pendenza del fondo,
   // scabrezza; quote degli estremi dal DEM; portata nota inserita a mano
   // laghi e invasi disegnati in Geometria: role = lago naturale o invaso artificiale; per i bacini depth_m = profondità media
-  role?: "lake" | "pond";
+  role?: "lake" | "pond"; dam?: number;   // dam: diga salvata dalla pagina Dighe (D1…)
   depth_m?: number; slope_pm?: number; slope_from?: "dem" | "manual"; z_hi?: number; z_lo?: number; manning_n?: number; q_known_ls?: number };
 // kind: assente/"existing" = strada preesistente tracciata o importata; "osm" = da
 // OpenStreetMap (preesistente); "service" = viabilità di servizio generata per i
@@ -1439,6 +1440,7 @@ export default function Page() {
 
   // ---- campi (multi-poligono) ----
   const [fields, setFields] = useState<Field[]>([]);
+  const fieldsRef = useRef<Field[]>([]); fieldsRef.current = fields;   // per i clic sulla mappa (callback registrate prima)
   const [activeId, setActiveId] = useState<number | null>(null);
   const [sameRules, setSameRules] = useState(true);
   const [gset, setGset] = useState<Settings>(DEFAULTS);
@@ -1669,6 +1671,41 @@ export default function Page() {
   // regole di disegno per i corsi d'acqua esistenti: i pivot li evitano (con una fascia di rispetto) o ci passano sopra
   const [waterRules, setWaterRules] = useState<Record<WaterCat, { over: boolean; buf: number }>>(WATER_RULES0);
   const waterRulesRef = useRef(waterRules); waterRulesRef.current = waterRules;
+  // ---- ettari degli invasi: si tolgono sempre dagli ettari irrigui ----
+  const lakeRings = useMemo(() => watercourses.filter((w) => !w.hidden && w.geojson.type === "Polygon").map((w) => {
+    const r = w.geojson.coordinates[0] as number[][];
+    let a = 180, b = 90, c = -180, d = -90; for (const p of r) { if (p[0] < a) a = p[0]; if (p[1] < b) b = p[1]; if (p[0] > c) c = p[0]; if (p[1] > d) d = p[1]; }
+    return { ring: r, bb: [a, b, c, d] };
+  }), [watercourses]);
+  const lakeCut = useRef(new Map<string, number>());
+  // m² di invasi dentro un anello (campo, cerchio di un pivot…)
+  const lakeM2In = (ring: number[][]): number => {
+    if (!lakeRings.length || ring.length < 4) return 0;
+    let a = 180, b = 90, c = -180, d = -90; for (const p of ring) { if (p[0] < a) a = p[0]; if (p[1] < b) b = p[1]; if (p[0] > c) c = p[0]; if (p[1] > d) d = p[1]; }
+    const hit = lakeRings.filter((x) => !(x.bb[0] > c || x.bb[2] < a || x.bb[1] > d || x.bb[3] < b));
+    if (!hit.length) return 0;
+    const key = JSON.stringify([ring.length, ring[0], ring[ring.length >> 1], a, b, c, d, hit.map((x) => x.bb)]);
+    const got = lakeCut.current.get(key); if (got != null) return got;
+    let m2 = 0;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const lakes = (polygonClipping.union as any)(...hit.map((x) => [x.ring])) as number[][][][];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const inter = polygonClipping.intersection([ring as [number, number][]], lakes as any);
+      m2 = inter.reduce((s, poly) => s + ringAreaM2(poly[0] as GLL[]) - poly.slice(1).reduce((h, hh) => h + ringAreaM2(hh as GLL[]), 0), 0);
+    } catch { m2 = 0; }
+    if (lakeCut.current.size > 2000) lakeCut.current.clear();
+    lakeCut.current.set(key, m2); return m2;
+  };
+  const fieldLakeHa = (f: Field) => lakeM2In(f.geom.coordinates[0] as number[][]) / 1e4;
+  // superficie irrigata di un pivot senza la parte sopra un invaso
+  const pvIrrM2 = (p: PivotItem) => {
+    const A = pvAreaM2(p);
+    if (!lakeRings.length) return A;
+    const R = p.r + Math.max(0, p.gun ?? 0), full = Math.PI * R * R;
+    const lk = lakeM2In(circleRing(p.lat, p.lng, R));
+    return Math.max(0, A - lk * Math.min(1, A / Math.max(1, full)));
+  };
   // SCARPATE: pendenza massima sotto tutto il cerchio del pivot (non solo al centro) e quota tollerata
   // valore da manuale (limite pratico del pivot, secondo il trasporto dell'acqua): canali a gravità ~2 %,
   // tubazioni in pressione ~12 %; si cambia solo sbloccando il campo («a mano»)
@@ -1908,6 +1945,7 @@ export default function Page() {
 
   const [tab, setTab] = useState("analisi");
   const tabRef = useRef(tab); tabRef.current = tab;
+  const [lakeFocus, setLakeFocus] = useState<number | null>(null);   // lago aperto dal clic sulla mappa
   // Menu verticale: clic su una voce apre la sua finestra; ri-clic sulla voce
   // attiva la chiude (mappa libera). Usato anche dai salti automatici di pagina.
   function goTab(k: string) { setTab(k); setRightMin(false); }
@@ -2331,6 +2369,8 @@ export default function Page() {
     const w = wcRef.current[i]; if (!w) return;
     const cur = waterSelRef.current;
     if (waterConnectRef.current && cur.idx != null && cur.idx !== i) { connectWater(cur.idx, i); return; }
+    // laghi e invasi (poligoni): fuori dalla pagina Fonte d'acqua il clic apre le loro impostazioni in Geometria
+    if (w.geojson.type === "Polygon" && tabRef.current !== "fonte") { openLakeSettings(i); return; }
     // un clic seleziona quel corso (anche nell'elenco a sinistra); un secondo clic sullo stesso lo deseleziona
     if (cur.idx === i) selectWater({ kind: null, idx: null });
     else selectWater({ kind: w.kind, idx: i });
@@ -10424,8 +10464,25 @@ export default function Page() {
   const planDefaults = (crop: string, az: number | null = null): FieldPlan => ({ crop, rowSp: TREE[crop].row, plantSp: TREE[crop].plant, headland: HEADLAND_M, az });
   // filari del campo (calcolo puro, in cache per campo e piano)
   const rowsCache = useRef(new Map<string, ReturnType<typeof dripLayout>>());
+  // laghi e invasi da evitare (con la distanza di rispetto della regola «Laghi, invasi e paludi»): diventano
+  // buchi per i filari, come le aree escluse
+  const basinBufs = useMemo(() => {
+    const buf = waterRules.basin.buf;
+    return watercourses.filter((w) => !w.hidden && w.geojson.type === "Polygon" && waterAvoided(w)).flatMap((w) =>
+      bufferRings(w.geojson.coordinates[0] as number[][], buf, true).map((r) => {
+        let a = 180, b = 90, c = -180, d = -90; for (const p of r) { if (p[0] < a) a = p[0]; if (p[1] < b) b = p[1]; if (p[0] > c) c = p[0]; if (p[1] > d) d = p[1]; }
+        return { ring: r as SysLL[], bb: [a, b, c, d] };
+      }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watercourses, waterRules]);
+  const fieldHoles = (f: Field): SysLL[][] => {
+    const r0 = f.geom.coordinates[0] as number[][];
+    let a = 180, b = 90, c = -180, d = -90; for (const p of r0) { if (p[0] < a) a = p[0]; if (p[1] < b) b = p[1]; if (p[0] > c) c = p[0]; if (p[1] > d) d = p[1]; }
+    return [...(f.excl ?? []).map((e) => e.geom.coordinates[0] as SysLL[]),
+      ...basinBufs.filter((x) => !(x.bb[0] > c || x.bb[2] < a || x.bb[1] > d || x.bb[3] < b)).map((x) => x.ring)];
+  };
   const planRows = (f: Field, pl: FieldPlan) => {
-    const holes = (f.excl ?? []).map((e) => e.geom.coordinates[0] as SysLL[]);
+    const holes = fieldHoles(f);
     const key = JSON.stringify([ringOf(f), pl.rowSp, pl.headland, pl.az, pl.alleyL ?? 0, pl.alleyW ?? 0, pl.laneL ?? 0, pl.laneW ?? 0, holes]);
     let L = rowsCache.current.get(key);
     if (!L) { L = dripLayout(ringOf(f), { latMax: 1e6, nSectors: 1, az: pl.az, rowSp: pl.rowSp, headland: pl.headland, alleyL: pl.alleyL, alleyW: pl.alleyW, laneL: pl.laneL, laneW: pl.laneW, holes }); if (rowsCache.current.size > 200) rowsCache.current.clear(); rowsCache.current.set(key, L); }
@@ -10552,7 +10609,7 @@ export default function Page() {
     const hd = Math.max(1, Math.min(24, hoursDay));
     const auto = Math.max(1, Math.floor(hd / Math.max(0.1, hSec)));
     const nSec = p.sectors > 0 ? p.sectors : auto;
-    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: pl ? pl.az : p.az, rowSp: pl ? rowSp : undefined, headland: pl ? pl.headland : 0, alleyL: pl?.alleyL, alleyW: pl?.alleyW, laneL: pl?.laneL, laneW: pl?.laneW, holes: (f.excl ?? []).map((e) => e.geom.coordinates[0] as SysLL[]) });
+    const L = dripLayout(ringOf(f), { latMax: p.latMax, nSectors: nSec, az: pl ? pl.az : p.az, rowSp: pl ? rowSp : undefined, headland: pl ? pl.headland : 0, alleyL: pl?.alleyL, alleyW: pl?.alleyW, laneL: pl?.laneL, laneW: pl?.laneW, holes: fieldHoles(f) });
     // filari: metri di filare per settore, piante sulla fila
     const secRow = new Map<number, number>(); for (const r of L.rows) secRow.set(r.sector, (secRow.get(r.sector) ?? 0) + r.len);
     const plants = tree ? L.rows.reduce((a, r) => a + Math.floor(r.len / plantSp) + 1, 0) : 0;
@@ -10976,7 +11033,7 @@ export default function Page() {
     const fs = fields.filter((f) => f.parentId == null && !f.hidden && G.has(f.id));
     const cen = (f: Field) => { const r = f.geom.coordinates[0]; return [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length]; };
     const inOther = (f: Field) => { const c = cen(f), a = polyAreaM2(f.geom.coordinates); return fs.some((g) => g.id !== f.id && polyAreaM2(g.geom.coordinates) > a && pointInRing(c as [number, number], g.geom.coordinates[0] as [number, number][])); };
-    return fs.filter((f) => !inOther(f)).reduce((a, f) => a + polyAreaM2(f.geom.coordinates) / 10000, 0);
+    return fs.filter((f) => !inOther(f)).reduce((a, f) => a + Math.max(0, polyAreaM2(f.geom.coordinates) / 10000 - fieldLakeHa(f)), 0);   // senza gli invasi
   };
   function damToWater(d: api.DamSite) {
     const name = `${t("Invaso diga")} D${d.id}`;
@@ -11149,9 +11206,46 @@ export default function Page() {
       return { ...cf, sim_edit: se };
     });
   }
+  // salva la diga nel progetto: il lago va fra gli invasi (con la profondità media) e il rilevato diventa
+  // un'area esclusa del campo che lo contiene, così pivot e filari restano a distanza
+  const damSavedName = (id: number) => `${t("Diga")} D${id}`;
+  function saveDamSite(d0: api.DamSite) {
+    const d = damSiteAt(d0);
+    const name = damSavedName(d.id), bodyName = `${t("Rilevato")} ${name}`;
+    const ring = d.lake.coordinates[0] as GLL[];
+    const c = ringCentroid(ring);
+    const host = fields.filter((f) => !f.hidden && pointInRing(c, f.geom.coordinates[0] as GLL[]))
+      .sort((a, b) => polyAreaM2(a.geom.coordinates) - polyAreaM2(b.geom.coordinates))[0]
+      ?? fields.filter((f) => !f.hidden && (d.axis.coordinates as GLL[]).some((p) => pointInRing(p, f.geom.coordinates[0] as GLL[])))[0];
+    const e = damCfg.sim_edit?.[`D${d.id}`];
+    const H = d.h_m + (e?.fb ?? d.freeboard_m), b = e?.b ?? (d.h_m < 6 ? 3 : 4), up = e?.up ?? 3, dn = e?.dn ?? 2.5;
+    const half = (b + (up + dn) * H) / 2;
+    const body = bufferRings(d.axis.coordinates as number[][], half, false)[0];
+    const item: WaterL = { geojson: { type: "Polygon", coordinates: [ring] } as Polygon, kind: "basin", area_ha: Math.round(d.area_ha * 100) / 100, source: "manual", name,
+      role: "pond", dam: d.id, depth_m: +(d.depth_mean_m.toFixed(1)), ...(host ? { owner: host.id } : {}) };
+    setWatercourses((cur) => {
+      const k = cur.findIndex((w) => w.dam === d.id || w.name === `${t("Invaso diga")} D${d.id}`);
+      const arr = k >= 0 ? cur.map((w, i) => (i === k ? { ...w, ...item } : w)) : [...cur, item];
+      renderWater(arr); wcRef.current = arr; return arr;
+    });
+    // il rilevato: tolto da tutti i campi e rimesso in quelli che tocca
+    if (body) setFields((fs) => fs.map((f) => {
+      const ex = (f.excl ?? []).filter((x) => x.dam !== d.id);
+      const touches = (body as GLL[]).some((p) => pointInRing(p, f.geom.coordinates[0] as GLL[])) || (f.geom.coordinates[0] as GLL[]).some((p) => pointInRing(p, body as GLL[]));
+      const nx = touches ? [...ex, { name: bodyName, geom: { type: "Polygon", coordinates: [body] } as Polygon, dam: d.id }] : ex;
+      return nx.length === (f.excl ?? []).length && nx.every((x, i) => x === (f.excl ?? [])[i]) ? f : { ...f, excl: nx };
+    }));
+    setMsg(t("{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).",
+      { name, v: fmt(Math.round(d.vol_m3)), m: fmt(waterRules.basin.buf) }));
+  }
+  function unsaveDamSite(id: number) {
+    setWatercourses((cur) => { const arr = cur.filter((w) => w.dam !== id); renderWater(arr); wcRef.current = arr; return arr; });
+    setFields((fs) => fs.map((f) => (f.excl ?? []).some((x) => x.dam === id) ? { ...f, excl: (f.excl ?? []).filter((x) => x.dam !== id) } : f));
+  }
   function deleteDamSite(d: api.DamSite) {
     if (!confirm(t("Eliminare l'invaso D{n}? Gli altri restano come sono.", { n: String(d.id) }))) return;
     setDamRes((r) => (r ? { ...r, sites: r.sites.filter((x) => x.id !== d.id) } : r));
+    unsaveDamSite(d.id);
     setDamCfg((c) => { const se = { ...(c.sim_edit ?? {}) }; delete se[`D${d.id}`]; return { ...c, sim_edit: se, combo_off: (c.combo_off ?? []).filter((x) => x !== d.id) }; });
     setDamSel((s) => (s === d.id ? (damRes?.sites.find((x) => x.id !== d.id)?.id ?? null) : s));
     setMsg(t("Invaso D{n} eliminato.", { n: String(d.id) }));
@@ -11323,7 +11417,16 @@ export default function Page() {
                         <button type="button" className="h-6 w-6 rounded-md bg-white font-bold text-brand-darker disabled:opacity-30" disabled={hi < 0 || hi >= hs.length - 1} onClick={() => setDamSiteH(d0, hs[hi + 1])} data-dam-h-up aria-label="+">+</button>
                         {d.hEdited ? <button type="button" className="text-brand-mid" onClick={() => setDamSiteH(d0, d0.h_m)} data-dam-h-reset>↺ {t("Argus: {h}", { h: uM(d0.h_m, 1) })}</button>
                           : <span className="text-sage-dark">★ {t("altezza consigliata da Argus")}</span>}
-                        <button type="button" className="ml-auto text-danger" onClick={() => deleteDamSite(d0)} data-dam-del>🗑 {t("Elimina")}</button>
+                        {(() => {
+                          const sv = watercourses.find((w) => w.dam === d.id);
+                          const same = sv && Math.abs((sv.area_ha ?? 0) - d.area_ha) < 0.02;
+                          return sv
+                            ? <span className="ml-auto flex items-center gap-2"><span className="text-brand-darker" data-dam-saved>✓ {t("Salvata")}</span>
+                                {!same && <button type="button" className="text-brand-mid" onClick={() => saveDamSite(d0)} data-dam-save>💾 {t("Aggiorna")}</button>}
+                                <button type="button" className="text-sage-dark" onClick={() => unsaveDamSite(d.id)} data-dam-unsave>{t("Togli dal progetto")}</button></span>
+                            : <button type="button" className="ml-auto font-semibold text-brand-mid" onClick={() => saveDamSite(d0)} data-dam-save>💾 {t("Salva nel progetto")}</button>;
+                        })()}
+                        <button type="button" className="text-danger" onClick={() => deleteDamSite(d0)} data-dam-del>🗑 {t("Elimina")}</button>
                         {(() => {
                           const e = damCfg.sim_edit?.[`D${d.id}`];
                           const dg = d0.curve?.length && e && ((e.ds ?? 0) > 0 || (e.db ?? 0) > 0) ? digVol(d0.curve, d.h_m, e.ds ?? 0, e.db ?? 0).total : 0;
@@ -11352,7 +11455,6 @@ export default function Page() {
                         {d.ratio < 3 && <div className="text-amber-700">{t("Poca acqua per la terra da muovere: sito poco conveniente.")}</div>}
                         <div className="flex gap-3 pt-1">
                           <button className="text-brand-mid" onClick={() => mapApi.current?.flyTo(d.dam[1], d.dam[0], 16)}>⌖ {t("Centra sulla mappa")}</button>
-                          <button className="text-brand-mid" onClick={() => damToWater(d)} data-dam-towater>＋ {t("Aggiungi agli invasi")}</button>
                           <button className="text-brand-mid" onClick={() => setDamPage("sim")} data-dam-to-sim>▤ {t("Simulazione")}</button>
                         </div>
                       </div>)}
@@ -11534,13 +11636,29 @@ export default function Page() {
       setMsg(t("{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓", { k: role === "lake" ? t("Lago") : t("Invaso"), a: fmt(ha, { maximumFractionDigits: 2 }) }));
     });
   }
+  function openLakeSettings(i: number) {
+    const w = wcRef.current[i]; if (!w) return;
+    const c = ringCentroid(w.geojson.coordinates[0] as GLL[]);
+    // il campo del lago: il proprietario, altrimenti il più piccolo che lo contiene
+    const own = w.owner != null ? fieldsRef.current.find((f) => f.id === w.owner) : undefined;
+    const host = own ?? fieldsRef.current.filter((f) => pointInRing(c, f.geom.coordinates[0] as GLL[]))
+      .sort((a, b) => polyAreaM2(a.geom.coordinates) - polyAreaM2(b.geom.coordinates))[0];
+    if (host && host.id !== activeIdRef.current) setActiveId(host.id);
+    selectWater({ kind: w.kind, idx: i });
+    setLakeFocus(i); goTab("geometria");
+    setTimeout(() => {
+      const el = document.querySelector(`[data-geo-lake="${i}"]`);
+      el?.scrollIntoView({ block: "center", behavior: "smooth" });
+      (el?.querySelector("[data-geo-lake-depth]") as HTMLInputElement | null)?.focus();
+    }, 250);
+  }
   function setLake(i: number, patch: Partial<WaterL>) {
     setWatercourses((ws) => { const arr = ws.map((w, k) => (k === i ? { ...w, ...patch } : w)); wcRef.current = arr; if (patch.name !== undefined) renderWater(arr); return arr; });
   }
   function renderLakes() {
     const ring = active ? (active.geom.coordinates[0] as GLL[]) : null;
     const all = watercourses.map((w, i) => ({ w, i })).filter(({ w }) => w.geojson.type === "Polygon" && (w.kind === "basin" || !!w.role));
-    const near = all.filter(({ w }) => !ring || w.owner === active?.id || pointInRing(ringCentroid(w.geojson.coordinates[0] as GLL[]), ring));
+    const near = all.filter(({ w, i }) => !ring || i === lakeFocus || w.owner === active?.id || pointInRing(ringCentroid(w.geojson.coordinates[0] as GLL[]), ring));
     const vol = (w: WaterL) => (w.area_ha || ringAreaM2(w.geojson.coordinates[0] as GLL[]) / 1e4) * 1e4 * (w.depth_m ?? 0);
     const tot = near.reduce((a, x) => a + vol(x.w), 0);
     const m3 = (v: number) => `${fmt(Math.round(v / 100) * 100)} m³`;
@@ -11558,7 +11676,7 @@ export default function Page() {
               const ha = w.area_ha || ringAreaM2(w.geojson.coordinates[0] as GLL[]) / 1e4;
               const c = ringCentroid(w.geojson.coordinates[0] as GLL[]);
               return (
-                <li key={i} className="bg-panel rounded-lg px-2 py-1 text-[12px] space-y-1" data-geo-lake={i}>
+                <li key={i} className={"bg-panel rounded-lg px-2 py-1 text-[12px] space-y-1 " + (lakeFocus === i ? "ring-2 ring-sky-600" : "")} data-geo-lake={i}>
                   <div className="flex items-center gap-2">
                     <span className="inline-block w-3 h-3 rounded-sm border border-sky-700 bg-sky-600/40 shrink-0" />
                     <input className="flex-1 min-w-0 bg-transparent text-brand-darker outline-none border-b border-transparent focus:border-brand-mid" value={w.name ?? ""} placeholder={waterKindName(w.kind)} maxLength={80}
@@ -11579,6 +11697,9 @@ export default function Page() {
                 </li>);
             })}
           </ul>)}
+        <label className="flex items-center gap-2 text-[11px] text-sage-dark">{t("Distanza di pivot e filari da laghi e invasi")}
+          <NumInput type="number" min={0} max={500} step={5} value={waterRules.basin.buf} className="field-input w-16 py-0.5 px-1 text-[12px] ml-auto"
+            onChange={(e) => { const v = Math.max(0, Math.min(500, Math.round(Number(e.target.value) || 0))); setWaterRules((r) => ({ ...r, basin: { ...r.basin, buf: v } })); }} data-geo-lake-buf /> m</label>
         {near.length > 1 && tot > 0 && <div className="text-[11px] text-brand-darker tabular-nums" data-geo-lake-tot>{t("Volume totale: {v}", { v: m3(tot) })}</div>}
       </div>);
   }
@@ -11588,6 +11709,7 @@ export default function Page() {
     const gross = polyAreaM2(active.geom.coordinates) / 10000;
     const exs = (active.excl ?? []).map((e) => ({ ...e, ha: polyAreaM2(e.geom.coordinates) / 10000 }));
     const exHa = exs.reduce((a, e) => a + e.ha, 0);
+    const lkHa = fieldLakeHa(active);   // laghi e invasi del campo: non si irrigano
     const pieces = Math.max(1, splitAlong) * Math.max(1, splitAcross);
     return (
       <div className="space-y-3" data-geometry>
@@ -11606,7 +11728,9 @@ export default function Page() {
                   <button className="text-danger shrink-0 px-1" title={t("Rimuovi")} onClick={() => removeExclusion(active.id, i)} data-geo-excl-del>✕</button>
                 </li>))}
             </ul>)}
-          <div className="text-[11px] text-sage-dark tabular-nums" data-geo-net>{t("Superficie lorda {g} ha · esclusa {e} ha · netta {n} ha", { g: n1(gross), e: n1(exHa), n: n1(Math.max(0, gross - exHa)) })}</div>
+          <div className="text-[11px] text-sage-dark tabular-nums" data-geo-net>{lkHa > 0.005
+            ? t("Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha", { g: n1(gross), e: n1(exHa), l: n1(lkHa), n: n1(Math.max(0, gross - exHa - lkHa)) })
+            : t("Superficie lorda {g} ha · esclusa {e} ha · netta {n} ha", { g: n1(gross), e: n1(exHa), n: n1(Math.max(0, gross - exHa)) })}</div>
         </div>
         <div className="space-y-1.5 border-t border-black/5 pt-3">
           <div className="text-[12px] font-semibold text-brand-darker">{t("Dividi in sottocampi")}</div>
@@ -11790,7 +11914,7 @@ export default function Page() {
             <optgroup label={t("Seminativi")}>{CROP_LIST.filter((c) => !c.tree).map((c) => <option key={c.key} value={c.key}>{t(c.label)} · Kc {fmt(c.kc, { maximumFractionDigits: 2 })}</option>)}</optgroup>
             <optgroup label={t("Vigneti e frutteti")}>{CROP_LIST.filter((c) => c.tree).map((c) => <option key={c.key} value={c.key}>{t(c.label)} · Kc {fmt(c.kc, { maximumFractionDigits: 2 })}</option>)}</optgroup>
           </select></label>
-        {(() => { const ck = cur || cropsOfField(active).reduce((b, x) => (!b || x.kc > cropOf(b).kc ? x.key : b), ""); return ck ? renderWaterUse(active, ck, R && pl ? R.plantedHa : polyAreaM2(active.geom.coordinates) / 10000) : null; })()}
+        {(() => { const ck = cur || cropsOfField(active).reduce((b, x) => (!b || x.kc > cropOf(b).kc ? x.key : b), ""); return ck ? renderWaterUse(active, ck, R && pl ? R.plantedHa : Math.max(0, polyAreaM2(active.geom.coordinates) / 10000 - fieldLakeHa(active))) : null; })()}
         {pl && R ? (<>
           <div className="grid grid-cols-2 gap-2">
             {numIn(t("Interfila del sesto (m)"), pl.rowSp, (x) => setPlan({ ...pl, rowSp: x }), 0.1, 0.8, 15, "data-plan-row")}
@@ -13752,7 +13876,8 @@ export default function Page() {
       const f = fieldOfKey(k); if (!f) continue;
       const r = d.sys === "lineari" ? calcLin(f, d.p as LinP) : d.sys === "rotoloni" ? calcRot(f, d.p as RotP) : calcDrip(f, d.p as DripP);
       qLs += r.qLs; headMax = Math.max(headMax, r.head);
-      ha += d.sys === "lineari" ? (r as ReturnType<typeof calcLin>).ha : d.sys === "rotoloni" ? (r as ReturnType<typeof calcRot>).coveredHa : (r as ReturnType<typeof calcDrip>).fieldHa;
+      const h0 = d.sys === "lineari" ? (r as ReturnType<typeof calcLin>).ha : d.sys === "rotoloni" ? (r as ReturnType<typeof calcRot>).coveredHa : (r as ReturnType<typeof calcDrip>).fieldHa;
+      ha += Math.max(0, h0 - fieldLakeHa(f));   // gli invasi del campo non si irrigano
     }
     return { qLs, ha, headMax };
   }
@@ -13760,7 +13885,7 @@ export default function Page() {
     const n = pivots.length;
     const SY = sysTotals();
     const qDes = pivots.reduce((a, p) => a + pivotFlow(p), 0) + SY.qLs;              // l/s (pivot + altri sistemi)
-    const irrHa = pivots.reduce((a, p) => a + pvAreaM2(p) / 10000, 0) + SY.ha;
+    const irrHa = pivots.reduce((a, p) => a + pvIrrM2(p) / 10000, 0) + SY.ha;   // senza gli invasi
     const pMaxBar = n ? Math.max(...pivots.map((p) => pivotPressure(p))) : 0;
     const headFromNet = hydraNow() ? hydraNow()!.headMax : null;
     const head = Math.max(headFromNet ?? (n ? pMaxBar * 10.2 + Math.max(0, psHeadExtra) : 0), SY.headMax) + Math.max(0, psLift);
@@ -14421,7 +14546,7 @@ export default function Page() {
     // aree conterebbe due volte le sovrapposizioni e le parti fuori campo.
     const rings = fields.map((f) => f.geom.coordinates[0]).filter((r) => r?.length >= 4);
     const grossHa = fields.reduce((a, f) => a + ringAreaHa(f.geom.coordinates), 0);
-    let irrHa = 0;
+    let irrHa = 0, lakeHa = 0;
     if (rings.length && pvs.length) {
       let mnx = 180, mny = 90, mxx = -180, mxy = -90;
       for (const rg of rings) for (const q of rg) {
@@ -14438,13 +14563,14 @@ export default function Page() {
         return inside;
       };
       const pc = pvs.map((p) => [p.lng * mLng, p.lat * mLat, p.r * p.r] as [number, number, number]);
-      let tot = 0, cov = 0;
+      let tot = 0, cov = 0, lakeN = 0;
       for (let iy = 0; iy < N; iy++) {
         const y = mny + ((mxy - mny) * (iy + 0.5)) / N;
         for (let ix = 0; ix < N; ix++) {
           const x = mnx + ((mxx - mnx) * (ix + 0.5)) / N;
           if (!rings.some((rg) => inPoly(x, y, rg))) continue;
           tot++;
+          if (lakeRings.some((L) => x >= L.bb[0] && x <= L.bb[2] && y >= L.bb[1] && y <= L.bb[3] && inPoly(x, y, L.ring))) { lakeN++; continue; }   // invasi: mai irrigati
           const px = x * mLng, py = y * mLat;
           for (const [cx, cy, r2] of pc) {
             const dx = px - cx, dy = py - cy;
@@ -14452,7 +14578,7 @@ export default function Page() {
           }
         }
       }
-      if (tot) irrHa = (grossHa * cov) / tot;
+      if (tot) { irrHa = (grossHa * cov) / tot; lakeHa = (grossHa * lakeN) / tot; }
     }
 
     return {
@@ -14460,7 +14586,7 @@ export default function Page() {
       medHa: (Math.PI * med * med) / 10000, pivHa,
       qLs, qM3h: qLs * 3.6, pumps: taps.length,
       pipeM, pipeN: pipes.length,
-      grossHa, irrHa, todoHa: Math.max(0, grossHa - irrHa),
+      grossHa, irrHa, lakeHa, todoHa: Math.max(0, grossHa - lakeHa - irrHa),
     };
   }, [pivots, pivotLines, fields, canals, watercourses, mmDes, hoursDay]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -14472,7 +14598,7 @@ export default function Page() {
   // sviluppo complessivo delle tubazioni del gruppo.
   function fieldStats(fid: number) {
     const pv = pivots.filter((p) => p.field === fid);
-    const irrHa = pv.reduce((s, p) => s + pvAreaM2(p) / 10000, 0);
+    const irrHa = pv.reduce((s, p) => s + pvIrrM2(p) / 10000, 0);   // senza gli invasi
     const pipes = pivotLines.filter((l) => l.kind === "pipe" && l.field === fid);
     const canalKm = canals.filter((c) => c.owner === fid).reduce((s, c) => s + (c.length_m || 0) / 1000, 0);
     // Mediana dei raggi: piu' rappresentativa della media quando il gruppo ha

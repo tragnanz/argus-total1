@@ -3637,6 +3637,11 @@ const EN: Dict = {
   "Disegna un invaso": "Draw a reservoir",
   "Profondità media": "Mean depth",
   "Volume totale: {v}": "Total volume: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} saved in the project ✓: reservoir of {v} m³ and embankment as an excluded area. Pivots and rows stay {m} m away (rule «Lakes, reservoirs and wetlands»).",
+  "Salvata": "Saved",
+  "Togli dal progetto": "Remove from project",
+  "Distanza di pivot e filari da laghi e invasi": "Distance of pivots and rows from lakes and reservoirs",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Gross area {g} ha · excluded {e} ha · reservoirs {l} ha · net {n} ha",
 };
 
 const FR: Dict = {
@@ -7236,6 +7241,11 @@ const FR: Dict = {
   "Disegna un invaso": "Dessiner une retenue",
   "Profondità media": "Profondeur moyenne",
   "Volume totale: {v}": "Volume total : {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} enregistré dans le projet ✓ : retenue de {v} m³ et remblai en zone exclue. Pivots et rangs restent à {m} m (règle « Lacs, retenues et marais »).",
+  "Salvata": "Enregistrée",
+  "Togli dal progetto": "Retirer du projet",
+  "Distanza di pivot e filari da laghi e invasi": "Distance des pivots et rangs aux lacs et retenues",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Surface brute {g} ha · exclue {e} ha · retenues {l} ha · nette {n} ha",
 };
 
 const ES: Dict = {
@@ -10835,6 +10845,11 @@ const ES: Dict = {
   "Disegna un invaso": "Dibujar un embalse",
   "Profondità media": "Profundidad media",
   "Volume totale: {v}": "Volumen total: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} guardada en el proyecto ✓: embalse de {v} m³ y terraplén como área excluida. Pivots y filas quedan a {m} m (regla «Lagos, embalses y pantanos»).",
+  "Salvata": "Guardada",
+  "Togli dal progetto": "Quitar del proyecto",
+  "Distanza di pivot e filari da laghi e invasi": "Distancia de pivots y filas a lagos y embalses",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Superficie bruta {g} ha · excluida {e} ha · embalses {l} ha · neta {n} ha",
 };
 
 const PT: Dict = {
@@ -14434,6 +14449,11 @@ const PT: Dict = {
   "Disegna un invaso": "Desenhar uma albufeira",
   "Profondità media": "Profundidade média",
   "Volume totale: {v}": "Volume total: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} guardada no projeto ✓: albufeira de {v} m³ e aterro como área excluída. Pivôs e linhas ficam a {m} m (regra «Lagos, albufeiras e pântanos»).",
+  "Salvata": "Guardada",
+  "Togli dal progetto": "Retirar do projeto",
+  "Distanza di pivot e filari da laghi e invasi": "Distância de pivôs e linhas a lagos e albufeiras",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Área bruta {g} ha · excluída {e} ha · albufeiras {l} ha · líquida {n} ha",
 };
 
 const RO: Dict = {
@@ -18035,6 +18055,11 @@ const RO: Dict = {
   "Disegna un invaso": "Desenează o acumulare",
   "Profondità media": "Adâncime medie",
   "Volume totale: {v}": "Volum total: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} salvat în proiect ✓: acumulare de {v} m³ și dig ca zonă exclusă. Pivoții și rândurile stau la {m} m (regula «Lacuri, acumulări și mlaștini»).",
+  "Salvata": "Salvat",
+  "Togli dal progetto": "Scoate din proiect",
+  "Distanza di pivot e filari da laghi e invasi": "Distanța pivoților și rândurilor față de lacuri și acumulări",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Suprafață brută {g} ha · exclusă {e} ha · acumulări {l} ha · netă {n} ha",
 };
 
 const KK: Dict = {
@@ -21636,6 +21661,11 @@ const KK: Dict = {
   "Disegna un invaso": "Су қоймасын сызу",
   "Profondità media": "Орташа тереңдік",
   "Volume totale: {v}": "Жалпы көлем: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} жобаға сақталды ✓: {v} м³ су қоймасы және үйінді алынып тасталған аймақ ретінде. Пивоттар мен қатарлар {m} м қашықтықта («Көлдер, су қоймалары және батпақтар» ережесі).",
+  "Salvata": "Сақталды",
+  "Togli dal progetto": "Жобадан алып тастау",
+  "Distanza di pivot e filari da laghi e invasi": "Пивоттар мен қатарлардың көлдер мен су қоймаларынан қашықтығы",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Жалпы ауданы {g} га · шығарылғаны {e} га · су қоймалары {l} га · таза {n} га",
 };
 
 const AR: Dict = {
@@ -25235,6 +25265,11 @@ const AR: Dict = {
   "Disegna un invaso": "ارسم خزانًا",
   "Profondità media": "متوسط العمق",
   "Volume totale: {v}": "الحجم الإجمالي: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "تم حفظ {name} في المشروع ✓: خزان بحجم {v} م³ والسد الترابي كمنطقة مستبعدة. تبقى المحاور الدوارة والصفوف على بعد {m} م (قاعدة «البحيرات والخزانات والمستنقعات»).",
+  "Salvata": "محفوظة",
+  "Togli dal progetto": "إزالة من المشروع",
+  "Distanza di pivot e filari da laghi e invasi": "مسافة المحاور الدوارة والصفوف عن البحيرات والخزانات",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "المساحة الإجمالية {g} هكتار · المستبعدة {e} هكتار · الخزانات {l} هكتار · الصافية {n} هكتار",
 };
 
 const ZH: Dict = {
@@ -28836,6 +28871,11 @@ const ZH: Dict = {
   "Disegna un invaso": "绘制水库",
   "Profondità media": "平均水深",
   "Volume totale: {v}": "总容积：{v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} 已保存到项目 ✓：库容 {v} m³，坝体作为排除区。中心支轴和种植行保持 {m} m 距离（规则「湖泊、水库和沼泽」）。",
+  "Salvata": "已保存",
+  "Togli dal progetto": "从项目中移除",
+  "Distanza di pivot e filari da laghi e invasi": "中心支轴和种植行与湖泊、水库的距离",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "毛面积 {g} 公顷 · 排除 {e} 公顷 · 水库 {l} 公顷 · 净面积 {n} 公顷",
 };
 
 const HU: Dict = {
@@ -32437,6 +32477,11 @@ const HU: Dict = {
   "Disegna un invaso": "Tározó rajzolása",
   "Profondità media": "Átlagos mélység",
   "Volume totale: {v}": "Teljes térfogat: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} mentve a projektbe ✓: {v} m³-es tározó, a töltés kizárt területként. A pivotok és sorok {m} m-re maradnak («Tavak, tározók és mocsarak» szabály).",
+  "Salvata": "Mentve",
+  "Togli dal progetto": "Eltávolítás a projektből",
+  "Distanza di pivot e filari da laghi e invasi": "Pivotok és sorok távolsága a tavaktól és tározóktól",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Bruttó terület {g} ha · kizárt {e} ha · tározók {l} ha · nettó {n} ha",
 };
 
 const ID: Dict = {
@@ -36038,6 +36083,11 @@ const ID: Dict = {
   "Disegna un invaso": "Gambar waduk",
   "Profondità media": "Kedalaman rata-rata",
   "Volume totale: {v}": "Volume total: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} disimpan di proyek ✓: waduk {v} m³ dan tanggul sebagai area dikecualikan. Pivot dan baris berjarak {m} m (aturan «Danau, waduk dan rawa»).",
+  "Salvata": "Tersimpan",
+  "Togli dal progetto": "Hapus dari proyek",
+  "Distanza di pivot e filari da laghi e invasi": "Jarak pivot dan baris dari danau dan waduk",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Luas kotor {g} ha · dikecualikan {e} ha · waduk {l} ha · bersih {n} ha",
 };
 
 const DE: Dict = {
@@ -39633,6 +39683,11 @@ const DE: Dict = {
   "Disegna un invaso": "Speicher zeichnen",
   "Profondità media": "Mittlere Tiefe",
   "Volume totale: {v}": "Gesamtvolumen: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} im Projekt gespeichert ✓: Speicher mit {v} m³ und Damm als Ausschlussfläche. Pivots und Reihen halten {m} m Abstand (Regel «Seen, Speicher und Sümpfe»).",
+  "Salvata": "Gespeichert",
+  "Togli dal progetto": "Aus dem Projekt entfernen",
+  "Distanza di pivot e filari da laghi e invasi": "Abstand von Pivots und Reihen zu Seen und Speichern",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Bruttofläche {g} ha · ausgeschlossen {e} ha · Speicher {l} ha · netto {n} ha",
 };
 
 const PL: Dict = {
@@ -43230,6 +43285,11 @@ const PL: Dict = {
   "Disegna un invaso": "Narysuj zbiornik",
   "Profondità media": "Średnia głębokość",
   "Volume totale: {v}": "Objętość całkowita: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} zapisana w projekcie ✓: zbiornik {v} m³ i nasyp jako obszar wyłączony. Pivoty i rzędy zachowują {m} m odstępu (reguła «Jeziora, zbiorniki i bagna»).",
+  "Salvata": "Zapisana",
+  "Togli dal progetto": "Usuń z projektu",
+  "Distanza di pivot e filari da laghi e invasi": "Odległość pivotów i rzędów od jezior i zbiorników",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Powierzchnia brutto {g} ha · wykluczona {e} ha · zbiorniki {l} ha · netto {n} ha",
 };
 
 const BG: Dict = {
@@ -46827,6 +46887,11 @@ const BG: Dict = {
   "Disegna un invaso": "Начертай язовир",
   "Profondità media": "Средна дълбочина",
   "Volume totale: {v}": "Общ обем: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} е запазена в проекта ✓: язовир {v} m³ и насипът като изключена площ. Пивотите и редовете стоят на {m} m (правило «Езера, язовири и блата»).",
+  "Salvata": "Запазена",
+  "Togli dal progetto": "Премахни от проекта",
+  "Distanza di pivot e filari da laghi e invasi": "Разстояние на пивотите и редовете от езера и язовири",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Брутна площ {g} ха · изключена {e} ха · язовири {l} ха · нетна {n} ха",
 };
 
 const RU: Dict = {
@@ -50424,6 +50489,11 @@ const RU: Dict = {
   "Disegna un invaso": "Нарисовать водохранилище",
   "Profondità media": "Средняя глубина",
   "Volume totale: {v}": "Общий объём: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} сохранена в проекте ✓: водохранилище {v} м³ и насыпь как исключённая зона. Пивоты и ряды держатся в {m} м (правило «Озёра, водохранилища и болота»).",
+  "Salvata": "Сохранена",
+  "Togli dal progetto": "Убрать из проекта",
+  "Distanza di pivot e filari da laghi e invasi": "Расстояние пивотов и рядов от озёр и водохранилищ",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Площадь брутто {g} га · исключено {e} га · водоёмы {l} га · нетто {n} га",
 };
 
 const AF: Dict = {
@@ -54021,6 +54091,11 @@ const AF: Dict = {
   "Disegna un invaso": "Teken ’n opgaardam",
   "Profondità media": "Gemiddelde diepte",
   "Volume totale: {v}": "Totale volume: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} in die projek gestoor ✓: opgaardam van {v} m³ en die wal as uitgeslote gebied. Spilpunte en rye bly {m} m weg (reël «Mere, opgaardamme en vleie»).",
+  "Salvata": "Gestoor",
+  "Togli dal progetto": "Verwyder uit projek",
+  "Distanza di pivot e filari da laghi e invasi": "Afstand van spilpunte en rye tot mere en opgaardamme",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Bruto oppervlak {g} ha · uitgesluit {e} ha · damme {l} ha · netto {n} ha",
 };
 
 const MS: Dict = {
@@ -57618,6 +57693,11 @@ const MS: Dict = {
   "Disegna un invaso": "Lukis takungan",
   "Profondità media": "Kedalaman purata",
   "Volume totale: {v}": "Jumlah isi padu: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "{name} disimpan dalam projek ✓: takungan {v} m³ dan tambakan sebagai kawasan dikecualikan. Pivot dan barisan kekal {m} m jauhnya (peraturan «Tasik, takungan dan paya»).",
+  "Salvata": "Disimpan",
+  "Togli dal progetto": "Buang dari projek",
+  "Distanza di pivot e filari da laghi e invasi": "Jarak pivot dan barisan dari tasik dan takungan",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Keluasan kasar {g} ha · dikecualikan {e} ha · takungan {l} ha · bersih {n} ha",
 };
 
 const VI: Dict = {
@@ -61215,6 +61295,11 @@ const VI: Dict = {
   "Disegna un invaso": "Vẽ hồ chứa",
   "Profondità media": "Độ sâu trung bình",
   "Volume totale: {v}": "Tổng thể tích: {v}",
+  "{name} salvata nel progetto ✓: invaso di {v} m³ e rilevato come area esclusa. Pivot e filari stanno a {m} m (regola «Laghi, invasi e paludi»).": "Đã lưu {name} vào dự án ✓: hồ chứa {v} m³ và thân đập là vùng loại trừ. Pivot và hàng cây cách {m} m (quy tắc «Hồ, hồ chứa và đầm lầy»).",
+  "Salvata": "Đã lưu",
+  "Togli dal progetto": "Gỡ khỏi dự án",
+  "Distanza di pivot e filari da laghi e invasi": "Khoảng cách của pivot và hàng cây tới hồ và hồ chứa",
+  "Superficie lorda {g} ha · esclusa {e} ha · invasi {l} ha · netta {n} ha": "Diện tích gộp {g} ha · loại trừ {e} ha · hồ chứa {l} ha · thực {n} ha",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
