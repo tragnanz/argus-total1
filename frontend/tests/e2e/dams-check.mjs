@@ -295,6 +295,18 @@ try {
   const dm = pj.settings?.dams;
   ok(dm?.mine?.res?.kind === "pond" && dm?.cfg?.mode === "auto" && dm?.cfg?.placement === "both", "Sito dell'utente e modo salvati nel progetto");
   ok(dm?.cfg?.src === "manual" && dm?.cfg?.crop === "mais" && dm?.cfg?.weeks === 10 && (dm?.res?.sites?.length ?? 0) === n - 1 && !dm.res.sites.some((x) => x.id === 6) && dm.res.sites.every((x) => x.curve?.length && !x.curve[0].draw_m), `Ricerca salvata nel progetto senza l'invaso eliminato, curve alleggerite (${dm?.res?.sites?.length ?? 0} siti)`);
+  // una nuova ricerca non tocca le dighe salvate: tengono numero e nome, i siti nuovi continuano la numerazione
+  {
+    await page.locator('[data-dam-page="siti"]').click().catch(() => {}); await page.waitForTimeout(300);
+    const before = await page.locator("[data-dam-site]").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-dam-site"))));
+    await page.locator("[data-dam-run]").click(); await page.waitForTimeout(800);
+    await page.waitForFunction(() => !/Ricerca in corso/.test(document.querySelector("[data-dam-run]")?.textContent || ""), null, { timeout: 120000 });
+    await page.waitForTimeout(500);
+    const after = await page.locator("[data-dam-site]").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-dam-site"))));
+    const sv = globalThis.__savedDam, mx = Math.max(...before);
+    console.log(`  prima ${before.join(",")} → dopo ${after.join(",")}`);
+    ok(after.includes(sv) && after.filter((x) => x !== sv).every((x) => x > sv) && new Set(after).size === after.length && /DIGA\s*Diga D/.test(await page.locator("[data-left-lakes]").innerText()), `Nuova ricerca: la D${sv} salvata resta com'è, i siti nuovi hanno numeri dopo D${sv}`);
+  }
   ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; await page.screenshot({ path: path.join(SH, "d_err.png") }).catch(() => {}); }
 await browser.close();

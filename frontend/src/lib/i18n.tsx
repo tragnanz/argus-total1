@@ -3673,6 +3673,7 @@ const EN: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Invalid coordinates: type latitude, longitude (e.g. 7.587733, 1.799905).",
   "Salva il punto": "Save the point",
   "Togli il segnaposto": "Remove the marker",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "Found {n} new sites (D{a}–D{b}) ✓: saved dams and those of other fields stay as they are.",
 };
 
 const FR: Dict = {
@@ -7308,6 +7309,7 @@ const FR: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Coordonnées non valides : saisissez latitude, longitude (ex. 7.587733, 1.799905).",
   "Salva il punto": "Enregistrer le point",
   "Togli il segnaposto": "Retirer le repère",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "{n} nouveaux sites trouvés (D{a}–D{b}) ✓ : les barrages enregistrés et ceux des autres champs restent inchangés.",
 };
 
 const ES: Dict = {
@@ -10943,6 +10945,7 @@ const ES: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Coordenadas no válidas: escribe latitud, longitud (p. ej. 7.587733, 1.799905).",
   "Salva il punto": "Guardar el punto",
   "Togli il segnaposto": "Quitar el marcador",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "Encontrados {n} sitios nuevos (D{a}–D{b}) ✓: las presas guardadas y las de otros campos quedan como están.",
 };
 
 const PT: Dict = {
@@ -14578,6 +14581,7 @@ const PT: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Coordenadas inválidas: escreva latitude, longitude (ex. 7.587733, 1.799905).",
   "Salva il punto": "Guardar o ponto",
   "Togli il segnaposto": "Remover o marcador",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "Encontrados {n} locais novos (D{a}–D{b}) ✓: as barragens guardadas e as de outros campos ficam como estão.",
 };
 
 const RO: Dict = {
@@ -18215,6 +18219,7 @@ const RO: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Coordonate nevalide: scrie latitudine, longitudine (ex. 7.587733, 1.799905).",
   "Salva il punto": "Salvează punctul",
   "Togli il segnaposto": "Elimină marcajul",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "Găsite {n} situri noi (D{a}–D{b}) ✓: barajele salvate și cele ale altor câmpuri rămân neschimbate.",
 };
 
 const KK: Dict = {
@@ -21852,6 +21857,7 @@ const KK: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Координаттар жарамсыз: ендік, бойлықты жазыңыз (мысалы 7.587733, 1.799905).",
   "Salva il punto": "Нүктені сақтау",
   "Togli il segnaposto": "Белгіні алып тастау",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "{n} жаңа орын табылды (D{a}–D{b}) ✓: сақталған бөгеттер мен басқа егістіктердікі өзгеріссіз қалады.",
 };
 
 const AR: Dict = {
@@ -25487,6 +25493,7 @@ const AR: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "إحداثيات غير صالحة: اكتب خط العرض، خط الطول (مثال 7.587733, 1.799905).",
   "Salva il punto": "حفظ النقطة",
   "Togli il segnaposto": "إزالة العلامة",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "تم العثور على {n} مواقع جديدة (D{a}–D{b}) ✓: تبقى السدود المحفوظة وسدود الحقول الأخرى كما هي.",
 };
 
 const ZH: Dict = {
@@ -29124,6 +29131,7 @@ const ZH: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "坐标无效：请输入纬度, 经度（例如 7.587733, 1.799905）。",
   "Salva il punto": "保存该点",
   "Togli il segnaposto": "移除标记",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "找到 {n} 个新坝址（D{a}–D{b}）✓：已保存的水坝和其他田块的水坝保持不变。",
 };
 
 const HU: Dict = {
@@ -32761,6 +32769,7 @@ const HU: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Érvénytelen koordináták: írd be a szélességet, hosszúságot (pl. 7.587733, 1.799905).",
   "Salva il punto": "Pont mentése",
   "Togli il segnaposto": "Jelölő eltávolítása",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "{n} új hely (D{a}–D{b}) ✓: a mentett gátak és a többi tábla gátjai változatlanok.",
 };
 
 const ID: Dict = {
@@ -36398,6 +36407,7 @@ const ID: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Koordinat tidak valid: tulis lintang, bujur (mis. 7.587733, 1.799905).",
   "Salva il punto": "Simpan titik",
   "Togli il segnaposto": "Hapus penanda",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "Ditemukan {n} lokasi baru (D{a}–D{b}) ✓: bendungan tersimpan dan milik lahan lain tetap seperti semula.",
 };
 
 const DE: Dict = {
@@ -40029,6 +40039,7 @@ const DE: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Ungültige Koordinaten: Breite, Länge eingeben (z. B. 7.587733, 1.799905).",
   "Salva il punto": "Punkt speichern",
   "Togli il segnaposto": "Markierung entfernen",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "{n} neue Standorte gefunden (D{a}–D{b}) ✓: Gespeicherte Dämme und die anderer Felder bleiben unverändert.",
 };
 
 const PL: Dict = {
@@ -43662,6 +43673,7 @@ const PL: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Nieprawidłowe współrzędne: wpisz szerokość, długość (np. 7.587733, 1.799905).",
   "Salva il punto": "Zapisz punkt",
   "Togli il segnaposto": "Usuń znacznik",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "Znaleziono {n} nowych miejsc (D{a}–D{b}) ✓: zapisane zapory i te z innych pól pozostają bez zmian.",
 };
 
 const BG: Dict = {
@@ -47295,6 +47307,7 @@ const BG: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Невалидни координати: напиши ширина, дължина (напр. 7.587733, 1.799905).",
   "Salva il punto": "Запази точката",
   "Togli il segnaposto": "Премахни маркера",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "Намерени {n} нови места (D{a}–D{b}) ✓: запазените стени и тези на другите полета остават същите.",
 };
 
 const RU: Dict = {
@@ -50928,6 +50941,7 @@ const RU: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Неверные координаты: введите широту, долготу (напр. 7.587733, 1.799905).",
   "Salva il punto": "Сохранить точку",
   "Togli il segnaposto": "Убрать метку",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "Найдено {n} новых мест (D{a}–D{b}) ✓: сохранённые плотины и плотины других полей остаются без изменений.",
 };
 
 const AF: Dict = {
@@ -54561,6 +54575,7 @@ const AF: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Ongeldige koördinate: tik breedte, lengte (bv. 7.587733, 1.799905).",
   "Salva il punto": "Stoor die punt",
   "Togli il segnaposto": "Verwyder die merker",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "{n} nuwe terreine gevind (D{a}–D{b}) ✓: gestoorde damwalle en dié van ander lande bly soos hulle is.",
 };
 
 const MS: Dict = {
@@ -58194,6 +58209,7 @@ const MS: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Koordinat tidak sah: taip latitud, longitud (cth. 7.587733, 1.799905).",
   "Salva il punto": "Simpan titik",
   "Togli il segnaposto": "Buang penanda",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "{n} tapak baharu ditemui (D{a}–D{b}) ✓: empangan yang disimpan dan milik ladang lain kekal seperti asal.",
 };
 
 const VI: Dict = {
@@ -61827,6 +61843,7 @@ const VI: Dict = {
   "Coordinate non valide: scrivi latitudine, longitudine (es. 7.587733, 1.799905).": "Tọa độ không hợp lệ: nhập vĩ độ, kinh độ (vd. 7.587733, 1.799905).",
   "Salva il punto": "Lưu điểm",
   "Togli il segnaposto": "Gỡ điểm đánh dấu",
+  "Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.": "Tìm thấy {n} vị trí mới (D{a}–D{b}) ✓: các đập đã lưu và đập của các ruộng khác giữ nguyên.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

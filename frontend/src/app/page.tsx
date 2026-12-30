@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.380";
+const REV = "v0.6.381";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -11001,13 +11001,39 @@ export default function Page() {
     const A = damNeedArgs(); if (!A) return;
     setDamBusy(true); setMsg(t("Cerco i siti per le dighe sul rilievo attorno ai campi…"));
     try {
-      const r = await api.fetchDams(A.polys, damCfg, A.kc, A.ha, A.eff, A.nf);
-      setDamRes(r); setDamSel(r.sites[0]?.id ?? null);
-      setDamCfg((c) => (c.combo_off?.length ? { ...c, combo_off: [] } : c));
-      // siti nuovi: le modifiche fatte in Simulazione ai siti D1… di prima non valgono più
-      setDamCfg((c) => (c.sim_edit ? { ...c, sim_edit: Object.fromEntries(Object.entries(c.sim_edit).filter(([k]) => k === "mine")) } : c));
-      if (r.sites[0]) mapApi.current?.flyTo(r.sites[0].dam[1], r.sites[0].dam[0], 14);
-      setMsg(r.sites.length ? t("Trovati {n} siti per dighe ✓", { n: String(r.sites.length) }) : t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga."));
+      const r0 = await api.fetchDams(A.polys, damCfg, A.kc, A.ha, A.eff, A.nf);
+      // la nuova ricerca sostituisce solo i siti non salvati della sua zona: le dighe salvate e quelle degli
+      // altri campi restano come sono, con il loro numero; i siti nuovi continuano la numerazione
+      const prev = damRes?.sites ?? [];
+      const saved = new Set(watercourses.filter((w) => w.dam != null).map((w) => w.dam as number));
+      const R0 = damCfg.radius_m || 3000;
+      const kx = (lat: number) => 111320 * Math.cos((lat * Math.PI) / 180);
+      const distRing = (p: number[], ring: number[][]) => {
+        if (pointInRing(p as GLL, ring as GLL[])) return 0;
+        let d = Infinity; const ax = kx(p[1]), ay = 110540;
+        for (let i = 0; i + 1 < ring.length; i++) {
+          const x1 = (ring[i][0] - p[0]) * ax, y1 = (ring[i][1] - p[1]) * ay, x2 = (ring[i + 1][0] - p[0]) * ax, y2 = (ring[i + 1][1] - p[1]) * ay;
+          const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy, u = L2 > 0 ? Math.max(0, Math.min(1, -(x1 * dx + y1 * dy) / L2)) : 0;
+          d = Math.min(d, Math.hypot(x1 + u * dx, y1 + u * dy));
+        }
+        return d;
+      };
+      const inZone = (st: api.DamSite) => A.polys.some((g) => distRing(st.dam, g.coordinates[0] as number[][]) <= R0 + 200);
+      const keep = prev.filter((st) => saved.has(st.id) || !inZone(st));
+      const off = Math.max(0, ...keep.map((st) => st.id), ...saved);   // i numeri dei siti tenuti e delle dighe salvate non si riusano
+      const near = (a: number[], b: number[]) => Math.hypot((a[0] - b[0]) * kx(a[1]), (a[1] - b[1]) * 110540) < 60;
+      const fresh = r0.sites.map((st) => ({ ...st, id: st.id + off, down_id: st.down_id != null ? st.down_id + off : st.down_id }))
+        .filter((st) => !keep.some((k) => near(k.dam, st.dam)));
+      const r: api.DamsResult = { ...r0, sites: [...keep, ...fresh] };
+      const keepIds = new Set(keep.map((st) => st.id));
+      setDamRes(r); setDamSel(fresh[0]?.id ?? keep[0]?.id ?? null);
+      // «tutte le dighe insieme»: di base quelle di questa zona; le altre restano ma spente
+      setDamCfg((c) => ({ ...c, combo_off: keep.filter((st) => !inZone(st)).map((st) => st.id),
+        // le modifiche di Simulazione restano per i siti tenuti
+        sim_edit: c.sim_edit ? Object.fromEntries(Object.entries(c.sim_edit).filter(([k]) => k === "mine" || keepIds.has(Number(k.slice(1))))) : c.sim_edit }));
+      if (fresh[0]) mapApi.current?.flyTo(fresh[0].dam[1], fresh[0].dam[0], 14);
+      setMsg(fresh.length ? (keep.length ? t("Trovati {n} siti nuovi (D{a}–D{b}) ✓: le dighe salvate e quelle degli altri campi restano come sono.", { n: String(fresh.length), a: String(fresh[0].id), b: String(fresh[fresh.length - 1].id) }) : t("Trovati {n} siti per dighe ✓", { n: String(fresh.length) }))
+        : t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga."));
     } catch (e) { setMsg((e as Error).message); }
     finally { setDamBusy(false); }
   }
