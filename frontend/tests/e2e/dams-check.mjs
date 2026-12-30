@@ -87,6 +87,22 @@ try {
     ok(await page.locator("path.argus-dam-axis").count() === n && await page.locator("path.argus-dam-lake").count() === n, "Dighe e invasi sulla mappa");
     await page.screenshot({ path: path.join(SH, "d1_dighe.png") });
     // pagina Simulazione: movimenti terra, acqua mese per mese, giorni di scorta
+    // tutte le dighe insieme: copertura complessiva, cascate, scelta delle dighe
+    ok(await page.locator("[data-dam-combo]").isVisible(), "Riquadro «Tutte le dighe insieme»");
+    const covAll = Number((await page.locator("[data-dam-combo-cover]").innerText()).replace(/\D/g, ""));
+    const covs = await page.locator("[data-dam-site] [data-dam-cover]").allInnerTexts();
+    const covN = covs.map((x) => (/copre il fabbisogno/.test(x) ? 100 : Number(x.replace(/\D/g, ""))));
+    console.log("  insieme " + covAll + "% · una per una " + covN.join(", ") + " · " + ((await page.locator("[data-dam-combo-casc]").count()) ? await page.locator("[data-dam-combo-casc]").innerText() : "nessuna cascata"));
+    ok(covAll >= Math.max(...covN) - 1 && covAll <= covN.reduce((a, v) => a + v, 0) + 1, `Copertura insieme ${covAll}% fra la migliore (${Math.max(...covN)}%) e la somma (${covN.reduce((a, v) => a + v, 0)}%)`);
+    const ids = (await page.locator("[data-dam-combo-site]").evaluateAll((els) => els.map((e) => e.getAttribute("data-dam-combo-site"))));
+    for (const id of ids.slice(1)) await page.locator(`[data-dam-combo-site="${id}"]`).click();
+    await page.waitForTimeout(300);
+    const cov1 = Number((await page.locator("[data-dam-combo-cover]").innerText()).replace(/\D/g, ""));
+    ok(Math.abs(cov1 - Math.min(100, covN[0])) <= 1 || (covN[0] >= 100 && cov1 >= 99), `Solo D${ids[0]}: ${cov1}% come la sua scheda (${covs[0]})`);
+    for (const id of ids.slice(1)) await page.locator(`[data-dam-combo-site="${id}"]`).click();
+    await page.waitForTimeout(300);
+    ok(Number((await page.locator("[data-dam-combo-cover]").innerText()).replace(/\D/g, "")) === covAll, "Rimesse tutte: si torna alla copertura complessiva");
+    await page.locator("[data-dam-combo]").screenshot({ path: path.join(SH, "d_combo.png") });
     const detNow = await page.locator("[data-dam-detail]").innerText();
     const covNow = await page.locator("[data-dam-site]:has([data-dam-detail]) [data-dam-cover]").innerText();
     await page.locator("[data-dam-to-sim]").first().click(); await page.waitForTimeout(600);

@@ -411,6 +411,7 @@ export type DamSite = {
   cn?: number | null; inflow_month_m3?: number[]; fill_month_pct?: number[]; spill_m3?: number; max_fill_pct?: number; floods_fields?: boolean; flooded_field_ha?: number;
   // per la simulazione: impronta del rilevato, tutte le altezze valutate (acqua, terra, bilancio mensile) e profilo dell'asse [m, quota]
   foot_m2?: number; curve?: DamCurvePt[]; profile?: number[][] | null;
+  down_id?: number | null;   // prima diga a valle sulla stessa linea di deflusso (dighe in cascata)
 };
 export type DamCurvePt = { h_m: number; z_fsl: number; z_crest: number; len_m: number; fill_m3: number; foot_m2: number; vol_m3: number; area_ha: number;
   net_m3: number; evap_m3: number; spill_m3: number; floods_fields: boolean; flooded_field_ha: number;
@@ -427,7 +428,7 @@ export type DamsCfg = { radius_m: number; max_h: number; max_len_m: number; min_
   mode?: "auto" | "manual"; snap?: boolean; inside?: boolean; placement?: "in" | "out" | "both";
   // Simulazione: copertura della stagione richiesta dal cliente (%) e dati della diga modificati per sito (D1…, mine)
   cover_target?: number; sim_edit?: Record<string, { h: number; fb: number; b: number; up: number; dn: number }>;
-  model?: { shape: DamModelShape | null; p: DamModelParams } };
+  model?: { shape: DamModelShape | null; p: DamModelParams }; combo_off?: number[] };
 export type DamNeedFields = { need_m3: number; need_months: number[]; need_peak_m3_day: number; ha: number; need_month_m3?: number[] };
 export const fetchDams = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: number, eff: number, nf?: DamNeedFields | null) =>
   req<DamsResult>("/api/dams", { method: "POST", body: JSON.stringify({ fields, radius_m: cfg.radius_m, max_h: cfg.max_h, max_len_m: cfg.max_len_m,

@@ -22,7 +22,7 @@ export type DamEdit = { h: number; fb: number; b: number; up: number; dn: number
 // ---- calcoli locali (stesse regole del server), per qualsiasi altezza e geometria della diga
 type CurvePt = api.DamCurvePt;
 // volume e superficie dell'invaso a una profondità qualsiasi: legge di potenza fra le altezze valutate dal server
-function lakeAt(curve: CurvePt[], h: number): { vol: number; areaM2: number; floods: boolean; floodHa: number } {
+export function lakeAt(curve: CurvePt[], h: number): { vol: number; areaM2: number; floods: boolean; floodHa: number } {
   const pts = curve.filter((c) => c.vol_m3 > 0 && c.area_ha > 0);
   if (!pts.length) return { vol: 0, areaM2: 0, floods: false, floodHa: 0 };
   const pw = (h0: number, v0: number, h1: number, v1: number, x: number) => {

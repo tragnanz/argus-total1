@@ -604,6 +604,23 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
             "foot_m2": round(d["foot"], -1), "curve": curve_of(d), "profile": profile_of(d),
         })
 
+    # dighe in cascata sulla stessa valle: per ogni diga, la prima diga a valle che la sua acqua raggiunge
+    # (seguendo la linea di deflusso fino al lago o all'asse di un'altra). Serve alla simulazione complessiva:
+    # il bacino a valle non va contato due volte e l'acqua che sfiora a monte arriva a valle.
+    built = {k + 1: d for k, d in enumerate(taken) if any(x["id"] == k + 1 for x in sites)}
+    lake_of = {sid: set(int(c) for c in np.asarray(d["cells"]).ravel().tolist()) | {int(d["i"])} for sid, d in built.items()}
+    for x in sites:
+        d = built[x["id"]]
+        a, steps, down = int(d["i"]), 0, None
+        own = lake_of[x["id"]]
+        while a >= 0 and steps < 20000 and down is None:
+            a = int(rec[a]); steps += 1
+            if a < 0 or a in own:
+                continue
+            for sid, cells in lake_of.items():
+                if sid != x["id"] and a in cells:
+                    down = sid; break
+        x["down_id"] = down
     # impluvi per la mappa: tracciati dalle teste verso valle (solo vicino ai campi)
     show = stream & ((fdist <= radius_m + margin * 0.5).ravel())
     has_up = np.zeros(n, bool)

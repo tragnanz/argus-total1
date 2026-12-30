@@ -10,6 +10,7 @@ import ClimatePanel, { type ZoneClimate, type ClimateCfg } from "@/components/Cl
 import FieldPhotos from "@/components/FieldPhotos";
 import DamSim from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
+import DamCombo from "@/components/DamCombo";
 import { shapeRing, rectFromAxis } from "@/lib/pondmodel";
 import { joinTouchingWater } from "@/lib/waterjoin";
 import { shortestPipes, mergeIntakes } from "@/lib/ewpipes";
@@ -33,7 +34,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.363";
+const REV = "v0.6.364";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10914,6 +10915,7 @@ export default function Page() {
     try {
       const r = await api.fetchDams(A.polys, damCfg, A.kc, A.ha, A.eff, A.nf);
       setDamRes(r); setDamSel(r.sites[0]?.id ?? null);
+      setDamCfg((c) => (c.combo_off?.length ? { ...c, combo_off: [] } : c));
       // siti nuovi: le modifiche fatte in Simulazione ai siti D1… di prima non valgono più
       setDamCfg((c) => (c.sim_edit ? { ...c, sim_edit: Object.fromEntries(Object.entries(c.sim_edit).filter(([k]) => k === "mine")) } : c));
       if (r.sites[0]) mapApi.current?.flyTo(r.sites[0].dam[1], r.sites[0].dam[0], 14);
@@ -11243,6 +11245,9 @@ export default function Page() {
             {nd && nd.source !== "fields" && <p className="text-[12px] text-brand-darker bg-panel rounded-lg px-2.5 py-2" data-dam-need-res>{t("Acqua da avere in invaso: {v} — {mm} mm su {ha} per {w} settimane ({a} → {b}), punta {p} mm/g.", { v: m3(nd.m3), mm: n0(nd.mm), ha: uHa(nd.ha, 1), w: String(nd.weeks), a: MONTHS[nd.month_from - 1], b: MONTHS[nd.month_to - 1], p: n1(nd.peak_mm_day) })}</p>}
             <p className="text-[10px] text-sage-dark leading-snug" data-dam-method>{t("Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.")}</p>
             {!R.sites.length && <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-3 text-center">{t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga.")}</p>}
+            <DamCombo sites={R.sites} off={damCfg.combo_off ?? []} onOff={(ids) => setDamCfg((c) => ({ ...c, combo_off: ids }))}
+              rain={R.rain_m ?? []} eto={R.eto_m ?? []} need={R.need} edits={damCfg.sim_edit ?? {}} coverTarget={damCfg.cover_target ?? 100}
+              t={t} fmt={fmt} lang={lang} uHa={uHa} />
             <ul className="space-y-1.5" data-dam-list>
               {R.sites.map((d) => {
                 const on = d.id === damSel;

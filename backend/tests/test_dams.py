@@ -79,3 +79,16 @@ def test_model_ground_rectangle():
     assert ax["d"][0] < 0 and ax["d"][-1] < 0 and max(ax["d"]) > 50       # parte fuori, passa dentro, esce
     assert abs(ax["t"][-1] - 480) < 2                                    # 400 m di lato lungo + 40 m per parte
     assert len(out["inflow_month_m3"]) == 12 and out["catch_ha"] >= 8
+
+
+def test_dam_cascade_links():
+    """Simulazione complessiva: ogni sito dice quale diga ha subito a valle (o nessuna)."""
+    ring = [[11.0, 45.0], [11.004, 45.0], [11.004, 45.003], [11.0, 45.003], [11.0, 45.0]]
+    out = find_dam_sites(_Valleys(), [{"type": "Polygon", "coordinates": [ring]}], radius_m=2500, max_h=8, n_sites=8)
+    ids = {s["id"]: s for s in out["sites"]}
+    assert ids and all("down_id" in s for s in ids.values())
+    for s in ids.values():
+        if s["down_id"] is not None:
+            assert s["down_id"] in ids and s["down_id"] != s["id"]
+            assert ids[s["down_id"]]["catch_ha"] > s["catch_ha"]          # a valle il bacino è più grande
+    print({k: v["down_id"] for k, v in ids.items()})
