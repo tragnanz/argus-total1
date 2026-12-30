@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.391";
+const REV = "v0.6.392";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10915,7 +10915,7 @@ export default function Page() {
   }, [sysDesigns, fieldPlans, frostDesigns, frostP, edgeMap, edgeShow, windbreak, pivots, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang, windDom]);
   // aree escluse dei campi sulla mappa (tratteggio rosso), per i campi visibili
   useEffect(() => {
-    mapApi.current?.setExclusions?.(fields.filter((f) => !f.hidden).flatMap((f) => (f.excl ?? []).map((e) => ({ ring: e.geom.coordinates[0], label: e.name, dam: e.dam != null }))));
+    mapApi.current?.setExclusions?.(fields.filter((f) => !f.hidden).flatMap((f) => (f.excl ?? []).map((e) => ({ ring: e.geom.coordinates[0], label: e.dam != null ? `${t("Diga")} D${e.dam}` : e.name, dam: e.dam != null }))));
   }, [fields]);
   // Pagina Campi con un campo a filari: serve il vento del sito per la maglia frangivento
   const windAsked = useRef("");
