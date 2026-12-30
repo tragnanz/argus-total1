@@ -577,6 +577,38 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     elevRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     map.on("zoomend", updatePvLabels);
+    // etichette fisse (campi, aree escluse, dighe, punti…): si nascondono quelle di oggetti troppo piccoli sullo
+    // schermo e quelle che si sovrappongono a un'etichetta più importante (oggetto più grande); ricalcolo a ogni zoom
+    let dcl = 0;
+    const declutter = () => {
+      dcl = 0;
+      const items: { el: HTMLElement; pri: number; small: boolean }[] = [];
+      map.eachLayer((ly) => {
+        const tt = (ly as L.Layer & { getTooltip?: () => L.Tooltip | undefined }).getTooltip?.();
+        if (!tt || !tt.options.permanent) return;
+        const el = tt.getElement(); if (!el || el.style.display === "none") return;
+        let pri = 1e4, small = false;
+        const b = (ly as L.Polygon).getBounds?.();
+        if (b && b.isValid()) {
+          const p1 = map.latLngToContainerPoint(b.getSouthWest()), p2 = map.latLngToContainerPoint(b.getNorthEast());
+          const w = Math.abs(p2.x - p1.x), h = Math.abs(p2.y - p1.y);
+          pri = w * h; small = w < 36 && h < 36;
+        }
+        if (el.classList.contains("argus-dam-label") || el.classList.contains("argus-note-label")) pri = Math.max(pri, 5e5);   // dighe e punti prima
+        items.push({ el, pri, small });
+      });
+      items.sort((a, b) => b.pri - a.pri);
+      const shown: DOMRect[] = [];
+      for (const it of items) {
+        it.el.style.visibility = "";
+        if (it.small) { it.el.style.visibility = "hidden"; continue; }
+        const r = it.el.getBoundingClientRect();
+        if (shown.some((q) => r.left < q.right - 2 && r.right > q.left + 2 && r.top < q.bottom - 1 && r.bottom > q.top + 1)) { it.el.style.visibility = "hidden"; continue; }
+        shown.push(r);
+      }
+    };
+    const declutterSoon = () => { if (!dcl) dcl = window.setTimeout(declutter, 60); };
+    map.on("zoomend moveend layeradd", declutterSoon);
     map.on("moveend", () => { weRef.current?.render(); });
     commentsRef.current = L.layerGroup().addTo(map);
     samplesRef.current = L.layerGroup().addTo(map);

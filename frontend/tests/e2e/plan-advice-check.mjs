@@ -82,6 +82,9 @@ try {
     ok(await page.locator("path.argus-block-sel").count() === 1 && dims.some((d) => /↔ [\d.]+ m/.test(d)) && dims.some((d) => /↕ [\d.]+ m/.test(d)) && dims.some((d) => /Blocco [A-Z]\d+ · [\d,]+ ha/.test(d)), "Blocco selezionato con larghezza, lunghezza ed ettari");
     if (bb.length) { await page.mouse.click(bb[0].x, bb[0].y); await page.waitForTimeout(400); }
     ok(!(await page.locator("path.argus-block-sel").count()), "Secondo clic sullo stesso blocco: deselezionato");
+    if (bb.length) { await page.mouse.click(bb[0].x, bb[0].y); await page.waitForTimeout(400); }
+    await page.keyboard.press("Escape"); await page.waitForTimeout(400);
+    ok(!(await page.locator("path.argus-block-sel").count()), "Esc: esce anche dalla selezione del blocco");
   }
   await page.locator("[data-advice-headland]").click(); await page.waitForTimeout(800);
   ok(/sufficienti/.test(await adv("headland")), "Capezzagna portata a 8 m");

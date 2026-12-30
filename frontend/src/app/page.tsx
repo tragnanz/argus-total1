@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.388";
+const REV = "v0.6.389";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -4291,11 +4291,16 @@ export default function Page() {
       if (pipeSel.mode === "group") { setMsg(t("Clicca ancora l'elemento da eliminare: il primo clic seleziona il gruppo.")); return true; }
       return false;
     },
+    // Esc esce da tutto in una volta: corsi d'acqua, blocchi, laghi aperti, pivot, tubazioni, campo cliccato
     esc: () => {
       if (drawing) return false;
-      if (waterSplitting != null) { mapApi.current?.pickPoint(null); setWaterSplitting(null); setMsg(""); return true; }
-      if (waterSelRef.current.idx != null || waterCheck.size) { setWaterCheck(new Set()); selectWater({ kind: null, idx: null }); return true; }
-      return clearSel();
+      let any = false;
+      if (waterSplitting != null) { mapApi.current?.pickPoint(null); setWaterSplitting(null); setMsg(""); any = true; }
+      if (waterSelRef.current.idx != null || waterCheck.size) { setWaterCheck(new Set()); selectWater({ kind: null, idx: null }); any = true; }
+      if (blockSel != null) { setBlockSel(null); any = true; }
+      if (lakeFocus != null) { setLakeFocus(null); any = true; }
+      if (clearSel()) any = true;
+      return any;
     },
   };
   function applyRadiusToAll() { commitPivots(pivots.map((p) => ({ ...p, r: pivotR }))); }
