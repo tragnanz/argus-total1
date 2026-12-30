@@ -3692,6 +3692,10 @@ const EN: Dict = {
   "Terra da trasportare, sciolta": "Earth to haul, loose",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Together the dams store {v} m³ and provide {u} m³ of usable water in an average year",
   "Volume": "Volume",
+  "Nuovo campo con un'altra coltura": "New field with another crop",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Draw inside «{f}» a field for another crop, for example citrus where you removed some pivots: it becomes a separate field with its own crop and rows, and the rest of the field keeps it as an excluded area so pivots avoid it.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Draw the {c} field: click the vertices, click the first point to close.",
+  "Disegna il campo": "Draw the field",
 };
 
 const FR: Dict = {
@@ -7346,6 +7350,10 @@ const FR: Dict = {
   "Terra da trasportare, sciolta": "Terre à transporter, foisonnée",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Ensemble, les barrages stockent {v} m³ et fournissent {u} m³ d'eau utile en année moyenne",
   "Volume": "Volume",
+  "Nuovo campo con un'altra coltura": "Nouveau champ avec une autre culture",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Dessinez dans « {f} » un champ pour une autre culture, par exemple des agrumes là où vous avez retiré des pivots : il devient un champ à part avec sa culture et ses rangs, et le reste du champ le garde en zone exclue pour que les pivots l'évitent.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Dessinez le champ de {c} : cliquez sur les sommets, puis sur le premier point pour fermer.",
+  "Disegna il campo": "Dessiner le champ",
 };
 
 const ES: Dict = {
@@ -11000,6 +11008,10 @@ const ES: Dict = {
   "Terra da trasportare, sciolta": "Tierra a transportar, suelta",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Todas las presas juntas almacenan {v} m³ y dan {u} m³ de agua útil en un año medio",
   "Volume": "Volumen",
+  "Nuovo campo con un'altra coltura": "Nuevo campo con otro cultivo",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Dibuja dentro de «{f}» un campo para otro cultivo, por ejemplo cítricos donde quitaste pivots: se convierte en un campo propio con su cultivo y sus filas, y el resto del campo lo mantiene como área excluida para que los pivots lo eviten.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Dibuja el campo de {c}: clic en los vértices, clic en el primer punto para cerrar.",
+  "Disegna il campo": "Dibujar el campo",
 };
 
 const PT: Dict = {
@@ -14654,6 +14666,10 @@ const PT: Dict = {
   "Terra da trasportare, sciolta": "Terra a transportar, solta",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Todas as barragens juntas armazenam {v} m³ e dão {u} m³ de água útil num ano médio",
   "Volume": "Volume",
+  "Nuovo campo con un'altra coltura": "Novo campo com outra cultura",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Desenhe dentro de «{f}» um campo para outra cultura, por exemplo citrinos onde retirou pivôs: torna-se um campo próprio com a sua cultura e linhas, e o resto do campo mantém-no como área excluída para que os pivôs o evitem.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Desenhe o campo de {c}: clique nos vértices, clique no primeiro ponto para fechar.",
+  "Disegna il campo": "Desenhar o campo",
 };
 
 const RO: Dict = {
@@ -18310,6 +18326,10 @@ const RO: Dict = {
   "Terra da trasportare, sciolta": "Pământ de transportat, afânat",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Toate barajele împreună stochează {v} m³ și dau {u} m³ de apă utilă într-un an mediu",
   "Volume": "Volum",
+  "Nuovo campo con un'altra coltura": "Câmp nou cu altă cultură",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Desenează în «{f}» un câmp pentru altă cultură, de exemplu citrice unde ai scos pivoți: devine un câmp separat cu cultura și rândurile lui, iar restul câmpului îl păstrează ca zonă exclusă, astfel încât pivoții îl evită.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Desenează câmpul de {c}: clic pe vârfuri, clic pe primul punct pentru a închide.",
+  "Disegna il campo": "Desenează câmpul",
 };
 
 const KK: Dict = {
@@ -21966,6 +21986,10 @@ const KK: Dict = {
   "Terra da trasportare, sciolta": "Тасымалданатын топырақ, борпылдақ",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Барлық бөгеттер бірге {v} м³ жинайды және орташа жылы {u} м³ пайдалы су береді",
   "Volume": "Көлем",
+  "Nuovo campo con un'altra coltura": "Басқа дақылы бар жаңа егістік",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "«{f}» ішінде басқа дақылға арналған егістік сызыңыз, мысалы пивоттарды алып тастаған жерге цитрустар: ол өз дақылы мен қатарлары бар бөлек егістікке айналады, ал егістіктің қалған бөлігі оны алынып тасталған аймақ ретінде сақтайды, пивоттар оны айналып өтеді.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "{c} егістігін сызыңыз: төбелерді басыңыз, жабу үшін бірінші нүктені басыңыз.",
+  "Disegna il campo": "Егістікті сызу",
 };
 
 const AR: Dict = {
@@ -25620,6 +25644,10 @@ const AR: Dict = {
   "Terra da trasportare, sciolta": "تربة للنقل، مفككة",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "تخزّن السدود مجتمعة {v} م³ وتوفر {u} م³ من المياه المفيدة في سنة متوسطة",
   "Volume": "الحجم",
+  "Nuovo campo con un'altra coltura": "حقل جديد بمحصول آخر",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "ارسم داخل «{f}» حقلًا لمحصول آخر، مثل الحمضيات حيث أزلت بعض المحاور الدوارة: يصبح حقلًا مستقلًا بمحصوله وصفوفه، ويحتفظ به باقي الحقل كمنطقة مستبعدة فتتجنبه المحاور الدوارة.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "ارسم حقل {c}: انقر على الرؤوس، ثم على النقطة الأولى للإغلاق.",
+  "Disegna il campo": "ارسم الحقل",
 };
 
 const ZH: Dict = {
@@ -29276,6 +29304,10 @@ const ZH: Dict = {
   "Terra da trasportare, sciolta": "需运输土方（松方）",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "所有水坝合计蓄水 {v} m³，平均年份可提供可用水 {u} m³",
   "Volume": "容积",
+  "Nuovo campo con un'altra coltura": "种植其他作物的新田块",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "在「{f}」内绘制另一种作物的田块，例如在移除了中心支轴的位置种柑橘：它成为独立田块，有自己的作物和种植行，其余部分将其作为排除区，中心支轴会避开。",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "绘制{c}田块：点击各顶点，点击第一个点闭合。",
+  "Disegna il campo": "绘制田块",
 };
 
 const HU: Dict = {
@@ -32932,6 +32964,10 @@ const HU: Dict = {
   "Terra da trasportare, sciolta": "Szállítandó föld, laza",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Együtt a gátak {v} m³-t tárolnak és átlagos évben {u} m³ hasznos vizet adnak",
   "Volume": "Térfogat",
+  "Nuovo campo con un'altra coltura": "Új tábla más kultúrával",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Rajzolj «{f}» belsejébe egy táblát más kultúrának, például citrusnak oda, ahonnan pivotokat vettél ki: önálló tábla lesz saját kultúrával és sorokkal, a tábla többi része kizárt területként kezeli, így a pivotok elkerülik.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Rajzold meg a(z) {c} táblát: kattints a csúcsokra, majd az első pontra a lezáráshoz.",
+  "Disegna il campo": "Tábla rajzolása",
 };
 
 const ID: Dict = {
@@ -36588,6 +36624,10 @@ const ID: Dict = {
   "Terra da trasportare, sciolta": "Tanah diangkut, lepas",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Semua bendungan bersama menampung {v} m³ dan memberi {u} m³ air berguna pada tahun rata-rata",
   "Volume": "Volume",
+  "Nuovo campo con un'altra coltura": "Lahan baru dengan tanaman lain",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Gambar di dalam «{f}» lahan untuk tanaman lain, misalnya jeruk di tempat pivot dihapus: menjadi lahan tersendiri dengan tanaman dan barisnya, dan sisa lahan menjadikannya area dikecualikan sehingga pivot menghindarinya.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Gambar lahan {c}: klik titik sudut, klik titik pertama untuk menutup.",
+  "Disegna il campo": "Gambar lahan",
 };
 
 const DE: Dict = {
@@ -40238,6 +40278,10 @@ const DE: Dict = {
   "Terra da trasportare, sciolta": "Zu transportierende Erde, lose",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Alle Dämme zusammen speichern {v} m³ und liefern in einem mittleren Jahr {u} m³ nutzbares Wasser",
   "Volume": "Volumen",
+  "Nuovo campo con un'altra coltura": "Neues Feld mit einer anderen Kultur",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Zeichne in «{f}» ein Feld für eine andere Kultur, zum Beispiel Zitrus dort, wo du Pivots entfernt hast: Es wird ein eigenes Feld mit Kultur und Reihen, und der Rest des Feldes führt es als Ausschlussfläche, sodass die Pivots es meiden.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Zeichne das Feld ({c}): Eckpunkte anklicken, zum Schließen den ersten Punkt anklicken.",
+  "Disegna il campo": "Feld zeichnen",
 };
 
 const PL: Dict = {
@@ -43890,6 +43934,10 @@ const PL: Dict = {
   "Terra da trasportare, sciolta": "Ziemia do przewozu, luźna",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Wszystkie zapory razem magazynują {v} m³ i dają {u} m³ wody użytecznej w przeciętnym roku",
   "Volume": "Objętość",
+  "Nuovo campo con un'altra coltura": "Nowe pole z inną uprawą",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Narysuj w «{f}» pole dla innej uprawy, np. cytrusów tam, gdzie usunąłeś pivoty: stanie się osobnym polem z własną uprawą i rzędami, a reszta pola zachowa je jako obszar wyłączony, więc pivoty je ominą.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Narysuj pole ({c}): kliknij wierzchołki, kliknij pierwszy punkt, aby zamknąć.",
+  "Disegna il campo": "Narysuj pole",
 };
 
 const BG: Dict = {
@@ -47542,6 +47590,10 @@ const BG: Dict = {
   "Terra da trasportare, sciolta": "Пръст за превоз, разрохкана",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Всички стени заедно съхраняват {v} m³ и дават {u} m³ полезна вода в средна година",
   "Volume": "Обем",
+  "Nuovo campo con un'altra coltura": "Ново поле с друга култура",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Начертай в «{f}» поле за друга култура, например цитруси там, където махна пивоти: става отделно поле със своя култура и редове, а останалата част на полето го пази като изключена площ, така че пивотите го заобикалят.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Начертай полето ({c}): щракни върховете, после първата точка, за да затвориш.",
+  "Disegna il campo": "Начертай полето",
 };
 
 const RU: Dict = {
@@ -51194,6 +51246,10 @@ const RU: Dict = {
   "Terra da trasportare, sciolta": "Грунт для перевозки, разрыхлённый",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Все плотины вместе накапливают {v} м³ и дают {u} м³ полезной воды в средний год",
   "Volume": "Объём",
+  "Nuovo campo con un'altra coltura": "Новое поле с другой культурой",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Нарисуйте внутри «{f}» поле для другой культуры, например цитрусовых там, где вы убрали пивоты: оно станет отдельным полем со своей культурой и рядами, а остальная часть поля сохранит его как исключённую зону, и пивоты будут его обходить.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Нарисуйте поле ({c}): щёлкайте по вершинам, щёлкните первую точку, чтобы замкнуть.",
+  "Disegna il campo": "Нарисовать поле",
 };
 
 const AF: Dict = {
@@ -54846,6 +54902,10 @@ const AF: Dict = {
   "Terra da trasportare, sciolta": "Grond om te vervoer, los",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Al die damwalle saam gaar {v} m³ op en lewer {u} m³ bruikbare water in ’n gemiddelde jaar",
   "Volume": "Volume",
+  "Nuovo campo con un'altra coltura": "Nuwe land met ’n ander gewas",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Teken binne «{f}» ’n land vir ’n ander gewas, byvoorbeeld sitrus waar jy spilpunte verwyder het: dit word ’n aparte land met sy eie gewas en rye, en die res van die land hou dit as ’n uitgeslote gebied sodat spilpunte dit vermy.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Teken die land ({c}): klik op die hoekpunte, klik op die eerste punt om toe te maak.",
+  "Disegna il campo": "Teken die land",
 };
 
 const MS: Dict = {
@@ -58498,6 +58558,10 @@ const MS: Dict = {
   "Terra da trasportare, sciolta": "Tanah untuk diangkut, longgar",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Semua empangan bersama menyimpan {v} m³ dan memberi {u} m³ air berguna pada tahun purata",
   "Volume": "Isi padu",
+  "Nuovo campo con un'altra coltura": "Ladang baharu dengan tanaman lain",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Lukis di dalam «{f}» ladang untuk tanaman lain, contohnya sitrus di tempat pivot dibuang: ia menjadi ladang tersendiri dengan tanaman dan barisannya, dan baki ladang menyimpannya sebagai kawasan dikecualikan supaya pivot mengelakkannya.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Lukis ladang {c}: klik bucu, klik titik pertama untuk menutup.",
+  "Disegna il campo": "Lukis ladang",
 };
 
 const VI: Dict = {
@@ -62150,6 +62214,10 @@ const VI: Dict = {
   "Terra da trasportare, sciolta": "Đất cần vận chuyển, tơi",
   "Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio": "Tất cả các đập cùng trữ {v} m³ và cấp {u} m³ nước hữu ích trong năm trung bình",
   "Volume": "Thể tích",
+  "Nuovo campo con un'altra coltura": "Ruộng mới với cây trồng khác",
+  "Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.": "Vẽ trong «{f}» một ruộng cho cây trồng khác, ví dụ cây có múi ở chỗ bạn đã bỏ pivot: nó thành ruộng riêng với cây trồng và hàng cây của nó, phần còn lại của ruộng giữ nó là vùng loại trừ để pivot tránh.",
+  "Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.": "Vẽ ruộng {c}: nhấp các đỉnh, nhấp điểm đầu tiên để khép lại.",
+  "Disegna il campo": "Vẽ ruộng",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

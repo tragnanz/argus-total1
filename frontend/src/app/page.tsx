@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.382";
+const REV = "v0.6.383";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -11692,6 +11692,7 @@ export default function Page() {
   // 1) l'area ritagliata dentro il campo (irrigazione a sé, es. a pioggia);
   // 2) il campo intero con quell'area esclusa: i pivot la evitano, come le altre aree escluse.
   const [sepSrc, setSepSrc] = useState<number | "draw" | "">("");
+  const [newCrop, setNewCrop] = useState("agrumi");   // coltura del campo nuovo disegnato dentro un campo
   const [sepDropSrc, setSepDropSrc] = useState(true);
   function sepCandidates(f: Field): Field[] {
     const r0 = f.geom.coordinates[0] as GLL[];
@@ -11700,7 +11701,7 @@ export default function Page() {
       return r.some((p) => pointInRing(p, r0)) || pointInRing(ringCentroid(r), r0);
     });
   }
-  function separateArea(f: Field, srcRing: GLL[], srcName: string, src: Field | null) {
+  function separateArea(f: Field, srcRing: GLL[], srcName: string, src: Field | null, crop?: string) {
     let inter: GLL[] | null = null;
     try {
       const out = polygonClipping.intersection([f.geom.coordinates[0] as [number, number][]], [srcRing as [number, number][]]);
@@ -11729,6 +11730,11 @@ export default function Page() {
     if (drop) { setPivots((ps) => ps.filter((p) => p.field !== drop.id)); setPivotLines((ls) => ls.filter((l) => l.field !== drop.id)); }
     if (plan) setFieldPlans((m) => ({ ...m, [`f${idA}`]: plan }));
     if (crops) setFieldCrops((m) => ({ ...m, [`f${idA}`]: crops }));
+    // nuovo campo con la sua coltura (es. un agrumeto): coltura e, per le arboree, filari con i sesti di base
+    if (crop) {
+      setFieldCrops((m) => ({ ...m, [`f${idB}`]: [crop] }));
+      if (TREE[crop]) setFieldPlans((m) => ({ ...m, [`f${idB}`]: planDefaults(crop) }));
+    }
     if (drop?.savedId != null && projectId) { const pid = projectId; api.deleteArea(drop.savedId).then(() => refreshAreas(pid)).catch(() => { /* */ }); }
     setSepSrc("");
     setMsg(t("«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓",
@@ -11919,6 +11925,20 @@ export default function Page() {
           </div>
           <button className="btn-primary w-full" disabled={pieces < 2} onClick={splitActiveEqual} data-geo-split-eq>{t("Dividi in {n} parti uguali (circa {a} ha l'una)", { n: String(pieces), a: n1(gross / pieces) })}</button>
           <button className="btn-ghost w-full" onClick={splitActiveLine} data-geo-split-line>{t("Taglia con una linea")}</button>
+        </div>
+        <div className="space-y-1.5 border-t border-black/5 pt-3" data-geo-newfield>
+          <div className="text-[12px] font-semibold text-brand-darker">{t("Nuovo campo con un'altra coltura")}</div>
+          <p className="text-[11px] text-sage-dark leading-snug text-justify">{t("Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.", { f: active.name })}</p>
+          <div className="flex gap-2">
+            <select className="field-input py-1.5 text-sm flex-1" value={newCrop} onChange={(e) => setNewCrop(e.target.value)} data-geo-newfield-crop>
+              {CROP_LIST.filter((c) => c.key !== "altro").map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}
+            </select>
+            <button className="btn-primary shrink-0" onClick={() => {
+              const f = active; const c = cropOf(newCrop);
+              setMsg(t("Disegna il campo di {c}: clic sui vertici, clic sul primo punto per chiudere.", { c: t(c.label).toLowerCase() }));
+              mapApi.current?.drawShape("Polygon", (coords) => separateArea(f, [...coords, coords[0]] as GLL[], `${f.name} – ${t(c.label)}`, null, newCrop));
+            }} data-geo-newfield-draw>✎ {t("Disegna il campo")}</button>
+          </div>
         </div>
         <div className="space-y-1.5 border-t border-black/5 pt-3" data-geo-sep>
           <div className="text-[12px] font-semibold text-brand-darker">{t("Separa un'area dal campo")}</div>

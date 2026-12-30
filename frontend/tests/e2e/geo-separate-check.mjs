@@ -55,6 +55,23 @@ try {
   const dom = areas.find((a) => a.name === "Domaine"), ri = areas.find((a) => a.name === "Domaine – intorno"), mg = areas.filter((a) => a.name === "Zone des manguiers");
   ok(areas.length === 3 && dom && ri && mg.length === 1 && Math.abs(mg[0].area_ha - 100) < 2, "Nel progetto: il Domaine intero, «Domaine – intorno» e i manghi ritagliati (l'area originale da 120 ha tolta)");
   ok(ri?.parent_area_id === dom?.id && mg[0]?.parent_area_id === dom?.id, "I due campi nuovi sono figli del Domaine");
+  // nuovo campo di agrumi disegnato dentro il campo
+  {
+    await page.locator("button,span", { hasText: /^Domaine – intorno$/ }).locator("visible=true").first().click(); await page.waitForTimeout(800);
+    if (!(await page.locator("[data-geometry]").isVisible())) { await page.locator('button[title="Geometria"]').first().click(); await page.waitForTimeout(500); }
+    ok(await page.locator("[data-geo-newfield]").isVisible() && await page.locator("[data-geo-newfield-crop]").inputValue() === "agrumi", "Riquadro «Nuovo campo con un'altra coltura», agrumi di base");
+    const fb = await page.evaluate(() => { let best = null; for (const el of document.querySelectorAll("path.leaflet-interactive")) { const b = el.getBoundingClientRect(); if (!best || b.width * b.height > best.width * best.height) best = { x: b.x, y: b.y, width: b.width, height: b.height }; } return best; });
+    await page.locator("[data-geo-newfield-draw]").click(); await page.waitForTimeout(500);
+    for (const [fx, fy] of [[0.1, 0.75], [0.4, 0.75], [0.4, 0.92], [0.1, 0.92], [0.1, 0.75]]) { await page.mouse.click(fb.x + fb.width * fx, fb.y + fb.height * fy); await page.waitForTimeout(300); }
+    await page.waitForTimeout(1200);
+    const L2 = await page.locator("body").innerText();
+    ok(/Domaine – intorno – Agrumi/.test(L2), "Campo «… – Agrumi» creato dentro il campo");
+    await page.locator("button,span", { hasText: /^Domaine – intorno – Agrumi$/ }).locator("visible=true").first().click(); await page.waitForTimeout(800);
+    await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(1200);
+    const cropV = await page.locator("[data-field-crop]").inputValue().catch(() => "");
+    ok(cropV === "agrumi", `Coltura del campo nuovo: ${cropV}`);
+    await page.screenshot({ path: path.join(SH, "sep_agrumi.png") });
+  }
   ok(!errors.length, "Nessun errore JS" + (errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""));
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; await page.screenshot({ path: path.join(SH, "sep_err.png") }).catch(() => {}); }
 await browser.close();
