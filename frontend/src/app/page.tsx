@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.376";
+const REV = "v0.6.377";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -11198,8 +11198,8 @@ export default function Page() {
     const vol = base.vol_m3 + dug, areaM2 = base.area_ha * 1e4;
     const N = need ?? damRes?.need ?? null;
     const dm = N?.month_m3 && N.month_m3.length === 12 ? N.month_m3 : null;
-    const S = damSimulate(vol, areaM2, d.inflow_month_m3 ?? Array(12).fill(0), damRes?.rain_m ?? [], damRes?.eto_m ?? [], dm);
-    const net = dm ? S.delivered : Math.max(0, Math.max(...S.store) - 0.1 * vol);
+    const S = damSimulate(vol, areaM2, d.inflow_month_m3 ?? Array(12).fill(0), damRes?.rain_m ?? [], damRes?.eto_m ?? [], dm, (0.1 * base.vol_m3) / vol);
+    const net = dm ? S.delivered : Math.max(0, Math.max(...S.store) - 0.1 * base.vol_m3);
     const req = N?.m3 ?? 0, mx = Math.max(...S.store);
     return { ...base, dug, vol_m3: vol, depth_mean_m: +(vol / Math.max(1, areaM2)).toFixed(1), net_m3: net, evap_m3: S.evapT, spill_m3: S.spillT,
       ratio: net / Math.max(1, base.fill_m3), cover_pct: req ? Math.round((net / req) * 100) : base.cover_pct,

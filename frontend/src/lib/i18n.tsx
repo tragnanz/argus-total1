@@ -3654,6 +3654,7 @@ const EN: Dict = {
   "INVASO": "RESERVOIR",
   "Impostazioni": "Settings",
   "con lo scavo: +{v}": "with the digging: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "The digging increases capacity but not usable water: in an average year only {i} comes from the catchment and the reservoir fills at most to {p}%. Digging helps when the dam spills; here a larger upstream catchment, or filling the reservoir by pumping from another source, is better.",
 };
 
 const FR: Dict = {
@@ -7270,6 +7271,7 @@ const FR: Dict = {
   "INVASO": "RETENUE",
   "Impostazioni": "Réglages",
   "con lo scavo: +{v}": "avec le creusement : +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Le creusement augmente la capacité mais pas l'eau utile : en année moyenne, le bassin n'apporte que {i} et la retenue se remplit au maximum à {p} %. Creuser sert quand le barrage déverse ; ici mieux vaut un bassin amont plus grand ou remplir la retenue en pompant depuis une autre source.",
 };
 
 const ES: Dict = {
@@ -10886,6 +10888,7 @@ const ES: Dict = {
   "INVASO": "EMBALSE",
   "Impostazioni": "Ajustes",
   "con lo scavo: +{v}": "con la excavación: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "La excavación aumenta la capacidad pero no el agua útil: en un año medio la cuenca aporta solo {i} y el embalse se llena como máximo al {p}%. Excavar sirve cuando la presa vierte; aquí conviene una cuenca aguas arriba mayor o llenar el embalse bombeando desde otra fuente.",
 };
 
 const PT: Dict = {
@@ -14502,6 +14505,7 @@ const PT: Dict = {
   "INVASO": "ALBUFEIRA",
   "Impostazioni": "Definições",
   "con lo scavo: +{v}": "com a escavação: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "A escavação aumenta a capacidade mas não a água útil: num ano médio a bacia só traz {i} e a albufeira enche no máximo a {p}%. Escavar serve quando a barragem descarrega; aqui convém uma bacia a montante maior ou encher a albufeira bombeando de outra fonte.",
 };
 
 const RO: Dict = {
@@ -18120,6 +18124,7 @@ const RO: Dict = {
   "INVASO": "ACUMULARE",
   "Impostazioni": "Setări",
   "con lo scavo: +{v}": "cu săpătura: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Săpătura mărește capacitatea, dar nu și apa utilă: într-un an mediu din bazin vin doar {i}, iar lacul se umple cel mult la {p}%. Săpătura ajută când barajul deversează; aici e mai bine un bazin amonte mai mare sau umplerea lacului prin pompare din altă sursă.",
 };
 
 const KK: Dict = {
@@ -21738,6 +21743,7 @@ const KK: Dict = {
   "INVASO": "СУ ҚОЙМАСЫ",
   "Impostazioni": "Баптаулар",
   "con lo scavo: +{v}": "қазумен: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Қазу сыйымдылықты арттырады, бірақ пайдалы суды емес: орташа жылы бассейннен тек {i} келеді, қойма ең көбі {p}% толады. Қазу бөгет асып төгілгенде пайдалы; мұнда жоғарғы бассейн үлкенірек болғаны немесе қойманы басқа көзден сорғымен толтырған дұрыс.",
 };
 
 const AR: Dict = {
@@ -25354,6 +25360,7 @@ const AR: Dict = {
   "INVASO": "خزان",
   "Impostazioni": "الإعدادات",
   "con lo scavo: +{v}": "مع الحفر: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "يزيد الحفر السعة لكنه لا يزيد المياه المفيدة: في سنة متوسطة لا يصل من الحوض سوى {i} ويمتلئ الخزان بحد أقصى إلى {p}%. يفيد الحفر عندما يفيض السد؛ هنا الأفضل حوض أكبر في المنبع أو ملء الخزان بالضخ من مصدر آخر.",
 };
 
 const ZH: Dict = {
@@ -28972,6 +28979,7 @@ const ZH: Dict = {
   "INVASO": "水库",
   "Impostazioni": "设置",
   "con lo scavo: +{v}": "含开挖：+{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "开挖增加了库容，但没有增加可用水量：平均年份流域仅来水 {i}，水库最多蓄到 {p}%。只有在大坝溢流时开挖才有用；这里更适合更大的上游流域，或从其他水源抽水补库。",
 };
 
 const HU: Dict = {
@@ -32590,6 +32598,7 @@ const HU: Dict = {
   "INVASO": "TÁROZÓ",
   "Impostazioni": "Beállítások",
   "con lo scavo: +{v}": "a kotrással: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "A kotrás növeli a térfogatot, de a hasznos vizet nem: átlagos évben a vízgyűjtőről csak {i} érkezik, és a tározó legfeljebb {p}%-ig telik. A kotrás akkor hasznos, ha a gát átbukik; itt nagyobb vízgyűjtő vagy más forrásból szivattyúzott feltöltés kell.",
 };
 
 const ID: Dict = {
@@ -36208,6 +36217,7 @@ const ID: Dict = {
   "INVASO": "WADUK",
   "Impostazioni": "Pengaturan",
   "con lo scavo: +{v}": "dengan penggalian: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Penggalian menambah kapasitas tetapi tidak menambah air berguna: pada tahun rata-rata dari DAS hanya datang {i} dan waduk terisi paling banyak {p}%. Menggali berguna bila bendungan melimpas; di sini lebih baik DAS hulu yang lebih besar atau mengisi waduk dengan pompa dari sumber lain.",
 };
 
 const DE: Dict = {
@@ -39820,6 +39830,7 @@ const DE: Dict = {
   "INVASO": "SPEICHER",
   "Impostazioni": "Einstellungen",
   "con lo scavo: +{v}": "mit Aushub: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Der Aushub erhöht das Volumen, nicht aber das nutzbare Wasser: In einem mittleren Jahr kommen aus dem Einzugsgebiet nur {i}, und der Speicher füllt sich höchstens zu {p} %. Aushub lohnt, wenn der Damm überläuft; hier ist ein größeres Einzugsgebiet oder das Auffüllen per Pumpe aus einer anderen Quelle besser.",
 };
 
 const PL: Dict = {
@@ -43434,6 +43445,7 @@ const PL: Dict = {
   "INVASO": "ZBIORNIK",
   "Impostazioni": "Ustawienia",
   "con lo scavo: +{v}": "z wykopem: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Wykop zwiększa pojemność, ale nie wodę użyteczną: w przeciętnym roku ze zlewni dopływa tylko {i}, a zbiornik napełnia się najwyżej do {p}%. Wykop ma sens, gdy zapora się przelewa; tu lepsza jest większa zlewnia powyżej lub napełnianie zbiornika pompą z innego źródła.",
 };
 
 const BG: Dict = {
@@ -47048,6 +47060,7 @@ const BG: Dict = {
   "INVASO": "ЯЗОВИР",
   "Impostazioni": "Настройки",
   "con lo scavo: +{v}": "с изкопа: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Изкопът увеличава обема, но не и полезната вода: в средна година от водосбора идват само {i}, а язовирът се пълни най-много до {p}%. Изкопът помага, когато стената прелива; тук е по-добре по-голям водосбор или пълнене на язовира с помпа от друг източник.",
 };
 
 const RU: Dict = {
@@ -50662,6 +50675,7 @@ const RU: Dict = {
   "INVASO": "ВОДОЁМ",
   "Impostazioni": "Настройки",
   "con lo scavo: +{v}": "с выемкой: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Выемка увеличивает ёмкость, но не полезную воду: в средний год с водосбора приходит только {i}, и водохранилище наполняется максимум на {p}%. Выемка полезна, когда плотина переливается; здесь лучше больший водосбор выше или заполнение водохранилища насосом из другого источника.",
 };
 
 const AF: Dict = {
@@ -54276,6 +54290,7 @@ const AF: Dict = {
   "INVASO": "OPGAARDAM",
   "Impostazioni": "Instellings",
   "con lo scavo: +{v}": "met die uitgrawing: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Die uitgrawing vergroot die kapasiteit, maar nie die bruikbare water nie: in ’n gemiddelde jaar kom net {i} uit die opvangsgebied en die dam vul hoogstens tot {p}%. Uitgrawing help wanneer die wal oorloop; hier is ’n groter opvangsgebied of vul met ’n pomp uit ’n ander bron beter.",
 };
 
 const MS: Dict = {
@@ -57890,6 +57905,7 @@ const MS: Dict = {
   "INVASO": "TAKUNGAN",
   "Impostazioni": "Tetapan",
   "con lo scavo: +{v}": "dengan korekan: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Korekan menambah kapasiti tetapi bukan air berguna: pada tahun purata hanya {i} datang dari lembangan dan takungan terisi paling banyak {p}%. Korekan berguna apabila empangan melimpah; di sini lebih baik lembangan hulu yang lebih besar atau mengisi takungan dengan pam dari sumber lain.",
 };
 
 const VI: Dict = {
@@ -61504,6 +61520,7 @@ const VI: Dict = {
   "INVASO": "HỒ CHỨA",
   "Impostazioni": "Cài đặt",
   "con lo scavo: +{v}": "kèm phần đào: +{v}",
+  "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Việc đào tăng dung tích nhưng không tăng nước hữu ích: năm trung bình lưu vực chỉ mang về {i} và hồ chỉ đầy tối đa {p}%. Đào chỉ có ích khi đập tràn; ở đây nên có lưu vực thượng nguồn lớn hơn hoặc bơm nước từ nguồn khác để tích hồ.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

@@ -31,7 +31,7 @@ export function combine(sites: api.DamSite[], on: Set<number>, rain: number[], e
     const k = s.catch_ha > 0 ? Math.max(0, (s.catch_ha - upC) / s.catch_ha) : 1;
     const inflow = (s.inflow_month_m3 ?? Array(12).fill(0)).map((v) => v * k);
     const near = (s.curve ?? []).reduce<api.DamCurvePt | null>((a, c) => (!a || Math.abs(c.h_m - h) < Math.abs(a.h_m - h) ? c : a), null);
-    return { s, h, vol: L.vol, area: L.areaM2, floodHa: L.floods ? L.floodHa : 0, inflow, fill: near?.fill_m3 ?? s.fill_m3, V: 0 };
+    return { s, h, vol: L.vol, dead: DEAD * L0.vol, area: L.areaM2, floodHa: L.floods ? L.floodHa : 0, inflow, fill: near?.fill_m3 ?? s.fill_m3, V: 0 };
   }).sort((a, b) => a.s.catch_ha - b.s.catch_ha);                       // da monte a valle
   const dm = need?.month_m3 && need.month_m3.length === 12 ? need.month_m3 : null;
   let out = { store: [] as number[], inflow: [] as number[], rainLake: [] as number[], evap: [] as number[], draw: [] as number[], spill: [] as number[], short: [] as number[], delivered: 0 };
@@ -52,7 +52,7 @@ export function combine(sites: api.DamSite[], on: Set<number>, rain: number[], e
         }
       }
       const want = dm ? dm[m] : 0;
-      const avail = res.map((r) => Math.max(0, r.V - DEAD * r.vol));
+      const avail = res.map((r) => Math.max(0, r.V - r.dead));   // volume morto dell'invaso senza scavo
       const tot = avail.reduce((a, v) => a + v, 0);
       const w = Math.min(want, tot);
       if (tot > 0) res.forEach((r, i) => { r.V -= w * (avail[i] / tot); });
@@ -62,7 +62,7 @@ export function combine(sites: api.DamSite[], on: Set<number>, rain: number[], e
     out = o;
   }
   const vol = res.reduce((a, r) => a + r.vol, 0);
-  const net = dm ? out.delivered : Math.max(0, Math.max(...out.store) - DEAD * vol);
+  const net = dm ? out.delivered : Math.max(0, Math.max(...out.store) - res.reduce((a, r) => a + r.dead, 0));
   return { res, down, vol, net, area: res.reduce((a, r) => a + r.area, 0), fill: res.reduce((a, r) => a + r.fill, 0),
     floodHa: res.reduce((a, r) => a + r.floodHa, 0), cover: need?.m3 ? (net / need.m3) * 100 : null, sim: out };
 }

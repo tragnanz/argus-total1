@@ -130,8 +130,9 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
     const L0 = curve.length ? lakeAt(curve, h) : { vol: d.vol_m3, areaM2: d.area_ha * 1e4, floods: !!d.floods_fields, floodHa: d.flooded_field_ha ?? 0 };
     const dig = digVol(curve, h, E.ds ?? 0, E.db ?? 0);
     const L = { ...L0, vol: L0.vol + dig.total };                       // lo scavo aggiunge volume, la superficie resta quella
-    const S = simulate(L.vol, L.areaM2, inflow, rain, eto, dm);
-    const net = dm ? S.delivered : Math.max(0, Math.max(...S.store) - 0.1 * L.vol);
+    // volume morto: il 10% dell'invaso senza scavo (l'acqua scavata sotto lo scarico si prende pompando)
+    const S = simulate(L.vol, L.areaM2, inflow, rain, eto, dm, L.vol > 0 ? (DEAD * L0.vol) / L.vol : DEAD);
+    const net = dm ? S.delivered : Math.max(0, Math.max(...S.store) - DEAD * L0.vol);
     return { ...L, vol0: L0.vol, dig, S, net, cover: need?.m3 ? (net / need.m3) * 100 : null };
   };
   const C = calc(E.h);
@@ -257,6 +258,8 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
           {C.dig.total > 0 ? <p className="text-[11px] text-brand-darker" data-dam-sim-dig-txt>{t("Lo scavo aggiunge {v} all'invaso ({a} → {b}).", { v: m3(C.dig.total), a: m3(C.vol0), b: m3(C.vol) })}
             {C.dig.pump > 1 ? " " + t("{p} stanno sotto lo scarico di fondo della diga: si usano pompando.", { p: m3(C.dig.pump) }) : ""}</p>
             : <p className="text-[10px] text-sage-dark leading-snug">{t("Più capacità senza alzare la diga: si scavano i bordi poco profondi e si abbassa il fondo, così sulla stessa superficie (e con la stessa evaporazione) sta più acqua. La terra serve per il rilevato.")}</p>}
+          {C.dig.total > 0 && C.S.spillT < 0.02 * C.vol && Math.max(...C.S.store) < 0.95 * C.vol && (
+            <p className="text-[11px] text-amber-700 leading-snug text-justify" data-dam-sim-dig-nofill>{t("Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.", { i: m3(inflow.reduce((a, x) => a + x, 0)), p: String(Math.round((Math.max(...C.S.store) / Math.max(1, C.vol)) * 100)) })}</p>)}
         </div>
         <p className="text-[10px] text-sage-dark leading-snug text-justify">{t("Profondità fino a {h}: più in alto il sito non regge (spalle troppo basse o invaso troppo esteso) oppure si supera l'«Altezza d'acqua massima» della ricerca. Volume e superficie fra un'altezza valutata e l'altra sono interpolati.", { h: uM(hMax, 1) })}</p>
         {emb?.openEnds && <p className="text-[11px] text-amber-700">{t("Con questo coronamento la diga supera il terreno misurato ai lati: le spalle vanno verificate, la terra è sottostimata.")}</p>}
