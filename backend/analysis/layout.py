@@ -493,6 +493,34 @@ def compute_layout(client, geom: dict, params: dict) -> dict:
             centers = [(*rot(xf, yf), xf, yf) for (xf, yf, _) in full]
             centers.sort(key=lambda c: (-c[1] if top else c[1], c[0]))
 
+    # --- fuori dalle ZONE ROSSE: a parità di pivot e raggi si fanno scorrere finché i cerchi non le coprono ---
+    slid_n, red_before, red_after = 0, 0.0, 0.0
+    if free:
+        try:
+            red = _red_zones(g, ring_utm, slope_max, piv_slope_max, params.get("soft_boxes"), to_utm)
+            if red:
+                from .pivot_slide import slide
+                P0 = np.array([(c[2], c[3]) for c in centers] + [(f[0], f[1]) for f in fill], float).reshape(-1, 2)
+                rr0 = np.array([R] * len(centers) + [f[2] for f in fill], float)
+
+                def _center_ok(x, y, r_):
+                    if _slope_at(g, x, y) > slope_max or not _steep_ok(x, y, r_):
+                        return False
+                    if only_suitable and suit is not None:
+                        sc = sample_grid(suit[0], suit[1], x, y)
+                        return sc == sc and sc >= min_suit
+                    return True
+                P1, red_before, red_after = slide(P0, rr0, ring=ring_utm if ring_utm[0] == ring_utm[-1] else ring_utm + ring_utm[:1],
+                                                  zones=red, res=res, gap=gap, overhang=overhang, obs_dist=_obs_fill, center_ok=_center_ok)
+                slid_n = int((np.hypot(*(P1 - P0).T) > 1.0).sum()) if len(P0) else 0
+                if slid_n:
+                    nc = len(centers)
+                    centers = [(*rot(float(x), float(y)), float(x), float(y)) for x, y in P1[:nc]]
+                    centers.sort(key=lambda c: (-c[1] if top else c[1], c[0]))
+                    fill = [(float(x), float(y), f[2]) for (x, y), f in zip(P1[nc:], fill)]
+        except Exception:  # noqa: BLE001  (la posa di partenza resta valida)
+            slid_n = 0
+
     n = len(centers)
     pivot_ha = math.pi * R * R / 10000.0
     fill_ha = sum(math.pi * rf * rf / 10000.0 for (_, _, rf) in fill)
@@ -730,6 +758,7 @@ def compute_layout(client, geom: dict, params: dict) -> dict:
         "grid_shift_m": [round(grid_shift[0], 1), round(grid_shift[1], 1)], "n_pumps": n_pumps,
         "net_ha": net_ha, "field_ha": field_ha, "coverage_pct": coverage,
         "excluded_slope_ha": excluded_ha, "excluded_water_ha": excluded_water_ha, "excluded_steep_ha": excluded_steep_ha,
+        "red_before_ha": round(red_before, 1), "red_after_ha": round(red_after, 1), "slid_pivots": slid_n,
         "gross_block_ha": gross_block_ha, "packing_pct": packing_pct,
         "pivot_ha": round(pivot_ha, 1),
         "pipe_total_m": pipe_total, "pipe_max_m": pipe_max,
@@ -897,6 +926,34 @@ def _fill_gaps(*, centers, R, min_r, gap, overhang, fill_full, ring_rot, path_ro
             out.append((float(x_), float(y_), round(float(cr), 1)))
     return out
 
+
+
+def _red_zones(g, ring_utm, slope_max, piv_slope_max, soft_boxes, to_utm, min_px: int = 4, max_zones: int = 40):
+    """Macchie rosse del campo (le stesse tratteggiate in mappa, senza i corsi d'acqua che i pivot evitano già):
+    lista di (m,2) centri UTM dei pixel. `soft_boxes` = riquadri [ovest, sud, est, nord] di ristagni e specchi d'acqua."""
+    from matplotlib.path import Path
+    from scipy import ndimage
+    hp, wp, res = g["hp"], g["wp"], g["res"]
+    lim = min(slope_max, piv_slope_max) if piv_slope_max > 0 else slope_max
+    bad = np.nan_to_num(g["slope"], nan=0.0) > lim
+    wet = np.zeros_like(bad)
+    for b in (soft_boxes or [])[:20000]:
+        x0, y0 = to_utm.transform(b[0], b[1]); x1, y1 = to_utm.transform(b[2], b[3])
+        c0, c1 = int(math.floor((x0 - g["minx"]) / res)), int(math.floor((x1 - g["minx"]) / res))
+        r0, r1 = int(math.floor((g["top"] - y1) / res)), int(math.floor((g["top"] - y0) / res))
+        if c1 < 0 or r1 < 0 or c0 >= wp or r0 >= hp:
+            continue
+        wet[max(0, r0):r1 + 1, max(0, c0):c1 + 1] = True
+    ys, xs = np.mgrid[0:hp, 0:wp]
+    X = g["minx"] + (xs + 0.5) * res
+    Y = g["top"] - (ys + 0.5) * res
+    inside = Path(ring_utm).contains_points(np.c_[X.ravel(), Y.ravel()]).reshape(hp, wp)
+    lab, n = ndimage.label(((bad | wet) & inside), structure=np.ones((3, 3)))
+    if not n:
+        return []
+    sizes = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
+    ids = [int(i) + 1 for i in np.argsort(-sizes)[:max_zones] if sizes[i] * res * res >= min(min_px * res * res, 2500)]
+    return [np.c_[X[lab == i], Y[lab == i]] for i in ids]
 
 
 def _excluded_slope(g, ring_utm, slope_max, to_wgs, min_px: int = 4):

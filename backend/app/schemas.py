@@ -366,6 +366,7 @@ class LayoutIn(BaseModel):
     # pieno (100 = disattivato). Sotto 100 aggiunge pivot ridotti sui contorni.
     min_pivot_pct: float = Field(default=100.0, ge=30, le=100)
     fill_full: bool = False                                     # riempie i vuoti anche con pivot interi fuori griglia
+    soft_boxes: list[list[float]] | None = Field(default=None, max_length=20000)   # ristagni [ovest, sud, est, nord]: i cerchi li evitano se possono
     free_layout: bool = False                                   # disposizione libera: niente maglia fissa
     canal_rows: int = 0                                         # canali: file di pivot per lato (2 o 3), 0 = un solo canale sul bordo
     canal_corridor_m: float = 30.0                              # larghezza del corridoio del canale (m)

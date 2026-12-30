@@ -18,7 +18,7 @@ from .schemas import HealthOut
 from .security import decode_token
 
 # Revisione backend: allineala alla REV del frontend a ogni versione.
-REV = "0.6.395"
+REV = "0.6.399"
 
 app = FastAPI(title=settings.app_name, version=REV)
 
