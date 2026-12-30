@@ -158,6 +158,18 @@ try {
     ok(cv >= 60 && cv < 75, `Con «Usa»: acqua a ${hv}, copertura ${cv}% (richiesta 60%)`);
     await page.locator("[data-dam-edit-reset]").click(); await page.waitForTimeout(400);
     ok(vol(await kpi()) === vol(k1) && fill(await rows()) === fill(e1), "«Valori di Argus» riporta la diga consigliata");
+    // scavo dentro l'invaso: bordi fino a 2 m e fondo −1 m → più acqua, terra riusata nel rilevato
+    await setNum("ds", 2); await setNum("db", 1);
+    const k5 = await kpi(), e5 = await rows(), dt = await page.locator("[data-dam-sim-dig-txt]").innerText();
+    console.log("  " + dt); console.log("  " + e5.slice(e5.indexOf("Scavo dei bordi"), e5.indexOf("Scavo dei bordi") + 330));
+    ok(vol(k5) > vol(k1) && /Lo scavo aggiunge [\d.]+ m³ all'invaso/.test(dt), `Scavo: acqua invasata ${vol(k1)} → ${vol(k5)} m³`);
+    ok(/Scavo dei bordi dell'invaso \(profondità minima 2 m\) [\d.]+ m³/.test(e5) && /Approfondimento del fondo \(1 m\) [\d.]+ m³/.test(e5) && /Terra dello scavo riusata nel rilevato [\d.]+ m³/.test(e5), "Movimenti terra con lo scavo dei bordi e del fondo e la terra riusata");
+    ok(await covV() >= c0, `Copertura con lo scavo: ${await covV()}% (prima ${c0}%)`);
+    await page.locator('[data-dam-page="siti"]').click(); await page.waitForTimeout(400);
+    ok(/Scavo nell'invaso: \+[\d.]+ m³/.test(await page.locator("[data-dam-dig-line]").innerText().catch(() => "")), "Nella scheda del sito: riga dello scavo");
+    await page.locator("[data-dam-dig-open]").click(); await page.waitForTimeout(400);
+    await page.locator("[data-dam-edit-reset]").click(); await page.waitForTimeout(300);
+    ok(vol(await kpi()) === vol(k1), "«Valori di Argus» toglie anche lo scavo");
     await page.setViewportSize({ width: 1700, height: 3000 }); await page.waitForTimeout(500);
     await page.locator("[data-dam-sim]").screenshot({ path: path.join(SH, "d_sim.png") });
     await page.setViewportSize({ width: 1700, height: 950 }); await page.waitForTimeout(500);

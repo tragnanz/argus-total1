@@ -5,14 +5,14 @@
 // in proporzione all'acqua utile che ciascuna ha.
 import { useMemo } from "react";
 import type * as api from "@/lib/api";
-import { lakeAt, Kpi, WaterChart } from "@/components/DamSim";
+import { lakeAt, digVol, Kpi, WaterChart } from "@/components/DamSim";
 
 type Fmt = (n: number, o?: Intl.NumberFormatOptions) => string;
 type T = (k: string, v?: Record<string, string | number>) => string;
 const DEAD = 0.1;
 
 export function combine(sites: api.DamSite[], on: Set<number>, rain: number[], eto: number[], need: api.DamNeed | null | undefined,
-  edits: Record<string, { h: number }>) {
+  edits: Record<string, { h: number; ds?: number; db?: number }>) {
   const S = sites.filter((s) => on.has(s.id));
   const byId = new Map(sites.map((s) => [s.id, s]));
   // prima diga scelta a valle (le dighe non scelte si attraversano: l'acqua ci passa)
@@ -24,7 +24,9 @@ export function combine(sites: api.DamSite[], on: Set<number>, rain: number[], e
   const down = new Map(S.map((s) => [s.id, effDown(s)]));
   const res = S.map((s) => {
     const h = edits[`D${s.id}`]?.h ?? s.h_m;
-    const L = s.curve?.length ? lakeAt(s.curve, h) : { vol: s.vol_m3, areaM2: s.area_ha * 1e4, floods: !!s.floods_fields, floodHa: s.flooded_field_ha ?? 0 };
+    const L0 = s.curve?.length ? lakeAt(s.curve, h) : { vol: s.vol_m3, areaM2: s.area_ha * 1e4, floods: !!s.floods_fields, floodHa: s.flooded_field_ha ?? 0 };
+    const e = edits[`D${s.id}`];
+    const L = { ...L0, vol: L0.vol + (s.curve?.length ? digVol(s.curve, h, e?.ds ?? 0, e?.db ?? 0).total : 0) };   // scavo nell'invaso
     const upC = S.filter((u) => down.get(u.id) === s.id).reduce((a, u) => a + u.catch_ha, 0);
     const k = s.catch_ha > 0 ? Math.max(0, (s.catch_ha - upC) / s.catch_ha) : 1;
     const inflow = (s.inflow_month_m3 ?? Array(12).fill(0)).map((v) => v * k);
@@ -67,7 +69,7 @@ export function combine(sites: api.DamSite[], on: Set<number>, rain: number[], e
 
 export default function DamCombo({ sites, off, onOff, rain, eto, need, edits, coverTarget, t, fmt, lang, uHa }: {
   sites: api.DamSite[]; off: number[]; onOff: (ids: number[]) => void; rain: number[]; eto: number[];
-  need: api.DamNeed | null | undefined; edits: Record<string, { h: number }>; coverTarget: number;
+  need: api.DamNeed | null | undefined; edits: Record<string, { h: number; ds?: number; db?: number }>; coverTarget: number;
   t: T; fmt: Fmt; lang: string; uHa: (ha: number, dp?: number) => string;
 }) {
   const on = useMemo(() => new Set(sites.map((s) => s.id).filter((id) => !off.includes(id))), [sites, off]);

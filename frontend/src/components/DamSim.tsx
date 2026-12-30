@@ -17,7 +17,28 @@ export const LOOSE = 1.25;             // rigonfiamento: m³ sciolti (sul camion
 export const TEAM_M3_DAY = 500;        // squadra tipo (escavatore, 2–3 dumper, rullo, autobotte): m³ compattati al giorno
 export const TRUCK_M3 = 10;            // dumper/camion: m³ sciolti a viaggio
 
-export type DamEdit = { h: number; fb: number; b: number; up: number; dn: number };
+// ds: profondità minima a cui si scavano i bordi poco profondi (m); db: approfondimento del fondo (m)
+export type DamEdit = { h: number; fb: number; b: number; up: number; dn: number; ds?: number; db?: number };
+
+// Scavo dentro l'invaso di una diga, dalla curva superficie-quota (A(y) = superficie con l'acqua alta y alla diga):
+// - bordi: dove l'acqua è più bassa di ds si scava fino a ds → ∫ (A(h) − A(y)) dy fra h−ds e h
+// - fondo: dove l'acqua è almeno ds (o 0,5 m) si abbassa il fondo di db, con le scarpe dello scavo (90%)
+// - la parte scavata sotto il fondo naturale alla diga sta sotto lo scarico: ∫ A(y) dy fra 0 e db, si usa pompando
+export function digVol(curve: api.DamCurvePt[], h: number, ds = 0, db = 0) {
+  if ((!ds && !db) || !curve.length || h <= 0) return { side: 0, bottom: 0, pump: 0, total: 0 };
+  const A = (y: number) => (y <= 0 ? 0 : lakeAt(curve, Math.min(y, h)).areaM2);
+  const integ = (a: number, b: number, f: (y: number) => number) => {
+    if (b <= a) return 0; const n = 40, dy = (b - a) / n; let s = 0;
+    for (let i = 0; i < n; i++) s += f(a + (i + 0.5) * dy) * dy; return s;
+  };
+  const dsc = Math.max(0, Math.min(ds, h));
+  const Ah = A(h);
+  const side = integ(h - dsc, h, (y) => Math.max(0, Ah - A(y)));
+  const Ain = A(h - Math.max(dsc, 0.5));
+  const bottom = Math.max(0, db) * Ain * 0.9;
+  const pump = Math.min(bottom, integ(0, Math.min(db, h), A));
+  return { side, bottom, pump, total: side + bottom };
+}
 
 // ---- calcoli locali (stesse regole del server), per qualsiasi altezza e geometria della diga
 type CurvePt = api.DamCurvePt;
@@ -98,7 +119,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
   // ---- dati della diga: quelli di Argus o quelli modificati
   const base: DamEdit = { h: d.h_m, fb: +(d.z_crest - d.z_fsl).toFixed(2), b: d.h_m < 6 ? 3 : 4, up: 3, dn: 2.5 };
   const E: DamEdit = { ...base, ...(edits[cur.key] ?? {}) };
-  const edited = !!edits[cur.key] && (["h", "fb", "b", "up", "dn"] as const).some((k) => Math.abs(E[k] - base[k]) > 1e-9);
+  const edited = !!edits[cur.key] && ((["h", "fb", "b", "up", "dn"] as const).some((k) => Math.abs(E[k] - base[k]) > 1e-9) || (E.ds ?? 0) > 0 || (E.db ?? 0) > 0);
   const hMax = curve.length ? curve[curve.length - 1].h_m : d.h_m;
   const hMin = Math.min(0.5, d.h_m);
   const setE = (patch: Partial<DamEdit>) => onEdit(cur.key, { ...E, ...patch });
@@ -106,10 +127,12 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
   const dm = need?.month_m3 && need.month_m3.length === 12 ? need.month_m3 : null;
   const inflow = d.inflow_month_m3 ?? Array(12).fill(0);
   const calc = (h: number) => {
-    const L = curve.length ? lakeAt(curve, h) : { vol: d.vol_m3, areaM2: d.area_ha * 1e4, floods: !!d.floods_fields, floodHa: d.flooded_field_ha ?? 0 };
+    const L0 = curve.length ? lakeAt(curve, h) : { vol: d.vol_m3, areaM2: d.area_ha * 1e4, floods: !!d.floods_fields, floodHa: d.flooded_field_ha ?? 0 };
+    const dig = digVol(curve, h, E.ds ?? 0, E.db ?? 0);
+    const L = { ...L0, vol: L0.vol + dig.total };                       // lo scavo aggiunge volume, la superficie resta quella
     const S = simulate(L.vol, L.areaM2, inflow, rain, eto, dm);
     const net = dm ? S.delivered : Math.max(0, Math.max(...S.store) - 0.1 * L.vol);
-    return { ...L, S, net, cover: need?.m3 ? (net / need.m3) * 100 : null };
+    return { ...L, vol0: L0.vol, dig, S, net, cover: need?.m3 ? (net / need.m3) * 100 : null };
   };
   const C = calc(E.h);
   // altezza più bassa che copre la percentuale richiesta (passi di 10 cm fino all'altezza massima valutata)
@@ -145,13 +168,17 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
   const spW = Math.max(5, Math.min(40, Math.round((d.catch_ha / 100) * 3)));    // ~3 m di soglia per km² di bacino
   const spL = Math.max(30, Math.round(hDam * 6));
   const spill = spW * spL * (E.fb + 0.5);
-  const borrowBank = (embank + trench) * BANK;
-  const borrowLoose = borrowBank * LOOSE;
-  const totalMoved = strip + trench + spill + borrowBank;
-  const days = Math.ceil((embank + trench) / TEAM_M3_DAY);
+  const needBank = (embank + trench) * BANK;                 // terra in banco che serve al rilevato e al taglione
+  const dig = C.dig.total;                                    // scavo nell'invaso (bordi e fondo), in banco
+  const reuse = Math.min(dig, needBank);                      // si riusa nel rilevato
+  const borrowBank = needBank - reuse;                        // resta da prendere in cava
+  const surplus = dig - reuse;                                // terra scavata in avanzo
+  const borrowLoose = (borrowBank + surplus) * LOOSE;
+  const totalMoved = strip + trench + spill + needBank + surplus;
+  const days = Math.ceil((embank + trench + surplus) / TEAM_M3_DAY);
   const trips = Math.ceil(borrowLoose / TRUCK_M3);
   const lakeM2 = C.areaM2;
-  const borrowDepth = lakeM2 > 0 ? borrowBank / (lakeM2 * 0.5) : 0;            // presa nella metà più bassa dell'invaso
+  const borrowDepth = lakeM2 > 0 ? needBank / (lakeM2 * 0.5) : 0;              // presa nella metà più bassa dell'invaso
 
   // ---- acqua e scorta
   const H = { vol_m3: C.vol, store_m3: C.S.store, evap_m: C.S.evap, draw_m: C.S.draw, spill_m: C.S.spill, rain_lake_m: C.S.rainLake, short_m: C.S.short };
@@ -184,7 +211,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
   const num = (k: keyof DamEdit, lab: string, min: number, max: number, step: number, unit: string) => (
     <label className="text-[11px] text-sage-dark">{lab}
       <div className="mt-0.5 flex items-center gap-1">
-        <NumInput type="number" min={min} max={max} step={step} value={+E[k].toFixed(2)} data-dam-edit={k}
+        <NumInput type="number" min={min} max={max} step={step} value={+(E[k] ?? 0).toFixed(2)} data-dam-edit={k}
           onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && e.target.value !== "") setE({ [k]: Math.max(min, Math.min(max, v)) } as Partial<DamEdit>); }}
           className="field-input px-2 py-1.5 text-sm" />
         <span className="shrink-0 text-[11px]">{unit}</span>
@@ -220,6 +247,16 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
             {num("up", t("Scarpa di monte"), 2, 4, 0.1, "1:x")}
             {num("dn", t("Scarpa di valle"), 1.5, 3.5, 0.1, "1:x")}
           </div>
+        </div>
+        <div className="rounded-md bg-white px-2 py-1.5 space-y-1.5" data-dam-sim-dig>
+          <div className="text-[11px] font-semibold text-brand-darker">⛏ {t("Scavo dentro l'invaso")}</div>
+          <div className="grid grid-cols-2 gap-2">
+            {num("ds", t("Bordi: profondità minima"), 0, 5, 0.1, "m")}
+            {num("db", t("Fondo: approfondimento"), 0, 5, 0.1, "m")}
+          </div>
+          {C.dig.total > 0 ? <p className="text-[11px] text-brand-darker" data-dam-sim-dig-txt>{t("Lo scavo aggiunge {v} all'invaso ({a} → {b}).", { v: m3(C.dig.total), a: m3(C.vol0), b: m3(C.vol) })}
+            {C.dig.pump > 1 ? " " + t("{p} stanno sotto lo scarico di fondo della diga: si usano pompando.", { p: m3(C.dig.pump) }) : ""}</p>
+            : <p className="text-[10px] text-sage-dark leading-snug">{t("Più capacità senza alzare la diga: si scavano i bordi poco profondi e si abbassa il fondo, così sulla stessa superficie (e con la stessa evaporazione) sta più acqua. La terra serve per il rilevato.")}</p>}
         </div>
         <p className="text-[10px] text-sage-dark leading-snug text-justify">{t("Profondità fino a {h}: più in alto il sito non regge (spalle troppo basse o invaso troppo esteso) oppure si supera l'«Altezza d'acqua massima» della ricerca. Volume e superficie fra un'altezza valutata e l'altra sono interpolati.", { h: uM(hMax, 1) })}</p>
         {emb?.openEnds && <p className="text-[11px] text-amber-700">{t("Con questo coronamento la diga supera il terreno misurato ai lati: le spalle vanno verificate, la terra è sottostimata.")}</p>}
@@ -270,7 +307,13 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
             <Row k={t("Scavo dello sfioratore laterale (soglia {w} m, lungo {l} m, stima di massima)", { w: String(spW), l: String(spL) })} v={m3(spill)} />
             <Row k={t("Rilevato compattato (corpo diga)")} v={m3(embank)} b />
             <Row k={t("Riempimento del taglione con terra argillosa compattata")} v={m3(trench)} />
-            <Row k={t("Terra da cava, in banco (calo di compattazione {p}%)", { p: String(Math.round((BANK - 1) * 100)) })} v={m3(borrowBank)} />
+            {dig > 0 && (<>
+              <Row k={t("Scavo dei bordi dell'invaso (profondità minima {d})", { d: uM(E.ds ?? 0, 1) })} v={m3(C.dig.side)} />
+              <Row k={t("Approfondimento del fondo ({d})", { d: uM(E.db ?? 0, 1) })} v={m3(C.dig.bottom)} />
+              <Row k={t("Terra dello scavo riusata nel rilevato")} v={m3(reuse)} />
+              {surplus > 1 && <Row k={t("Terra scavata in avanzo da sistemare")} v={m3(surplus)} />}
+            </>)}
+            <Row k={dig > 0 ? t("Terra da cava fuori dall'invaso, in banco") : t("Terra da cava, in banco (calo di compattazione {p}%)", { p: String(Math.round((BANK - 1) * 100)) })} v={m3(borrowBank)} />
             <Row k={t("Terra da trasportare, sciolta (rigonfiamento {p}%)", { p: String(Math.round((LOOSE - 1) * 100)) })} v={m3(borrowLoose)} />
             <Row k={t("Totale scavi e riporti")} v={m3(totalMoved)} b />
           </tbody>
@@ -279,7 +322,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
           <div className="rounded-md bg-white px-2 py-1.5"><div className="text-sage-dark text-[10px]">{t("Tempo di lavoro")}</div><b className="text-brand-darker" data-dam-sim-days>{t("{n} giorni", { n: n0(days) })}</b><div className="text-[10px] text-sage-dark">{t("una squadra tipo, {v} m³ compattati al giorno", { v: n0(TEAM_M3_DAY) })}</div></div>
           <div className="rounded-md bg-white px-2 py-1.5"><div className="text-sage-dark text-[10px]">{t("Viaggi di camion")}</div><b className="text-brand-darker">{n0(trips)}</b><div className="text-[10px] text-sage-dark">{t("da {v} m³ sciolti", { v: String(TRUCK_M3) })}</div></div>
         </div>
-        {lakeM2 > 0 && <p className="text-[11px] text-brand-darker">{t("Se la terra si prende dentro l'invaso, nella metà più bassa, il fondo scende di circa {d} e l'invaso guadagna {v}.", { d: uM(borrowDepth, 1), v: m3(borrowBank) })}</p>}
+        {lakeM2 > 0 && dig <= 0 && <p className="text-[11px] text-brand-darker">{t("Se la terra si prende dentro l'invaso, nella metà più bassa, il fondo scende di circa {d} e l'invaso guadagna {v}.", { d: uM(borrowDepth, 1), v: m3(needBank) })}</p>}
         <p className="text-[10px] text-sage-dark leading-snug text-justify">{t("Diga omogenea in terra: coronamento {b} m, scarpa di monte 1:{u}, di valle 1:{v}, franco {f} sopra l'acqua. Sfioratore laterale su terreno naturale dimensionato a stima sul bacino: va verificato sulla piena di progetto.", { b: n1(E.b), u: n1(E.up), v: n1(E.dn), f: uM(E.fb, 1) })}</p>
       </section>
 

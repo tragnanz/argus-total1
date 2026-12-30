@@ -8,7 +8,7 @@ import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import ClimatePanel, { type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import FieldPhotos from "@/components/FieldPhotos";
-import DamSim from "@/components/DamSim";
+import DamSim, { digVol } from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import DamCombo from "@/components/DamCombo";
 import { shapeRing, rectFromAxis } from "@/lib/pondmodel";
@@ -35,7 +35,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.368";
+const REV = "v0.6.369";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -11139,7 +11139,8 @@ export default function Page() {
     const c = d.curve?.find((x) => Math.abs(x.h_m - h) < 0.01);
     setDamCfg((cf) => {
       const se = { ...(cf.sim_edit ?? {}) };
-      if (Math.abs(h - d.h_m) < 0.01) delete se[`D${d.id}`];
+      const prev = se[`D${d.id}`];
+      if (Math.abs(h - d.h_m) < 0.01 && !(prev?.ds || prev?.db)) delete se[`D${d.id}`];   // lo scavo impostato resta
       else se[`D${d.id}`] = { ...(se[`D${d.id}`] ?? { b: h < 6 ? 3 : 4, up: 3, dn: 2.5 }), h, fb: c ? +(c.z_crest - c.z_fsl).toFixed(2) : se[`D${d.id}`]?.fb ?? 1, b: (se[`D${d.id}`]?.b ?? (h < 6 ? 3 : 4)) };
       return { ...cf, sim_edit: se };
     });
@@ -11319,6 +11320,16 @@ export default function Page() {
                         {d.hEdited ? <button type="button" className="text-brand-mid" onClick={() => setDamSiteH(d0, d0.h_m)} data-dam-h-reset>↺ {t("Argus: {h}", { h: uM(d0.h_m, 1) })}</button>
                           : <span className="text-sage-dark">★ {t("altezza consigliata da Argus")}</span>}
                         <button type="button" className="ml-auto text-danger" onClick={() => deleteDamSite(d0)} data-dam-del>🗑 {t("Elimina")}</button>
+                        {(() => {
+                          const e = damCfg.sim_edit?.[`D${d.id}`];
+                          const dg = d0.curve?.length && e && ((e.ds ?? 0) > 0 || (e.db ?? 0) > 0) ? digVol(d0.curve, d.h_m, e.ds ?? 0, e.db ?? 0).total : 0;
+                          return (
+                            <div className="basis-full flex items-center gap-2 text-[11px]">
+                              {dg > 0 ? <span className="text-brand-darker" data-dam-dig-line>⛏ {t("Scavo nell'invaso: +{v}", { v: m3(dg) })}</span>
+                                : <span className="text-sage-dark">⛏ {t("Più capacità scavando bordi e fondo")}</span>}
+                              <button type="button" className="text-brand-mid" onClick={() => setDamPage("sim")} data-dam-dig-open>{dg > 0 ? t("Modifica") : t("Imposta lo scavo")} →</button>
+                            </div>);
+                        })()}
                       </div>)}
                     {on && (
                       <div className="mt-1.5 space-y-0.5 text-[11px] text-sage-dark" data-dam-detail>

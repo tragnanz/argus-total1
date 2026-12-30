@@ -428,7 +428,7 @@ export type DamsCfg = { radius_m: number; max_h: number; max_len_m: number; min_
   crop: string; ha: number; weeks: number; start_month: number; src?: "fields" | "manual"; soil?: "sand" | "loam" | "clay" | "rock";
   mode?: "auto" | "manual"; snap?: boolean; inside?: boolean; placement?: "in" | "out" | "both";
   // Simulazione: copertura della stagione richiesta dal cliente (%) e dati della diga modificati per sito (D1…, mine)
-  cover_target?: number; sim_edit?: Record<string, { h: number; fb: number; b: number; up: number; dn: number }>;
+  cover_target?: number; sim_edit?: Record<string, { h: number; fb: number; b: number; up: number; dn: number; ds?: number; db?: number }>;
   model?: { shape: DamModelShape | null; p: DamModelParams }; combo_off?: number[] };
 export type DamNeedFields = { need_m3: number; need_months: number[]; need_peak_m3_day: number; ha: number; need_month_m3?: number[] };
 export const fetchDams = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: number, eff: number, nf?: DamNeedFields | null) =>
