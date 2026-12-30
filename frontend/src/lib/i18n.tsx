@@ -3595,6 +3595,18 @@ const EN: Dict = {
   "su {v} di fabbisogno": "out of {v} needed",
   "tocca per togliere o rimettere una diga": "tap to remove or add back a dam",
   "{n} dighe": "{n} dams",
+  "Crea i due campi": "Create the two fields",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Two fields created: “{a}” ({x} ha) and “{b}” ({y} ha, with the area excluded for the pivots) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Draw the area to separate: click the vertices, click the first point to close.",
+  "Disegnala sulla mappa": "Draw it on the map",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "The chosen area covers the whole field: nothing is left around it.",
+  "L'area scelta non si sovrappone al campo.": "The chosen area does not overlap the field.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "For a part of the field with a different system, such as an orchard under sprinklers: the field becomes two fields, the cut-out area and the rest around it, which keeps it as an excluded area so the pivots avoid it.",
+  "Scegli l'area da separare…": "Choose the area to separate…",
+  "Separa un'area dal campo": "Separate an area from the field",
+  "Togli «{n}»: diventa il nuovo campo": "Remove “{n}”: it becomes the new field",
+  "area separata": "separated area",
+  "intorno": "surroundings",
 };
 
 const FR: Dict = {
@@ -7152,6 +7164,18 @@ const FR: Dict = {
   "su {v} di fabbisogno": "sur {v} de besoin",
   "tocca per togliere o rimettere una diga": "touchez pour retirer ou remettre un barrage",
   "{n} dighe": "{n} barrages",
+  "Crea i due campi": "Créer les deux champs",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Deux champs créés : « {a} » ({x} ha) et « {b} » ({y} ha, avec la zone exclue pour les pivots) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Dessinez la zone à séparer : cliquez les sommets, puis le premier point pour fermer.",
+  "Disegnala sulla mappa": "La dessiner sur la carte",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "La zone choisie couvre tout le champ : il ne reste rien autour.",
+  "L'area scelta non si sovrappone al campo.": "La zone choisie ne chevauche pas le champ.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Pour une partie du champ avec un autre système, comme un verger irrigué par aspersion : le champ devient deux champs, la zone découpée et le reste autour, qui la garde comme zone exclue pour que les pivots l'évitent.",
+  "Scegli l'area da separare…": "Choisissez la zone à séparer…",
+  "Separa un'area dal campo": "Séparer une zone du champ",
+  "Togli «{n}»: diventa il nuovo campo": "Retirer « {n} » : il devient le nouveau champ",
+  "area separata": "zone séparée",
+  "intorno": "pourtour",
 };
 
 const ES: Dict = {
@@ -10709,6 +10733,18 @@ const ES: Dict = {
   "su {v} di fabbisogno": "de {v} de necesidad",
   "tocca per togliere o rimettere una diga": "toca para quitar o volver a poner una presa",
   "{n} dighe": "{n} presas",
+  "Crea i due campi": "Crear los dos campos",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Creados dos campos: «{a}» ({x} ha) y «{b}» ({y} ha, con el área excluida para los pívots) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Dibuja el área a separar: clic en los vértices, clic en el primer punto para cerrar.",
+  "Disegnala sulla mappa": "Dibujarla en el mapa",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "El área elegida cubre todo el campo: no queda nada alrededor.",
+  "L'area scelta non si sovrappone al campo.": "El área elegida no se superpone al campo.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Para una parte del campo con otro sistema, como un frutal regado por aspersión: el campo pasa a ser dos campos, el área recortada y el resto alrededor, que la mantiene como área excluida para que los pívots la eviten.",
+  "Scegli l'area da separare…": "Elige el área a separar…",
+  "Separa un'area dal campo": "Separar un área del campo",
+  "Togli «{n}»: diventa il nuovo campo": "Quitar «{n}»: pasa a ser el nuevo campo",
+  "area separata": "área separada",
+  "intorno": "alrededor",
 };
 
 const PT: Dict = {
@@ -14266,6 +14302,18 @@ const PT: Dict = {
   "su {v} di fabbisogno": "de {v} de necessidade",
   "tocca per togliere o rimettere una diga": "toque para retirar ou repor uma barragem",
   "{n} dighe": "{n} barragens",
+  "Crea i due campi": "Criar os dois campos",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Criados dois campos: «{a}» ({x} ha) e «{b}» ({y} ha, com a área excluída para os pivôs) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Desenhe a área a separar: clique nos vértices e no primeiro ponto para fechar.",
+  "Disegnala sulla mappa": "Desenhá-la no mapa",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "A área escolhida cobre todo o campo: não sobra nada à volta.",
+  "L'area scelta non si sovrappone al campo.": "A área escolhida não se sobrepõe ao campo.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Para uma parte do campo com outro sistema, como um pomar regado por aspersão: o campo passa a ser dois campos, a área recortada e o resto à volta, que a mantém como área excluída para que os pivôs a evitem.",
+  "Scegli l'area da separare…": "Escolha a área a separar…",
+  "Separa un'area dal campo": "Separar uma área do campo",
+  "Togli «{n}»: diventa il nuovo campo": "Retirar «{n}»: passa a ser o novo campo",
+  "area separata": "área separada",
+  "intorno": "envolvente",
 };
 
 const RO: Dict = {
@@ -17825,6 +17873,18 @@ const RO: Dict = {
   "su {v} di fabbisogno": "din {v} necesari",
   "tocca per togliere o rimettere una diga": "atinge pentru a scoate sau a pune la loc un baraj",
   "{n} dighe": "{n} baraje",
+  "Crea i due campi": "Creează cele două câmpuri",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Create două câmpuri: „{a}” ({x} ha) și „{b}” ({y} ha, cu zona exclusă pentru pivoți) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Desenează zona de separat: clic pe vârfuri, clic pe primul punct pentru a închide.",
+  "Disegnala sulla mappa": "Desenează-o pe hartă",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "Zona aleasă acoperă tot câmpul: nu rămâne nimic în jur.",
+  "L'area scelta non si sovrappone al campo.": "Zona aleasă nu se suprapune cu câmpul.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Pentru o parte a câmpului cu alt sistem, ca o livadă irigată prin aspersiune: câmpul devine două câmpuri, zona decupată și restul din jur, care o păstrează ca zonă exclusă ca pivoții s-o evite.",
+  "Scegli l'area da separare…": "Alege zona de separat…",
+  "Separa un'area dal campo": "Separă o zonă din câmp",
+  "Togli «{n}»: diventa il nuovo campo": "Scoate „{n}”: devine noul câmp",
+  "area separata": "zonă separată",
+  "intorno": "împrejurimi",
 };
 
 const KK: Dict = {
@@ -21384,6 +21444,18 @@ const KK: Dict = {
   "su {v} di fabbisogno": "{v} қажеттіліктен",
   "tocca per togliere o rimettere una diga": "бөгетті алып тастау не қайтару үшін басыңыз",
   "{n} dighe": "{n} бөгет",
+  "Crea i due campi": "Екі алқап құру",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Екі алқап құрылды: «{a}» ({x} га) және «{b}» ({y} га, пивоттар үшін аймақ алынып тасталған) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Бөлінетін аймақты сызыңыз: төбелерді басыңыз, жабу үшін бірінші нүктені басыңыз.",
+  "Disegnala sulla mappa": "Картада сызу",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "Таңдалған аймақ бүкіл алқапты жабады: айналасында ештеңе қалмайды.",
+  "L'area scelta non si sovrappone al campo.": "Таңдалған аймақ алқаппен қабаттаспайды.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Басқа жүйесі бар алқап бөлігіне, мысалы жаңбырлатып суарылатын бақ үшін: алқап екіге бөлінеді — кесілген аймақ және айналасындағы қалғаны, ол пивоттар айналып өтуі үшін бұл аймақты алынып тасталған аймақ ретінде сақтайды.",
+  "Scegli l'area da separare…": "Бөлінетін аймақты таңдаңыз…",
+  "Separa un'area dal campo": "Алқаптан аймақты бөлу",
+  "Togli «{n}»: diventa il nuovo campo": "«{n}» алып тастау: ол жаңа алқап болады",
+  "area separata": "бөлінген аймақ",
+  "intorno": "айналасы",
 };
 
 const AR: Dict = {
@@ -24941,6 +25013,18 @@ const AR: Dict = {
   "su {v} di fabbisogno": "من أصل {v} مطلوبة",
   "tocca per togliere o rimettere una diga": "انقر لإزالة سد أو إعادته",
   "{n} dighe": "{n} سدود",
+  "Crea i due campi": "أنشئ الحقلين",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "تم إنشاء حقلين: «{a}» ({x} هكتار) و«{b}» ({y} هكتار، مع استبعاد المنطقة من المحاور) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "ارسم المنطقة المراد فصلها: انقر على الرؤوس، ثم على النقطة الأولى للإغلاق.",
+  "Disegnala sulla mappa": "ارسمها على الخريطة",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "المنطقة المختارة تغطي الحقل كله: لا يبقى شيء حولها.",
+  "L'area scelta non si sovrappone al campo.": "المنطقة المختارة لا تتداخل مع الحقل.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "لجزء من الحقل بنظام آخر، مثل بستان يُروى بالرش: يصبح الحقل حقلين، المنطقة المقتطعة والباقي حولها، الذي يحتفظ بها كمنطقة مستبعدة كي تتجنبها المحاور.",
+  "Scegli l'area da separare…": "اختر المنطقة المراد فصلها…",
+  "Separa un'area dal campo": "فصل منطقة عن الحقل",
+  "Togli «{n}»: diventa il nuovo campo": "أزل «{n}»: يصبح الحقل الجديد",
+  "area separata": "منطقة مفصولة",
+  "intorno": "المحيط",
 };
 
 const ZH: Dict = {
@@ -28500,6 +28584,18 @@ const ZH: Dict = {
   "su {v} di fabbisogno": "需水 {v}",
   "tocca per togliere o rimettere una diga": "点击移除或恢复大坝",
   "{n} dighe": "{n} 座大坝",
+  "Crea i due campi": "创建两个地块",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "已创建两个地块：“{a}”（{x} 公顷）和“{b}”（{y} 公顷，该区域对指针式喷灌机排除）✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "绘制要分出的区域：点击各顶点，点击第一个点闭合。",
+  "Disegnala sulla mappa": "在地图上绘制",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "所选区域覆盖整个地块：周围没有剩余部分。",
+  "L'area scelta non si sovrappone al campo.": "所选区域与地块不重叠。",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "适用于地块中采用其他灌溉方式的部分，例如喷灌果园：地块变为两个地块——切出的区域和周围其余部分，后者将该区域作为排除区，指针式喷灌机会避开它。",
+  "Scegli l'area da separare…": "选择要分出的区域…",
+  "Separa un'area dal campo": "从地块中分出一块区域",
+  "Togli «{n}»: diventa il nuovo campo": "移除“{n}”：它成为新地块",
+  "area separata": "分出的区域",
+  "intorno": "周围",
 };
 
 const HU: Dict = {
@@ -32059,6 +32155,18 @@ const HU: Dict = {
   "su {v} di fabbisogno": "{v} igényből",
   "tocca per togliere o rimettere una diga": "koppints egy gát kivételéhez vagy visszarakásához",
   "{n} dighe": "{n} gát",
+  "Crea i due campi": "A két tábla létrehozása",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Két tábla létrejött: „{a}” ({x} ha) és „{b}” ({y} ha, a terület kizárva a pivotokból) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Rajzold meg a leválasztandó területet: kattints a csúcsokra, majd az első pontra a lezáráshoz.",
+  "Disegnala sulla mappa": "Rajzold meg a térképen",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "A választott terület az egész táblát lefedi: körülötte nem marad semmi.",
+  "L'area scelta non si sovrappone al campo.": "A választott terület nem fedi át a táblát.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "A tábla más rendszerű részéhez, például esőszerűen öntözött gyümölcsöshöz: a táblából két tábla lesz, a kivágott terület és a körülötte lévő rész, amely kizárt területként tartja meg, így a pivotok elkerülik.",
+  "Scegli l'area da separare…": "Válaszd ki a leválasztandó területet…",
+  "Separa un'area dal campo": "Terület leválasztása a tábláról",
+  "Togli «{n}»: diventa il nuovo campo": "„{n}” törlése: ebből lesz az új tábla",
+  "area separata": "leválasztott terület",
+  "intorno": "körülötte",
 };
 
 const ID: Dict = {
@@ -35618,6 +35726,18 @@ const ID: Dict = {
   "su {v} di fabbisogno": "dari kebutuhan {v}",
   "tocca per togliere o rimettere una diga": "ketuk untuk menghapus atau mengembalikan bendungan",
   "{n} dighe": "{n} bendungan",
+  "Crea i due campi": "Buat dua lahan",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Dua lahan dibuat: “{a}” ({x} ha) dan “{b}” ({y} ha, dengan area dikecualikan untuk pivot) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Gambar area yang dipisahkan: klik titik sudut, klik titik pertama untuk menutup.",
+  "Disegnala sulla mappa": "Gambar di peta",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "Area yang dipilih menutupi seluruh lahan: tidak ada yang tersisa di sekitarnya.",
+  "L'area scelta non si sovrappone al campo.": "Area yang dipilih tidak tumpang tindih dengan lahan.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Untuk bagian lahan dengan sistem lain, seperti kebun buah dengan irigasi sprinkler: lahan menjadi dua, area yang dipotong dan sisanya di sekitar, yang menyimpannya sebagai area dikecualikan sehingga pivot menghindarinya.",
+  "Scegli l'area da separare…": "Pilih area yang dipisahkan…",
+  "Separa un'area dal campo": "Pisahkan area dari lahan",
+  "Togli «{n}»: diventa il nuovo campo": "Hapus “{n}”: menjadi lahan baru",
+  "area separata": "area terpisah",
+  "intorno": "sekitar",
 };
 
 const DE: Dict = {
@@ -39171,6 +39291,18 @@ const DE: Dict = {
   "su {v} di fabbisogno": "von {v} Bedarf",
   "tocca per togliere o rimettere una diga": "antippen, um einen Damm zu entfernen oder wieder aufzunehmen",
   "{n} dighe": "{n} Dämme",
+  "Crea i due campi": "Die zwei Felder anlegen",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Zwei Felder angelegt: „{a}“ ({x} ha) und „{b}“ ({y} ha, mit der Fläche für die Pivots ausgeschlossen) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Abzutrennende Fläche zeichnen: Eckpunkte anklicken, zum Schließen auf den ersten Punkt klicken.",
+  "Disegnala sulla mappa": "Auf der Karte zeichnen",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "Die gewählte Fläche deckt das ganze Feld: Drumherum bleibt nichts.",
+  "L'area scelta non si sovrappone al campo.": "Die gewählte Fläche überschneidet das Feld nicht.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Für einen Teil des Feldes mit anderem System, etwa eine Obstanlage mit Beregnung: Das Feld wird zu zwei Feldern, der ausgeschnittenen Fläche und dem Rest drumherum, der sie als ausgeschlossene Fläche behält, damit die Pivots sie meiden.",
+  "Scegli l'area da separare…": "Abzutrennende Fläche wählen…",
+  "Separa un'area dal campo": "Eine Fläche vom Feld trennen",
+  "Togli «{n}»: diventa il nuovo campo": "„{n}“ entfernen: Es wird das neue Feld",
+  "area separata": "abgetrennte Fläche",
+  "intorno": "Umgebung",
 };
 
 const PL: Dict = {
@@ -42726,6 +42858,18 @@ const PL: Dict = {
   "su {v} di fabbisogno": "z {v} zapotrzebowania",
   "tocca per togliere o rimettere una diga": "stuknij, aby usunąć lub przywrócić zaporę",
   "{n} dighe": "Zapory: {n}",
+  "Crea i due campi": "Utwórz dwa pola",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Utworzono dwa pola: „{a}” ({x} ha) i „{b}” ({y} ha, z obszarem wyłączonym dla pivotów) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Narysuj obszar do wydzielenia: klikaj wierzchołki, kliknij pierwszy punkt, aby zamknąć.",
+  "Disegnala sulla mappa": "Narysuj na mapie",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "Wybrany obszar pokrywa całe pole: wokół nic nie zostaje.",
+  "L'area scelta non si sovrappone al campo.": "Wybrany obszar nie nakłada się na pole.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Dla części pola z innym systemem, np. sadu nawadnianego deszczownią: pole staje się dwoma polami, wyciętym obszarem i resztą wokół, która zachowuje go jako obszar wyłączony, by pivoty go omijały.",
+  "Scegli l'area da separare…": "Wybierz obszar do wydzielenia…",
+  "Separa un'area dal campo": "Wydziel obszar z pola",
+  "Togli «{n}»: diventa il nuovo campo": "Usuń „{n}”: staje się nowym polem",
+  "area separata": "wydzielony obszar",
+  "intorno": "otoczenie",
 };
 
 const BG: Dict = {
@@ -46281,6 +46425,18 @@ const BG: Dict = {
   "su {v} di fabbisogno": "от {v} нужда",
   "tocca per togliere o rimettere una diga": "докоснете, за да махнете или върнете стена",
   "{n} dighe": "{n} стени",
+  "Crea i due campi": "Създай двете полета",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Създадени са две полета: „{a}“ ({x} ха) и „{b}“ ({y} ха, с изключена площ за пивотите) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Начертайте площта за отделяне: щракнете върховете, щракнете първата точка за затваряне.",
+  "Disegnala sulla mappa": "Начертайте я на картата",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "Избраната площ покрива цялото поле: наоколо не остава нищо.",
+  "L'area scelta non si sovrappone al campo.": "Избраната площ не се припокрива с полето.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "За част от полето с друга система, например овощна градина с дъждуване: полето става две полета — изрязаната площ и остатъкът около нея, който я пази като изключена площ, за да я избягват пивотите.",
+  "Scegli l'area da separare…": "Изберете площта за отделяне…",
+  "Separa un'area dal campo": "Отделяне на площ от полето",
+  "Togli «{n}»: diventa il nuovo campo": "Махни „{n}“: става новото поле",
+  "area separata": "отделена площ",
+  "intorno": "около",
 };
 
 const RU: Dict = {
@@ -49836,6 +49992,18 @@ const RU: Dict = {
   "su {v} di fabbisogno": "из {v} потребности",
   "tocca per togliere o rimettere una diga": "нажмите, чтобы убрать или вернуть плотину",
   "{n} dighe": "Плотин: {n}",
+  "Crea i due campi": "Создать два поля",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Созданы два поля: «{a}» ({x} га) и «{b}» ({y} га, область исключена для пивотов) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Нарисуйте отделяемую область: щёлкайте по вершинам, щелчок по первой точке замыкает.",
+  "Disegnala sulla mappa": "Нарисовать на карте",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "Выбранная область покрывает всё поле: вокруг ничего не остаётся.",
+  "L'area scelta non si sovrappone al campo.": "Выбранная область не пересекается с полем.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Для части поля с другой системой, например сада с дождеванием: поле становится двумя полями — вырезанной областью и остальной частью вокруг, которая сохраняет её как исключённую, чтобы пивоты её обходили.",
+  "Scegli l'area da separare…": "Выберите отделяемую область…",
+  "Separa un'area dal campo": "Отделить область от поля",
+  "Togli «{n}»: diventa il nuovo campo": "Убрать «{n}»: она станет новым полем",
+  "area separata": "отделённая область",
+  "intorno": "вокруг",
 };
 
 const AF: Dict = {
@@ -53391,6 +53559,18 @@ const AF: Dict = {
   "su {v} di fabbisogno": "uit {v} behoefte",
   "tocca per togliere o rimettere una diga": "tik om ’n wal te verwyder of terug te sit",
   "{n} dighe": "{n} walle",
+  "Crea i due campi": "Skep die twee lande",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Twee lande geskep: “{a}” ({x} ha) en “{b}” ({y} ha, met die gebied uitgesluit vir die spilpunte) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Teken die gebied om te skei: klik op die hoekpunte, klik op die eerste punt om toe te maak.",
+  "Disegnala sulla mappa": "Teken dit op die kaart",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "Die gekose gebied dek die hele land: daar bly niks rondom oor nie.",
+  "L'area scelta non si sovrappone al campo.": "Die gekose gebied oorvleuel nie die land nie.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Vir ’n deel van die land met ’n ander stelsel, soos ’n boord onder sprinkelbesproeiing: die land word twee lande, die uitgesnyde gebied en die res rondom, wat dit as ’n uitgeslote gebied hou sodat die spilpunte dit vermy.",
+  "Scegli l'area da separare…": "Kies die gebied om te skei…",
+  "Separa un'area dal campo": "Skei ’n gebied van die land",
+  "Togli «{n}»: diventa il nuovo campo": "Verwyder “{n}”: dit word die nuwe land",
+  "area separata": "geskeide gebied",
+  "intorno": "omgewing",
 };
 
 const MS: Dict = {
@@ -56946,6 +57126,18 @@ const MS: Dict = {
   "su {v} di fabbisogno": "daripada keperluan {v}",
   "tocca per togliere o rimettere una diga": "ketik untuk buang atau kembalikan empangan",
   "{n} dighe": "{n} empangan",
+  "Crea i due campi": "Cipta dua ladang",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Dua ladang dicipta: “{a}” ({x} ha) dan “{b}” ({y} ha, dengan kawasan dikecualikan untuk pivot) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Lukis kawasan untuk diasingkan: klik bucu, klik titik pertama untuk menutup.",
+  "Disegnala sulla mappa": "Lukis di peta",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "Kawasan yang dipilih meliputi seluruh ladang: tiada yang tinggal di sekeliling.",
+  "L'area scelta non si sovrappone al campo.": "Kawasan yang dipilih tidak bertindih dengan ladang.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Untuk bahagian ladang dengan sistem lain, seperti dusun yang diairi secara renjis: ladang menjadi dua, kawasan yang dipotong dan bakinya di sekeliling, yang menyimpannya sebagai kawasan dikecualikan supaya pivot mengelakkannya.",
+  "Scegli l'area da separare…": "Pilih kawasan untuk diasingkan…",
+  "Separa un'area dal campo": "Asingkan kawasan daripada ladang",
+  "Togli «{n}»: diventa il nuovo campo": "Buang “{n}”: ia menjadi ladang baharu",
+  "area separata": "kawasan diasingkan",
+  "intorno": "sekeliling",
 };
 
 const VI: Dict = {
@@ -60501,6 +60693,18 @@ const VI: Dict = {
   "su {v} di fabbisogno": "trên {v} nhu cầu",
   "tocca per togliere o rimettere una diga": "chạm để bỏ hoặc thêm lại một đập",
   "{n} dighe": "{n} đập",
+  "Crea i due campi": "Tạo hai thửa",
+  "Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "Đã tạo hai thửa: “{a}” ({x} ha) và “{b}” ({y} ha, vùng đó được loại trừ khỏi pivot) ✓",
+  "Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere.": "Vẽ vùng cần tách: bấm các đỉnh, bấm điểm đầu tiên để khép lại.",
+  "Disegnala sulla mappa": "Vẽ trên bản đồ",
+  "L'area scelta copre tutto il campo: non resta niente intorno.": "Vùng đã chọn phủ cả thửa: xung quanh không còn gì.",
+  "L'area scelta non si sovrappone al campo.": "Vùng đã chọn không chồng lên thửa.",
+  "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Cho phần thửa dùng hệ thống khác, như vườn cây ăn quả tưới phun mưa: thửa trở thành hai thửa, vùng được cắt ra và phần còn lại xung quanh, giữ vùng đó làm vùng loại trừ để pivot tránh.",
+  "Scegli l'area da separare…": "Chọn vùng cần tách…",
+  "Separa un'area dal campo": "Tách một vùng khỏi thửa",
+  "Togli «{n}»: diventa il nuovo campo": "Bỏ “{n}”: nó trở thành thửa mới",
+  "area separata": "vùng tách ra",
+  "intorno": "xung quanh",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

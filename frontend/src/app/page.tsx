@@ -12,6 +12,7 @@ import DamSim from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import DamCombo from "@/components/DamCombo";
 import { shapeRing, rectFromAxis } from "@/lib/pondmodel";
+import polygonClipping from "polygon-clipping";
 import { joinTouchingWater } from "@/lib/waterjoin";
 import { shortestPipes, mergeIntakes } from "@/lib/ewpipes";
 import { shapefileZip, wedge, type ShpFeature } from "@/lib/shapefile";
@@ -34,7 +35,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.364";
+const REV = "v0.6.365";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -11342,6 +11343,67 @@ export default function Page() {
     if (f.savedId != null && projectId) { const pid = projectId; api.deleteArea(f.savedId).then(() => refreshAreas(pid)).catch(() => { /* */ }); }
     setMsg(t("«{name}» diviso in {n} sottocampi ✓", { name: f.name, n: String(news.length) }));
   }
+  // ---- separa un'area dal campo (es. i manghi): due campi nuovi al posto del campo ----
+  // 1) l'area ritagliata dentro il campo (irrigazione a sé, es. a pioggia);
+  // 2) il campo intero con quell'area esclusa: i pivot la evitano, come le altre aree escluse.
+  const [sepSrc, setSepSrc] = useState<number | "draw" | "">("");
+  const [sepDropSrc, setSepDropSrc] = useState(true);
+  function sepCandidates(f: Field): Field[] {
+    const r0 = f.geom.coordinates[0] as GLL[];
+    return fields.filter((x) => x.id !== f.id && x.parentId !== f.id && f.parentId !== x.id).filter((x) => {
+      const r = x.geom.coordinates[0] as GLL[];
+      return r.some((p) => pointInRing(p, r0)) || pointInRing(ringCentroid(r), r0);
+    });
+  }
+  function separateArea(f: Field, srcRing: GLL[], srcName: string, src: Field | null) {
+    let inter: GLL[] | null = null;
+    try {
+      const out = polygonClipping.intersection([f.geom.coordinates[0] as [number, number][]], [srcRing as [number, number][]]);
+      const best = out.map((poly) => poly[0] as GLL[]).sort((a, b) => ringAreaM2(b) - ringAreaM2(a))[0];
+      inter = best ?? null;
+    } catch { inter = null; }
+    const aF = ringAreaM2(f.geom.coordinates[0] as GLL[]);
+    if (!inter || ringAreaM2(inter) < 100) { setMsg(t("L'area scelta non si sovrappone al campo.")); return; }
+    if (ringAreaM2(inter) > aF * 0.98) { setMsg(t("L'area scelta copre tutto il campo: non resta niente intorno.")); return; }
+    if (fields.some((x) => x.parentId === f.id)) { setMsg(t("Il campo ha poligoni figli: staccali o dividili prima.")); return; }
+    if (pivots.some((p) => p.field === f.id) && !confirm(t("«{name}» ha dei pivot: dividendolo vanno riposati. Eliminarli e dividere?", { name: f.name }))) return;
+    const k = sysKey(f), plan = fieldPlans[k], crops = fieldCrops[cropFKey(f)];
+    const exIn = (f.excl ?? []).filter((e) => pointInRing(ringCentroid(e.geom.coordinates[0] as GLL[]), inter as GLL[]));
+    const exOut = (f.excl ?? []).filter((e) => !exIn.includes(e));
+    const idA = nextId.current++, idB = nextId.current++;
+    const rest: Field = { id: idA, name: `${f.name} – ${t("intorno")}`, geom: f.geom, settings: f.settings, style: f.style, parentId: f.parentId, folder: f.folder, level: f.level ?? "area",
+      excl: [...exOut, { name: srcName, geom: { type: "Polygon", coordinates: [inter] } as Polygon }] };
+    const part: Field = { id: idB, name: srcName, geom: { type: "Polygon", coordinates: [inter] } as Polygon, settings: f.settings, style: src?.style ?? f.style, parentId: f.parentId, folder: f.folder, level: f.level ?? "area",
+      ...(exIn.length ? { excl: exIn } : {}) };
+    const drop = src && sepDropSrc ? src : null;
+    setFields((fs) => {
+      const idx = fs.findIndex((x) => x.id === f.id);
+      const arr = [...fs.slice(0, idx), rest, part, ...fs.slice(idx + 1)].filter((x) => !drop || x.id !== drop.id);
+      renderFields(arr, idA); return arr;
+    });
+    setActiveId(idA);
+    setPivots((ps) => ps.filter((p) => p.field !== f.id && (!drop || p.field !== drop.id)));
+    setPivotLines((ls) => ls.filter((l) => l.field !== f.id && (!drop || l.field !== drop.id)));
+    if (plan) setFieldPlans((m) => ({ ...m, [`f${idA}`]: plan }));
+    if (crops) setFieldCrops((m) => ({ ...m, [`f${idA}`]: crops }));
+    const kill = [f.savedId, drop?.savedId].filter((x): x is number => x != null);
+    if (kill.length && projectId) { const pid = projectId; Promise.all(kill.map((id) => api.deleteArea(id))).then(() => refreshAreas(pid)).catch(() => { /* */ }); }
+    setSepSrc("");
+    setMsg(t("Creati due campi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓",
+      { a: srcName, x: fmt(ringAreaM2(inter) / 1e4, { maximumFractionDigits: 1 }), b: rest.name, y: fmt((aF - ringAreaM2(inter)) / 1e4, { maximumFractionDigits: 1 }) }));
+  }
+  function runSeparate() {
+    if (!active) return needField();
+    const f = active;
+    if (sepSrc === "draw") {
+      setMsg(t("Disegna l'area da separare: clic sui vertici, clic sul primo punto per chiudere."));
+      mapApi.current?.drawShape("Polygon", (coords) => separateArea(f, [...coords, coords[0]] as GLL[], `${f.name} – ${t("area separata")}`, null));
+      return;
+    }
+    const src = fields.find((x) => x.id === sepSrc);
+    if (!src) return;
+    separateArea(f, src.geom.coordinates[0] as GLL[], src.name, src);
+  }
   function splitActiveEqual() {
     if (!active) return needField();
     const n = Math.max(1, splitAlong) * Math.max(1, splitAcross); if (n < 2) return;
@@ -11427,6 +11489,26 @@ export default function Page() {
           </div>
           <button className="btn-primary w-full" disabled={pieces < 2} onClick={splitActiveEqual} data-geo-split-eq>{t("Dividi in {n} parti uguali (circa {a} ha l'una)", { n: String(pieces), a: n1(gross / pieces) })}</button>
           <button className="btn-ghost w-full" onClick={splitActiveLine} data-geo-split-line>{t("Taglia con una linea")}</button>
+        </div>
+        <div className="space-y-1.5 border-t border-black/5 pt-3" data-geo-sep>
+          <div className="text-[12px] font-semibold text-brand-darker">{t("Separa un'area dal campo")}</div>
+          <p className="text-[11px] text-sage-dark leading-snug text-justify">{t("Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo diventa due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.")}</p>
+          {(() => {
+            const cands = active ? sepCandidates(active) : [];
+            return (<>
+              <select className="field-input py-1.5 text-sm" value={sepSrc === "" ? "" : String(sepSrc)} data-geo-sep-src
+                onChange={(e) => setSepSrc(e.target.value === "" ? "" : e.target.value === "draw" ? "draw" : Number(e.target.value))}>
+                <option value="">{t("Scegli l'area da separare…")}</option>
+                {cands.map((x) => <option key={x.id} value={x.id}>{x.name} · {n1(ringAreaM2(x.geom.coordinates[0] as GLL[]) / 1e4)} ha</option>)}
+                <option value="draw">✎ {t("Disegnala sulla mappa")}</option>
+              </select>
+              {typeof sepSrc === "number" && (
+                <label className="flex items-center gap-2 text-[11px] text-sage-dark">
+                  <input type="checkbox" checked={sepDropSrc} onChange={(e) => setSepDropSrc(e.target.checked)} data-geo-sep-drop />
+                  {t("Togli «{n}»: diventa il nuovo campo", { n: fields.find((x) => x.id === sepSrc)?.name ?? "" })}</label>)}
+              <button className="btn-primary w-full" disabled={sepSrc === ""} onClick={runSeparate} data-geo-sep-run>{t("Crea i due campi")}</button>
+            </>);
+          })()}
         </div>
         {renderNotes()}
       </div>);
