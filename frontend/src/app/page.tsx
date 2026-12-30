@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.386";
+const REV = "v0.6.387";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1951,6 +1951,12 @@ export default function Page() {
 
   const [tab, setTab] = useState("analisi");
   const tabRef = useRef(tab); tabRef.current = tab;
+  // su un telefono si propone l'app da campo (il programma completo è pensato per lo schermo grande)
+  const [phoneHint, setPhoneHint] = useState(false);
+  useEffect(() => {
+    try { if (sessionStorage.getItem("argus.phoneHint") === "0") return; } catch { /* */ }
+    if (Math.min(window.innerWidth, window.innerHeight) < 600 && matchMedia("(pointer: coarse)").matches) setPhoneHint(true);
+  }, []);
   const [lakeFocus, setLakeFocus] = useState<number | null>(null);
   const [blockSel, setBlockSel] = useState<string | null>(null);   // blocco del frutteto selezionato (campo:i:j)
   const [blockHaWant, setBlockHaWant] = useState<number | null>(null);   // null = quelli attuali (o 10 ha)   // ettari per blocco chiesti in «Divisione in blocchi»   // lago aperto dal clic sulla mappa
@@ -18457,6 +18463,15 @@ export default function Page() {
 
         {/* Revisione software */}
         <div className="absolute bottom-1 left-3 text-[11px] text-white/80 z-10 pointer-events-none">Argus Total {REV} · by Nabu srl — Agrostar Group srl</div>
+        {phoneHint && (
+          <div className="fixed inset-x-3 bottom-10 z-[3000] rounded-2xl bg-white shadow-2xl border border-black/10 p-3 text-[13px] text-brand-darker" data-phone-hint>
+            <div className="font-semibold mb-1">📱 {t("Sei su un telefono")}</div>
+            <p className="text-[12px] text-sage-dark leading-snug mb-2">{t("Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.")}</p>
+            <div className="flex gap-2">
+              <a href="/campo" className="btn-primary flex-1 text-center" data-phone-hint-go>{t("Apri Argus Campo")}</a>
+              <button type="button" className="btn-ghost shrink-0" onClick={() => { setPhoneHint(false); try { sessionStorage.setItem("argus.phoneHint", "0"); } catch { /* */ } }}>{t("Resta qui")}</button>
+            </div>
+          </div>)}
 
         {/* Modale gestione utenti e crediti (solo admin) */}
         {showUsers && me?.is_admin && (

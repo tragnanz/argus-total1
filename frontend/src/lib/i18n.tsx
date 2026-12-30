@@ -3700,6 +3700,10 @@ const EN: Dict = {
   "Dividi in blocchi da {a} ha": "Divide into blocks of {a} ha",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Along the rows it is divided by {n} internal headlands: {x} × {y} blocks.",
   "Blocco": "Block",
+  "Sei su un telefono": "You're on a phone",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "The full program is made for the computer. In the field use Argus Campo: map, points, photos, soil samples and GPS boundaries, even offline.",
+  "Apri Argus Campo": "Open Argus Campo",
+  "Resta qui": "Stay here",
 };
 
 const FR: Dict = {
@@ -7362,6 +7366,10 @@ const FR: Dict = {
   "Dividi in blocchi da {a} ha": "Diviser en blocs de {a} ha",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Le long des rangs, {n} tournières internes le divisent : {x} × {y} blocs.",
   "Blocco": "Bloc",
+  "Sei su un telefono": "Vous êtes sur un téléphone",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Le programme complet est fait pour l'ordinateur. Sur le terrain, utilisez Argus Campo : carte, points, photos, échantillons de sol et limites au GPS, même sans réseau.",
+  "Apri Argus Campo": "Ouvrir Argus Campo",
+  "Resta qui": "Rester ici",
 };
 
 const ES: Dict = {
@@ -11024,6 +11032,10 @@ const ES: Dict = {
   "Dividi in blocchi da {a} ha": "Dividir en bloques de {a} ha",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "A lo largo de las filas lo dividen {n} cabeceras internas: {x} × {y} bloques.",
   "Blocco": "Bloque",
+  "Sei su un telefono": "Estás en un teléfono",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "El programa completo está pensado para el ordenador. En el campo usa Argus Campo: mapa, puntos, fotos, muestras de suelo y límites con GPS, incluso sin red.",
+  "Apri Argus Campo": "Abrir Argus Campo",
+  "Resta qui": "Quedarme aquí",
 };
 
 const PT: Dict = {
@@ -14686,6 +14698,10 @@ const PT: Dict = {
   "Dividi in blocchi da {a} ha": "Dividir em blocos de {a} ha",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Ao longo das linhas dividem-no {n} cabeceiras internas: {x} × {y} blocos.",
   "Blocco": "Bloco",
+  "Sei su un telefono": "Está num telemóvel",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "O programa completo é feito para o computador. No campo use o Argus Campo: mapa, pontos, fotos, amostras de solo e limites com GPS, mesmo sem rede.",
+  "Apri Argus Campo": "Abrir o Argus Campo",
+  "Resta qui": "Ficar aqui",
 };
 
 const RO: Dict = {
@@ -18350,6 +18366,10 @@ const RO: Dict = {
   "Dividi in blocchi da {a} ha": "Împarte în blocuri de {a} ha",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "De-a lungul rândurilor îl împart {n} zone de întoarcere interne: {x} × {y} blocuri.",
   "Blocco": "Bloc",
+  "Sei su un telefono": "Ești pe un telefon",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Programul complet este făcut pentru calculator. În teren folosește Argus Campo: hartă, puncte, fotografii, probe de sol și limite cu GPS, chiar și fără rețea.",
+  "Apri Argus Campo": "Deschide Argus Campo",
+  "Resta qui": "Rămân aici",
 };
 
 const KK: Dict = {
@@ -22014,6 +22034,10 @@ const KK: Dict = {
   "Dividi in blocchi da {a} ha": "{a} га блоктарға бөлу",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Қатарлар бойымен оны {n} ішкі бұрылыс жолағы бөледі: {x} × {y} блок.",
   "Blocco": "Блок",
+  "Sei su un telefono": "Сіз телефондасыз",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Толық бағдарлама компьютерге арналған. Далада Argus Campo қолданыңыз: карта, нүктелер, фото, топырақ сынамалары және GPS шекаралары, желісіз де.",
+  "Apri Argus Campo": "Argus Campo ашу",
+  "Resta qui": "Осында қалу",
 };
 
 const AR: Dict = {
@@ -25676,6 +25700,10 @@ const AR: Dict = {
   "Dividi in blocchi da {a} ha": "التقسيم إلى قطع من {a} هكتار",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "على طول الصفوف تقسمه {n} ممرات داخلية: {x} × {y} قطعة.",
   "Blocco": "قطعة",
+  "Sei su un telefono": "أنت على هاتف",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "البرنامج الكامل مصمم للحاسوب. في الحقل استخدم Argus Campo: خريطة ونقاط وصور وعينات تربة وحدود بنظام GPS، حتى دون اتصال.",
+  "Apri Argus Campo": "افتح Argus Campo",
+  "Resta qui": "البقاء هنا",
 };
 
 const ZH: Dict = {
@@ -29340,6 +29368,10 @@ const ZH: Dict = {
   "Dividi in blocchi da {a} ha": "划分为每块 {a} 公顷",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "沿种植行方向由 {n} 条内部地头道分隔：{x} × {y} 个地块。",
   "Blocco": "地块",
+  "Sei su un telefono": "你正在使用手机",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "完整程序适用于电脑。在田间请使用 Argus Campo：地图、点位、照片、土样和 GPS 边界，离线也可用。",
+  "Apri Argus Campo": "打开 Argus Campo",
+  "Resta qui": "留在这里",
 };
 
 const HU: Dict = {
@@ -33004,6 +33036,10 @@ const HU: Dict = {
   "Dividi in blocchi da {a} ha": "Felosztás {a} ha-os blokkokra",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "A sorok mentén {n} belső forduló osztja: {x} × {y} blokk.",
   "Blocco": "Blokk",
+  "Sei su un telefono": "Telefonon vagy",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "A teljes program számítógépre készült. Terepen használd az Argus Campót: térkép, pontok, fotók, talajminták és GPS-határok, hálózat nélkül is.",
+  "Apri Argus Campo": "Argus Campo megnyitása",
+  "Resta qui": "Maradok",
 };
 
 const ID: Dict = {
@@ -36668,6 +36704,10 @@ const ID: Dict = {
   "Dividi in blocchi da {a} ha": "Bagi menjadi blok {a} ha",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Sepanjang baris dibagi oleh {n} jalan kepala dalam: {x} × {y} blok.",
   "Blocco": "Blok",
+  "Sei su un telefono": "Anda di ponsel",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Program lengkap dibuat untuk komputer. Di lapangan gunakan Argus Campo: peta, titik, foto, sampel tanah dan batas GPS, bahkan tanpa sinyal.",
+  "Apri Argus Campo": "Buka Argus Campo",
+  "Resta qui": "Tetap di sini",
 };
 
 const DE: Dict = {
@@ -40326,6 +40366,10 @@ const DE: Dict = {
   "Dividi in blocchi da {a} ha": "In Blöcke zu {a} ha teilen",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Entlang der Reihen teilen ihn {n} innere Vorgewende: {x} × {y} Blöcke.",
   "Blocco": "Block",
+  "Sei su un telefono": "Du bist auf einem Smartphone",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Das vollständige Programm ist für den Computer gemacht. Im Feld nutze Argus Campo: Karte, Punkte, Fotos, Bodenproben und GPS-Grenzen, auch offline.",
+  "Apri Argus Campo": "Argus Campo öffnen",
+  "Resta qui": "Hier bleiben",
 };
 
 const PL: Dict = {
@@ -43986,6 +44030,10 @@ const PL: Dict = {
   "Dividi in blocchi da {a} ha": "Podziel na bloki po {a} ha",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Wzdłuż rzędów dzieli je {n} wewnętrznych uwrocia: {x} × {y} bloków.",
   "Blocco": "Blok",
+  "Sei su un telefono": "Jesteś na telefonie",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Pełny program jest przeznaczony na komputer. W terenie używaj Argus Campo: mapa, punkty, zdjęcia, próbki gleby i granice z GPS, także bez sieci.",
+  "Apri Argus Campo": "Otwórz Argus Campo",
+  "Resta qui": "Zostań tutaj",
 };
 
 const BG: Dict = {
@@ -47646,6 +47694,10 @@ const BG: Dict = {
   "Dividi in blocchi da {a} ha": "Раздели на блокове по {a} ха",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "По дължината на редовете го делят {n} вътрешни обръщала: {x} × {y} блока.",
   "Blocco": "Блок",
+  "Sei su un telefono": "Ти си на телефон",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Пълната програма е за компютър. На терен използвай Argus Campo: карта, точки, снимки, почвени проби и граници с GPS, и без мрежа.",
+  "Apri Argus Campo": "Отвори Argus Campo",
+  "Resta qui": "Остани тук",
 };
 
 const RU: Dict = {
@@ -51306,6 +51358,10 @@ const RU: Dict = {
   "Dividi in blocchi da {a} ha": "Разделить на блоки по {a} га",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Вдоль рядов его делят {n} внутренних разворотных полос: {x} × {y} блоков.",
   "Blocco": "Блок",
+  "Sei su un telefono": "Вы на телефоне",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Полная программа рассчитана на компьютер. В поле используйте Argus Campo: карта, точки, фото, пробы почвы и границы по GPS, даже без сети.",
+  "Apri Argus Campo": "Открыть Argus Campo",
+  "Resta qui": "Остаться здесь",
 };
 
 const AF: Dict = {
@@ -54966,6 +55022,10 @@ const AF: Dict = {
   "Dividi in blocchi da {a} ha": "Verdeel in blokke van {a} ha",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Langs die rye verdeel {n} interne draaistroke dit: {x} × {y} blokke.",
   "Blocco": "Blok",
+  "Sei su un telefono": "Jy is op ’n foon",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Die volle program is vir die rekenaar gemaak. Gebruik Argus Campo in die veld: kaart, punte, foto’s, grondmonsters en GPS-grense, selfs sonder netwerk.",
+  "Apri Argus Campo": "Maak Argus Campo oop",
+  "Resta qui": "Bly hier",
 };
 
 const MS: Dict = {
@@ -58626,6 +58686,10 @@ const MS: Dict = {
   "Dividi in blocchi da {a} ha": "Bahagi kepada blok {a} ha",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Sepanjang barisan ia dibahagi oleh {n} jalan pusing dalaman: {x} × {y} blok.",
   "Blocco": "Blok",
+  "Sei su un telefono": "Anda di telefon",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Program penuh dibuat untuk komputer. Di ladang gunakan Argus Campo: peta, titik, foto, sampel tanah dan sempadan GPS, walaupun tanpa rangkaian.",
+  "Apri Argus Campo": "Buka Argus Campo",
+  "Resta qui": "Kekal di sini",
 };
 
 const VI: Dict = {
@@ -62286,6 +62350,10 @@ const VI: Dict = {
   "Dividi in blocchi da {a} ha": "Chia thành lô {a} ha",
   "Lungo i filari lo dividono {n} capezzagne interne: {x} × {y} blocchi.": "Dọc theo hàng cây được chia bởi {n} đường quay đầu bên trong: {x} × {y} lô.",
   "Blocco": "Lô",
+  "Sei su un telefono": "Bạn đang dùng điện thoại",
+  "Il programma completo è fatto per il computer. In campo usa Argus Campo: mappa, punti, foto, campioni di suolo e confini col GPS, anche senza rete.": "Chương trình đầy đủ dành cho máy tính. Ngoài đồng hãy dùng Argus Campo: bản đồ, điểm, ảnh, mẫu đất và ranh giới GPS, kể cả khi không có mạng.",
+  "Apri Argus Campo": "Mở Argus Campo",
+  "Resta qui": "Ở lại đây",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
