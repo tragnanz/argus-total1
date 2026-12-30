@@ -139,6 +139,11 @@ body {
 /* etichetta superficie/portata dei pivot: due righe centrate */
 .pivot-label { text-align: center; line-height: 1.15; padding: 1px 4px; }
 
+/* lunghezza delle campate lungo il braccio del pivot */
+.pv-span { position: absolute; white-space: nowrap; color: #EDF3EE; font: 600 10px 'IBM Plex Mono', ui-monospace, Menlo, monospace; pointer-events: none;
+  text-shadow: 0 0 3px rgba(0,0,0,.95), 0 1px 2px rgba(0,0,0,.9); }
+.pv-over { color: #BFE8CE; font-style: italic; }
+
 /* etichetta permanente del pin "Agrostar" */
 .argus-pin {
   background: #08341c; color: #fff; border: none; border-radius: 6px;
@@ -154,6 +159,7 @@ body {
 /* Vista mappa: etichette e livelli attivabili dal pannello di sinistra */
 body.mh-field .field-label, body.mh-pivot .pivot-label, body.mh-stn .stn-badge,
 body.mh-solar .solar-tag, body.mh-mod .solar-mod, body.mh-tara .solar-tara,
+body.mh-spans .pv-struct,
 body.mh-basin .hy-basin, body.mh-ditch .hy-ditch { display: none !important; }
 
 /* ---- Relazione tecnica nel link di sola lettura (ReportReader) ---- */

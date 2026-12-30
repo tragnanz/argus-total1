@@ -1,4 +1,5 @@
 "use client";
+import { drawPivotStruct, plainSpans, PIVOT_GREEN, PIVOT_DARK, type PivotStruct } from "@/lib/pivotStruct";
 import { WATER_COL } from "@/lib/water";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import L from "leaflet";
@@ -18,6 +19,7 @@ export type PivotItem = { lat: number; lng: number; r: number; conn?: string; fi
   gun?: number;               // gittata dell'irrigatore finale (m); assente o 0 = senza
   phase?: number;             // fase di realizzazione (1, 2, …)
   phaseColor?: boolean;       // colora per fase sulla mappa
+  struct?: { spans: number[]; over: number; txt?: string[]; overTxt?: string };   // campate e sbraccio da disegnare
   solar?: boolean;            // pivot alimentato da pannelli solari vicino al centro
   solarPolys?: [number, number][][];    // moduli FV da disegnare ([lat, lng] per modulo)
   solarTaraR?: number;                  // raggio (m) del cerchio di tara non irriguo attorno al perno
@@ -285,6 +287,13 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const pvLabelsRef = useRef<{ tt: L.Tooltip; r: number; lat: number }[]>([]);
   // stesse regole per le etichette delle misure (link di sola lettura)
   const measureLabelsRef = useRef<{ tt: L.Tooltip; r: number; lat: number }[]>([]);
+  // braccio, campate e tracce delle torri: un gruppo per pivot, ridisegnato a ogni zoom
+  const structsRef = useRef<{ g: L.LayerGroup; p: PivotStruct }[]>([]);
+  const viewStructsRef = useRef<{ g: L.LayerGroup; p: PivotStruct }[]>([]);
+  const drawStructs = (list: { g: L.LayerGroup; p: PivotStruct }[]) => {
+    const map = mapRef.current; if (!map) return;
+    for (const it of list) drawPivotStruct(L, map, it.g, it.p, list.length > 150);
+  };
   const updatePvLabels = () => {
     const map = mapRef.current; if (!map) return;
     const z = map.getZoom();
@@ -577,6 +586,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     elevRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     map.on("zoomend", updatePvLabels);
+    map.on("zoomend", () => { drawStructs(structsRef.current); drawStructs(viewStructsRef.current); });
     // etichette fisse (campi, aree escluse, dighe, punti…): si nascondono quelle di oggetti troppo piccoli sullo
     // schermo e quelle che si sovrappongono a un'etichetta più importante (oggetto più grande); ricalcolo a ogni zoom
     let dcl = 0;
@@ -1060,6 +1070,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         if (!map || !g) return;
         g.clearLayers();
         measureLabelsRef.current = [];
+        const vs: { g: L.LayerGroup; p: PivotStruct }[] = [];
         const measures = !!opts?.measures;
         let lb: L.LatLngBounds | null = null;
         for (const it of items) {
@@ -1069,8 +1080,8 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
               const k = f?.properties?.kind;
               if (k === "pivot") {
                 const ph = Number(f?.properties?.phase ?? 1);
-                const col = PHASE[(ph - 1) % PHASE.length];
-                return { color: "#0d3b26", weight: 1, fillColor: col, fillOpacity: 0.30 };
+                const col = ph > 1 ? PHASE[(ph - 1) % PHASE.length] : PIVOT_GREEN;
+                return { color: col, weight: 2, fillColor: col, fillOpacity: 0.22 };
               }
               if (k === "pipe") return { color: "#20aae2", weight: 2 };
               if (k === "header") return { color: "#b23b1e", weight: 3 };
@@ -1098,6 +1109,11 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
                 layer.bindTooltip(txt, { permanent: true, direction: "center", className: "pivot-measure pivot-label" });
                 const tt = layer.getTooltip();
                 if (tt) measureLabelsRef.current.push({ tt, r, lat });
+                // struttura della macchina: campate salvate col progetto, altrimenti uguali
+                const pr = feat.properties ?? {}, c0 = Array.isArray(pr.center) ? pr.center : [lon, lat], R0 = Number(pr.r) || r;
+                const st = pr.struct && Array.isArray(pr.struct.spans) ? pr.struct as { spans: number[]; over: number } : null;
+                const n1 = (v: number) => v.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+                vs.push({ g: L.layerGroup(), p: { lat: c0[1], lng: c0[0], r: R0, deg: pr.deg, az: pr.az, ...(st ? { spans: st.spans, over: st.over || 0, txt: st.spans.map(n1), overTxt: st.over > 0 ? n1(st.over) : undefined } : { spans: plainSpans(R0), over: 0 }) } });
               } catch { /* */ }
             } : undefined,
           });
@@ -1105,7 +1121,9 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           try { const gb = gj.getBounds(); if (gb.isValid()) lb = lb ? lb.extend(gb) : L.latLngBounds(gb.getSouthWest(), gb.getNorthEast()); } catch { /* */ }
         }
         if (lb && lb.isValid()) map.fitBounds(lb, { padding: [40, 40] });
-        setTimeout(updatePvLabels, 0);                    // dopo l'inquadratura
+        for (const x of vs) g.addLayer(x.g);
+        viewStructsRef.current = vs;
+        setTimeout(() => { updatePvLabels(); drawStructs(vs); }, 0);   // dopo l'inquadratura
       },
       setExcluded(fcs) {
         const map = mapRef.current; const g = exclRef.current; const rnd = exclRendererRef.current;
@@ -1135,7 +1153,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           pat.appendChild(bg); pat.appendChild(ln); defs.appendChild(pat); svg.insertBefore(defs, svg.firstChild);
         }
       },
-      clearLayout() { layoutRef.current?.clearLayers(); pivotsRef.current?.clearLayers(); pivotBgRef.current = null; },
+      clearLayout() { viewStructsRef.current = []; structsRef.current = []; layoutRef.current?.clearLayers(); pivotsRef.current?.clearLayers(); pivotBgRef.current = null; },
       lastMouse() { return lastMouseRef.current; },
       showPivots(model, sel, cbs, pipeSel, waterLines) {
         const map = mapRef.current; const g = pivotsRef.current;
@@ -1229,15 +1247,16 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         });
         const groupSel = sel.mode === "group" || sel.mode === "single";
         const pvLabels: { tt: L.Tooltip; r: number; lat: number }[] = [];
+        const structs: { g: L.LayerGroup; p: PivotStruct }[] = [];
         model.pivots.forEach((pv, i) => {
           const isSingle = sel.mode === "single" && sel.idx === i;
           const PH = ["#4CAF4F", "#20aae2", "#f0b429", "#a855f7", "#ef4444", "#0f766e"];
-          const base = pv.phaseColor ? PH[((pv.phase ?? 1) - 1) % PH.length] : pv.conn === "pipe" ? "#20aae2" : "#038037";
+          const base = pv.phaseColor ? PH[((pv.phase ?? 1) - 1) % PH.length] : PIVOT_GREEN;
           const style = isSingle
             ? { color: "#b23b1e", weight: 3, fillColor: "#f0b429", fillOpacity: 0.40 }
             : groupSel
-              ? { color: "#0d3b26", weight: 2.5, fillColor: base, fillOpacity: 0.30 }
-              : { color: "#0d3b26", weight: 1, fillColor: base, fillOpacity: 0.22 };
+              ? { color: "#00d0ff", weight: 3, fillColor: base, fillOpacity: 0.30 }
+              : { color: base, weight: 2, fillColor: base, fillOpacity: 0.22 };
           const deg = Math.max(1, Math.min(360, pv.deg ?? 360)), az = pv.az ?? 0;
           const c: L.Circle | L.Polygon = deg >= 359.5
             ? L.circle([pv.lat, pv.lng], { radius: pv.r, ...style })
@@ -1246,17 +1265,13 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           if (pv.gun && pv.gun > 0) {
             const R2 = pv.r + pv.gun;
             g.addLayer(deg >= 359.5
-              ? L.circle([pv.lat, pv.lng], { radius: R2, color: "#0d3b26", weight: 1, dashArray: "4,4", fillColor: base, fillOpacity: 0.08, interactive: false })
-              : L.polygon(sectorLatLngs(pv.lat, pv.lng, R2, deg, az), { color: "#0d3b26", weight: 1, dashArray: "4,4", fillColor: base, fillOpacity: 0.08, interactive: false }));
+              ? L.circle([pv.lat, pv.lng], { radius: R2, color: base, weight: 1, dashArray: "4,4", fillColor: base, fillOpacity: 0.08, interactive: false })
+              : L.polygon(sectorLatLngs(pv.lat, pv.lng, R2, deg, az), { color: base, weight: 1, dashArray: "4,4", fillColor: base, fillOpacity: 0.08, interactive: false }));
           }
           // Punto del CENTRO: è il punto da alimentare, utile come riferimento
           // per le tubazioni (e come aggancio quando si modificano).
           // Centro del pivot. In ROSSO se non è alimentato da nessuna tubazione:
           // si individua a colpo d'occhio quale va ancora collegato.
-          g.addLayer(L.circleMarker([pv.lat, pv.lng], {
-            radius: pv.unconn ? 4 : 2.5, color: pv.unconn ? "#b23b1e" : "#0d3b26", weight: pv.unconn ? 2 : 1,
-            fillColor: pv.unconn ? "#fff" : "#0d3b26", fillOpacity: 1, interactive: false,
-          }));
           // Pivot solare: i moduli fotovoltaici accanto al centro, come sul campo
           if (pv.solarTaraR) g.addLayer(L.circle([pv.lat, pv.lng], { radius: pv.solarTaraR, className: "solar-tara", color: "#b45309", weight: 1.2, dashArray: "4 3", fillColor: "#d9c9a3", fillOpacity: 0.55, interactive: false }));
           if (pv.solarPolys?.length) {
@@ -1275,6 +1290,17 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           });
           c.bindTooltip(`#${i + 1}${pv.phase && pv.phaseColor ? ` · F${pv.phase}` : ""} · r ${Math.round(pv.r)} m${deg < 359.5 ? ` · ${Math.round(deg)}°` : ""}${pv.gun ? ` · +${Math.round(pv.gun)} m` : ""}${pv.solar ? " · ☀ FV" : ""}`, { direction: "top", sticky: true });
           g.addLayer(c);
+          // struttura della macchina (come in Ceres) e centro del pivot
+          const sg = L.layerGroup(); g.addLayer(sg);
+          structs.push({ g: sg, p: { lat: pv.lat, lng: pv.lng, r: pv.r, deg, az, ...(pv.struct ?? { spans: plainSpans(pv.r), over: 0 }) } });
+          g.addLayer(L.circleMarker([pv.lat, pv.lng], {
+            radius: 4.5, color: pv.unconn ? "#b23b1e" : PIVOT_DARK, weight: 2,
+            fillColor: pv.unconn ? "#fff" : base, fillOpacity: 1, interactive: false,
+          }));
+          if (!isSingle && !groupSel) {
+            c.on("mouseover", () => c.setStyle({ weight: 3, fillOpacity: 0.32 }));
+            c.on("mouseout", () => c.setStyle({ weight: 2, fillOpacity: 0.22 }));
+          }
           // Etichetta fissa sotto il centro (superficie · portata), se richiesta.
           if (pv.label) {
             const tt = L.tooltip({ permanent: true, direction: "bottom", offset: [0, 4], className: "pivot-measure pivot-label", interactive: false })
@@ -1288,6 +1314,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
               icon: L.divIcon({ className: "", iconSize: [16, 16], iconAnchor: [8, 8],
                 html: '<div style="width:16px;height:16px;border-radius:50%;background:#f0b429;border:2px solid #b23b1e;box-shadow:0 0 0 2px #fff"></div>' }),
             });
+            handle.on("dragstart", () => sg.clearLayers());   // la struttura si ridisegna al rilascio
             handle.on("drag", (e) => { const ll = (e.target as L.Marker).getLatLng(); if (c instanceof L.Circle) c.setLatLng(ll); });
             handle.on("dragend", (e) => { const ll = (e.target as L.Marker).getLatLng(); cbs.onMove(i, ll.lat, ll.lng); });
             g.addLayer(handle);
@@ -1305,6 +1332,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
                 });
                 h.bindTooltip(`r ${Math.round(pv.r)} m`, { direction: "top", offset: [0, -8] });
                 const rOf = (ll: L.LatLng) => Math.max(20, Math.round(Math.hypot((ll.lng - pv.lng) * kx, (ll.lat - pv.lat) * ky) * 10) / 10);
+                h.on("dragstart", () => sg.clearLayers());
                 h.on("drag", (e) => {
                   const r = rOf((e.target as L.Marker).getLatLng());
                   if (c instanceof L.Circle) c.setRadius(r);
@@ -1363,6 +1391,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           }
         });
         pvLabelsRef.current = pvLabels;
+        structsRef.current = structs; drawStructs(structs);
         updatePvLabels();
       },
       pickPoint(cb) {
@@ -1592,7 +1621,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           g.addLayer(m);
         }
       },
-      clearPivots() { pivotsRef.current?.clearLayers(); pivotBgRef.current = null; pvLabelsRef.current = []; },
+      clearPivots() { pivotsRef.current?.clearLayers(); structsRef.current = []; pivotBgRef.current = null; pvLabelsRef.current = []; },
       showRoads(roads, onRemove) {
         const g = roadsRef.current; if (!g) return;
         g.clearLayers();

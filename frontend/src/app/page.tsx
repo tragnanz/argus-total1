@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.399";
+const REV = "v0.6.400";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1779,7 +1779,7 @@ export default function Page() {
   const [effPct, setEffPct] = useState(85);          // efficienza dell'impianto (%)
   // Etichette sulla mappa con superficie e portata di ogni pivot (spegnibili).
   // Vista mappa: etichette e livelli nascosti (per utente, nel browser)
-  const MAP_VIEW = [["field", "Nomi di campi e punti"], ["pivot", "Ettari e portata dei pivot"], ["stn", "Sigle delle stazioni"], ["solar", "Etichette kWp"], ["mod", "Pannelli FV"], ["tara", "Tara FV"], ["basin", "Bacino del fiume"], ["ditch", "Fossi di scolo"]] as const;
+  const MAP_VIEW = [["field", "Nomi di campi e punti"], ["pivot", "Ettari e portata dei pivot"], ["spans", "Campate dei pivot"], ["stn", "Sigle delle stazioni"], ["solar", "Etichette kWp"], ["mod", "Pannelli FV"], ["tara", "Tara FV"], ["basin", "Bacino del fiume"], ["ditch", "Fossi di scolo"]] as const;
   const [mapHide, setMapHide] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("argus.mapHide") || "[]"); } catch { return []; } });
   useEffect(() => {
     try { localStorage.setItem("argus.mapHide", JSON.stringify(mapHide)); } catch { /* */ }
@@ -3678,7 +3678,7 @@ export default function Page() {
         const pfc = fcFromModel(mp, ml);
         // portata calcolata di ogni pivot (l/s): la mostra il link di sola lettura
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        pfc.features.forEach((ft: any, i: number) => { if (i < mp.length && ft.properties?.kind === "pivot") ft.properties.q_ls = Math.round(pivotFlow(pivots[i]) * 10) / 10; });
+        pfc.features.forEach((ft: any, i: number) => { if (i < mp.length && ft.properties?.kind === "pivot") { ft.properties.q_ls = Math.round(pivotFlow(pivots[i]) * 10) / 10; const st = pivotStruct(pivots[i]); if (st) ft.properties.struct = { spans: st.spans, over: st.over }; } });
         layersOut.push({ kind: "pivots", name: t("Pivot"), data: { geojson: pfc, meta: guided?.meta ?? { n_pivots: pivots.length } } });
       }
 
@@ -4047,6 +4047,7 @@ export default function Page() {
     const fed = fedPivotKeys(pivotLines);
     const visP = visIdx.map((k) => ({ ...pivots[k], unconn: pivotLines.some((l) => l.kind === "pipe") && !fed.has(pKey(pivots[k])),
       label: pivotLabels ? `<b>${pivots[k].label || pvCode(k)}</b><br>${nPhases > 1 && phaseColors ? `F${pivots[k].phase ?? 1} · ` : ""}${uHa(pvAreaM2(pivots[k]) / 10000, 1)}<br>${fmt(Math.round(pivotFlow(pivots[k])))} l/s` : pivots[k].label || pvCode(k),
+      struct: pivotStruct(pivots[k]),
       phaseColor: nPhases > 1 && phaseColors, ...(pivots[k].solar ? (() => { const sp = solarPolys(pivots[k]), all = sp.flat();
         return { solarPolys: sp, solarTaraR: solarSize(pivots[k]).taraR, solarTag: { lat: all.reduce((a, q) => a + q[0], 0) / all.length, lng: all.reduce((a, q) => a + q[1], 0) / all.length, text: `${fmt(solarSize(pivots[k]).kWp, { maximumFractionDigits: 1 })} kWp` } }; })() : {}) }));
     // Le tubazioni hanno una visibilità propria (oggetto a sé); le altre linee
@@ -4128,7 +4129,7 @@ export default function Page() {
       },
     }, pipeSelForShow, tapLinesLL());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pivots, pivotLines, pivotSel, pipeSel, hiddenPivotFields, hiddenPipeFields, canals, watercourses, pivotLabels, mm24, mmDes, hoursDay, imperial, phaseColors, solarCfg, pivotBrand, tapVer]);
+  }, [pivots, pivotLines, pivotSel, pipeSel, hiddenPivotFields, hiddenPipeFields, canals, watercourses, pivotLabels, mm24, mmDes, hoursDay, imperial, phaseColors, solarCfg, pivotBrand, spanVmax, lang, tapVer]);
 
   // Operazioni sul singolo pivot selezionato.
   const selPivot = pivotSel.mode === "single" && pivotSel.idx >= 0 ? pivots[pivotSel.idx] : null;
@@ -5784,6 +5785,12 @@ export default function Page() {
     }
     spanMemo.current.set(mk, res);
     return res;
+  }
+  // campate da disegnare sulla mappa (listino del produttore; senza listino le disegna uguali la mappa)
+  function pivotStruct(pv: PivotItem): PivotItem["struct"] {
+    const c = spanComposition(pv, pivotBrand); if (!c || !c.spans.length) return undefined;
+    const lt = (m: number) => fmt(imperial ? m * 3.28084 : m, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return { spans: c.spans.map((x) => x.len), over: c.oh, txt: c.spans.map((x) => lt(x.len)), overTxt: c.oh > 0 ? lt(c.oh) : undefined };
   }
   // Pressione all'ingresso del pivot: irrigatori + perdite nelle campate (con i
   // diametri veri del listino e la portata che cala lungo la macchina) + punto
