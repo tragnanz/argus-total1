@@ -35,7 +35,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.370";
+const REV = "v0.6.371";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -276,6 +276,8 @@ type WaterL = Watercourse & { hidden?: boolean; uid?: number; owner?: number; fo
   name_orig?: string | null; kind_orig?: string;
   // idraulica per la stima della portata (Manning): profondità a larghezza tipica, pendenza del fondo,
   // scabrezza; quote degli estremi dal DEM; portata nota inserita a mano
+  // laghi e invasi disegnati in Geometria: role = lago naturale o invaso artificiale; per i bacini depth_m = profondità media
+  role?: "lake" | "pond";
   depth_m?: number; slope_pm?: number; slope_from?: "dem" | "manual"; z_hi?: number; z_lo?: number; manning_n?: number; q_known_ls?: number };
 // kind: assente/"existing" = strada preesistente tracciata o importata; "osm" = da
 // OpenStreetMap (preesistente); "service" = viabilità di servizio generata per i
@@ -11514,8 +11516,74 @@ export default function Page() {
           </ul>)}
       </div>);
   }
+  // ---- laghi e invasi disegnati a mano (Geometria) ----
+  function drawLake(role: "lake" | "pond") {
+    const own = active?.id;
+    setMsg(role === "lake" ? t("Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.") : t("Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere."));
+    mapApi.current?.drawShape("Polygon", (coords) => {
+      const ring = [...coords, coords[0]] as GLL[];
+      const ha = ringAreaM2(ring) / 1e4;
+      if (ha < 0.01) { setMsg(t("Area troppo piccola.")); return; }
+      setWatercourses((cur) => {
+        const n = cur.filter((w) => w.role === role).length + 1;
+        const name = `${role === "lake" ? t("Lago") : t("Invaso")} ${n}`;
+        const arr: WaterL[] = [...cur, { geojson: { type: "Polygon", coordinates: [ring] }, kind: "basin", area_ha: Math.round(ha * 100) / 100, source: "manual", name, role,
+          depth_m: role === "lake" ? 2 : 3, ...(own != null ? { owner: own } : {}) }];
+        renderWater(arr); wcRef.current = arr; return arr;
+      });
+      setMsg(t("{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓", { k: role === "lake" ? t("Lago") : t("Invaso"), a: fmt(ha, { maximumFractionDigits: 2 }) }));
+    });
+  }
+  function setLake(i: number, patch: Partial<WaterL>) {
+    setWatercourses((ws) => { const arr = ws.map((w, k) => (k === i ? { ...w, ...patch } : w)); wcRef.current = arr; if (patch.name !== undefined) renderWater(arr); return arr; });
+  }
+  function renderLakes() {
+    const ring = active ? (active.geom.coordinates[0] as GLL[]) : null;
+    const all = watercourses.map((w, i) => ({ w, i })).filter(({ w }) => w.geojson.type === "Polygon" && (w.kind === "basin" || !!w.role));
+    const near = all.filter(({ w }) => !ring || w.owner === active?.id || pointInRing(ringCentroid(w.geojson.coordinates[0] as GLL[]), ring));
+    const vol = (w: WaterL) => (w.area_ha || ringAreaM2(w.geojson.coordinates[0] as GLL[]) / 1e4) * 1e4 * (w.depth_m ?? 0);
+    const tot = near.reduce((a, x) => a + vol(x.w), 0);
+    const m3 = (v: number) => `${fmt(Math.round(v / 100) * 100)} m³`;
+    return (
+      <div className="space-y-1.5 border-t border-black/5 pt-3" data-geo-lakes>
+        <div className="text-[12px] font-semibold text-brand-darker">{t("Laghi e invasi")}</div>
+        <p className="text-[11px] text-sage-dark leading-snug text-justify">{t("Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.")}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <button className="btn-primary w-full" onClick={() => drawLake("lake")} data-geo-lake-add>{t("Disegna un lago")}</button>
+          <button className="btn-primary w-full" onClick={() => drawLake("pond")} data-geo-pond-add>{t("Disegna un invaso")}</button>
+        </div>
+        {near.length > 0 && (
+          <ul className="space-y-1" data-geo-lake-list>
+            {near.map(({ w, i }) => {
+              const ha = w.area_ha || ringAreaM2(w.geojson.coordinates[0] as GLL[]) / 1e4;
+              const c = ringCentroid(w.geojson.coordinates[0] as GLL[]);
+              return (
+                <li key={i} className="bg-panel rounded-lg px-2 py-1 text-[12px] space-y-1" data-geo-lake={i}>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block w-3 h-3 rounded-sm border border-sky-700 bg-sky-600/40 shrink-0" />
+                    <input className="flex-1 min-w-0 bg-transparent text-brand-darker outline-none border-b border-transparent focus:border-brand-mid" value={w.name ?? ""} placeholder={waterKindName(w.kind)} maxLength={80}
+                      onChange={(e) => setLake(i, { name: e.target.value || undefined })} data-geo-lake-name />
+                    <select className="text-[11px] bg-transparent text-sage-dark" value={w.role ?? "lake"} onChange={(e) => setLake(i, { role: e.target.value as "lake" | "pond" })} data-geo-lake-role>
+                      <option value="lake">{t("Lago")}</option><option value="pond">{t("Invaso")}</option>
+                    </select>
+                    <button className="text-brand-mid shrink-0 px-1" title={t("Centra sulla mappa")} onClick={() => mapApi.current?.flyTo(c[1], c[0], 16)}>⌖</button>
+                    <button className="text-danger shrink-0 px-1" title={t("Rimuovi")} onClick={() => removeWater(i)} data-geo-lake-del>✕</button>
+                  </div>
+                  <div className="flex items-center gap-2 text-[11px] text-sage-dark">
+                    <span className="tabular-nums">{fmt(ha, { maximumFractionDigits: 2 })} ha</span>
+                    <label className="flex items-center gap-1">{t("Profondità media")}
+                      <NumInput type="number" min={0} max={100} step={0.1} value={w.depth_m ?? 0} className="field-input w-16 py-0.5 px-1 text-[12px]"
+                        onChange={(e) => setLake(i, { depth_m: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} data-geo-lake-depth /> m</label>
+                    <span className="ml-auto tabular-nums text-brand-darker font-semibold" data-geo-lake-vol>{(w.depth_m ?? 0) > 0 ? m3(vol(w)) : "—"}</span>
+                  </div>
+                </li>);
+            })}
+          </ul>)}
+        {near.length > 1 && tot > 0 && <div className="text-[11px] text-brand-darker tabular-nums" data-geo-lake-tot>{t("Volume totale: {v}", { v: m3(tot) })}</div>}
+      </div>);
+  }
   function renderGeometry() {
-    if (!active) return <div className="space-y-3"><p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>{renderNotes()}</div>;
+    if (!active) return <div className="space-y-3"><p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>{renderLakes()}{renderNotes()}</div>;
     const n1 = (x: number) => fmt(x, { maximumFractionDigits: 1 });
     const gross = polyAreaM2(active.geom.coordinates) / 10000;
     const exs = (active.excl ?? []).map((e) => ({ ...e, ha: polyAreaM2(e.geom.coordinates) / 10000 }));
@@ -11572,6 +11640,7 @@ export default function Page() {
             </>);
           })()}
         </div>
+        {renderLakes()}
         {renderNotes()}
       </div>);
   }

@@ -3626,6 +3626,17 @@ const EN: Dict = {
   "Terra scavata in avanzo da sistemare": "Surplus dug earth to place",
   "Terra da cava fuori dall'invaso, in banco": "Borrow earth outside the reservoir, in bank",
   "Soia": "Soybean",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Draw the lake: click the vertices, click the first point to close.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Draw the reservoir: click the vertices, click the first point to close.",
+  "Area troppo piccola.": "Area too small.",
+  "Lago": "Lake",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "{k} added: {a} ha. Set the mean depth to get the volume ✓",
+  "Laghi e invasi": "Lakes and reservoirs",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Draw natural lakes and reservoirs (existing or planned) on the map and enter the mean depth: Argus calculates the volume. Pivots and roads avoid them, and they appear among the project's watercourses.",
+  "Disegna un lago": "Draw a lake",
+  "Disegna un invaso": "Draw a reservoir",
+  "Profondità media": "Mean depth",
+  "Volume totale: {v}": "Total volume: {v}",
 };
 
 const FR: Dict = {
@@ -7214,6 +7225,17 @@ const FR: Dict = {
   "Terra scavata in avanzo da sistemare": "Terre creusée en excédent à mettre en dépôt",
   "Terra da cava fuori dall'invaso, in banco": "Terre d'emprunt hors de la retenue, en place",
   "Soia": "Soja",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Dessinez le lac : cliquez sur les sommets, cliquez sur le premier point pour fermer.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Dessinez la retenue : cliquez sur les sommets, cliquez sur le premier point pour fermer.",
+  "Area troppo piccola.": "Surface trop petite.",
+  "Lago": "Lac",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "{k} ajouté : {a} ha. Indiquez la profondeur moyenne pour obtenir le volume ✓",
+  "Laghi e invasi": "Lacs et retenues",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Dessinez sur la carte les lacs naturels et les retenues (existants ou en projet) et indiquez la profondeur moyenne : Argus calcule le volume. Pivots et routes les évitent et ils apparaissent parmi les cours d'eau du projet.",
+  "Disegna un lago": "Dessiner un lac",
+  "Disegna un invaso": "Dessiner une retenue",
+  "Profondità media": "Profondeur moyenne",
+  "Volume totale: {v}": "Volume total : {v}",
 };
 
 const ES: Dict = {
@@ -10802,6 +10824,17 @@ const ES: Dict = {
   "Terra scavata in avanzo da sistemare": "Tierra excavada sobrante a colocar",
   "Terra da cava fuori dall'invaso, in banco": "Tierra de préstamo fuera del embalse, en banco",
   "Soia": "Soja",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Dibuja el lago: clic en los vértices, clic en el primer punto para cerrar.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Dibuja el embalse: clic en los vértices, clic en el primer punto para cerrar.",
+  "Area troppo piccola.": "Área demasiado pequeña.",
+  "Lago": "Lago",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "{k} añadido: {a} ha. Indica la profundidad media para obtener el volumen ✓",
+  "Laghi e invasi": "Lagos y embalses",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Dibuja en el mapa lagos naturales y embalses (existentes o en proyecto) e indica la profundidad media: Argus calcula el volumen. Pivots y caminos los evitan y aparecen entre los cursos de agua del proyecto.",
+  "Disegna un lago": "Dibujar un lago",
+  "Disegna un invaso": "Dibujar un embalse",
+  "Profondità media": "Profundidad media",
+  "Volume totale: {v}": "Volumen total: {v}",
 };
 
 const PT: Dict = {
@@ -14390,6 +14423,17 @@ const PT: Dict = {
   "Terra scavata in avanzo da sistemare": "Terra escavada excedente a arrumar",
   "Terra da cava fuori dall'invaso, in banco": "Terra de empréstimo fora da albufeira, no local",
   "Soia": "Soja",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Desenhe o lago: clique nos vértices, clique no primeiro ponto para fechar.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Desenhe a albufeira: clique nos vértices, clique no primeiro ponto para fechar.",
+  "Area troppo piccola.": "Área demasiado pequena.",
+  "Lago": "Lago",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "{k} adicionado: {a} ha. Indique a profundidade média para obter o volume ✓",
+  "Laghi e invasi": "Lagos e albufeiras",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Desenhe no mapa lagos naturais e albufeiras (existentes ou em projeto) e indique a profundidade média: o Argus calcula o volume. Pivôs e estradas evitam-nos e aparecem entre os cursos de água do projeto.",
+  "Disegna un lago": "Desenhar um lago",
+  "Disegna un invaso": "Desenhar uma albufeira",
+  "Profondità media": "Profundidade média",
+  "Volume totale: {v}": "Volume total: {v}",
 };
 
 const RO: Dict = {
@@ -17980,6 +18024,17 @@ const RO: Dict = {
   "Terra scavata in avanzo da sistemare": "Pământ săpat în exces de depozitat",
   "Terra da cava fuori dall'invaso, in banco": "Pământ de împrumut din afara lacului, în situ",
   "Soia": "Soia",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Desenează lacul: clic pe vârfuri, clic pe primul punct pentru a închide.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Desenează lacul de acumulare: clic pe vârfuri, clic pe primul punct pentru a închide.",
+  "Area troppo piccola.": "Suprafață prea mică.",
+  "Lago": "Lac",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "{k} adăugat: {a} ha. Setează adâncimea medie pentru a obține volumul ✓",
+  "Laghi e invasi": "Lacuri și acumulări",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Desenează pe hartă lacuri naturale și acumulări (existente sau proiectate) și indică adâncimea medie: Argus calculează volumul. Pivoții și drumurile le evită, iar ele apar printre cursurile de apă ale proiectului.",
+  "Disegna un lago": "Desenează un lac",
+  "Disegna un invaso": "Desenează o acumulare",
+  "Profondità media": "Adâncime medie",
+  "Volume totale: {v}": "Volum total: {v}",
 };
 
 const KK: Dict = {
@@ -21570,6 +21625,17 @@ const KK: Dict = {
   "Terra scavata in avanzo da sistemare": "Орналастырылатын артық қазылған топырақ",
   "Terra da cava fuori dall'invaso, in banco": "Қоймадан тыс карьер топырағы, табиғи күйінде",
   "Soia": "Соя",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Көлді сызыңыз: төбелерді басыңыз, жабу үшін бірінші нүктені басыңыз.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Су қоймасын сызыңыз: төбелерді басыңыз, жабу үшін бірінші нүктені басыңыз.",
+  "Area troppo piccola.": "Аудан тым кішкентай.",
+  "Lago": "Көл",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "{k} қосылды: {a} га. Көлемді алу үшін орташа тереңдікті енгізіңіз ✓",
+  "Laghi e invasi": "Көлдер мен су қоймалары",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Картаға табиғи көлдер мен су қоймаларын (бар немесе жобадағы) сызып, орташа тереңдігін көрсетіңіз: Argus көлемін есептейді. Пивоттар мен жолдар оларды айналып өтеді, олар жобаның су нысандары арасында көрінеді.",
+  "Disegna un lago": "Көл сызу",
+  "Disegna un invaso": "Су қоймасын сызу",
+  "Profondità media": "Орташа тереңдік",
+  "Volume totale: {v}": "Жалпы көлем: {v}",
 };
 
 const AR: Dict = {
@@ -25158,6 +25224,17 @@ const AR: Dict = {
   "Terra scavata in avanzo da sistemare": "تربة محفورة فائضة يجب التخلص منها",
   "Terra da cava fuori dall'invaso, in banco": "تربة اقتراض من خارج الخزان، في مكانها",
   "Soia": "فول الصويا",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "ارسم البحيرة: انقر على الرؤوس، ثم انقر على النقطة الأولى للإغلاق.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "ارسم الخزان: انقر على الرؤوس، ثم انقر على النقطة الأولى للإغلاق.",
+  "Area troppo piccola.": "المساحة صغيرة جدًا.",
+  "Lago": "بحيرة",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "تمت إضافة {k}: {a} هكتار. حدّد متوسط العمق لمعرفة الحجم ✓",
+  "Laghi e invasi": "البحيرات والخزانات",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "ارسم على الخريطة البحيرات الطبيعية والخزانات (القائمة أو المخططة) وأدخل متوسط العمق: يحسب Argus الحجم. تتجنبها المحاور الدوارة والطرق، وتظهر ضمن المجاري المائية للمشروع.",
+  "Disegna un lago": "ارسم بحيرة",
+  "Disegna un invaso": "ارسم خزانًا",
+  "Profondità media": "متوسط العمق",
+  "Volume totale: {v}": "الحجم الإجمالي: {v}",
 };
 
 const ZH: Dict = {
@@ -28748,6 +28825,17 @@ const ZH: Dict = {
   "Terra scavata in avanzo da sistemare": "需堆放的多余开挖土方",
   "Terra da cava fuori dall'invaso, in banco": "库外取土（自然方）",
   "Soia": "大豆",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "绘制湖泊：点击各顶点，点击第一个点闭合。",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "绘制水库：点击各顶点，点击第一个点闭合。",
+  "Area troppo piccola.": "面积太小。",
+  "Lago": "湖泊",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "已添加{k}：{a} 公顷。设置平均水深即可得到容积 ✓",
+  "Laghi e invasi": "湖泊与水库",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "在地图上绘制天然湖泊和水库（现有或规划中）并输入平均水深：Argus 计算容积。中心支轴和道路会避开它们，它们也会出现在项目的水体中。",
+  "Disegna un lago": "绘制湖泊",
+  "Disegna un invaso": "绘制水库",
+  "Profondità media": "平均水深",
+  "Volume totale: {v}": "总容积：{v}",
 };
 
 const HU: Dict = {
@@ -32338,6 +32426,17 @@ const HU: Dict = {
   "Terra scavata in avanzo da sistemare": "Elhelyezendő többlet kotrási föld",
   "Terra da cava fuori dall'invaso, in banco": "Tározón kívüli anyagnyerőhely, termett állapotban",
   "Soia": "Szója",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Rajzold meg a tavat: kattints a csúcsokra, majd az első pontra a lezáráshoz.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Rajzold meg a tározót: kattints a csúcsokra, majd az első pontra a lezáráshoz.",
+  "Area troppo piccola.": "Túl kicsi terület.",
+  "Lago": "Tó",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "{k} hozzáadva: {a} ha. Add meg az átlagos mélységet a térfogathoz ✓",
+  "Laghi e invasi": "Tavak és tározók",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Rajzold a térképre a természetes tavakat és tározókat (meglévő vagy tervezett), és add meg az átlagos mélységet: az Argus kiszámítja a térfogatot. A pivotok és utak elkerülik őket, és megjelennek a projekt vízfolyásai között.",
+  "Disegna un lago": "Tó rajzolása",
+  "Disegna un invaso": "Tározó rajzolása",
+  "Profondità media": "Átlagos mélység",
+  "Volume totale: {v}": "Teljes térfogat: {v}",
 };
 
 const ID: Dict = {
@@ -35928,6 +36027,17 @@ const ID: Dict = {
   "Terra scavata in avanzo da sistemare": "Kelebihan tanah galian yang harus ditempatkan",
   "Terra da cava fuori dall'invaso, in banco": "Tanah timbunan dari luar waduk, asli",
   "Soia": "Kedelai",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Gambar danau: klik titik sudut, klik titik pertama untuk menutup.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Gambar waduk: klik titik sudut, klik titik pertama untuk menutup.",
+  "Area troppo piccola.": "Area terlalu kecil.",
+  "Lago": "Danau",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "{k} ditambahkan: {a} ha. Atur kedalaman rata-rata untuk mendapat volume ✓",
+  "Laghi e invasi": "Danau dan waduk",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Gambar danau alami dan waduk (yang ada atau direncanakan) di peta dan masukkan kedalaman rata-rata: Argus menghitung volumenya. Pivot dan jalan menghindarinya, dan muncul di antara badan air proyek.",
+  "Disegna un lago": "Gambar danau",
+  "Disegna un invaso": "Gambar waduk",
+  "Profondità media": "Kedalaman rata-rata",
+  "Volume totale: {v}": "Volume total: {v}",
 };
 
 const DE: Dict = {
@@ -39512,6 +39622,17 @@ const DE: Dict = {
   "Terra scavata in avanzo da sistemare": "Überschüssiger Aushub zum Einbauen",
   "Terra da cava fuori dall'invaso, in banco": "Entnahmeerde außerhalb des Speichers, gewachsen",
   "Soia": "Sojabohne",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Zeichne den See: Eckpunkte anklicken, zum Schließen den ersten Punkt anklicken.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Zeichne den Speicher: Eckpunkte anklicken, zum Schließen den ersten Punkt anklicken.",
+  "Area troppo piccola.": "Fläche zu klein.",
+  "Lago": "See",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "{k} hinzugefügt: {a} ha. Mittlere Tiefe angeben, um das Volumen zu erhalten ✓",
+  "Laghi e invasi": "Seen und Speicher",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Zeichne natürliche Seen und Speicher (bestehend oder geplant) auf der Karte und gib die mittlere Tiefe an: Argus berechnet das Volumen. Pivots und Wege meiden sie, und sie erscheinen bei den Gewässern des Projekts.",
+  "Disegna un lago": "See zeichnen",
+  "Disegna un invaso": "Speicher zeichnen",
+  "Profondità media": "Mittlere Tiefe",
+  "Volume totale: {v}": "Gesamtvolumen: {v}",
 };
 
 const PL: Dict = {
@@ -43098,6 +43219,17 @@ const PL: Dict = {
   "Terra scavata in avanzo da sistemare": "Nadmiar wykopanej ziemi do zagospodarowania",
   "Terra da cava fuori dall'invaso, in banco": "Grunt z ukopu poza zbiornikiem, w stanie rodzimym",
   "Soia": "Soja",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Narysuj jezioro: kliknij wierzchołki, kliknij pierwszy punkt, aby zamknąć.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Narysuj zbiornik: kliknij wierzchołki, kliknij pierwszy punkt, aby zamknąć.",
+  "Area troppo piccola.": "Za mała powierzchnia.",
+  "Lago": "Jezioro",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "Dodano {k}: {a} ha. Ustaw średnią głębokość, aby uzyskać objętość ✓",
+  "Laghi e invasi": "Jeziora i zbiorniki",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Narysuj na mapie naturalne jeziora i zbiorniki (istniejące lub projektowane) i podaj średnią głębokość: Argus obliczy objętość. Pivoty i drogi je omijają, a one pojawiają się wśród cieków projektu.",
+  "Disegna un lago": "Narysuj jezioro",
+  "Disegna un invaso": "Narysuj zbiornik",
+  "Profondità media": "Średnia głębokość",
+  "Volume totale: {v}": "Objętość całkowita: {v}",
 };
 
 const BG: Dict = {
@@ -46684,6 +46816,17 @@ const BG: Dict = {
   "Terra scavata in avanzo da sistemare": "Излишна изкопана пръст за разполагане",
   "Terra da cava fuori dall'invaso, in banco": "Земен материал извън язовира, в масив",
   "Soia": "Соя",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Начертай езерото: щракни върховете, щракни първата точка, за да затвориш.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Начертай язовира: щракни върховете, щракни първата точка, за да затвориш.",
+  "Area troppo piccola.": "Твърде малка площ.",
+  "Lago": "Езеро",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "Добавено: {k}, {a} ha. Задай средната дълбочина, за да получиш обема ✓",
+  "Laghi e invasi": "Езера и язовири",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Начертай на картата естествени езера и язовири (съществуващи или проектни) и въведи средната дълбочина: Argus изчислява обема. Пивотите и пътищата ги заобикалят и те се показват сред водните обекти на проекта.",
+  "Disegna un lago": "Начертай езеро",
+  "Disegna un invaso": "Начертай язовир",
+  "Profondità media": "Средна дълбочина",
+  "Volume totale: {v}": "Общ обем: {v}",
 };
 
 const RU: Dict = {
@@ -50270,6 +50413,17 @@ const RU: Dict = {
   "Terra scavata in avanzo da sistemare": "Излишек вынутого грунта для размещения",
   "Terra da cava fuori dall'invaso, in banco": "Карьерный грунт вне водохранилища, в плотном теле",
   "Soia": "Соя",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Нарисуйте озеро: щёлкайте по вершинам, щёлкните первую точку, чтобы замкнуть.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Нарисуйте водохранилище: щёлкайте по вершинам, щёлкните первую точку, чтобы замкнуть.",
+  "Area troppo piccola.": "Слишком маленькая площадь.",
+  "Lago": "Озеро",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "Добавлено: {k}, {a} га. Укажите среднюю глубину, чтобы получить объём ✓",
+  "Laghi e invasi": "Озёра и водохранилища",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Нарисуйте на карте естественные озёра и водохранилища (существующие или проектные) и укажите среднюю глубину: Argus рассчитает объём. Пивоты и дороги их обходят, и они появляются среди водных объектов проекта.",
+  "Disegna un lago": "Нарисовать озеро",
+  "Disegna un invaso": "Нарисовать водохранилище",
+  "Profondità media": "Средняя глубина",
+  "Volume totale: {v}": "Общий объём: {v}",
 };
 
 const AF: Dict = {
@@ -53856,6 +54010,17 @@ const AF: Dict = {
   "Terra scavata in avanzo da sistemare": "Oorskot uitgegrawe grond om te plaas",
   "Terra da cava fuori dall'invaso, in banco": "Leengrond buite die dam, in situ",
   "Soia": "Sojabone",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Teken die meer: klik op die hoekpunte, klik op die eerste punt om toe te maak.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Teken die opgaardam: klik op die hoekpunte, klik op die eerste punt om toe te maak.",
+  "Area troppo piccola.": "Oppervlakte te klein.",
+  "Lago": "Meer",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "{k} bygevoeg: {a} ha. Stel die gemiddelde diepte in om die volume te kry ✓",
+  "Laghi e invasi": "Mere en opgaardamme",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Teken natuurlike mere en opgaardamme (bestaande of beplande) op die kaart en voer die gemiddelde diepte in: Argus bereken die volume. Spilpunte en paaie vermy hulle, en hulle verskyn tussen die projek se waterlope.",
+  "Disegna un lago": "Teken ’n meer",
+  "Disegna un invaso": "Teken ’n opgaardam",
+  "Profondità media": "Gemiddelde diepte",
+  "Volume totale: {v}": "Totale volume: {v}",
 };
 
 const MS: Dict = {
@@ -57442,6 +57607,17 @@ const MS: Dict = {
   "Terra scavata in avanzo da sistemare": "Lebihan tanah korekan untuk diletakkan",
   "Terra da cava fuori dall'invaso, in banco": "Tanah pinjam dari luar takungan, in situ",
   "Soia": "Kacang soya",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Lukis tasik: klik bucu, klik titik pertama untuk menutup.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Lukis takungan: klik bucu, klik titik pertama untuk menutup.",
+  "Area troppo piccola.": "Kawasan terlalu kecil.",
+  "Lago": "Tasik",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "{k} ditambah: {a} ha. Tetapkan kedalaman purata untuk mendapat isi padu ✓",
+  "Laghi e invasi": "Tasik dan takungan",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Lukis tasik semula jadi dan takungan (sedia ada atau dirancang) pada peta dan masukkan kedalaman purata: Argus mengira isi padu. Pivot dan jalan mengelakkannya, dan ia muncul dalam senarai badan air projek.",
+  "Disegna un lago": "Lukis tasik",
+  "Disegna un invaso": "Lukis takungan",
+  "Profondità media": "Kedalaman purata",
+  "Volume totale: {v}": "Jumlah isi padu: {v}",
 };
 
 const VI: Dict = {
@@ -61028,6 +61204,17 @@ const VI: Dict = {
   "Terra scavata in avanzo da sistemare": "Đất đào thừa cần xử lý",
   "Terra da cava fuori dall'invaso, in banco": "Đất mỏ ngoài lòng hồ, nguyên khối",
   "Soia": "Đậu tương",
+  "Disegna il lago: clic sui vertici, clic sul primo punto per chiudere.": "Vẽ hồ: nhấp các đỉnh, nhấp điểm đầu tiên để khép lại.",
+  "Disegna l'invaso: clic sui vertici, clic sul primo punto per chiudere.": "Vẽ hồ chứa: nhấp các đỉnh, nhấp điểm đầu tiên để khép lại.",
+  "Area troppo piccola.": "Diện tích quá nhỏ.",
+  "Lago": "Hồ",
+  "{k} aggiunto: {a} ha. Imposta la profondità media per avere il volume ✓": "Đã thêm {k}: {a} ha. Nhập độ sâu trung bình để có thể tích ✓",
+  "Laghi e invasi": "Hồ và hồ chứa",
+  "Disegna sulla mappa laghi naturali e invasi (esistenti o in progetto) e indica la profondità media: Argus calcola il volume. Pivot e strade li evitano e compaiono fra i corsi d'acqua del progetto.": "Vẽ trên bản đồ các hồ tự nhiên và hồ chứa (hiện có hoặc dự kiến) và nhập độ sâu trung bình: Argus tính thể tích. Pivot và đường sẽ tránh chúng, và chúng xuất hiện trong các nguồn nước của dự án.",
+  "Disegna un lago": "Vẽ hồ",
+  "Disegna un invaso": "Vẽ hồ chứa",
+  "Profondità media": "Độ sâu trung bình",
+  "Volume totale: {v}": "Tổng thể tích: {v}",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

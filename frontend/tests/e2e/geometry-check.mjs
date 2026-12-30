@@ -53,6 +53,19 @@ try {
   ok(/Esclusa 1/.test(list) && /esclusa [1-9]/.test(net1), `Area esclusa disegnata: ${list.replace(/\s+/g, " ")}`);
   ok(await page.locator("path.argus-excl").count() === 1, "Area esclusa sulla mappa (tratteggio rosso)");
   await page.screenshot({ path: path.join(SH, "g1_esclusa.png") });
+  // invaso disegnato con profondità media → volume
+  await page.locator("[data-geo-pond-add]").click(); await page.waitForTimeout(500);
+  const px = fb.x + fb.width * 0.8, py = fb.y + fb.height * 0.8, pw = fb.width * 0.06, ph = fb.height * 0.06;
+  for (const [dx, dy] of [[-pw, -ph], [pw, -ph], [pw, ph], [-pw, ph], [-pw, -ph]]) { await page.mouse.click(px + dx, py + dy); await page.waitForTimeout(300); }
+  await page.waitForTimeout(800);
+  const lk = page.locator("[data-geo-lake]").first();
+  ok(/Invaso 1/.test(await lk.locator("[data-geo-lake-name]").inputValue()), "Invaso disegnato in Geometria");
+  const ha = Number((await lk.innerText()).match(/([\d,]+) ha/)[1].replace(",", "."));
+  const dIn = lk.locator("[data-geo-lake-depth]"); await dIn.click({ clickCount: 3 }); await dIn.fill("4"); await dIn.press("Tab"); await page.waitForTimeout(300);
+  const vtxt = await lk.locator("[data-geo-lake-vol]").innerText(); const v = Number(vtxt.replace(/\D/g, ""));
+  console.log(`  invaso ${ha} ha × 4 m = ${vtxt}`);
+  ok(Math.abs(v - ha * 4e4) <= Math.max(200, ha * 4e4 * 0.01), `Volume dalla profondità media: ${vtxt}`);
+  await page.screenshot({ path: path.join(SH, "g1b_invaso.png") });
   // i filari la evitano
   await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(1200);
   const pl1 = await plants();
@@ -96,6 +109,9 @@ try {
   const ex = st ? Object.values(st.data?.excl || {}).flat() : [];
   const exNames = Object.values(st?.data?.excl || {}).map((arr) => arr.map((e) => e.name).join("+"));
   ok(ex.length >= 2 && ex.every((e) => /Esclusa 1/.test(e.name)), `Area esclusa a cavallo del taglio divisa fra i sottocampi: ${exNames.join(" | ")}`);
+  const wl = (Array.isArray(layers) ? layers : layers.items || []).find((l) => l.kind === "waters");
+  const pond = (wl?.data?.items || []).find((w) => w.role === "pond");
+  ok(pond && pond.depth_m === 4, `Invaso salvato nel progetto con la profondità media: ${pond ? pond.name + " " + pond.depth_m + " m" : "assente"}`);
   const pj = await call(`/projects/${p.id}`, null, tok, "GET");
   const mn = pj.settings?.map_notes || [];
   ok(mn.length === 1 && mn[0].title === "Pozzo esistente" && /40 m/.test(mn[0].note), `Punto salvato nel progetto: ${mn.map((n) => n.title).join(", ")}`);
