@@ -126,6 +126,26 @@ export default function DamCombo({ sites, off, onOff, rain, eto, need, edits, co
                     <td className="text-right pl-1 font-semibold" data-dam-combo-earth-tot={b ? "1" : undefined}>{fmt(Math.round(sum(f)))}</td></tr>))}
                 </tbody></table>
               <p className="text-[10px] text-sage-dark mt-1">{t("Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.", { d: fmt(sum((e) => e.days)), v: fmt(sum((e) => e.trips)) })}</p>
+              {(() => {
+                const ha = (x: number) => fmt(x, { maximumFractionDigits: 1 });
+                const lake = (r: (typeof R)[number]) => r.area / 1e4, body = (r: (typeof R)[number]) => r.ew.footM2 / 1e4, spl = (r: (typeof R)[number]) => (r.ew.spW * r.ew.spL) / 1e4;
+                const tot = (r: (typeof R)[number]) => lake(r) + body(r) + spl(r);
+                const S2 = (f: (r: (typeof R)[number]) => number) => R.reduce((a, r) => a + f(r), 0);
+                const rows2: [string, (r: (typeof R)[number]) => number, boolean?][] = [
+                  [t("Specchio d'acqua"), lake], [t("Corpo della diga"), body], [t("Sfioratore"), spl], [t("Superficie occupata"), tot, true],
+                  [t("di cui dentro i campi"), (r) => r.floodHa]];
+                return (<>
+                  <div className="text-[11px] font-semibold text-brand-darker mt-2 mb-1">{t("Superficie occupata dalle dighe")}</div>
+                  <table className="w-full text-[11px] tabular-nums" data-dam-combo-area><thead><tr className="text-sage-dark"><th className="text-left font-normal">ha</th>
+                    {R.map((r) => <th key={r.s.id} className="text-right font-normal">D{r.s.id}</th>)}<th className="text-right">{t("Totale")}</th></tr></thead>
+                    <tbody>{rows2.map(([k, f, b]) => (
+                      <tr key={k} className={b ? "border-t border-black/10 font-semibold text-brand-darker" : "text-brand-darker"}>
+                        <td className="pr-1">{k}</td>{R.map((r) => <td key={r.s.id} className="text-right pl-1">{ha(f(r))}</td>)}
+                        <td className="text-right pl-1 font-semibold" data-dam-combo-area-tot={b ? "1" : undefined}>{ha(S2(f))}</td></tr>))}
+                    </tbody></table>
+                  <p className="text-[10px] text-sage-dark mt-1">{t("Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.")}</p>
+                </>);
+              })()}
             </div>);
         })()}
         <WaterChart inflow={C.sim.inflow} rainLake={C.sim.rainLake} evap={C.sim.evap} draw={C.sim.draw} spill={C.sim.spill} store={C.sim.store} vmax={C.vol} monS={monS} t={t} fmt={fmt} />

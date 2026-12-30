@@ -3663,6 +3663,12 @@ const EN: Dict = {
   "Terra in avanzo": "Surplus earth",
   "Movimenti terra, tutte le dighe": "Earthworks, all dams",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Work: {d} days for a typical crew · {v} truck trips. Data of each dam as in Simulation.",
+  "Specchio d'acqua": "Water surface",
+  "Corpo della diga": "Dam body",
+  "Superficie occupata": "Area occupied",
+  "di cui dentro i campi": "of which inside the fields",
+  "Superficie occupata dalle dighe": "Area occupied by the dams",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Water surface with the reservoir full; dam body: embankment footprint at the toe of the slopes.",
 };
 
 const FR: Dict = {
@@ -7288,6 +7294,12 @@ const FR: Dict = {
   "Terra in avanzo": "Terre excédentaire",
   "Movimenti terra, tutte le dighe": "Terrassements, tous les barrages",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Travaux : {d} jours d'une équipe type · {v} voyages de camion. Données de chaque barrage comme dans Simulation.",
+  "Specchio d'acqua": "Plan d'eau",
+  "Corpo della diga": "Corps du barrage",
+  "Superficie occupata": "Surface occupée",
+  "di cui dentro i campi": "dont dans les champs",
+  "Superficie occupata dalle dighe": "Surface occupée par les barrages",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Plan d'eau à retenue pleine ; corps du barrage : emprise du remblai au pied des talus.",
 };
 
 const ES: Dict = {
@@ -10913,6 +10925,12 @@ const ES: Dict = {
   "Terra in avanzo": "Tierra sobrante",
   "Movimenti terra, tutte le dighe": "Movimientos de tierra, todas las presas",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Trabajo: {d} días de una cuadrilla tipo · {v} viajes de camión. Datos de cada presa como en Simulación.",
+  "Specchio d'acqua": "Lámina de agua",
+  "Corpo della diga": "Cuerpo de la presa",
+  "Superficie occupata": "Superficie ocupada",
+  "di cui dentro i campi": "de la cual dentro de los campos",
+  "Superficie occupata dalle dighe": "Superficie ocupada por las presas",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Lámina de agua con el embalse lleno; cuerpo de la presa: huella del terraplén al pie de los taludes.",
 };
 
 const PT: Dict = {
@@ -14538,6 +14556,12 @@ const PT: Dict = {
   "Terra in avanzo": "Terra excedente",
   "Movimenti terra, tutte le dighe": "Movimentos de terra, todas as barragens",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Trabalho: {d} dias de uma equipa tipo · {v} viagens de camião. Dados de cada barragem como em Simulação.",
+  "Specchio d'acqua": "Espelho de água",
+  "Corpo della diga": "Corpo da barragem",
+  "Superficie occupata": "Área ocupada",
+  "di cui dentro i campi": "da qual dentro dos campos",
+  "Superficie occupata dalle dighe": "Área ocupada pelas barragens",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Espelho de água com a albufeira cheia; corpo da barragem: pegada do aterro no pé dos taludes.",
 };
 
 const RO: Dict = {
@@ -18165,6 +18189,12 @@ const RO: Dict = {
   "Terra in avanzo": "Pământ în exces",
   "Movimenti terra, tutte le dighe": "Terasamente, toate barajele",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Lucrări: {d} zile pentru o echipă tip · {v} curse de camion. Datele fiecărui baraj ca în Simulare.",
+  "Specchio d'acqua": "Oglinda apei",
+  "Corpo della diga": "Corpul barajului",
+  "Superficie occupata": "Suprafață ocupată",
+  "di cui dentro i campi": "din care în câmpuri",
+  "Superficie occupata dalle dighe": "Suprafața ocupată de baraje",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Oglinda apei cu lacul plin; corpul barajului: amprenta rambleului la piciorul taluzurilor.",
 };
 
 const KK: Dict = {
@@ -21792,6 +21822,12 @@ const KK: Dict = {
   "Terra in avanzo": "Артық топырақ",
   "Movimenti terra, tutte le dighe": "Жер жұмыстары, барлық бөгеттер",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Жұмыс: типтік бригадаға {d} күн · {v} жүк көлігі рейсі. Әр бөгеттің деректері Модельдеудегідей.",
+  "Specchio d'acqua": "Су айдыны",
+  "Corpo della diga": "Бөгет денесі",
+  "Superficie occupata": "Алып жатқан аудан",
+  "di cui dentro i campi": "оның ішінде егістік ішінде",
+  "Superficie occupata dalle dighe": "Бөгеттер алып жатқан аудан",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Қойма толы кездегі су айдыны; бөгет денесі: еңістердің етегіндегі үйінді ізі.",
 };
 
 const AR: Dict = {
@@ -25417,6 +25453,12 @@ const AR: Dict = {
   "Terra in avanzo": "تربة فائضة",
   "Movimenti terra, tutte le dighe": "أعمال الحفر والردم، جميع السدود",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "العمل: {d} يومًا لفريق نموذجي · {v} رحلة شاحنة. بيانات كل سد كما في المحاكاة.",
+  "Specchio d'acqua": "سطح الماء",
+  "Corpo della diga": "جسم السد",
+  "Superficie occupata": "المساحة المشغولة",
+  "di cui dentro i campi": "منها داخل الحقول",
+  "Superficie occupata dalle dighe": "المساحة التي تشغلها السدود",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "سطح الماء والخزان ممتلئ؛ جسم السد: بصمة الردم عند أسفل المنحدرات.",
 };
 
 const ZH: Dict = {
@@ -29044,6 +29086,12 @@ const ZH: Dict = {
   "Terra in avanzo": "多余土方",
   "Movimenti terra, tutte le dighe": "土方工程，全部水坝",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "工作量：标准班组 {d} 天 · 卡车 {v} 车次。每座坝的数据与「模拟」一致。",
+  "Specchio d'acqua": "水面",
+  "Corpo della diga": "坝体",
+  "Superficie occupata": "占地面积",
+  "di cui dentro i campi": "其中在田块内",
+  "Superficie occupata dalle dighe": "水坝占地面积",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "水面按满库计；坝体按坡脚处的坝基占地计。",
 };
 
 const HU: Dict = {
@@ -32671,6 +32719,12 @@ const HU: Dict = {
   "Terra in avanzo": "Többlet föld",
   "Movimenti terra, tutte le dighe": "Földmunkák, összes gát",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Munka: {d} nap egy átlagos brigádnak · {v} teherautó-forduló. Minden gát adatai a Szimulációból.",
+  "Specchio d'acqua": "Vízfelület",
+  "Corpo della diga": "Gáttest",
+  "Superficie occupata": "Elfoglalt terület",
+  "di cui dentro i campi": "ebből a táblákon belül",
+  "Superficie occupata dalle dighe": "A gátak által elfoglalt terület",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Vízfelület telt tározónál; gáttest: a töltés alapterülete a rézsűk lábánál.",
 };
 
 const ID: Dict = {
@@ -36298,6 +36352,12 @@ const ID: Dict = {
   "Terra in avanzo": "Kelebihan tanah",
   "Movimenti terra, tutte le dighe": "Pekerjaan tanah, semua bendungan",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Pekerjaan: {d} hari untuk satu tim standar · {v} perjalanan truk. Data tiap bendungan seperti di Simulasi.",
+  "Specchio d'acqua": "Permukaan air",
+  "Corpo della diga": "Tubuh bendungan",
+  "Superficie occupata": "Luas yang ditempati",
+  "di cui dentro i campi": "di antaranya di dalam lahan",
+  "Superficie occupata dalle dighe": "Luas yang ditempati bendungan",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Permukaan air saat waduk penuh; tubuh bendungan: jejak timbunan di kaki lereng.",
 };
 
 const DE: Dict = {
@@ -39919,6 +39979,12 @@ const DE: Dict = {
   "Terra in avanzo": "Überschüssige Erde",
   "Movimenti terra, tutte le dighe": "Erdarbeiten, alle Dämme",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Arbeit: {d} Tage für eine typische Kolonne · {v} Lkw-Fahrten. Daten jedes Damms wie in der Simulation.",
+  "Specchio d'acqua": "Wasserfläche",
+  "Corpo della diga": "Dammkörper",
+  "Superficie occupata": "Belegte Fläche",
+  "di cui dentro i campi": "davon innerhalb der Felder",
+  "Superficie occupata dalle dighe": "Von den Dämmen belegte Fläche",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Wasserfläche bei vollem Speicher; Dammkörper: Aufstandsfläche der Schüttung am Böschungsfuß.",
 };
 
 const PL: Dict = {
@@ -43542,6 +43608,12 @@ const PL: Dict = {
   "Terra in avanzo": "Nadmiar ziemi",
   "Movimenti terra, tutte le dighe": "Roboty ziemne, wszystkie zapory",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Praca: {d} dni typowej brygady · {v} kursów ciężarówek. Dane każdej zapory jak w Symulacji.",
+  "Specchio d'acqua": "Lustro wody",
+  "Corpo della diga": "Korpus zapory",
+  "Superficie occupata": "Zajęta powierzchnia",
+  "di cui dentro i campi": "w tym wewnątrz pól",
+  "Superficie occupata dalle dighe": "Powierzchnia zajęta przez zapory",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Lustro wody przy pełnym zbiorniku; korpus zapory: obrys nasypu u podnóża skarp.",
 };
 
 const BG: Dict = {
@@ -47165,6 +47237,12 @@ const BG: Dict = {
   "Terra in avanzo": "Излишна пръст",
   "Movimenti terra, tutte le dighe": "Земни работи, всички стени",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Работа: {d} дни за типов екип · {v} курса с камион. Данните за всяка стена са като в Симулация.",
+  "Specchio d'acqua": "Водна площ",
+  "Corpo della diga": "Тяло на стената",
+  "Superficie occupata": "Заета площ",
+  "di cui dentro i campi": "от тях в полетата",
+  "Superficie occupata dalle dighe": "Площ, заета от стените",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Водна площ при пълен язовир; тяло на стената: отпечатък на насипа в петата на откосите.",
 };
 
 const RU: Dict = {
@@ -50788,6 +50866,12 @@ const RU: Dict = {
   "Terra in avanzo": "Излишек грунта",
   "Movimenti terra, tutte le dighe": "Земляные работы, все плотины",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Работы: {d} дней для типовой бригады · {v} рейсов самосвалов. Данные каждой плотины как в Моделировании.",
+  "Specchio d'acqua": "Зеркало воды",
+  "Corpo della diga": "Тело плотины",
+  "Superficie occupata": "Занятая площадь",
+  "di cui dentro i campi": "в том числе внутри полей",
+  "Superficie occupata dalle dighe": "Площадь, занятая плотинами",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Зеркало воды при полном водохранилище; тело плотины: площадь основания насыпи по подошве откосов.",
 };
 
 const AF: Dict = {
@@ -54411,6 +54495,12 @@ const AF: Dict = {
   "Terra in avanzo": "Oorskotgrond",
   "Movimenti terra, tutte le dighe": "Grondwerke, alle damwalle",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Werk: {d} dae vir ’n tipiese span · {v} vragmotorritte. Data van elke damwal soos in Simulasie.",
+  "Specchio d'acqua": "Wateroppervlak",
+  "Corpo della diga": "Damwalliggaam",
+  "Superficie occupata": "Beslaande oppervlak",
+  "di cui dentro i campi": "waarvan binne die lande",
+  "Superficie occupata dalle dighe": "Oppervlak deur die damwalle beslaan",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Wateroppervlak met ’n vol dam; damwalliggaam: voetspoor van die wal aan die voet van die hellings.",
 };
 
 const MS: Dict = {
@@ -58034,6 +58124,12 @@ const MS: Dict = {
   "Terra in avanzo": "Lebihan tanah",
   "Movimenti terra, tutte le dighe": "Kerja tanah, semua empangan",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Kerja: {d} hari untuk satu pasukan biasa · {v} perjalanan lori. Data setiap empangan seperti dalam Simulasi.",
+  "Specchio d'acqua": "Permukaan air",
+  "Corpo della diga": "Badan empangan",
+  "Superficie occupata": "Keluasan diduduki",
+  "di cui dentro i campi": "daripadanya di dalam ladang",
+  "Superficie occupata dalle dighe": "Keluasan diduduki empangan",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Permukaan air ketika takungan penuh; badan empangan: tapak tambakan di kaki cerun.",
 };
 
 const VI: Dict = {
@@ -61657,6 +61753,12 @@ const VI: Dict = {
   "Terra in avanzo": "Đất thừa",
   "Movimenti terra, tutte le dighe": "Đào đắp đất, tất cả các đập",
   "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Khối lượng: {d} ngày cho một tổ tiêu chuẩn · {v} chuyến xe tải. Số liệu từng đập như trong Mô phỏng.",
+  "Specchio d'acqua": "Mặt nước",
+  "Corpo della diga": "Thân đập",
+  "Superficie occupata": "Diện tích chiếm dụng",
+  "di cui dentro i campi": "trong đó nằm trong ruộng",
+  "Superficie occupata dalle dighe": "Diện tích các đập chiếm dụng",
+  "Specchio d'acqua a invaso pieno; corpo della diga: impronta del rilevato al piede delle scarpate.": "Mặt nước khi hồ đầy; thân đập: diện tích chân khối đắp tại chân mái.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
