@@ -108,6 +108,7 @@ export type LayoutParams = {
   kc_peak: number; efficiency: number; hours_per_day: number;
   min_pivot_pct?: number;   // dimensione minima dei pivot di riempimento bordi (% del raggio)
   fill_full?: boolean;      // riempie i vuoti anche con pivot interi fuori griglia
+  soft_boxes?: number[][] | null;   // ristagni [ovest, sud, est, nord]: i cerchi li evitano se possono
   free_layout?: boolean;    // disposizione libera (niente maglia fissa)
   canal_rows?: number;      // canali: file di pivot per lato (0 = solo il canale sul bordo)
   canal_corridor_m?: number;

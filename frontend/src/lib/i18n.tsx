@@ -3709,6 +3709,8 @@ const EN: Dict = {
   "Nello spazio principale": "Into the main workspace",
   "Mostra i siti proposti e non salvati ({n})": "Show the proposed, unsaved sites ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Warning: the latest project settings were not saved, they are too large.",
+  "Rimaste sotto i cerchi dei pivot": "Still under the pivot circles",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivots moved to avoid them, with the same irrigated area.",
 };
 
 const FR: Dict = {
@@ -7380,6 +7382,8 @@ const FR: Dict = {
   "Nello spazio principale": "Dans l'espace principal",
   "Mostra i siti proposti e non salvati ({n})": "Afficher les sites proposés non enregistrés ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Attention : les derniers réglages du projet n'ont pas été enregistrés, ils sont trop volumineux.",
+  "Rimaste sotto i cerchi dei pivot": "Encore sous les cercles des pivots",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivots déplacés pour les éviter, à surface irriguée égale.",
 };
 
 const ES: Dict = {
@@ -11051,6 +11055,8 @@ const ES: Dict = {
   "Nello spazio principale": "Al espacio principal",
   "Mostra i siti proposti e non salvati ({n})": "Mostrar los sitios propuestos no guardados ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Atención: los últimos ajustes del proyecto no se han guardado, son demasiado grandes.",
+  "Rimaste sotto i cerchi dei pivot": "Aún bajo los círculos de los pivotes",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivotes desplazados para evitarlas, con la misma superficie regada.",
 };
 
 const PT: Dict = {
@@ -14722,6 +14728,8 @@ const PT: Dict = {
   "Nello spazio principale": "Para o espaço principal",
   "Mostra i siti proposti e non salvati ({n})": "Mostrar os locais propostos não guardados ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Atenção: as últimas definições do projeto não foram guardadas, são demasiado grandes.",
+  "Rimaste sotto i cerchi dei pivot": "Ainda sob os círculos dos pivôs",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivôs deslocados para as evitar, com a mesma área irrigada.",
 };
 
 const RO: Dict = {
@@ -18395,6 +18403,8 @@ const RO: Dict = {
   "Nello spazio principale": "În spațiul principal",
   "Mostra i siti proposti e non salvati ({n})": "Arată siturile propuse nesalvate ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Atenție: ultimele setări ale proiectului nu au fost salvate, sunt prea mari.",
+  "Rimaste sotto i cerchi dei pivot": "Rămase sub cercurile pivoților",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivoți mutați pentru a le evita, cu aceeași suprafață irigată.",
 };
 
 const KK: Dict = {
@@ -22068,6 +22078,8 @@ const KK: Dict = {
   "Nello spazio principale": "Негізгі кеңістікке",
   "Mostra i siti proposti e non salvati ({n})": "Ұсынылған, сақталмаған орындарды көрсету ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Назар аударыңыз: жобаның соңғы баптаулары сақталмады, көлемі тым үлкен.",
+  "Rimaste sotto i cerchi dei pivot": "Пивот шеңберлерінің астында қалғаны",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "Оларды айналып өту үшін {n} пивот жылжытылды, суарылатын аудан өзгерген жоқ.",
 };
 
 const AR: Dict = {
@@ -25739,6 +25751,8 @@ const AR: Dict = {
   "Nello spazio principale": "إلى المساحة الرئيسية",
   "Mostra i siti proposti e non salvati ({n})": "عرض المواقع المقترحة غير المحفوظة ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "تنبيه: لم تُحفظ آخر إعدادات المشروع لأنها كبيرة جدًا.",
+  "Rimaste sotto i cerchi dei pivot": "المتبقية تحت دوائر المحاور",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "نُقل {n} من المحاور لتجنبها مع الحفاظ على المساحة المروية نفسها.",
 };
 
 const ZH: Dict = {
@@ -29412,6 +29426,8 @@ const ZH: Dict = {
   "Nello spazio principale": "移入主空间",
   "Mostra i siti proposti e non salvati ({n})": "显示未保存的建议坝址（{n}）",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "注意：最新的项目设置过大，未能保存。",
+  "Rimaste sotto i cerchi dei pivot": "仍在喷灌圈内的区域",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "已移动 {n} 台中心支轴机以避开这些区域，灌溉面积不变。",
 };
 
 const HU: Dict = {
@@ -33085,6 +33101,8 @@ const HU: Dict = {
   "Nello spazio principale": "A fő munkaterületre",
   "Mostra i siti proposti e non salvati ({n})": "A javasolt, nem mentett helyek megjelenítése ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Figyelem: a projekt legutóbbi beállításai nem lettek mentve, mert túl nagyok.",
+  "Rimaste sotto i cerchi dei pivot": "A körök alatt maradt terület",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivot áthelyezve az elkerülésükhöz, változatlan öntözött területtel.",
 };
 
 const ID: Dict = {
@@ -36758,6 +36776,8 @@ const ID: Dict = {
   "Nello spazio principale": "Ke ruang utama",
   "Mostra i siti proposti e non salvati ({n})": "Tampilkan lokasi usulan yang belum disimpan ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Perhatian: pengaturan proyek terakhir tidak tersimpan karena terlalu besar.",
+  "Rimaste sotto i cerchi dei pivot": "Masih di bawah lingkaran pivot",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivot dipindahkan untuk menghindarinya, dengan luas irigasi yang sama.",
 };
 
 const DE: Dict = {
@@ -40425,6 +40445,8 @@ const DE: Dict = {
   "Nello spazio principale": "In den Hauptbereich",
   "Mostra i siti proposti e non salvati ({n})": "Vorgeschlagene, nicht gespeicherte Standorte anzeigen ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Achtung: Die letzten Projekteinstellungen wurden nicht gespeichert, sie sind zu groß.",
+  "Rimaste sotto i cerchi dei pivot": "Noch unter den Pivotkreisen",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} Pivots verschoben, um sie zu meiden, bei gleicher Beregnungsfläche.",
 };
 
 const PL: Dict = {
@@ -44094,6 +44116,8 @@ const PL: Dict = {
   "Nello spazio principale": "Do głównej przestrzeni",
   "Mostra i siti proposti e non salvati ({n})": "Pokaż proponowane, niezapisane miejsca ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Uwaga: ostatnie ustawienia projektu nie zostały zapisane, są zbyt duże.",
+  "Rimaste sotto i cerchi dei pivot": "Pozostałe pod okręgami deszczowni",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "Przesunięto deszczownie ({n}), aby je ominąć, przy tej samej powierzchni nawadnianej.",
 };
 
 const BG: Dict = {
@@ -47763,6 +47787,8 @@ const BG: Dict = {
   "Nello spazio principale": "В основното пространство",
   "Mostra i siti proposti e non salvati ({n})": "Покажи предложените незапазени места ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Внимание: последните настройки на проекта не са запазени, твърде големи са.",
+  "Rimaste sotto i cerchi dei pivot": "Останали под кръговете на пивотите",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "Преместени са {n} пивота, за да се избегнат, при същата напоявана площ.",
 };
 
 const RU: Dict = {
@@ -51432,6 +51458,8 @@ const RU: Dict = {
   "Nello spazio principale": "В основное пространство",
   "Mostra i siti proposti e non salvati ({n})": "Показать предложенные несохранённые створы ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Внимание: последние настройки проекта не сохранены, они слишком большие.",
+  "Rimaste sotto i cerchi dei pivot": "Остались под кругами пивотов",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "Сдвинуто пивотов: {n}, чтобы обойти эти зоны; орошаемая площадь прежняя.",
 };
 
 const AF: Dict = {
@@ -55101,6 +55129,8 @@ const AF: Dict = {
   "Nello spazio principale": "Na die hoofwerkruimte",
   "Mostra i siti proposti e non salvati ({n})": "Wys die voorgestelde, ongestoorde terreine ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Let op: die jongste projekinstellings is nie gestoor nie, hulle is te groot.",
+  "Rimaste sotto i cerchi dei pivot": "Steeds onder die spilpuntsirkels",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} spilpunte geskuif om hulle te vermy, met dieselfde besproeide oppervlakte.",
 };
 
 const MS: Dict = {
@@ -58770,6 +58800,8 @@ const MS: Dict = {
   "Nello spazio principale": "Ke ruang utama",
   "Mostra i siti proposti e non salvati ({n})": "Tunjukkan tapak cadangan yang belum disimpan ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Perhatian: tetapan projek terkini tidak disimpan kerana terlalu besar.",
+  "Rimaste sotto i cerchi dei pivot": "Masih di bawah bulatan pivot",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "{n} pivot dialihkan untuk mengelakkannya, dengan keluasan pengairan yang sama.",
 };
 
 const VI: Dict = {
@@ -62439,6 +62471,8 @@ const VI: Dict = {
   "Nello spazio principale": "Vào không gian chính",
   "Mostra i siti proposti e non salvati ({n})": "Hiện các vị trí đề xuất chưa lưu ({n})",
   "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Lưu ý: các thiết lập mới nhất của dự án chưa được lưu vì quá lớn.",
+  "Rimaste sotto i cerchi dei pivot": "Còn nằm dưới vòng tròn pivot",
+  "Spostati {n} pivot per evitarle, a parità di superficie irrigata.": "Đã dời {n} pivot để tránh các vùng này, diện tích tưới không đổi.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

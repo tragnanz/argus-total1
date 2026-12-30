@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.398";
+const REV = "v0.6.399";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -4720,6 +4720,7 @@ export default function Page() {
       overhang_pct: s.overhang, n_phases: s.nPhases, phase_order: s.phaseOrder,
       kc_peak: s.kc, efficiency: s.eff, hours_per_day: s.hours,
       dem: demModel, dem_smooth_m: demSmooth,
+      soft_boxes: wetZones.feats.length ? wetZones.feats.slice(0, 20000).map((ft) => { const rg = ft.geometry.coordinates[0] as number[][]; return [rg[0][0], rg[2][1], rg[1][0], rg[0][1]]; }) : null,
       pivot_slope_max_pct: pivSlope.on ? (pivSlope.manual ? pivSlope.max : PIV_SLOPE_MANUAL[s.transport] ?? 12) : 0, pivot_slope_tol_pct: pivSlope.tol,
     };
   }
@@ -17206,6 +17207,14 @@ export default function Page() {
                       {shown.map(([l, ha]) => (
                         <div key={l} className="flex justify-between gap-2"><span>{l}</span><b className="whitespace-nowrap">{uHa(ha, ha < 10 ? 1 : 0)}</b></div>
                       ))}
+                      {(() => {
+                        const m = lf.map((f) => f.lay as unknown as { slid_pivots?: number; red_after_ha?: number });
+                        const n = m.reduce((x, y) => x + (y.slid_pivots || 0), 0), left = m.reduce((x, y) => x + (y.red_after_ha || 0), 0);
+                        return (<>
+                          {left > 0.05 && <div className="flex justify-between gap-2"><span>{t("Rimaste sotto i cerchi dei pivot")}</span><b className="whitespace-nowrap">{uHa(left, left < 10 ? 1 : 0)}</b></div>}
+                          {n > 0 && <div className="text-brand-darker mt-1" data-slid-pivots>{t("Spostati {n} pivot per evitarle, a parità di superficie irrigata.", { n })}</div>}
+                        </>);
+                      })()}
                     </div>
                   );
                 })()}
