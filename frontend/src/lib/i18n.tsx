@@ -3705,6 +3705,8 @@ const EN: Dict = {
   "Apri Argus Campo": "Open Argus Campo",
   "Resta qui": "Stay here",
   "Accesso…": "Signing in…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Move {e} into the main workspace? They will see and be able to edit all the organization's clients and projects.",
+  "Nello spazio principale": "Into the main workspace",
 };
 
 const FR: Dict = {
@@ -7372,6 +7374,8 @@ const FR: Dict = {
   "Apri Argus Campo": "Ouvrir Argus Campo",
   "Resta qui": "Rester ici",
   "Accesso…": "Connexion…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Déplacer {e} dans l'espace principal ? Il verra et pourra modifier tous les clients et projets de l'organisation.",
+  "Nello spazio principale": "Dans l'espace principal",
 };
 
 const ES: Dict = {
@@ -11039,6 +11043,8 @@ const ES: Dict = {
   "Apri Argus Campo": "Abrir Argus Campo",
   "Resta qui": "Quedarme aquí",
   "Accesso…": "Accediendo…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "¿Mover a {e} al espacio principal? Verá y podrá modificar todos los clientes y proyectos de la organización.",
+  "Nello spazio principale": "Al espacio principal",
 };
 
 const PT: Dict = {
@@ -14706,6 +14712,8 @@ const PT: Dict = {
   "Apri Argus Campo": "Abrir o Argus Campo",
   "Resta qui": "Ficar aqui",
   "Accesso…": "A entrar…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Mover {e} para o espaço principal? Vai ver e poder editar todos os clientes e projetos da organização.",
+  "Nello spazio principale": "Para o espaço principal",
 };
 
 const RO: Dict = {
@@ -18375,6 +18383,8 @@ const RO: Dict = {
   "Apri Argus Campo": "Deschide Argus Campo",
   "Resta qui": "Rămân aici",
   "Accesso…": "Se conectează…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Muți {e} în spațiul principal? Va vedea și va putea modifica toți clienții și proiectele organizației.",
+  "Nello spazio principale": "În spațiul principal",
 };
 
 const KK: Dict = {
@@ -22044,6 +22054,8 @@ const KK: Dict = {
   "Apri Argus Campo": "Argus Campo ашу",
   "Resta qui": "Осында қалу",
   "Accesso…": "Кіру…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "{e} негізгі кеңістікке ауыстырылсын ба? Ол ұйымның барлық клиенттері мен жобаларын көріп, өзгерте алады.",
+  "Nello spazio principale": "Негізгі кеңістікке",
 };
 
 const AR: Dict = {
@@ -25711,6 +25723,8 @@ const AR: Dict = {
   "Apri Argus Campo": "افتح Argus Campo",
   "Resta qui": "البقاء هنا",
   "Accesso…": "جارٍ الدخول…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "نقل {e} إلى المساحة الرئيسية؟ سيرى جميع عملاء المؤسسة ومشاريعها ويمكنه تعديلها.",
+  "Nello spazio principale": "إلى المساحة الرئيسية",
 };
 
 const ZH: Dict = {
@@ -29380,6 +29394,8 @@ const ZH: Dict = {
   "Apri Argus Campo": "打开 Argus Campo",
   "Resta qui": "留在这里",
   "Accesso…": "正在登录…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "将 {e} 移入主空间？其将看到并可编辑组织的所有客户和项目。",
+  "Nello spazio principale": "移入主空间",
 };
 
 const HU: Dict = {
@@ -33049,6 +33065,8 @@ const HU: Dict = {
   "Apri Argus Campo": "Argus Campo megnyitása",
   "Resta qui": "Maradok",
   "Accesso…": "Belépés…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Áthelyezed {e} felhasználót a fő munkaterületre? Látni és szerkeszteni fogja a szervezet összes ügyfelét és projektjét.",
+  "Nello spazio principale": "A fő munkaterületre",
 };
 
 const ID: Dict = {
@@ -36718,6 +36736,8 @@ const ID: Dict = {
   "Apri Argus Campo": "Buka Argus Campo",
   "Resta qui": "Tetap di sini",
   "Accesso…": "Masuk…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Pindahkan {e} ke ruang utama? Ia akan melihat dan dapat mengubah semua klien dan proyek organisasi.",
+  "Nello spazio principale": "Ke ruang utama",
 };
 
 const DE: Dict = {
@@ -40381,6 +40401,8 @@ const DE: Dict = {
   "Apri Argus Campo": "Argus Campo öffnen",
   "Resta qui": "Hier bleiben",
   "Accesso…": "Anmeldung…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "{e} in den Hauptbereich verschieben? Er sieht dann alle Kunden und Projekte der Organisation und kann sie bearbeiten.",
+  "Nello spazio principale": "In den Hauptbereich",
 };
 
 const PL: Dict = {
@@ -44046,6 +44068,8 @@ const PL: Dict = {
   "Apri Argus Campo": "Otwórz Argus Campo",
   "Resta qui": "Zostań tutaj",
   "Accesso…": "Logowanie…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Przenieść {e} do głównej przestrzeni? Zobaczy i będzie mógł edytować wszystkich klientów i projekty organizacji.",
+  "Nello spazio principale": "Do głównej przestrzeni",
 };
 
 const BG: Dict = {
@@ -47711,6 +47735,8 @@ const BG: Dict = {
   "Apri Argus Campo": "Отвори Argus Campo",
   "Resta qui": "Остани тук",
   "Accesso…": "Вход…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Да се премести {e} в основното пространство? Ще вижда и ще може да променя всички клиенти и проекти на организацията.",
+  "Nello spazio principale": "В основното пространство",
 };
 
 const RU: Dict = {
@@ -51376,6 +51402,8 @@ const RU: Dict = {
   "Apri Argus Campo": "Открыть Argus Campo",
   "Resta qui": "Остаться здесь",
   "Accesso…": "Вход…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Перенести {e} в основное пространство? Он увидит и сможет изменять всех клиентов и проекты организации.",
+  "Nello spazio principale": "В основное пространство",
 };
 
 const AF: Dict = {
@@ -55041,6 +55069,8 @@ const AF: Dict = {
   "Apri Argus Campo": "Maak Argus Campo oop",
   "Resta qui": "Bly hier",
   "Accesso…": "Teken aan…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Skuif {e} na die hoofwerkruimte? Hulle sal al die organisasie se kliënte en projekte sien en kan wysig.",
+  "Nello spazio principale": "Na die hoofwerkruimte",
 };
 
 const MS: Dict = {
@@ -58706,6 +58736,8 @@ const MS: Dict = {
   "Apri Argus Campo": "Buka Argus Campo",
   "Resta qui": "Kekal di sini",
   "Accesso…": "Log masuk…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Pindahkan {e} ke ruang utama? Dia akan melihat dan boleh mengubah semua pelanggan dan projek organisasi.",
+  "Nello spazio principale": "Ke ruang utama",
 };
 
 const VI: Dict = {
@@ -62371,6 +62403,8 @@ const VI: Dict = {
   "Apri Argus Campo": "Mở Argus Campo",
   "Resta qui": "Ở lại đây",
   "Accesso…": "Đang đăng nhập…",
+  "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Chuyển {e} vào không gian chính? Người này sẽ thấy và có thể sửa mọi khách hàng và dự án của tổ chức.",
+  "Nello spazio principale": "Vào không gian chính",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

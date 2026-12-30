@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Organization, User
+from ..models import Client, Organization, Project, User
 from ..schemas import AdminUserCreate, AdminUserOut, AdminUserPatch
 from ..security import (ADMIN_ROLES, credits_remaining, get_admin_user,
                         hash_password, invite_url)
@@ -92,6 +92,15 @@ def update_user(user_id: int, body: AdminUserPatch, admin: User = Depends(get_ad
             raise HTTPException(403, "Un amministratore non può essere spostato in uno spazio separato.")
         org = Organization(name=f"Demo · {(u.full_name or u.email).strip()}"[:200], parent_id=admin.organization_id)
         db.add(org); db.flush(); u.organization_id = org.id
+    if body.join and u.organization_id != admin.organization_id:
+        # dallo spazio separato (demo) a quello principale: vede i clienti e i progetti dell'organizzazione;
+        # i suoi clienti e progetti vengono con lui (lo spazio separato resta, vuoto)
+        old_org = u.organization_id
+        u.organization_id = admin.organization_id
+        for c in db.scalars(select(Client).where(Client.organization_id == old_org)).all():
+            c.organization_id = admin.organization_id
+        for p in db.scalars(select(Project).where(Project.organization_id == old_org)).all():
+            p.organization_id = admin.organization_id
     if body.credits is not None:
         u.credits = max(0, int(body.credits))
     if body.reset_used:

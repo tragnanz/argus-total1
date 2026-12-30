@@ -176,7 +176,7 @@ export const fetchUsage = () => req<Usage>("/api/usage");
 export const adminListUsers = () => req<AdminUser[]>("/api/admin/users");
 export const adminCreateUser = (body: { email: string; password?: string; full_name?: string; credits?: number | null; separate?: boolean }) =>
   req<AdminUser>("/api/admin/users", { method: "POST", body: JSON.stringify(body) });
-export const adminUpdateUser = (id: number, body: { credits?: number | null; reset_used?: boolean; is_active?: boolean; password?: string; full_name?: string }) =>
+export const adminUpdateUser = (id: number, body: { credits?: number | null; reset_used?: boolean; is_active?: boolean; password?: string; full_name?: string; join?: boolean }) =>
   req<AdminUser>(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(body) });
 export const adminDeleteUser = (id: number) =>
   req<{ ok: boolean }>(`/api/admin/users/${id}`, { method: "DELETE" });

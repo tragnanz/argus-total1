@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.390";
+const REV = "v0.6.391";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -18541,6 +18541,7 @@ export default function Page() {
                             onBlur={(e) => patchMember(u.id, { credits: Number(e.target.value) })}
                             className="field-input w-20 px-2 py-1 text-sm" title={t("Crediti assegnati")} />
                           <button className="btn-ghost px-2 py-1 text-xs" onClick={() => patchMember(u.id, { reset_used: true })} title={t("Azzera i crediti usati")}>{t("Azzera")}</button>
+                          {u.workspace && <button className="btn-ghost px-2 py-1 text-xs" onClick={() => { if (confirm(t("Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.", { e: u.email }))) patchMember(u.id, { join: true }); }} data-admin-join={u.id}>{t("Nello spazio principale")}</button>}
                           <button className="btn-ghost px-2 py-1 text-xs" onClick={() => patchMember(u.id, { is_active: !u.is_active })}>{u.is_active ? t("Disattiva") : t("Attiva")}</button>
                           <button className="btn-ghost px-2 py-1 text-xs text-danger" onClick={() => removeMember(u.id)} title={t("Elimina")}>×</button>
                         </div>
