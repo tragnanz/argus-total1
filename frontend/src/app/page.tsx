@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.393";
+const REV = "v0.6.394";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -2402,6 +2402,7 @@ export default function Page() {
     const cur = waterSelRef.current;
     if (waterConnectRef.current && cur.idx != null && cur.idx !== i) { connectWater(cur.idx, i); return; }
     // laghi e invasi (poligoni): fuori dalla pagina Fonte d'acqua il clic apre le loro impostazioni in Geometria
+    if (w.dam != null && tabRef.current === "dighe") { setDamSel(w.dam); return; }   // nella pagina Dighe: apre la scheda della diga
     if (w.geojson.type === "Polygon" && tabRef.current !== "fonte") { openLakeSettings(i); return; }
     // un clic seleziona quel corso (anche nell'elenco a sinistra); un secondo clic sullo stesso lo deseleziona
     if (cur.idx === i) selectWater({ kind: null, idx: null });
@@ -2417,7 +2418,15 @@ export default function Page() {
   // ---- Visibilità/eliminazione per-oggetto (pannello Livelli) ----
   function toggleCanalHidden(i: number) { setCanals((cs) => { const arr = cs.map((c, k) => k === i ? { ...c, hidden: !c.hidden } : c); renderCanals(arr); return arr; }); }
   function toggleWaterHidden(i: number) { setWatercourses((ws) => { const arr = ws.map((w, k) => k === i ? { ...w, hidden: !w.hidden } : w); renderWater(arr); return arr; }); }
+  // togliere una diga dalla lista la elimina davvero: invaso, corpo diga fra le aree escluse e sito della ricerca
+  function dropDams(ids: number[]) {
+    if (!ids.length) return;
+    const S = new Set(ids);
+    setFields((fs) => fs.map((f) => (f.excl ?? []).some((x) => x.dam != null && S.has(x.dam)) ? { ...f, excl: (f.excl ?? []).filter((x) => x.dam == null || !S.has(x.dam)) } : f));
+    setDamRes((r) => (r ? { ...r, sites: r.sites.filter((x) => !S.has(x.id)) } : r));
+  }
   function removeWater(i: number) {
+    const dam = wcRef.current[i]?.dam; if (dam != null) dropDams([dam]);
     stopEditWater(); setWaterConnect(false);
     waterSelRef.current = { kind: null, idx: null }; setWaterSel(waterSelRef.current); setWaterOpen(null);
     setWatercourses((ws) => { const arr = ws.filter((_, k) => k !== i); renderWater(arr); return arr; });
@@ -4317,6 +4326,7 @@ export default function Page() {
       if (waterSelRef.current.idx != null || waterCheck.size) { setWaterCheck(new Set()); selectWater({ kind: null, idx: null }); any = true; }
       if (blockSel != null) { setBlockSel(null); any = true; }
       if (lakeFocus != null) { setLakeFocus(null); any = true; }
+      if (damSel != null) { setDamSel(null); any = true; }
       if (clearSel()) any = true;
       return any;
     },
@@ -10137,7 +10147,7 @@ export default function Page() {
     // punti e note della pagina Geometria
     for (const n of mapNotes) add("note", { type: "Point", coordinates: [n.lng, n.lat] }, n.title || t("Punto"), n.note ? [["Nota", n.note]] : [], n.color, "note");
     // siti consigliati per dighe
-    for (const d of damRes?.sites ?? []) {
+    for (const d of damShown) {
       const rows: [string, string][] = [["Altezza d'acqua", `${n1(d.h_m)} m`], ["Lunghezza della diga", `${n0(d.len_m)} m`], ["Invaso", `${n0(d.vol_m3)} m³`],
         ["Bacino a monte", `${n0(d.catch_ha)} ha`], ["Acqua utile", `${n0(d.net_m3)} m³/anno`], ["Terra del rilevato", `${n0(d.fill_m3)} m³`]];
       add("dighe", d.lake, `${t("Invaso diga")} D${d.id}`, rows, "#3b82f6", "lake");
@@ -10341,6 +10351,7 @@ export default function Page() {
   function waterBulkRemove(ids: number[]) {
     if (!ids.length || !window.confirm(t("Eliminare {n} elementi?", { n: ids.length }))) return;
     const S = new Set(ids);
+    dropDams(ids.map((k) => wcRef.current[k]?.dam).filter((x): x is number => x != null));
     stopEditWater(); setWaterConnect(false);
     waterSelRef.current = { kind: null, idx: null }; setWaterSel(waterSelRef.current); setWaterOpen(null);
     setWatercourses((ws) => { const arr = ws.filter((_, k) => !S.has(k)); renderWater(arr); return arr; });
@@ -10915,8 +10926,10 @@ export default function Page() {
   }, [sysDesigns, fieldPlans, frostDesigns, frostP, edgeMap, edgeShow, windbreak, pivots, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang, windDom]);
   // aree escluse dei campi sulla mappa (tratteggio rosso), per i campi visibili
   useEffect(() => {
-    mapApi.current?.setExclusions?.(fields.filter((f) => !f.hidden).flatMap((f) => (f.excl ?? []).map((e) => ({ ring: e.geom.coordinates[0], label: e.dam != null ? `${t("Diga")} D${e.dam}` : e.name, dam: e.dam != null }))));
-  }, [fields]);
+    const hid = new Set(watercourses.filter((w) => w.hidden && w.dam != null).map((w) => w.dam));   // diga nascosta: anche il suo corpo
+    mapApi.current?.setExclusions?.(fields.filter((f) => !f.hidden).flatMap((f) => (f.excl ?? []).filter((e) => e.dam == null || !hid.has(e.dam)).map((e) => ({ ring: e.geom.coordinates[0], label: e.dam != null ? `${t("Diga")} D${e.dam}` : e.name, dam: e.dam != null }))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fields, watercourses]);
   // Pagina Campi con un campo a filari: serve il vento del sito per la maglia frangivento
   const windAsked = useRef("");
   useEffect(() => {
@@ -11140,6 +11153,13 @@ export default function Page() {
   const [zoneClim, setZoneClim] = useState<ZoneClimate | null>(null);
   const [climCfg, setClimCfg] = useState<ClimateCfg>({});
   const [damRes, setDamRes] = useState<api.DamsResult | null>(null);
+  // Proposte non salvate della ricerca: si vedono dopo una ricerca, finché si resta nella pagina Dighe. Riaprendo la pagina,
+  // se nel progetto ci sono dighe salvate, si vedono solo quelle (null = automatico; le proposte si richiamano con un pulsante)
+  const [damProp, setDamProp] = useState<boolean | null>(null);
+  const damSavedIds = new Set(watercourses.filter((w) => w.dam != null).map((w) => w.dam as number));
+  const damShowProp = damProp ?? damSavedIds.size === 0;
+  const damShown = (damRes?.sites ?? []).filter((d) => damShowProp || damSavedIds.has(d.id));
+  useEffect(() => { if (tab !== "dighe") { setDamProp(null); setDamSel(null); } }, [tab]);
   const [damBusy, setDamBusy] = useState(false);
   const [damSel, setDamSel] = useState<number | null>(null);
   // argomenti del fabbisogno comuni a ricerca e valutazione (dai campi o a mano); null se mancano dati
@@ -11174,14 +11194,16 @@ export default function Page() {
         return d;
       };
       const inZone = (st: api.DamSite) => A.polys.some((g) => distRing(st.dam, g.coordinates[0] as number[][]) <= R0 + 200);
-      const keep = prev.filter((st) => saved.has(st.id) || !inZone(st));
-      const off = Math.max(0, ...keep.map((st) => st.id), ...saved);   // i numeri dei siti tenuti e delle dighe salvate non si riusano
+      const keep0 = prev.filter((st) => saved.has(st.id) || !inZone(st));
+      const off = Math.max(0, ...keep0.map((st) => st.id), ...saved);   // i numeri dei siti tenuti e delle dighe salvate non si riusano
       const near = (a: number[], b: number[]) => Math.hypot((a[0] - b[0]) * kx(a[1]), (a[1] - b[1]) * 110540) < 60;
+      // siti tenuti senza le curve delle altezze (tolte da vecchi salvataggi): si riprendono dallo stesso sito appena ritrovato
+      const keep = keep0.map((k) => { if (k.curve?.length) return k; const m = r0.sites.find((x) => near(x.dam, k.dam)); return m?.curve?.length ? { ...k, curve: m.curve, profile: k.profile ?? m.profile } : k; });
       const fresh = r0.sites.map((st) => ({ ...st, id: st.id + off, down_id: st.down_id != null ? st.down_id + off : st.down_id }))
         .filter((st) => !keep.some((k) => near(k.dam, st.dam)));
       const r: api.DamsResult = { ...r0, sites: [...keep, ...fresh] };
       const keepIds = new Set(keep.map((st) => st.id));
-      setDamRes(r); setDamSel(fresh[0]?.id ?? keep[0]?.id ?? null);
+      setDamRes(r); setDamProp(true); setDamSel(fresh[0]?.id ?? keep[0]?.id ?? null);
       // «tutte le dighe insieme»: di base quelle di questa zona; le altre restano ma spente
       setDamCfg((c) => ({ ...c, combo_off: keep.filter((st) => !inZone(st)).map((st) => st.id),
         // le modifiche di Simulazione restano per i siti tenuti
@@ -11280,7 +11302,7 @@ export default function Page() {
   }
   useEffect(() => {
     const on = tab === "dighe" && damRes && (damCfg.mode ?? "auto") === "auto";
-    const showStreams = tab === "dighe" && damRes;
+    const showStreams = tab === "dighe" && damRes && (damShowProp || (damCfg.mode ?? "auto") === "manual");
     const mine: { id: number; axis: number[][]; lake: number[][]; label: string }[] = [];
     if (tab === "dighe" && damMine) {
       const M = damMine.res;
@@ -11288,10 +11310,12 @@ export default function Page() {
       if (M.kind === "pond" && damMine.ring) mine.push({ id: 0, axis: [], lake: damMine.ring, label: t("Tuo") });
     }
     if (tab === "dighe" && damPage === "model" && modelShape) mine.push({ id: -1, axis: [], lake: shapeRing(modelShape), label: t("Modello") });
-    mapApi.current?.setDams?.([...(on ? damRes.sites.map((d0) => { const d = damSiteAt(d0); return { id: d.id, axis: d.axis.coordinates, lake: d.lake.coordinates[0], label: `D${d.id}` }; }) : []), ...mine],
+    mapApi.current?.setDams?.([
+      // le dighe salvate sono già sulla mappa (invaso e corpo diga): qui si ridisegna solo quella scelta, senza seconda etichetta
+      ...(on ? damShown.filter((d) => !damSavedIds.has(d.id) || d.id === damSel).map((d0) => { const d = damSiteAt(d0); return { id: d.id, axis: d.axis.coordinates, lake: d.lake.coordinates[0], label: damSavedIds.has(d.id) ? "" : `D${d.id}` }; }) : []), ...mine],
       showStreams ? damRes.streams.features.map((f) => f.geometry.coordinates as number[][]) : [], damSel, (id) => setDamSel(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [damRes, damSel, tab, damMine, damCfg.mode, damPage, modelRingKey, damCfg.sim_edit]);
+  }, [damRes, damSel, tab, damMine, damCfg.mode, damPage, modelRingKey, damCfg.sim_edit, damShowProp, watercourses]);
   // primo mese in cui l'invaso è pieno, partendo dal mese in cui è più vuoto
   function damFillMonth(d: api.DamSite): number | null {
     const f = d.fill_month_pct; if (!f || f.length !== 12) return null;
@@ -11455,6 +11479,7 @@ export default function Page() {
   // un'area esclusa del campo che lo contiene, così pivot e filari restano a distanza
   const damSavedName = (id: number) => `${t("Diga")} D${id}`;
   function saveDamSite(d0: api.DamSite) {
+    setDamProp(true);   // le altre proposte restano visibili finché si lavora nella pagina
     const d = damSiteAt(d0);
     const name = damSavedName(d.id), bodyName = `${t("Rilevato")} ${name}`;
     const ring = (d.lake?.coordinates?.[0] ?? []) as GLL[];
@@ -11506,7 +11531,8 @@ export default function Page() {
       { k: "min_catch_ha", l: "Bacino minimo (ha)", min: 2, max: 5000, step: 5 },
       { k: "max_catch_km2", l: "Bacino massimo (km²)", min: 0.1, max: 2000, step: 1 },
       { k: "runoff_c", l: "Coefficiente di deflusso (0 = dal terreno e dalla pendenza)", min: 0, max: 0.9, step: 0.01 }];
-    const R = damRes;
+    const R = damRes ? { ...damRes, sites: damShown } : null;
+    const propHidden = (damRes?.sites.length ?? 0) - damShown.length;
     const monL = (i: number) => { try { return new Date(2000, i, 1).toLocaleString(lang, { month: "long" }); } catch { return String(i + 1); } };
     const MONTHS = Array.from({ length: 12 }, (_, i) => monL(i));
     const fHa = damFieldsHa();
@@ -11629,7 +11655,8 @@ export default function Page() {
             {nd && nd.source === "fields" && <p className="text-[12px] text-brand-darker bg-panel rounded-lg px-2.5 py-2" data-dam-need-res>{t("Acqua da avere in invaso: {v} — la stagione dei campi su {ha} ({a} → {b}).", { v: m3(nd.m3), ha: uHa(nd.ha, 1), a: MONTHS[nd.month_from - 1], b: MONTHS[nd.month_to - 1] })}</p>}
             {nd && nd.source !== "fields" && <p className="text-[12px] text-brand-darker bg-panel rounded-lg px-2.5 py-2" data-dam-need-res>{t("Acqua da avere in invaso: {v} — {mm} mm su {ha} per {w} settimane ({a} → {b}), punta {p} mm/g.", { v: m3(nd.m3), mm: n0(nd.mm), ha: uHa(nd.ha, 1), w: String(nd.weeks), a: MONTHS[nd.month_from - 1], b: MONTHS[nd.month_to - 1], p: n1(nd.peak_mm_day) })}</p>}
             <p className="text-[10px] text-sage-dark leading-snug" data-dam-method>{t("Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.")}</p>
-            {!R.sites.length && <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-3 text-center">{t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga.")}</p>}
+            {propHidden > 0 && <button type="button" className="w-full text-left text-[11px] text-brand-mid" onClick={() => setDamProp(true)} data-dam-show-prop>{t("Mostra i siti proposti e non salvati ({n})", { n: String(propHidden) })}</button>}
+            {!R.sites.length && !propHidden && <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-3 text-center">{t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga.")}</p>}
             <DamCombo sites={R.sites} off={damCfg.combo_off ?? []} onOff={(ids) => setDamCfg((c) => ({ ...c, combo_off: ids }))}
               rain={R.rain_m ?? []} eto={R.eto_m ?? []} need={R.need} edits={damCfg.sim_edit ?? {}} coverTarget={damCfg.cover_target ?? 100}
               t={t} fmt={fmt} lang={lang} uHa={uHa} />
@@ -12074,7 +12101,7 @@ export default function Page() {
     if (!ck) return null;
     // invasi nel campo: laghi disegnati e dighe salvate (i filari li evitano già), più i laghi delle dighe trovate e non salvate
     const r0 = f.geom.coordinates[0] as number[][];
-    const damLakes = (damRes?.sites ?? []).filter((d) => !watercourses.some((w) => w.dam === d.id)).map((d) => (damSiteAt(d).lake?.coordinates?.[0] ?? []) as number[][]).filter((r) => r.length >= 4);
+    const damLakes = damShown.filter((d) => !watercourses.some((w) => w.dam === d.id)).map((d) => (damSiteAt(d).lake?.coordinates?.[0] ?? []) as number[][]).filter((r) => r.length >= 4);
     const gross0 = pl ? planRows(f, pl).plantedHa : polyAreaM2(f.geom.coordinates) / 10000;
     const lakeHa = (pl ? lakeM2In(r0, damLakes, true) : lakeM2In(r0, damLakes)) / 1e4;
     const ha = Math.max(0, gross0 - lakeHa);
@@ -12771,7 +12798,7 @@ export default function Page() {
     { const zc = (st as { zone_climate?: ZoneClimate | null; climate_cfg?: ClimateCfg }); setZoneClim(zc.zone_climate && Array.isArray(zc.zone_climate.et0) ? zc.zone_climate : null); setClimCfg(zc.climate_cfg ?? {}); }
     const dm = (st as { dams?: { cfg?: Partial<api.DamsCfg>; res?: api.DamsResult | null } }).dams;
     setDamCfg({ ...DAM_DEF, ...(dm?.cfg ?? {}) });
-    { const mi = (dm as { mine?: { point?: number[]; ring?: number[][]; res: api.DamAssess } | null } | undefined)?.mine; setDamMine(mi && mi.res && (mi.res.kind === "dam" || mi.res.kind === "pond") ? mi : null); } setDamRes(dm?.res && Array.isArray(dm.res.sites) ? dm.res : null); setDamSel(dm?.res?.sites?.[0]?.id ?? null);
+    { const mi = (dm as { mine?: { point?: number[]; ring?: number[][]; res: api.DamAssess } | null } | undefined)?.mine; setDamMine(mi && mi.res && (mi.res.kind === "dam" || mi.res.kind === "pond") ? mi : null); } setDamRes(dm?.res && Array.isArray(dm.res.sites) ? dm.res : null); setDamProp(null); setDamSel(null);
     const mn = (st as { map_notes?: MapNote[] }).map_notes;
     setMapNotes(Array.isArray(mn) ? mn.filter((n) => n && Number.isFinite(n.lat) && Number.isFinite(n.lng)).map((n) => ({ id: n.id, lat: n.lat, lng: n.lng, title: String(n.title ?? ""), note: String(n.note ?? ""), color: n.color || "#dc2626",
       ...(n.fuid ? { fuid: String(n.fuid), photos: Array.isArray(n.photos) ? n.photos.filter((x) => typeof x === "string") : [], at: n.at, by: n.by, acc: n.acc } : {}) })) : []);
@@ -12787,8 +12814,11 @@ export default function Page() {
     if (projectId == null || projLoaded.current !== projectId) return;
     // le curve della simulazione dighe pesano: se il salvataggio diventa troppo grande si salvano solo i siti
     // curve delle altezze nel progetto: senza i bilanci mensili di dettaglio (la pagina li ricalcola); se è ancora troppo, senza contorni
-    const slimC = (keepLake: boolean) => damRes ? { ...damRes, sites: damRes.sites.map((x) => ({ ...x, curve: x.curve?.map(({ evap_m: _e, draw_m: _d, spill_m: _s, rain_lake_m: _r, short_m: _h, lake, ...c }) => (keepLake ? { ...c, lake } : c)) })) } : damRes;
-    const damResSaved = !damRes ? damRes : JSON.stringify(slimC(true)).length <= 120_000 ? slimC(true) : JSON.stringify(slimC(false)).length <= 120_000 ? slimC(false) : { ...damRes, sites: damRes.sites.map(({ curve: _c, ...x }) => x) };
+    const r5 = (c: number[]) => [Math.round(c[0] * 1e5) / 1e5, Math.round(c[1] * 1e5) / 1e5];   // impluvi: 1 m basta
+    const strS = damRes?.streams ? { ...damRes.streams, features: damRes.streams.features.map((f) => ({ ...f, geometry: { ...f.geometry, coordinates: (f.geometry.coordinates as number[][]).map(r5) } })) } : damRes?.streams;
+    const slimC = (keepLake: boolean) => damRes ? { ...damRes, streams: strS as typeof damRes.streams, sites: damRes.sites.map((x) => ({ ...x, curve: x.curve?.map(({ evap_m: _e, draw_m: _d, spill_m: _s, rain_lake_m: _r, short_m: _h, lake, ...c }) => (keepLake ? { ...c, lake } : c)) })) } : damRes;
+    const sitesLen = (x: typeof damRes) => JSON.stringify(x?.sites ?? []).length;   // il limite vale per i siti: gli impluvi pesano da soli più di 100 kB
+    const damResSaved = !damRes ? damRes : sitesLen(slimC(true)) <= 120_000 ? slimC(true) : sitesLen(slimC(false)) <= 120_000 ? slimC(false) : { ...damRes, streams: strS as typeof damRes.streams, sites: damRes.sites.map(({ curve: _c, ...x }) => x) };
     const payload = { pivot_brand: pivotBrand, span_vmax: spanVmax, water_rules: waterRules, pivot_slope: pivSlope, free_layout: freeLayout, fonte: fonteState(), terra: { mounds: mounds.map((m) => [m.lon, m.lat, m.d, m.man ? 1 : 0]), cfg: termCfg, meta: termMeta, track: trackRes, ground: ground.map(({ flags: _f, ...L }) => L) }, terrain: { dem: demModel, smooth: demSmooth },
       crops: { base: farmCrops, fields: fieldCrops }, solar_pv: solarCfg, canal_design: { lin: canalLin, q: canalQ, fb: canalFb }, cu_model: cuModel, fert, ndvi, drain: { on: drainOn, c: drainC, s: drainS, b: drainB, prof: drainProf }, soil_sat: soilSat, irr_prog: { root: rootDepth, p: rawP, v100 },
       systems: Object.fromEntries(Object.entries(sysDesigns).filter(([k]) => k.startsWith("a"))),
@@ -12804,7 +12834,8 @@ export default function Page() {
     const h = window.setTimeout(() => {
       api.updateProject(pid, { settings: payload } as Partial<api.Project>)
         .then((pr) => { projSaved.current = js; setProjects((ps) => ps.map((p) => (p.id === pid ? { ...p, settings: pr.settings } : p))); })
-        .catch(() => { /* riprova alla prossima modifica */ });
+        // riprova alla prossima modifica; se il server rifiuta perché troppo grande lo si dice (altrimenti riaprendo tornano i dati vecchi)
+        .catch((e) => { if ((e as { status?: number })?.status === 413) setMsg(t("Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.")); });
     }, 900);
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -15669,7 +15700,7 @@ export default function Page() {
                             {w.name || waterKindName(w.kind)}<span className="text-sage-dark"> · {uHa(w.area_ha || 0, 1)}{v > 0 ? ` · ${fmt(Math.round(v / 100) * 100)} m³` : ""}{own ? ` · ${own.name}` : ""}</span>
                           </button>
                           <button className="text-brand-mid shrink-0 px-0.5" title={t("Centra sulla mappa")} onClick={() => zoomToCoords(w.geojson.coordinates[0] as number[][])}>⌖</button>
-                          <button className="text-danger shrink-0 px-0.5" title={t("Rimuovi")} onClick={() => (w.dam != null ? unsaveDamSite(w.dam) : removeWater(i))} data-left-lake-del>✕</button>
+                          <button className="text-danger shrink-0 px-0.5" title={t("Rimuovi")} onClick={() => removeWater(i)} data-left-lake-del>✕</button>
                         </li>);
                     })}
                   </ul>

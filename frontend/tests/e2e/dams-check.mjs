@@ -307,6 +307,31 @@ try {
     console.log(`  prima ${before.join(",")} → dopo ${after.join(",")}`);
     ok(after.includes(sv) && after.filter((x) => x !== sv).every((x) => x > sv) && new Set(after).size === after.length && /DIGA\s*Diga D/.test(await page.locator("[data-left-lakes]").innerText()), `Nuova ricerca: la D${sv} salvata resta com'è, i siti nuovi hanno numeri dopo D${sv}`);
   }
+  // riaprire la pagina Dighe senza ricerca: solo le dighe salvate, non ridisegnate; le nascoste restano nascoste
+  {
+    const sv = globalThis.__savedDam, ax = () => page.locator("path.argus-dam-axis").count(), st = () => page.locator("path.argus-dam-stream").count();
+    const ids = () => page.locator("[data-dam-site]").evaluateAll((els) => els.map((e) => Number(e.getAttribute("data-dam-site"))));
+    const go = async (x) => { await page.locator(`button[title="${x}"]`).first().click(); await page.waitForTimeout(900); };
+    const all = (await ids()).length;
+    await go("Clima"); await go("Dighe");
+    ok(await ax() === 0 && await st() === 0 && (await ids()).join() === String(sv), `Pagina riaperta: sulla mappa niente di nuovo, in elenco solo la D${sv} salvata`);
+    await page.locator("[data-dam-show-prop]").click(); await page.waitForTimeout(500);
+    ok((await ids()).length === all && await ax() === all - 1, "Le proposte non salvate si richiamano col pulsante");
+    await go("Clima"); await go("Dighe");
+    await page.locator("[data-left-lake]").filter({ hasText: `D${sv}` }).locator("button").first().click(); await page.waitForTimeout(500);
+    await go("Clima"); await go("Dighe");
+    ok(await ax() === 0 && !(await page.locator("path.argus-excl-dam").count()), "Diga nascosta: resta nascosta riaprendo la pagina, corpo compreso");
+    await page.waitForTimeout(3000);
+    await page.reload(); await page.waitForTimeout(8000); 
+    if (!(await page.locator("[data-left-lake]").count())) { await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200); await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(4000); }
+    await go("Dighe");
+    ok(await ax() === 0 && (await ids()).join() === String(sv), "Anche dopo il ricaricamento: solo la diga salvata");
+    await page.locator("[data-dam-site] > button").first().click(); await page.waitForTimeout(400);
+    ok(await page.locator("[data-dam-h-up]").isEnabled() || await page.locator("[data-dam-h-down]").isEnabled(), "Curve salvate: l'altezza si modifica ancora dopo il ricaricamento");
+    await page.locator("[data-left-lake]").filter({ hasText: `D${sv}` }).locator("[data-left-lake-del]").click(); await page.waitForTimeout(500);
+    await go("Clima"); await go("Dighe");
+    ok(!(await ids()).includes(sv), "Diga tolta dalla lista a sinistra: non ricompare");
+  }
   ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; await page.screenshot({ path: path.join(SH, "d_err.png") }).catch(() => {}); }
 await browser.close();

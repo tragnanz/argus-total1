@@ -43,7 +43,7 @@ def _settings(p) -> dict:
 
 def _save_settings(p, s: dict) -> None:
     raw = json.dumps(s, ensure_ascii=False)
-    if len(raw) > 200_000:
+    if len(raw) > 2_000_000:
         raise HTTPException(413, "Impostazioni di progetto troppo grandi")
     p.settings_json = raw
 

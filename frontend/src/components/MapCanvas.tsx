@@ -977,10 +977,10 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           g.addLayer(lake);
           if (d.axis.length >= 2) {
             const ax = L.polyline(d.axis.map((c) => [c[1], c[0]] as [number, number]), { color: "#b91c1c", weight: on ? 7 : 5, opacity: 0.95, lineCap: "round", className: "argus-dam-axis" });
-            ax.bindTooltip(d.label, { permanent: true, direction: "top", offset: [0, -6], className: "argus-dam-label" });
+            if (d.label) ax.bindTooltip(d.label, { permanent: true, direction: "top", offset: [0, -6], className: "argus-dam-label" });
             if (onClick) ax.on("click", () => onClick(d.id));
             g.addLayer(ax);
-          } else lake.bindTooltip(d.label, { permanent: true, direction: "center", className: "argus-dam-label" });
+          } else if (d.label) lake.bindTooltip(d.label, { permanent: true, direction: "center", className: "argus-dam-label" });
         }
       },
       setExclusions(polys) {

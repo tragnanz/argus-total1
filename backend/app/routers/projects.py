@@ -114,7 +114,7 @@ def update_project(project_id: int, body: ProjectPatch, db: Session = Depends(ge
             else:
                 cur[k] = v
         raw = json.dumps(cur, ensure_ascii=False)
-        if len(raw) > 200_000:
+        if len(raw) > 2_000_000:
             raise HTTPException(413, "Impostazioni di progetto troppo grandi")
         p.settings_json = raw
     db.commit(); db.refresh(p)

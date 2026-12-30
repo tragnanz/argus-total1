@@ -3707,6 +3707,8 @@ const EN: Dict = {
   "Accesso…": "Signing in…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Move {e} into the main workspace? They will see and be able to edit all the organization's clients and projects.",
   "Nello spazio principale": "Into the main workspace",
+  "Mostra i siti proposti e non salvati ({n})": "Show the proposed, unsaved sites ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Warning: the latest project settings were not saved, they are too large.",
 };
 
 const FR: Dict = {
@@ -7376,6 +7378,8 @@ const FR: Dict = {
   "Accesso…": "Connexion…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Déplacer {e} dans l'espace principal ? Il verra et pourra modifier tous les clients et projets de l'organisation.",
   "Nello spazio principale": "Dans l'espace principal",
+  "Mostra i siti proposti e non salvati ({n})": "Afficher les sites proposés non enregistrés ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Attention : les derniers réglages du projet n'ont pas été enregistrés, ils sont trop volumineux.",
 };
 
 const ES: Dict = {
@@ -11045,6 +11049,8 @@ const ES: Dict = {
   "Accesso…": "Accediendo…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "¿Mover a {e} al espacio principal? Verá y podrá modificar todos los clientes y proyectos de la organización.",
   "Nello spazio principale": "Al espacio principal",
+  "Mostra i siti proposti e non salvati ({n})": "Mostrar los sitios propuestos no guardados ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Atención: los últimos ajustes del proyecto no se han guardado, son demasiado grandes.",
 };
 
 const PT: Dict = {
@@ -14714,6 +14720,8 @@ const PT: Dict = {
   "Accesso…": "A entrar…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Mover {e} para o espaço principal? Vai ver e poder editar todos os clientes e projetos da organização.",
   "Nello spazio principale": "Para o espaço principal",
+  "Mostra i siti proposti e non salvati ({n})": "Mostrar os locais propostos não guardados ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Atenção: as últimas definições do projeto não foram guardadas, são demasiado grandes.",
 };
 
 const RO: Dict = {
@@ -18385,6 +18393,8 @@ const RO: Dict = {
   "Accesso…": "Se conectează…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Muți {e} în spațiul principal? Va vedea și va putea modifica toți clienții și proiectele organizației.",
   "Nello spazio principale": "În spațiul principal",
+  "Mostra i siti proposti e non salvati ({n})": "Arată siturile propuse nesalvate ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Atenție: ultimele setări ale proiectului nu au fost salvate, sunt prea mari.",
 };
 
 const KK: Dict = {
@@ -22056,6 +22066,8 @@ const KK: Dict = {
   "Accesso…": "Кіру…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "{e} негізгі кеңістікке ауыстырылсын ба? Ол ұйымның барлық клиенттері мен жобаларын көріп, өзгерте алады.",
   "Nello spazio principale": "Негізгі кеңістікке",
+  "Mostra i siti proposti e non salvati ({n})": "Ұсынылған, сақталмаған орындарды көрсету ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Назар аударыңыз: жобаның соңғы баптаулары сақталмады, көлемі тым үлкен.",
 };
 
 const AR: Dict = {
@@ -25725,6 +25737,8 @@ const AR: Dict = {
   "Accesso…": "جارٍ الدخول…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "نقل {e} إلى المساحة الرئيسية؟ سيرى جميع عملاء المؤسسة ومشاريعها ويمكنه تعديلها.",
   "Nello spazio principale": "إلى المساحة الرئيسية",
+  "Mostra i siti proposti e non salvati ({n})": "عرض المواقع المقترحة غير المحفوظة ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "تنبيه: لم تُحفظ آخر إعدادات المشروع لأنها كبيرة جدًا.",
 };
 
 const ZH: Dict = {
@@ -29396,6 +29410,8 @@ const ZH: Dict = {
   "Accesso…": "正在登录…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "将 {e} 移入主空间？其将看到并可编辑组织的所有客户和项目。",
   "Nello spazio principale": "移入主空间",
+  "Mostra i siti proposti e non salvati ({n})": "显示未保存的建议坝址（{n}）",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "注意：最新的项目设置过大，未能保存。",
 };
 
 const HU: Dict = {
@@ -33067,6 +33083,8 @@ const HU: Dict = {
   "Accesso…": "Belépés…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Áthelyezed {e} felhasználót a fő munkaterületre? Látni és szerkeszteni fogja a szervezet összes ügyfelét és projektjét.",
   "Nello spazio principale": "A fő munkaterületre",
+  "Mostra i siti proposti e non salvati ({n})": "A javasolt, nem mentett helyek megjelenítése ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Figyelem: a projekt legutóbbi beállításai nem lettek mentve, mert túl nagyok.",
 };
 
 const ID: Dict = {
@@ -36738,6 +36756,8 @@ const ID: Dict = {
   "Accesso…": "Masuk…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Pindahkan {e} ke ruang utama? Ia akan melihat dan dapat mengubah semua klien dan proyek organisasi.",
   "Nello spazio principale": "Ke ruang utama",
+  "Mostra i siti proposti e non salvati ({n})": "Tampilkan lokasi usulan yang belum disimpan ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Perhatian: pengaturan proyek terakhir tidak tersimpan karena terlalu besar.",
 };
 
 const DE: Dict = {
@@ -40403,6 +40423,8 @@ const DE: Dict = {
   "Accesso…": "Anmeldung…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "{e} in den Hauptbereich verschieben? Er sieht dann alle Kunden und Projekte der Organisation und kann sie bearbeiten.",
   "Nello spazio principale": "In den Hauptbereich",
+  "Mostra i siti proposti e non salvati ({n})": "Vorgeschlagene, nicht gespeicherte Standorte anzeigen ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Achtung: Die letzten Projekteinstellungen wurden nicht gespeichert, sie sind zu groß.",
 };
 
 const PL: Dict = {
@@ -44070,6 +44092,8 @@ const PL: Dict = {
   "Accesso…": "Logowanie…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Przenieść {e} do głównej przestrzeni? Zobaczy i będzie mógł edytować wszystkich klientów i projekty organizacji.",
   "Nello spazio principale": "Do głównej przestrzeni",
+  "Mostra i siti proposti e non salvati ({n})": "Pokaż proponowane, niezapisane miejsca ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Uwaga: ostatnie ustawienia projektu nie zostały zapisane, są zbyt duże.",
 };
 
 const BG: Dict = {
@@ -47737,6 +47761,8 @@ const BG: Dict = {
   "Accesso…": "Вход…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Да се премести {e} в основното пространство? Ще вижда и ще може да променя всички клиенти и проекти на организацията.",
   "Nello spazio principale": "В основното пространство",
+  "Mostra i siti proposti e non salvati ({n})": "Покажи предложените незапазени места ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Внимание: последните настройки на проекта не са запазени, твърде големи са.",
 };
 
 const RU: Dict = {
@@ -51404,6 +51430,8 @@ const RU: Dict = {
   "Accesso…": "Вход…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Перенести {e} в основное пространство? Он увидит и сможет изменять всех клиентов и проекты организации.",
   "Nello spazio principale": "В основное пространство",
+  "Mostra i siti proposti e non salvati ({n})": "Показать предложенные несохранённые створы ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Внимание: последние настройки проекта не сохранены, они слишком большие.",
 };
 
 const AF: Dict = {
@@ -55071,6 +55099,8 @@ const AF: Dict = {
   "Accesso…": "Teken aan…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Skuif {e} na die hoofwerkruimte? Hulle sal al die organisasie se kliënte en projekte sien en kan wysig.",
   "Nello spazio principale": "Na die hoofwerkruimte",
+  "Mostra i siti proposti e non salvati ({n})": "Wys die voorgestelde, ongestoorde terreine ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Let op: die jongste projekinstellings is nie gestoor nie, hulle is te groot.",
 };
 
 const MS: Dict = {
@@ -58738,6 +58768,8 @@ const MS: Dict = {
   "Accesso…": "Log masuk…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Pindahkan {e} ke ruang utama? Dia akan melihat dan boleh mengubah semua pelanggan dan projek organisasi.",
   "Nello spazio principale": "Ke ruang utama",
+  "Mostra i siti proposti e non salvati ({n})": "Tunjukkan tapak cadangan yang belum disimpan ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Perhatian: tetapan projek terkini tidak disimpan kerana terlalu besar.",
 };
 
 const VI: Dict = {
@@ -62405,6 +62437,8 @@ const VI: Dict = {
   "Accesso…": "Đang đăng nhập…",
   "Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.": "Chuyển {e} vào không gian chính? Người này sẽ thấy và có thể sửa mọi khách hàng và dự án của tổ chức.",
   "Nello spazio principale": "Vào không gian chính",
+  "Mostra i siti proposti e non salvati ({n})": "Hiện các vị trí đề xuất chưa lưu ({n})",
+  "Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.": "Lưu ý: các thiết lập mới nhất của dự án chưa được lưu vì quá lớn.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
