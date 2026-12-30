@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.395";
+const REV = "v0.6.396";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -2053,7 +2053,7 @@ export default function Page() {
         // Esc in una casella della scheda: esce dalla casella e toglie anche la selezione
         if (e.key !== "Escape") return;
         el.blur();
-      }
+      } else if (e.key === "Escape" && el?.tagName === "BUTTON") el.blur();   // niente riquadro di fuoco sulla riga appena deselezionata
       const done = e.key === "Escape" ? selKeys.current.esc() : selKeys.current.del();
       if (done) e.preventDefault();
     };
@@ -4264,7 +4264,7 @@ export default function Page() {
     },
     // Esc esce da tutto in una volta: corsi d'acqua, blocchi, laghi aperti, pivot, tubazioni, campo cliccato
     esc: () => {
-      if (drawing) return false;
+      if (drawing || measuring || circling) return false;   // Esc chiude prima il disegno o il righello
       let any = false;
       if (waterSplitting != null) { mapApi.current?.pickPoint(null); setWaterSplitting(null); setMsg(""); any = true; }
       if (waterSelRef.current.idx != null || waterCheck.size) { setWaterCheck(new Set()); selectWater({ kind: null, idx: null }); any = true; }
@@ -4272,6 +4272,12 @@ export default function Page() {
       if (lakeFocus != null) { setLakeFocus(null); any = true; }
       if (damSel != null) { setDamSel(null); any = true; }
       if (clearSel()) any = true;
+      // anche l'area (o la cartella) attiva: niente vertici sulla mappa né riga evidenziata; la vista non si sposta
+      if (activeId != null || activeFolder != null) {
+        setActiveFolder(null); setActiveId(null);
+        setFields((fs) => { renderFields(fs, null); return fs; });
+        any = true;
+      }
       return any;
     },
   };

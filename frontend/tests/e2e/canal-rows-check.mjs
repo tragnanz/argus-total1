@@ -66,7 +66,8 @@ try {
     const fp = path.join(SH, "tavola_canale.pdf"); await dl.saveAs(fp);
     const fs = await import("node:fs"); const sz = fs.statSync(fp).size;
     ok(sz > 20000, `Tavola PDF scaricata (${Math.round(sz / 1024)} kB, ${(await pair.count()) ? "canale + strada" : "canale"})`);
-    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape"); await page.waitForTimeout(300);   // Esc deseleziona anche il campo: si riseleziona
+    await page.locator('button[title^="Seleziona · trascina"]').first().click(); await page.waitForTimeout(800);
   }
   // strade: a fianco dei canali e raccordi ortogonali fino ai centri dei pivot
   await page.locator('button[title="Strade"]').first().click(); await page.waitForTimeout(800);

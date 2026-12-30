@@ -85,6 +85,8 @@ try {
     if (bb.length) { await page.mouse.click(bb[0].x, bb[0].y); await page.waitForTimeout(400); }
     await page.keyboard.press("Escape"); await page.waitForTimeout(400);
     ok(!(await page.locator("path.argus-block-sel").count()), "Esc: esce anche dalla selezione del blocco");
+    ok(!(await page.locator("[data-advice-headland]").count()), "Esc: esce anche dal campo");
+    await page.locator('button[title^="Seleziona · trascina"]').first().click(); await page.waitForTimeout(1200);
   }
   await page.locator("[data-advice-headland]").click(); await page.waitForTimeout(800);
   ok(/sufficienti/.test(await adv("headland")), "Capezzagna portata a 8 m");
