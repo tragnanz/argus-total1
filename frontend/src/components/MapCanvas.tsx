@@ -595,6 +595,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           pri = w * h; small = w < 36 && h < 36;
         }
         if (el.classList.contains("argus-dam-label") || el.classList.contains("argus-note-label")) pri = Math.max(pri, 5e5);   // dighe e punti prima
+        if (el.classList.contains("field-label")) pri = -1 + Math.min(0.99, pri / 1e9);   // nomi delle aree sotto a tutto: cedono il posto agli altri
         items.push({ el, pri, small });
       });
       items.sort((a, b) => b.pri - a.pri);
@@ -602,6 +603,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
       for (const it of items) {
         it.el.style.visibility = "";
         if (it.small) { it.el.style.visibility = "hidden"; continue; }
+        if (it.pri < 0) continue;   // nome di un'area: resta, ma sotto alle altre etichette (z-index più basso)
         const r = it.el.getBoundingClientRect();
         if (shown.some((q) => r.left < q.right - 2 && r.right > q.left + 2 && r.top < q.bottom - 1 && r.bottom > q.top + 1)) { it.el.style.visibility = "hidden"; continue; }
         shown.push(r);

@@ -274,3 +274,6 @@ path.argus-me { filter: drop-shadow(0 0 3px rgba(37,99,235,.6)); }
 .argus-block-dim-l { transform: translate(6px, -50%); }
 .argus-block-dim-c { background: rgba(255, 255, 255, .85); color: #123524; font-weight: 600; }
 .leaflet-tooltip.argus-excl-label.argus-dam-body-label { background: rgba(146,64,14,.88); }
+/* i nomi delle aree stanno sotto alle etichette degli elementi (pivot, dighe, punti) */
+.leaflet-tooltip-pane .leaflet-tooltip { z-index: 2; }
+.leaflet-tooltip-pane .leaflet-tooltip.field-label { z-index: 1; }
