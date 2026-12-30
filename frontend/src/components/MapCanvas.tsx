@@ -791,11 +791,16 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     try { (map as any)?.pm?.disableDraw(); } catch { /* */ }
   }
+  // Un vertice registrato due volte di fila fa credere all'editor che il confine si incroci (bordo rosso): se ne tiene uno.
+  const dedupRing = (r: number[][]) => {
+    const o = r.filter((p, i) => i === 0 || Math.abs(p[0] - r[i - 1][0]) > 1e-7 || Math.abs(p[1] - r[i - 1][1]) > 1e-7);
+    return o.length >= 4 ? o : r;
+  };
   function placeActive(f: FieldGeom) {
     const map = mapRef.current; if (!map) return;
     // Selezionato: mantiene il colore del livello/personalizzato, con perimetro più marcato.
     const st = resolveFieldStyle(f);
-    const layer = L.polygon(toLatLng(f.geom.coordinates[0]), { ...st, weight: (st.weight || 3) + 2, fillOpacity: Math.min(0.4, (st.fillOpacity ?? 0.14) + 0.08) }).addTo(map);
+    const layer = L.polygon(toLatLng(dedupRing(f.geom.coordinates[0])), { ...st, weight: (st.weight || 3) + 2, fillOpacity: Math.min(0.4, (st.fillOpacity ?? 0.14) + 0.08) }).addTo(map);
     if (f.name) layer.bindTooltip(f.name, { permanent: true, direction: "center", className: "field-label" });
     editLayerRef.current = layer;
     layer.pm?.enable({ allowSelfIntersection: false });
