@@ -78,6 +78,8 @@ try {
   await page.locator("[data-wl-row] button", { hasText: "Invaso 1" }).first().click({ timeout: 5000 }).catch(async () => { await page.locator("[data-left-lake-open]").first().click(); });
   await page.waitForTimeout(700);
   ok(await page.locator("[data-geometry]").isVisible() && await page.locator("[data-geo-lake].ring-2").count() === 1, "Clic sull'invaso nella lista a sinistra: si apre Geometria");
+  ok(await page.locator(".marker-icon").count() === 0, "Il campo sotto l'invaso non resta selezionato");
+  await page.locator('button[title^="Seleziona · trascina"]').first().click(); await page.waitForTimeout(700);
   // i filari la evitano
   await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(1200);
   const pl1 = await plants();

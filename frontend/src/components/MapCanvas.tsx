@@ -159,7 +159,7 @@ export type MapHandle = {
   // disegno generico: un poligono o una linea, restituiti alla callback (aree escluse, tagli dei campi)
   drawShape: (kind: "Polygon" | "Line", cb: (coords: number[][]) => void) => void;
   // aree escluse dei campi (tratteggio rosso, non cliccabili)
-  setExclusions: (polys: { ring: number[][]; label?: string; dam?: boolean }[]) => void;
+  setExclusions: (polys: { ring: number[][]; label?: string; dam?: number; sel?: boolean }[], onDam?: (id: number) => void) => void;
   // punti e note sulla mappa: segnaposto trascinabili con titolo e testo
   // blocchi del frutteto del campo attivo: si cliccano per selezionarne uno, che mostra larghezza e lunghezza
   setBlocks?: (blocks: { key: string; ring: number[][]; wAt: number[]; lAt: number[]; c: number[]; wTxt: string; lTxt: string; label: string }[], sel: string | null, onClick: (key: string) => void) => void;
@@ -988,15 +988,17 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           } else if (d.label) lake.bindTooltip(d.label, { permanent: true, direction: "center", className: "argus-dam-label" });
         }
       },
-      setExclusions(polys) {
+      setExclusions(polys, onDam) {
         const g = userExclRef.current; if (!g) return;
         g.clearLayers();
         for (const p of polys) {
           if (p.ring.length < 3) continue;
           // il corpo di una diga salvata: color terra (è un'opera, non una parte da non usare)
-          const col = p.dam ? "#92400e" : "#dc2626";
-          const ly = L.polygon(toLatLng(p.ring), { color: col, weight: 2, dashArray: p.dam ? undefined : "6 4", fillColor: p.dam ? "#b45309" : "#dc2626", fillOpacity: p.dam ? 0.45 : 0.22, interactive: false, className: p.dam ? "argus-excl argus-excl-dam" : "argus-excl" });
-          if (p.label) ly.bindTooltip(p.label, { permanent: true, direction: "center", className: p.dam ? "argus-excl-label argus-dam-body-label" : "argus-excl-label" });
+          const col = p.dam != null ? "#92400e" : "#dc2626";
+          const ly = L.polygon(toLatLng(p.ring), { color: col, weight: p.sel ? 4 : 2, dashArray: p.dam != null ? undefined : "6 4", fillColor: p.dam != null ? "#b45309" : "#dc2626", fillOpacity: p.dam != null ? (p.sel ? 0.75 : 0.45) : 0.22, interactive: p.dam != null && !!onDam, className: p.dam != null ? "argus-excl argus-excl-dam" : "argus-excl" });
+          if (p.label) ly.bindTooltip(p.label, { permanent: true, direction: "center", className: p.dam != null ? "argus-excl-label argus-dam-body-label" : "argus-excl-label" });
+          // clic sul corpo: si seleziona la diga, non il campo sotto (con un disegno in corso il clic resta alla mappa)
+          if (p.dam != null && onDam) ly.on("click", (e: L.LeafletMouseEvent) => { if (_mapBusy() || weRef.current) return; L.DomEvent.stop(e); onDam(p.dam!); });
           g.addLayer(ly);
         }
       },
@@ -1005,14 +1007,17 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         if (!map || !grp) return;
         const hide = new Set(hidden);
         clearActive(); grp.clearLayers();
+        const drawn: L.Polygon[] = [];
         for (const f of fields) {
           if (hide.has(f.id)) continue;                 // campo spento: non disegnare
-          if (f.id === activeId) { placeActive(f); continue; }
+          if (f.id === activeId) { placeActive(f); if (editLayerRef.current) drawn.push(editLayerRef.current as unknown as L.Polygon); continue; }
           const ly = L.polygon(toLatLng(f.geom.coordinates[0]), resolveFieldStyle(f));
           ly.on("click", () => cbRef.current.onSelect?.(f.id));
           if (f.name) ly.bindTooltip(f.name, { permanent: true, direction: "center", className: "field-label" });
-          grp.addLayer(ly);
+          grp.addLayer(ly); drawn.push(ly);
         }
+        // i campi stanno sotto a tutto (nel loro ordine): selezionarne uno non copre dighe, laghi e pivot che contiene
+        if (map.hasLayer(grp)) for (const ly of drawn.reverse()) ly.bringToBack();
       },
       setLayerVisible(key, on) {
         const map = mapRef.current; if (!map) return;
@@ -1746,6 +1751,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           ly.bindTooltip(it.label || (isBasin ? tRef.current("Bacino/lago") : tRef.current("Palude")), { direction: "center" });
           if (cbs?.onPick && it.idx != null) ly.on("click", (e: L.LeafletMouseEvent) => { if (_mapBusy() || weRef.current) return; L.DomEvent.stop(e); cbs.onPick?.(it.idx!); });
           if (it.sel === "dim") ly.setStyle({ opacity: 0.25, fillOpacity: 0.1 });
+          if (it.sel === "single") ly.setStyle({ color: "#1e3a8a", weight: 5, fillOpacity: 0.6, className: "argus-water-sel" });
           g.addLayer(ly);
         }
         singles.forEach((l) => l.bringToFront());

@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.397";
+const REV = "v0.6.398";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10877,9 +10877,10 @@ export default function Page() {
   // aree escluse dei campi sulla mappa (tratteggio rosso), per i campi visibili
   useEffect(() => {
     const hid = new Set(watercourses.filter((w) => w.hidden && w.dam != null).map((w) => w.dam));   // diga nascosta: anche il suo corpo
-    mapApi.current?.setExclusions?.(fields.filter((f) => !f.hidden).flatMap((f) => (f.excl ?? []).filter((e) => e.dam == null || !hid.has(e.dam)).map((e) => ({ ring: e.geom.coordinates[0], label: e.dam != null ? `${t("Diga")} D${e.dam}` : e.name, dam: e.dam != null }))));
+    mapApi.current?.setExclusions?.(fields.filter((f) => !f.hidden).flatMap((f) => (f.excl ?? []).filter((e) => e.dam == null || !hid.has(e.dam)).map((e) => ({ ring: e.geom.coordinates[0], label: e.dam != null ? `${t("Diga")} D${e.dam}` : e.name, dam: e.dam, sel: e.dam != null && waterSel.idx != null && watercourses[waterSel.idx]?.dam === e.dam }))),
+      (id) => { const i = wcRef.current.findIndex((w) => w.dam === id); if (i >= 0) pickWater(i); else if (tabRef.current === "dighe") setDamSel(id); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields, watercourses]);
+  }, [fields, watercourses, waterSel.idx]);
   // Pagina Campi con un campo a filari: serve il vento del sito per la maglia frangivento
   const windAsked = useRef("");
   useEffect(() => {
@@ -11875,12 +11876,9 @@ export default function Page() {
   }
   function openLakeSettings(i: number) {
     const w = wcRef.current[i]; if (!w) return;
-    const c = ringCentroid(w.geojson.coordinates[0] as GLL[]);
-    // il campo del lago: il proprietario, altrimenti il più piccolo che lo contiene
-    const own = w.owner != null ? fieldsRef.current.find((f) => f.id === w.owner) : undefined;
-    const host = own ?? fieldsRef.current.filter((f) => pointInRing(c, f.geom.coordinates[0] as GLL[]))
-      .sort((a, b) => polyAreaM2(a.geom.coordinates) - polyAreaM2(b.geom.coordinates))[0];
-    if (host && host.id !== activeIdRef.current) setActiveId(host.id);
+    // si seleziona solo la diga (o il lago): il campo che la contiene, se era selezionato, si lascia
+    clearSel(); setActiveFolder(null); setActiveId(null);
+    setFields((fs) => { renderFields(fs, null); return fs; });
     selectWater({ kind: w.kind, idx: i });
     setLakeFocus(i); goTab("geometria");
     setTimeout(() => {
@@ -11941,7 +11939,7 @@ export default function Page() {
       </div>);
   }
   function renderGeometry() {
-    if (!active) return <div className="space-y-3"><p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>{renderLakes()}{renderNotes()}</div>;
+    if (!active) return <div className="space-y-3" data-geometry>{lakeFocus == null && <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center">{t("Seleziona un'area o un campo a sinistra.")}</p>}{renderLakes()}{renderNotes()}</div>;
     const n1 = (x: number) => fmt(x, { maximumFractionDigits: 1 });
     const gross = polyAreaM2(active.geom.coordinates) / 10000;
     const exs = (active.excl ?? []).map((e) => ({ ...e, ha: polyAreaM2(e.geom.coordinates) / 10000 }));
@@ -15643,7 +15641,7 @@ export default function Page() {
                     {items.map(({ w, i }) => {
                       const v = vol(w), own = w.owner != null ? fields.find((f) => f.id === w.owner) : undefined;
                       return (
-                        <li key={i} className="flex items-center gap-1.5 text-[12px] rounded-md px-1.5 py-0.5 hover:bg-panel" data-left-lake={i}>
+                        <li key={i} className={"flex items-center gap-1.5 text-[12px] rounded-md px-1.5 py-0.5 hover:bg-panel " + (waterSel.idx === i ? "bg-brand/15 ring-1 ring-brand/40" : "")} data-left-lake={i}>
                           <button className="shrink-0 text-[11px] w-4" title={w.hidden ? t("Mostra") : t("Nascondi")} onClick={() => toggleWaterHidden(i)}>{w.hidden ? "⊘" : "●"}</button>
                           <span className={"shrink-0 text-[9px] font-bold rounded px-1 " + (w.dam != null ? "bg-red-700 text-white" : "bg-sky-100 text-sky-800")}>{w.dam != null ? t("DIGA") : w.role === "lake" ? t("LAGO") : t("INVASO")}</span>
                           <button className="flex-1 min-w-0 truncate text-left text-brand-darker hover:underline" onClick={() => openLakeSettings(i)} title={t("Impostazioni")} data-left-lake-open>
