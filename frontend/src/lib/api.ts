@@ -232,6 +232,12 @@ export type ProjectLayer = {
 };
 export const listLayers = (projectId: number) =>
   req<ProjectLayer[]>(`/api/projects/${projectId}/layers`);
+// Salvataggio unico di campi e livelli (tutto o niente, id dei campi stabili).
+export const saveTree = (pid: number, body: {
+  areas: { ref: number; id?: number; parent_ref?: number; name: string; geojson: Polygon; area_ha?: number; kind: string }[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  layers: { kind: string; name: string; data: Record<string, any> }[]; replace_kinds: string[]; known: number[];
+}) => req<{ ids: Record<string, number> }>(`/api/projects/${pid}/tree`, { method: "PUT", body: JSON.stringify(body) });
 export const createLayer = (body: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   project_id: number; kind: string; name: string; data: Record<string, any>;

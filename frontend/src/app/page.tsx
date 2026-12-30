@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.394";
+const REV = "v0.6.395";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1456,6 +1456,8 @@ export default function Page() {
   const latestSigRef = useRef("");
   const suppressAutosaveRef = useRef(false);
   const emptiedRef = useRef(new Set<string>());   // tipi svuotati dall'utente dopo il caricamento
+  const knownAreasRef = useRef<Set<number>>(new Set());            // aree del progetto viste da questa finestra
+  const openPidRef = useRef<number | null>(null);                 // progetto aperto adesso
   const fieldToAreaRef = useRef<Map<number, number>>(new Map());   // ultimo salvataggio: id campo front-end → id area DB
   // visibilità dei livelli sulla mappa (accendi/spegni dal widget sinistro)
   const [layerVis, setLayerVis] = useState({ fields: true, macro: true, canal: true, layout: true, water: true, strade: true });
@@ -2177,12 +2179,15 @@ export default function Page() {
     histPaused.current = true;            // il caricamento non entra nella cronologia
     suppressAutosaveRef.current = true;   // non salvare durante il caricamento (evita di sovrascrivere il progetto)
     emptiedRef.current.clear();
+    openPidRef.current = pid; fieldToAreaRef.current = new Map(); knownAreasRef.current = new Set();
     clearAllFields();
     setCanals([]); setRoads([]); setWatercourses([]); wcRef.current = []; mapApi.current?.clearWater(); mapApi.current?.cancelWater(); setWaterPreview(false); setWaterSurface([]); setWaterMeta(null); setGuided(null); setPivots([]); setPivotLines([]); setHiddenPivotFields(new Set()); setHiddenPipeFields(new Set());
     setVariants([]);
     try {
       const [areasList, layersList] = await Promise.all([api.listAreas(pid), api.listLayers(pid)]);
+      if (openPidRef.current !== pid) return;   // nel frattempo si è aperto un altro progetto
       setAreas(areasList); setLayers(layersList);
+      knownAreasRef.current = new Set(areasList.map((a) => a.id));
       setVariants(layersList.filter((l) => l.kind === "variant").map((l) => {
         const d = (l.data ?? {}) as Record<string, unknown>;
         return { id: l.id, name: l.name, created: String(d.created ?? ""), metrics: d.metrics as VarMetrics, computo: (d.computo ?? []) as CRow[],
@@ -2226,6 +2231,7 @@ export default function Page() {
         for (const aidStr of Object.keys(styleLayer.hiddenPipes)) { const fid = areaToField.get(Number(aidStr)); if (fid != null) hq.add(fid); }
         if (hq.size) setHiddenPipeFields(hq);
       }
+      fieldToAreaRef.current = new Map([...areaToField].map(([aid, fid]) => [fid, aid]));
       if (nf.length) {
         const firstRoot = nf.find((f) => f.parentId == null) ?? nf[0];
         setFields(nf);
@@ -3593,61 +3599,11 @@ export default function Page() {
       return arr;
     });
   }
-  // Salva un campo, la sua FAMIGLIA (poligoni figli, a qualsiasi profondità) e le
-  // sue sotto-aree (macro) nel progetto. Salva sempre partendo dalla radice.
-  async function saveFieldTree(f: Field) {
-    if (!projectId) { setMsg(t("Serve un progetto selezionato per salvare l'area.")); return; }
-    const pid = projectId;
-    setBusy("save");
-    try {
-      // Risali alla radice della famiglia.
-      let root = f; const guard = new Set<number>();
-      while (root.parentId != null && !guard.has(root.id)) { guard.add(root.id); const p = fields.find((x) => x.id === root.parentId); if (!p) break; root = p; }
-      const savedMap = new Map<number, number>();
-      let count = 0;
-      const saveNode = async (nd: Field, parentAreaId: number | null) => {
-        const fa = await api.createArea({
-          project_id: pid, name: nd.name, geojson: nd.geom,
-          area_ha: Math.round(ringAreaHa(nd.geom.coordinates)),
-          parent_area_id: parentAreaId, kind: parentAreaId == null ? "field" : "field-child",
-        });
-        savedMap.set(nd.id, fa.id);
-        for (const mm of nd.macros ?? []) {
-          await api.createArea({ project_id: pid, name: mm.name, geojson: mm.geom, area_ha: Math.round(mm.area_ha), parent_area_id: fa.id, kind: "macro" });
-          count++;
-        }
-        for (const kid of fields.filter((x) => x.parentId === nd.id)) { count++; await saveNode(kid, fa.id); }
-      };
-      await saveNode(root, null);
-      setFields((fs) => fs.map((x) => savedMap.has(x.id) ? { ...x, savedId: savedMap.get(x.id) } : x));
-      // anche la progettazione dei campi segue il suo campo
-      setFieldPlans((ds) => Object.fromEntries(Object.entries(ds).map(([k, d]) => {
-        const f = fields.find((x) => sysKey(x) === k); const aid = f ? savedMap.get(f.id) : undefined;
-        return [aid != null ? `a${aid}` : k, d];
-      })));
-      // e l'antibrina
-      setFrostDesigns((ds) => Object.fromEntries(Object.entries(ds).map(([k, d]) => {
-        const f = fields.find((x) => sysKey(x) === k); const aid = f ? savedMap.get(f.id) : undefined;
-        return [aid != null ? `a${aid}` : k, d];
-      })));
-      setSysDesigns((ds) => {
-        const out: typeof ds = {};
-        for (const [k, d] of Object.entries(ds)) {
-          const f = fields.find((x) => sysKey(x) === k);
-          const aid = f ? savedMap.get(f.id) : undefined;
-          out[aid != null ? `a${aid}` : k] = d;
-        }
-        return out;
-      });
-      await refreshAreas(pid);
-      setMsg(t("Famiglia salvata: {n} elementi ✓", { n: count + 1 }));
-    } catch (e) { showErr(e); } finally { setBusy(""); }
-  }
-
   // Salva TUTTO il progetto: campi + famiglie + sotto-aree (come aree, con
   // gerarchia) e canali/strade/invasi/pivot (come layer). Le assegnazioni
   // oggetto→campo sono memorizzate con l'ID area del DB (stabile), poi rimappate
-  // alla riapertura. Rifà il salvataggio da zero (cancella il precedente).
+  // alla riapertura. Il server aggiorna tutto in un'unica operazione e i campi
+  // tengono il loro id: niente copie se il salvataggio si interrompe.
   // Ogni salvataggio passa da questa catena: due saveAll non possono MAI girare
   // insieme. Senza questa serializzazione due salvataggi sovrapposti leggevano
   // entrambi la stessa lista di aree "vecchie", creavano ciascuno la propria
@@ -3668,44 +3624,42 @@ export default function Page() {
     if (!fields.length) { setAutosave("saved"); return true; }
     if (!silent) { setBusy("save"); setMsg(t("Salvo il progetto…")); }
     setAutosave("saving");
-    // Strategia SICURA: prima CREA tutto il nuovo, poi cancella il vecchio; se
-    // qualcosa fallisce, si annulla il nuovo parziale e il vecchio resta intatto.
-    const newAreaIds: number[] = [];
-    const newLayerIds: number[] = [];
     try {
-
-      // 1) Crea le NUOVE aree (famiglie) e mappa idCampoFrontend → idAreaDB.
-      const fieldToArea = new Map<number, number>();
-      const saveNode = async (nd: Field, parentAreaId: number | null) => {
-        const fa = await api.createArea({
-          project_id: pid, name: nd.name, geojson: nd.geom,
-          area_ha: Math.round(ringAreaHa(nd.geom.coordinates)),
-          parent_area_id: parentAreaId, kind: parentAreaId == null ? "field" : "field-child",
-        });
-        newAreaIds.push(fa.id);
-        fieldToArea.set(nd.id, fa.id);
-        for (const mm of nd.macros ?? []) { const ma = await api.createArea({ project_id: pid, name: mm.name, geojson: mm.geom, area_ha: Math.round(mm.area_ha), parent_area_id: fa.id, kind: "macro" }); newAreaIds.push(ma.id); }
-        for (const kid of fields.filter((x) => x.parentId === nd.id)) await saveNode(kid, fa.id);
+      // 1) Aree (famiglie), i padri prima dei figli. Un campo creato mentre un altro
+      //    salvataggio era in corso ha già il suo id in fieldToAreaRef.
+      // (Se intanto si è aperto un altro progetto valgono solo gli id scritti sui campi.)
+      const same = openPidRef.current === pid;
+      const known = same ? fieldToAreaRef.current : new Map<number, number>();
+      const nodes: Parameters<typeof api.saveTree>[1]["areas"] = [];
+      const sent = new Set<number>();
+      const saveNode = (nd: Field, parent?: number) => {
+        if (sent.has(nd.id)) return; sent.add(nd.id);
+        nodes.push({ ref: nd.id, id: nd.savedId ?? known.get(nd.id), parent_ref: parent, name: nd.name, geojson: nd.geom,
+          area_ha: Math.round(ringAreaHa(nd.geom.coordinates)), kind: parent == null ? "field" : "field-child" });
+        for (const mm of nd.macros ?? []) nodes.push({ ref: mm.id, id: mm.savedId ?? known.get(mm.id), parent_ref: nd.id, name: mm.name, geojson: mm.geom, area_ha: Math.round(mm.area_ha), kind: "macro" });
+        for (const kid of fields.filter((x) => x.parentId === nd.id)) saveNode(kid, nd.id);
       };
-      for (const root of fields.filter((f) => f.parentId == null)) await saveNode(root, null);
-      const ownerArea = (o?: number) => (o != null && fieldToArea.has(o) ? fieldToArea.get(o)! : null);
+      for (const root of fields.filter((f) => f.parentId == null)) saveNode(root);
+      // riferimento al campo: il server lo sostituisce con l'id dell'area
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const ownerArea = (o?: number): any => (o != null && sent.has(o) ? `@ref:${o}` : null);
+      const layersOut: Parameters<typeof api.saveTree>[1]["layers"] = [];
 
-      // 2) Crea i NUOVI layer (solo i tipi con dati). Il pivot per ultimo perché è
-      //    il più pesante: se fallisse, il vecchio è ancora tutto al suo posto.
-      if (canals.length) newLayerIds.push((await api.createLayer({ project_id: pid, kind: "canals", name: t("Canali"), data: { items: canals.map((c) => ({ ...c, ownerArea: ownerArea(c.owner) })) } })).id);
-      if (roads.length) newLayerIds.push((await api.createLayer({ project_id: pid, kind: "roads", name: t("Strade"), data: { items: roads.map((r) => ({ ...r, ownerArea: ownerArea(r.owner) })) } })).id);
-      if (watercourses.length) newLayerIds.push((await api.createLayer({ project_id: pid, kind: "waters", name: t("Invasi/corsi d'acqua"), data: { items: watercourses.map((w) => ({ ...w, ownerArea: ownerArea(w.owner) })), surface: waterSurface, meta: waterMeta } })).id);
+      // 2) Livelli (solo i tipi con dati).
+      if (canals.length) layersOut.push({ kind: "canals", name: t("Canali"), data: { items: canals.map((c) => ({ ...c, ownerArea: ownerArea(c.owner) })) } });
+      if (roads.length) layersOut.push({ kind: "roads", name: t("Strade"), data: { items: roads.map((r) => ({ ...r, ownerArea: ownerArea(r.owner) })) } });
+      if (watercourses.length) layersOut.push({ kind: "waters", name: t("Invasi/corsi d'acqua"), data: { items: watercourses.map((w) => ({ ...w, ownerArea: ownerArea(w.owner) })), surface: waterSurface, meta: waterMeta } });
 
-      const styles: Record<number, { color?: string; fillColor?: string; fillOpacity?: number }> = {};
-      const levels: Record<number, string> = {};
-      const scores: Record<number, number> = {};
-      const hiddenFields: Record<number, boolean> = {};
-      const hiddenPivots: Record<number, boolean> = {};
-      const hiddenPipes: Record<number, boolean> = {};
-      const folders: Record<number, string> = {};
-      const excls: Record<number, { name: string; geom: Polygon }[]> = {};
+      const styles: Record<string, { color?: string; fillColor?: string; fillOpacity?: number }> = {};
+      const levels: Record<string, string> = {};
+      const scores: Record<string, number> = {};
+      const hiddenFields: Record<string, boolean> = {};
+      const hiddenPivots: Record<string, boolean> = {};
+      const hiddenPipes: Record<string, boolean> = {};
+      const folders: Record<string, string> = {};
+      const excls: Record<string, { name: string; geom: Polygon }[]> = {};
       for (const f of fields) {
-        const aid = fieldToArea.get(f.id); if (aid == null) continue;
+        if (!sent.has(f.id)) continue; const aid = `@ref:${f.id}`;
         if (f.style) styles[aid] = f.style;
         if (f.level) levels[aid] = f.level;
         if (f.score != null) scores[aid] = f.score;
@@ -3713,10 +3667,10 @@ export default function Page() {
         if (f.folder && f.parentId == null) folders[aid] = f.folder;
         if (f.excl?.length) excls[aid] = f.excl;
       }
-      for (const fid of hiddenPivotFields) { const aid = fieldToArea.get(fid); if (aid != null) hiddenPivots[aid] = true; }
-      for (const fid of hiddenPipeFields) { const aid = fieldToArea.get(fid); if (aid != null) hiddenPipes[aid] = true; }
+      for (const fid of hiddenPivotFields) if (sent.has(fid)) hiddenPivots[`@ref:${fid}`] = true;
+      for (const fid of hiddenPipeFields) if (sent.has(fid)) hiddenPipes[`@ref:${fid}`] = true;
       const hasStyle = !!(Object.keys(styles).length || Object.keys(levels).length || Object.keys(scores).length || Object.keys(hiddenFields).length || Object.keys(hiddenPivots).length || Object.keys(hiddenPipes).length || Object.keys(folders).length || Object.keys(excls).length);
-      if (hasStyle) newLayerIds.push((await api.createLayer({ project_id: pid, kind: "styles", name: t("Stili"), data: { byArea: styles, levels, scores, hiddenFields, hiddenPivots, hiddenPipes, folders, excl: excls } })).id);
+      if (hasStyle) layersOut.push({ kind: "styles", name: t("Stili"), data: { byArea: styles, levels, scores, hiddenFields, hiddenPivots, hiddenPipes, folders, excl: excls } });
 
       if (pivots.length) {
         const mp = pivots.map((p) => ({ ...p, field: ownerArea(p.field) ?? undefined }));
@@ -3725,12 +3679,11 @@ export default function Page() {
         // portata calcolata di ogni pivot (l/s): la mostra il link di sola lettura
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         pfc.features.forEach((ft: any, i: number) => { if (i < mp.length && ft.properties?.kind === "pivot") ft.properties.q_ls = Math.round(pivotFlow(pivots[i]) * 10) / 10; });
-        newLayerIds.push((await api.createLayer({ project_id: pid, kind: "pivots", name: t("Pivot"), data: { geojson: pfc, meta: guided?.meta ?? { n_pivots: pivots.length } } })).id);
+        layersOut.push({ kind: "pivots", name: t("Pivot"), data: { geojson: pfc, meta: guided?.meta ?? { n_pivots: pivots.length } } });
       }
 
-      // 3) Ora che TUTTO il nuovo è salvato, elimina il vecchio. I layer si
-      //    rimpiazzano solo per i tipi effettivamente riscritti: così un tipo
-      //    momentaneamente vuoto in memoria NON cancella quello salvato.
+      // 3) I livelli si rimpiazzano solo per i tipi effettivamente riscritti: così un
+      //    tipo momentaneamente vuoto in memoria NON cancella quello salvato.
       const rewritten = new Set<string>();
       const em = emptiedRef.current;
       if (canals.length || em.has("canals")) { rewritten.add("canals"); rewritten.add("canal"); }
@@ -3738,48 +3691,39 @@ export default function Page() {
       if (watercourses.length || em.has("waters")) rewritten.add("waters");
       if (hasStyle) rewritten.add("styles");
       if (pivots.length || em.has("pivots")) rewritten.add("pivots");
-      // Si rilegge lo stato ATTUALE del server invece di fidarsi della fotografia
-      // iniziale: si tiene solo quello appena creato e si elimina tutto il resto.
-      // Così un eventuale doppione rimasto da prima sparisce al primo salvataggio.
-      const keepA = new Set(newAreaIds), keepL = new Set(newLayerIds);
-      const [curAreas, curLayers] = await Promise.all([api.listAreas(pid), api.listLayers(pid)]);
-      for (const l of curLayers) if (rewritten.has(l.kind) && !keepL.has(l.id)) { try { await api.deleteLayer(l.id); } catch { /* ignora */ } }
-      const stale = curAreas.filter((a) => !keepA.has(a.id));
-      const byId = new Map(curAreas.map((a) => [a.id, a] as const));
-      const depth = (a: typeof curAreas[number]) => { let d = 0; let cur: typeof curAreas[number] | undefined = a; while (cur?.parent_area_id != null && d < 30) { d++; cur = byId.get(cur.parent_area_id); } return d; };
-      for (const a of stale.sort((x, y) => depth(y) - depth(x))) { try { await api.deleteArea(a.id); } catch { /* ignora */ } }
+      const { ids } = await api.saveTree(pid, { areas: nodes, layers: layersOut, replace_kinds: [...rewritten], known: same ? [...knownAreasRef.current] : [] });
+      // progetto cambiato nel frattempo: il salvataggio è fatto, ma lo stato in memoria è di un altro
+      if (openPidRef.current !== pid) return true;
+      const fieldToArea = new Map<number, number>(Object.entries(ids).map(([k, v]) => [Number(k), v]));
+      fieldToAreaRef.current = fieldToArea;   // anche per la config dei link di condivisione
+      for (const v of fieldToArea.values()) knownAreasRef.current.add(v);
 
-      fieldToAreaRef.current = fieldToArea;   // per costruire la config dei link di condivisione
-      // Le aree si ricreano a ogni salvataggio (id nuovi): i sistemi salvati sui
-      // campi (chiave a<id area>) seguono il loro campo.
-      // anche la progettazione dei campi segue il suo campo
-      setFieldPlans((ds) => Object.fromEntries(Object.entries(ds).map(([k, d]) => {
-        const f = fields.find((x) => sysKey(x) === k); const aid = f ? fieldToArea.get(f.id) : undefined;
-        return [aid != null ? `a${aid}` : k, d];
-      })));
-      // e l'antibrina
-      setFrostDesigns((ds) => Object.fromEntries(Object.entries(ds).map(([k, d]) => {
-        const f = fields.find((x) => sysKey(x) === k); const aid = f ? fieldToArea.get(f.id) : undefined;
-        return [aid != null ? `a${aid}` : k, d];
-      })));
-      setSysDesigns((ds) => {
-        const out: typeof ds = {};
-        for (const [k, d] of Object.entries(ds)) {
-          const f = fields.find((x) => sysKey(x) === k);
-          const aid = f ? fieldToArea.get(f.id) : undefined;
-          out[aid != null ? `a${aid}` : k] = d;
-        }
+      // Un campo nuovo passa dalla chiave provvisoria (f<n>) a quella definitiva:
+      // colture, filari, sistemi e analisi salvati sul campo lo seguono.
+      const mv = new Map<string, string>();
+      for (const n of nodes) {
+        const aid = ids[n.ref]; if (aid == null) continue;
+        mv.set(`f${n.ref}`, `a${aid}`);
+        if (n.id != null && n.id !== aid) mv.set(`a${n.id}`, `a${aid}`);
+      }
+      const rekey = (crop: boolean) => <T,>(ds: Record<string, T>): Record<string, T> => {
+        const to = (k: string) => { const v = mv.get(crop && /^\d+$/.test(k) ? `a${k}` : k); return v && crop ? v.slice(1) : v; };
+        if (!Object.keys(ds).some((k) => to(k))) return ds;
+        const out: Record<string, T> = {};
+        for (const [k, d] of Object.entries(ds)) if (!to(k)) out[k] = d;
+        for (const [k, d] of Object.entries(ds)) { const v = to(k); if (v) out[v] = d; }
         return out;
-      });
-      setFields((fs) => fs.map((x) => fieldToArea.has(x.id) ? { ...x, savedId: fieldToArea.get(x.id) } : x));
+      };
+      setFieldPlans(rekey(false)); setFrostDesigns(rekey(false)); setSysDesigns(rekey(false)); setSoilStudy(rekey(false));
+      setFieldCrops(rekey(true)); setCropSeason(rekey(true));
+      setFields((fs) => fs.map((x) => !fieldToArea.has(x.id) ? x : { ...x, savedId: fieldToArea.get(x.id),
+        ...(x.macros ? { macros: x.macros.map((m) => fieldToArea.has(m.id) ? { ...m, savedId: fieldToArea.get(m.id) } : m) } : {}) }));
       await Promise.all([refreshAreas(pid), refreshLayers(pid)]);
       setAutosave("saved");
       if (!silent) setMsg(t("Progetto salvato ✓ ({n} campi, {c} canali, {s} strade, {w} invasi, {p} pivot)", { n: fields.filter((f) => f.parentId == null).length, c: canals.length, s: roads.length, w: watercourses.length, p: pivots.length }));
       return true;
     } catch (e) {
-      // Rollback del nuovo parziale: il salvataggio precedente resta intatto.
-      for (const id of newLayerIds) { try { await api.deleteLayer(id); } catch { /* */ } }
-      for (const id of [...newAreaIds].reverse()) { try { await api.deleteArea(id); } catch { /* */ } }
+      // Il server non ha cambiato niente: il salvataggio precedente resta intatto.
       setAutosave("error"); if (!silent) showErr(e); else console.error(e); return false;
     } finally { if (!silent) setBusy(""); }
   }
@@ -12616,7 +12560,7 @@ export default function Page() {
     const b = cropList(cr?.base);
     if (b.length) setFarmCrops(b);
     const fc: Record<string, string[]> = {};
-    for (const [k, v] of Object.entries(cr?.fields && typeof cr.fields === "object" ? cr.fields : {})) { const l = cropList(v); if (l.length) fc[k] = l; }
+    for (const [k, v] of Object.entries(cr?.fields && typeof cr.fields === "object" ? cr.fields : {})) { const l = cropList(v); if (l.length && !/^f\d+$/.test(k)) fc[k] = l; }   // f<n>: campo mai salvato di una sessione passata
     setFieldCrops(fc);
   }
   function applyFonte(fo: Record<string, unknown>) {
@@ -12790,7 +12734,7 @@ export default function Page() {
     const cs = (st as { crop_season?: Record<string, { s: number; n: number }> }).crop_season;
     setCropSeason(cs && typeof cs === "object" ? cs : {});
     const fpl = (st as { field_plans?: Record<string, FieldPlan> }).field_plans;
-    setFieldPlans(fpl && typeof fpl === "object" ? Object.fromEntries(Object.entries(fpl).filter(([, v]) => v && TREE[v.crop])) : {});
+    setFieldPlans(fpl && typeof fpl === "object" ? Object.fromEntries(Object.entries(fpl).filter(([k, v]) => !/^f\d+$/.test(k) && v && TREE[v.crop])) : {});
     const edg = (st as { edge?: { on?: boolean; windbreak?: boolean; sat?: { date: string; by: Record<string, (number | null)[]> } | null } }).edge;
     setEdgeOn(edg?.on ?? true); setWindbreak(!!edg?.windbreak); setEdgeSat(edg?.sat && typeof edg.sat === "object" && edg.sat.by ? edg.sat : null);
     const sst = (st as { soil_study?: Record<string, SoilStudy> }).soil_study;
