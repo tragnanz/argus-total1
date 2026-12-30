@@ -3625,6 +3625,7 @@ const EN: Dict = {
   "Terra dello scavo riusata nel rilevato": "Dug earth reused in the embankment",
   "Terra scavata in avanzo da sistemare": "Surplus dug earth to place",
   "Terra da cava fuori dall'invaso, in banco": "Borrow earth outside the reservoir, in bank",
+  "Soia": "Soybean",
 };
 
 const FR: Dict = {
@@ -7212,6 +7213,7 @@ const FR: Dict = {
   "Terra dello scavo riusata nel rilevato": "Terre du creusement réutilisée dans le remblai",
   "Terra scavata in avanzo da sistemare": "Terre creusée en excédent à mettre en dépôt",
   "Terra da cava fuori dall'invaso, in banco": "Terre d'emprunt hors de la retenue, en place",
+  "Soia": "Soja",
 };
 
 const ES: Dict = {
@@ -10799,6 +10801,7 @@ const ES: Dict = {
   "Terra dello scavo riusata nel rilevato": "Tierra de la excavación reutilizada en el terraplén",
   "Terra scavata in avanzo da sistemare": "Tierra excavada sobrante a colocar",
   "Terra da cava fuori dall'invaso, in banco": "Tierra de préstamo fuera del embalse, en banco",
+  "Soia": "Soja",
 };
 
 const PT: Dict = {
@@ -14386,6 +14389,7 @@ const PT: Dict = {
   "Terra dello scavo riusata nel rilevato": "Terra da escavação reutilizada no aterro",
   "Terra scavata in avanzo da sistemare": "Terra escavada excedente a arrumar",
   "Terra da cava fuori dall'invaso, in banco": "Terra de empréstimo fora da albufeira, no local",
+  "Soia": "Soja",
 };
 
 const RO: Dict = {
@@ -17975,6 +17979,7 @@ const RO: Dict = {
   "Terra dello scavo riusata nel rilevato": "Pământ din săpătură refolosit în rambleu",
   "Terra scavata in avanzo da sistemare": "Pământ săpat în exces de depozitat",
   "Terra da cava fuori dall'invaso, in banco": "Pământ de împrumut din afara lacului, în situ",
+  "Soia": "Soia",
 };
 
 const KK: Dict = {
@@ -21564,6 +21569,7 @@ const KK: Dict = {
   "Terra dello scavo riusata nel rilevato": "Қазылған топырақ үйіндіге қайта пайдаланылады",
   "Terra scavata in avanzo da sistemare": "Орналастырылатын артық қазылған топырақ",
   "Terra da cava fuori dall'invaso, in banco": "Қоймадан тыс карьер топырағы, табиғи күйінде",
+  "Soia": "Соя",
 };
 
 const AR: Dict = {
@@ -25151,6 +25157,7 @@ const AR: Dict = {
   "Terra dello scavo riusata nel rilevato": "تربة الحفر المعاد استخدامها في الردم",
   "Terra scavata in avanzo da sistemare": "تربة محفورة فائضة يجب التخلص منها",
   "Terra da cava fuori dall'invaso, in banco": "تربة اقتراض من خارج الخزان، في مكانها",
+  "Soia": "فول الصويا",
 };
 
 const ZH: Dict = {
@@ -28740,6 +28747,7 @@ const ZH: Dict = {
   "Terra dello scavo riusata nel rilevato": "开挖土方回用于坝体",
   "Terra scavata in avanzo da sistemare": "需堆放的多余开挖土方",
   "Terra da cava fuori dall'invaso, in banco": "库外取土（自然方）",
+  "Soia": "大豆",
 };
 
 const HU: Dict = {
@@ -32329,6 +32337,7 @@ const HU: Dict = {
   "Terra dello scavo riusata nel rilevato": "A kotrásból a töltésbe visszaépített föld",
   "Terra scavata in avanzo da sistemare": "Elhelyezendő többlet kotrási föld",
   "Terra da cava fuori dall'invaso, in banco": "Tározón kívüli anyagnyerőhely, termett állapotban",
+  "Soia": "Szója",
 };
 
 const ID: Dict = {
@@ -35918,6 +35927,7 @@ const ID: Dict = {
   "Terra dello scavo riusata nel rilevato": "Tanah galian yang dipakai ulang untuk timbunan",
   "Terra scavata in avanzo da sistemare": "Kelebihan tanah galian yang harus ditempatkan",
   "Terra da cava fuori dall'invaso, in banco": "Tanah timbunan dari luar waduk, asli",
+  "Soia": "Kedelai",
 };
 
 const DE: Dict = {
@@ -39501,6 +39511,7 @@ const DE: Dict = {
   "Terra dello scavo riusata nel rilevato": "Im Damm wiederverwendeter Aushub",
   "Terra scavata in avanzo da sistemare": "Überschüssiger Aushub zum Einbauen",
   "Terra da cava fuori dall'invaso, in banco": "Entnahmeerde außerhalb des Speichers, gewachsen",
+  "Soia": "Sojabohne",
 };
 
 const PL: Dict = {
@@ -43086,6 +43097,7 @@ const PL: Dict = {
   "Terra dello scavo riusata nel rilevato": "Ziemia z wykopu użyta ponownie w nasypie",
   "Terra scavata in avanzo da sistemare": "Nadmiar wykopanej ziemi do zagospodarowania",
   "Terra da cava fuori dall'invaso, in banco": "Grunt z ukopu poza zbiornikiem, w stanie rodzimym",
+  "Soia": "Soja",
 };
 
 const BG: Dict = {
@@ -46671,6 +46683,7 @@ const BG: Dict = {
   "Terra dello scavo riusata nel rilevato": "Пръст от изкопа, използвана в насипа",
   "Terra scavata in avanzo da sistemare": "Излишна изкопана пръст за разполагане",
   "Terra da cava fuori dall'invaso, in banco": "Земен материал извън язовира, в масив",
+  "Soia": "Соя",
 };
 
 const RU: Dict = {
@@ -50256,6 +50269,7 @@ const RU: Dict = {
   "Terra dello scavo riusata nel rilevato": "Грунт выемки, использованный в насыпи",
   "Terra scavata in avanzo da sistemare": "Излишек вынутого грунта для размещения",
   "Terra da cava fuori dall'invaso, in banco": "Карьерный грунт вне водохранилища, в плотном теле",
+  "Soia": "Соя",
 };
 
 const AF: Dict = {
@@ -53841,6 +53855,7 @@ const AF: Dict = {
   "Terra dello scavo riusata nel rilevato": "Uitgegrawe grond hergebruik in die wal",
   "Terra scavata in avanzo da sistemare": "Oorskot uitgegrawe grond om te plaas",
   "Terra da cava fuori dall'invaso, in banco": "Leengrond buite die dam, in situ",
+  "Soia": "Sojabone",
 };
 
 const MS: Dict = {
@@ -57426,6 +57441,7 @@ const MS: Dict = {
   "Terra dello scavo riusata nel rilevato": "Tanah korekan diguna semula dalam tambakan",
   "Terra scavata in avanzo da sistemare": "Lebihan tanah korekan untuk diletakkan",
   "Terra da cava fuori dall'invaso, in banco": "Tanah pinjam dari luar takungan, in situ",
+  "Soia": "Kacang soya",
 };
 
 const VI: Dict = {
@@ -61011,6 +61027,7 @@ const VI: Dict = {
   "Terra dello scavo riusata nel rilevato": "Đất đào được dùng lại để đắp đập",
   "Terra scavata in avanzo da sistemare": "Đất đào thừa cần xử lý",
   "Terra da cava fuori dall'invaso, in banco": "Đất mỏ ngoài lòng hồ, nguyên khối",
+  "Soia": "Đậu tương",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

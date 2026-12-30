@@ -23,6 +23,7 @@ type Curve = { label: string; sow: number; L: [number, number, number, number]; 
 export const CLIMATE_CROPS: Record<string, Curve> = {
   mais: { label: "Mais", sow: 4, L: [30, 40, 50, 30], kc: [0.3, 1.2, 0.35], root: 1.0 },
   cereali: { label: "Cereali", sow: 10, L: [30, 140, 40, 30], kc: [0.4, 1.15, 0.4], root: 1.2 },
+  soia: { label: "Soia", sow: 4, L: [20, 30, 60, 25], kc: [0.4, 1.15, 0.5], root: 1.0 },
   medica: { label: "Erba medica", sow: 4, L: [10, 20, 160, 20], kc: [0.4, 1.15, 1.05], root: 1.5 },
   ortive: { label: "Ortive", sow: 5, L: [30, 40, 45, 30], kc: [0.6, 1.15, 0.8], root: 0.8 },
   canna: { label: "Canna da zucchero", sow: 3, L: [30, 50, 180, 105], kc: [0.4, 1.25, 0.75], root: 1.2 },

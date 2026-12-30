@@ -35,7 +35,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.369";
+const REV = "v0.6.370";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -73,6 +73,7 @@ const CROP_LIST: { key: string; label: string; kc: number; tree?: boolean }[] = 
   { key: "canna", label: "Canna da zucchero", kc: 1.25 },
   { key: "mais", label: "Mais", kc: 1.2 },
   { key: "medica", label: "Erba medica", kc: 1.15 },
+  { key: "soia", label: "Soia", kc: 1.15 },                       // FAO-56: Kc mid 1,15
   { key: "cereali", label: "Cereali", kc: 1.15 },
   { key: "ortive", label: "Ortive", kc: 1.05 },
   { key: "vite_vino", label: "Vite da vino (spalliera)", kc: 0.7, tree: true },
@@ -231,6 +232,7 @@ const SOIL_ROWS: { k: string; label: string; dig: number; cls?: (v: number) => [
 // insediano peggio, cioè nelle zone povere). Solo un consiglio, ±15 % al massimo.
 const SEED: Record<string, { base: number; unit: string; dir: 1 | -1 }> = {
   mais: { base: 8.0, unit: "semi/m²", dir: 1 }, cereali: { base: 400, unit: "semi/m²", dir: -1 }, medica: { base: 30, unit: "kg/ha", dir: -1 },
+  soia: { base: 40, unit: "semi/m²", dir: -1 },
 };
 const SOIL_UNIT: Record<string, string> = { "g/kg": " g/kg", ppm: " ppm", "cmol(+)/kg": " cmol/kg", "%": " %", cm: " cm", "": "" };
 function soilWarnings(p: Record<string, api.SoilStat>): string[] {
@@ -8112,7 +8114,7 @@ export default function Page() {
           { p: tx("Le colture con fabbisogno minore lavorano con turni più brevi o con dosi ridotte; l'alternanza delle colture distribuisce la domanda d'acqua nel corso della stagione e riduce i picchi sulla rete.") },
         ] });
         // 5 — Metodologia di stima dell'evapotraspirazione
-        const KC_STAGE: Record<string, [number, number, number]> = { canna: [0.4, 1.25, 0.75], mais: [0.3, 1.2, 0.6], medica: [0.4, 1.15, 1.1], cereali: [0.3, 1.15, 0.4], ortive: [0.6, 1.05, 0.9], altro: [0.5, 1.1, 0.8] };
+        const KC_STAGE: Record<string, [number, number, number]> = { canna: [0.4, 1.25, 0.75], mais: [0.3, 1.2, 0.6], medica: [0.4, 1.15, 1.1], soia: [0.4, 1.15, 0.5], cereali: [0.3, 1.15, 0.4], ortive: [0.6, 1.05, 0.9], altro: [0.5, 1.1, 0.8] };
         ch.push({ title: tx("Metodologia di stima dell'evapotraspirazione"), blocks: [
           { p: tx("Il fabbisogno idrico delle colture è stimato con la metodologia FAO-56, riferimento internazionale per la pianificazione irrigua. L'evapotraspirazione di riferimento (ET₀) esprime la domanda climatica dell'atmosfera ed è calcolata con l'equazione di Penman-Monteith, che integra temperatura, umidità, vento e radiazione solare. L'evapotraspirazione della coltura si ottiene come ETc = ET₀ × Kc, con coefficienti colturali che seguono le fasi di sviluppo: iniziale, di sviluppo, di piena copertura e finale.") },
           ...(eto ? [{ p: tx("I dati meteorologici sono i normali climatici mensili {src} nel punto del sito: temperatura massima e minima a 2 m, umidità relativa, velocità del vento a 2 m, radiazione solare globale e precipitazione. Per ogni mese l'ET₀ è calcolata con l'equazione FAO-56 Penman-Monteith:", { src: srcClim }) },
@@ -11574,7 +11576,7 @@ export default function Page() {
       </div>);
   }
   // Consumo d'acqua della coltura del campo: giorno, settimana e stagione dal clima del sito (ET₀ × Kc − pioggia utile) / efficienza
-  const SEASON_LEN: Record<string, number> = { canna: 12, mais: 5, medica: 8, cereali: 5, ortive: 4, nocciolo: 6, noce: 6, melo: 6, mango: 6, ananas: 12 };
+  const SEASON_LEN: Record<string, number> = { canna: 12, mais: 5, medica: 8, cereali: 5, soia: 4, ortive: 4, nocciolo: 6, noce: 6, melo: 6, mango: 6, ananas: 12 };
   const [cropSeason, setCropSeason] = useState<Record<string, { s: number; n: number }>>({});
   const siteClimMonthly = () => (siteClimNow?.eto_month_mm?.length === 12 ? siteClimNow : null) ?? (fields.map((x) => (x.lay as { climate?: { eto_month_mm?: number[]; rain_month_mm?: number[] } } | null | undefined)?.climate)
     .find((x) => x && x.eto_month_mm?.length === 12 && x.rain_month_mm?.length === 12) as { eto_month_mm: number[]; rain_month_mm: number[]; source?: string } | undefined) ?? null;
