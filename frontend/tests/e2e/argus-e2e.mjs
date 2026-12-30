@@ -184,7 +184,7 @@ try {
   await page.locator('.seg-item:has-text("Motore diesel")').first().click(); await page.waitForTimeout(2500);
   const pd = await section();
   ok(/motore diesel [\d.,]+ kW · [\d.,]+ giri\/min/.test(pd), "Pompaggio: motopompa diesel con potenza e giri");
-  ok(!/alimentazione · (?!P\d)/.test(pd) && /alimentazione · P1/.test(pd), "Pompaggio: linee elettriche solo per i pivot, non per le motopompe");
+  ok(!/alimentazione · (?![A-Z]+\d)/.test(pd) && /alimentazione · [A-Z]+\d+/.test(pd), "Pompaggio: linee elettriche solo per i pivot, non per le motopompe");
   await page.locator('[title="Esporta"], button:has-text("Esporta")').first().click(); await page.waitForTimeout(800);
   const cd = await readJson(await download(() => page.locator('button:has-text("Esporta per Ceres")').click()));
   const pumpF = (cd.planimetria?.elementi?.features ?? []).find((f) => f.properties?.sottotipo === "pump");
@@ -262,7 +262,7 @@ try {
   }
   // Pivot solari: scheda a destra, P1 a pannelli → moduli sulla mappa, niente cavo per P1, campo FV nel computo
   await page.locator('button[title="PV"]').first().click(); await page.waitForTimeout(800);
-  await page.locator('section:not([hidden]) label:has-text("P1") input[type="checkbox"]').first().check(); await page.waitForTimeout(1500);
+  await page.locator('section:not([hidden]) label').filter({ hasText: /\b[A-Z]{1,2}\d+\b/ }).locator('input[type="checkbox"]').first().check(); await page.waitForTimeout(1500);
   const solTxt = await section();
   const mods = await page.locator('path[fill="#1e3a8a"]').count();
   ok(/kWp/.test(solTxt) && /pivot solari/i.test(solTxt) && mods >= 4, `Pivot solari: P1 a pannelli, ${mods} moduli disegnati accanto al centro`);
@@ -279,7 +279,7 @@ try {
   const v2 = (await isVis(".solar-tag")) && (await isVis("path.solar-mod"));
   ok(v0 && !v1 && v2, `Vista mappa: pannelli FV ed etichette kWp attivabili dal pannello di sinistra (${v0}/${v1}/${v2} · ${await page.locator("path.solar-mod").count()} moduli · body ${await page.evaluate(() => document.body.className)})`);
   const kw0 = /([\d,]+) kW →/.exec(await section())?.[1];
-  const gunBox = page.locator('section:not([hidden]) li:has(b:text-is("P1")) label:has-text("Irrigatore finale") input').first();
+  const gunBox = page.locator('section:not([hidden]) li:has(b:text-matches("^[A-Z]{1,2}\\d+$")) label:has-text("Irrigatore finale") input').first();
   await gunBox.setChecked(!(await gunBox.isChecked())); await page.waitForTimeout(800);
   const kw1 = /([\d,]+) kW →/.exec(await section())?.[1];
   await gunBox.setChecked(!(await gunBox.isChecked())); await page.waitForTimeout(800);

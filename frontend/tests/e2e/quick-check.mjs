@@ -254,7 +254,7 @@ try {
     const i2 = await page.locator("[data-pipe-info]").innerText();
     ok(new RegExp(`DN ${big} `).test(i1) && hfOf(i1) < hfOf(i0) && new RegExp(`DN ${dn0} `).test(i2), `DN a mano: ${i0.split(" · v")[0]} perdite ${hfOf(i0)} m → DN ${big} perdite ${hfOf(i1)} m → automatico DN ${(i2.match(/DN (\d+)/) || [])[1]}`);
   } else ok(false, "Scelta del diametro assente nella scheda della tubazione");
-  ok(!!ptOnPipe && /Tubazione · selezionato/.test(selTxt), `Clic sul tubo: ${(selTxt.match(/(Tubazione|Pivot P\d+) · selezionato/) || ["nessuna selezione"])[0]}`);
+  ok(!!ptOnPipe && /Tubazione · selezionato/.test(selTxt), `Clic sul tubo: ${(selTxt.match(/(Tubazione|Pivot [A-Z]+\d+) · selezionato/) || ["nessuna selezione"])[0]}`);
   await page.keyboard.press("Escape"); await page.waitForTimeout(300);
   // pivot selezionato: maniglie del raggio, Ctrl+C / Ctrl+V
   await page.locator('button[title="Impianti"]').first().click(); await page.waitForTimeout(800);
@@ -288,7 +288,7 @@ try {
       await page.mouse.move(gb.x + gb.width / 2 + 4, gb.y + gb.height / 2 + 4, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(500);
     }
     const sm = await page.locator("body").innerText();
-    ok(nS === 2 && !!gb && /Pivot P\d+: (irrigatore finale|settore)/.test(sm), `Settore e gittata sul singolo: rombi ${nS}, triangolo ${gb ? "sì" : "no"} · ${(sm.match(/Pivot P\d+: (irrigatore|settore)[^\n]*/) || ["-"])[0]}`);
+    ok(nS === 2 && !!gb && /Pivot [A-Z]+\d+: (irrigatore finale|settore)/.test(sm), `Settore e gittata sul singolo: rombi ${nS}, triangolo ${gb ? "sì" : "no"} · ${(sm.match(/Pivot [A-Z]+\d+: (irrigatore|settore)[^\n]*/) || ["-"])[0]}`);
     const hs = page.locator('div[style*="nwse-resize"]');
     const nh = await hs.count();
     const hb = nh ? await hs.first().boundingBox() : null;
@@ -297,13 +297,13 @@ try {
       await page.mouse.move(hb.x + hb.width / 2, hb.y - 30, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(500);
     }
     const rm = await page.locator("body").innerText();
-    ok(nh === 4 && /Raggio del pivot P\d+: [\d.,]+ m/.test(rm), `Maniglie raggio: ${nh} · ${(rm.match(/Raggio del pivot P[^\n]*/) || ["-"])[0]}`);
+    ok(nh === 4 && /Raggio del pivot [A-Z]+\d+: [\d.,]+ m/.test(rm), `Maniglie raggio: ${nh} · ${(rm.match(/Raggio del pivot [A-Z]+[^\n]*/) || ["-"])[0]}`);
     const box = await page.locator(".leaflet-container").boundingBox();
     await page.keyboard.press("ControlOrMeta+c"); await page.waitForTimeout(300);
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5); await page.waitForTimeout(200);
     await page.keyboard.press("ControlOrMeta+v"); await page.waitForTimeout(600);
     const pm2 = await page.locator("body").innerText();
-    ok(/Pivot incollato \(P\d+\)/.test(pm2), `Copia/incolla: ${(pm2.match(/Pivot incollato[^\n]*/) || ["-"])[0].slice(0, 60)}`);
+    ok(/Pivot incollato \([A-Z]+\d+\)/.test(pm2), `Copia/incolla: ${(pm2.match(/Pivot incollato[^\n]*/) || ["-"])[0].slice(0, 60)}`);
     await page.screenshot({ path: path.join(SH, "q9_maniglie.png") });
     // Esc toglie la selezione, anche con il cursore in una casella della scheda
     const hBefore = await page.locator('div[style*="nwse-resize"]').count();

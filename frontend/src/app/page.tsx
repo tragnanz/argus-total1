@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.389";
+const REV = "v0.6.390";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1736,6 +1736,24 @@ export default function Page() {
   const [distMode, setDistMode] = useState<"pipes" | "canals" | "mixed">("pipes");
   // Gerarchia pivot: modello modificabile (gruppo → singolo) derivato dal risultato.
   const [pivots, setPivots] = useState<PivotItem[]>([]);
+  // Codice dei pivot a file: lettera per la fila (da nord a sud) e numero da ovest a est (A1, A2, B1…). Due pivot sono
+  // nella stessa fila se i centri distano in latitudine meno di metà del raggio più piccolo.
+  const pvCodes = useMemo(() => {
+    const idx = pivots.map((p, k) => ({ p, k })).sort((a, b) => b.p.lat - a.p.lat);
+    const rows: { lat: number; tol: number; items: typeof idx }[] = [];
+    for (const it of idx) {
+      const tol = (Math.max(20, it.p.r) * 0.5) / 110540;
+      const row = rows.find((r) => Math.abs(r.lat - it.p.lat) <= Math.min(r.tol, tol));
+      if (row) { row.items.push(it); row.lat = row.items.reduce((a, x) => a + x.p.lat, 0) / row.items.length; }
+      else rows.push({ lat: it.p.lat, tol, items: [it] });
+    }
+    rows.sort((a, b) => b.lat - a.lat);
+    const letter = (n: number) => { let s = ""; n += 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+    const out: string[] = Array(pivots.length).fill("");
+    rows.forEach((r, ri) => r.items.sort((a, b) => a.p.lng - b.p.lng).forEach((it, j) => { out[it.k] = `${letter(ri)}${j + 1}`; }));
+    return out;
+  }, [pivots]);
+  const pvCode = (k: number) => pvCodes[k] || `P${k + 1}`;
   const [pivotLines, setPivotLines] = useState<PipeLine[]>([]);
   // Parametri idraulici di progetto (il singolo pivot può avere i suoi).
   // ---- Irrigazione: il fabbisogno decide la portata di OGNI pivot ----
@@ -4075,7 +4093,7 @@ export default function Page() {
     const visIdx = pivots.map((_, k) => k).filter((k) => !hiddenPivotFields.has(pivots[k].field ?? -1));
     const fed = fedPivotKeys(pivotLines);
     const visP = visIdx.map((k) => ({ ...pivots[k], unconn: pivotLines.some((l) => l.kind === "pipe") && !fed.has(pKey(pivots[k])),
-      label: pivotLabels ? `${nPhases > 1 && phaseColors ? `F${pivots[k].phase ?? 1} · ` : ""}${uHa(pvAreaM2(pivots[k]) / 10000, 1)}<br>${fmt(Math.round(pivotFlow(pivots[k])))} l/s` : undefined,
+      label: pivotLabels ? `<b>${pivots[k].label || pvCode(k)}</b><br>${nPhases > 1 && phaseColors ? `F${pivots[k].phase ?? 1} · ` : ""}${uHa(pvAreaM2(pivots[k]) / 10000, 1)}<br>${fmt(Math.round(pivotFlow(pivots[k])))} l/s` : pivots[k].label || pvCode(k),
       phaseColor: nPhases > 1 && phaseColors, ...(pivots[k].solar ? (() => { const sp = solarPolys(pivots[k]), all = sp.flat();
         return { solarPolys: sp, solarTaraR: solarSize(pivots[k]).taraR, solarTag: { lat: all.reduce((a, q) => a + q[0], 0) / all.length, lng: all.reduce((a, q) => a + q[1], 0) / all.length, text: `${fmt(solarSize(pivots[k]).kWp, { maximumFractionDigits: 1 })} kWp` } }; })() : {}) }));
     // Le tubazioni hanno una visibilità propria (oggetto a sé); le altre linee
@@ -4268,7 +4286,7 @@ export default function Page() {
     roadSel === "__src" ? null
     : roadSel != null ? { name: t("Strada"), del: () => { const id = roadSel; endRoadEdit(); setRoads((rs) => rs.filter((r) => r.id !== id)); setMsg(t("Strada eliminata ✓")); } }
     : pipeSel.mode === "single" ? { name: t("Tubazione"), del: deleteSelectedPipe }
-    : pivotSel.mode === "single" && pivots[pivotSel.idx] ? { name: `${t("Pivot")} P${pivotSel.idx + 1}`, del: () => { deleteSelPivot(); setMsg(t("Pivot eliminato ✓")); } }
+    : pivotSel.mode === "single" && pivots[pivotSel.idx] ? { name: `${t("Pivot")} ${pvCode(pivotSel.idx)}`, del: () => { deleteSelPivot(); setMsg(t("Pivot eliminato ✓")); } }
     : fieldPicked && active ? { name: active.name, del: () => { setFieldPicked(false); removeField(active); } }
     : srcPicked && srcPt ? { name: t("Fonte d'acqua e adduttrice"), del: () => {
         setSrcPicked(false); setSrcPt(null); setSrcRoute(null); setSrcShown(null); setSrcElev(null); setMsg(t("Fonte d'acqua eliminata ✓"));
@@ -4563,7 +4581,7 @@ export default function Page() {
     const st = (stations ?? pumpStationsList()).filter((s) => !s.pick?.diesel);
     const loads = [
       ...st.map((s) => ({ pt: s.pt, kW: s.pick ? s.pick.motor * s.nDuty : s.kW, name: s.name })),
-      ...pivots.map((pv, k) => ({ pv, k })).filter((x) => !x.pv.solar).map(({ pv, k }) => ({ pt: [pv.lng, pv.lat], kW: pivotKw(pv), name: `P${k + 1}` })),
+      ...pivots.map((pv, k) => ({ pv, k })).filter((x) => !x.pv.solar).map(({ pv, k }) => ({ pt: [pv.lng, pv.lat], kW: pivotKw(pv), name: pvCode(k) })),
     ].filter((l): l is { pt: number[]; kW: number; name: string } => !!l.pt && l.kW > 0);
     const lines = [...roads.filter((r) => !r.hidden).map((r) => r.coords), ...pivotLines.filter((l) => l.kind === "pipe").map((l) => l.coords)];
     const sig = JSON.stringify([powerPts, loads.map((l) => [l.pt, Math.round(l.kW * 10)]), lines.length, lines.reduce((a, l) => a + l.length, 0), lines[0]?.[0], lvMax]);
@@ -5573,7 +5591,7 @@ export default function Page() {
     if (!st?.z || !geom) return [] as { label: string; sec: ReturnType<typeof vriSectors> }[];
     const dz = new Map(studyRows(st).map((r) => [r.z.zone, r.dose]));
     return pivots.map((pv, i) => ({ pv, i })).filter(({ pv }) => pointInPolygon([pv.lng, pv.lat], geom.coordinates))
-      .map(({ pv, i }) => ({ label: pv.label || `P${i + 1}`, sec: vriSectors(pv, st.z!.features, (z) => dz.get(z) ?? 100) }));
+      .map(({ pv, i }) => ({ label: pv.label || pvCode(i), sec: vriSectors(pv, st.z!.features, (z) => dz.get(z) ?? 100) }));
   }
   // Ruscellamento al bordo dei pivot zona per zona: nella corona esterna (75–100 % del raggio, dove la pioggia
   // istantanea è più forte) si confronta l'acqua di un giro con quella che il suolo della zona assorbe.
@@ -5588,13 +5606,13 @@ export default function Page() {
         const mm = runoffAt(d, infOf.get(z) ?? infiltration), o = acc.get(z) ?? { n: 0, mm: 0 };
         acc.set(z, { n: o.n + 1, mm: Math.max(o.mm, mm) });
       }
-      return { label: pv.label || `P${i + 1}`, zones: [...acc.entries()].map(([zone, v]) => ({ zone, share: v.n / Math.max(1, tot), mm: v.mm, inf: infOf.get(zone) ?? infiltration })).sort((x, y) => x.zone - y.zone) };
+      return { label: pv.label || pvCode(i), zones: [...acc.entries()].map(([zone, v]) => ({ zone, share: v.n / Math.max(1, tot), mm: v.mm, inf: infOf.get(zone) ?? infiltration })).sort((x, y) => x.zone - y.zone) };
     });
   }
   // Prescrizioni in shapefile (WGS84): settori VRI dei pivot e concimazione per zona
   async function exportVriShp() {
     const feats: ShpFeature[] = [];
-    pivots.forEach((pv, i) => { const v = zoneVri.find((x) => x.label === (pv.label || `P${i + 1}`)); if (!v) return;
+    pivots.forEach((pv, i) => { const v = zoneVri.find((x) => x.label === (pv.label || pvCode(i))); if (!v) return;
       for (const sct of v.sec) feats.push({ rings: [[wedge(pv.lat, pv.lng, pv.r, sct.from, sct.to)]], attrs: { PIVOT: v.label, START_DEG: Math.round(sct.from), END_DEG: Math.round(sct.to), ZONE: sct.zone ?? 0, DEPTH_PCT: sct.dose, SPEED_PCT: sct.speed } }); });
     if (!feats.length) return;
     const nm = `${safe(activeFolder ?? active?.name ?? "campo")}_vri`;
@@ -6992,7 +7010,7 @@ export default function Page() {
     pivots.forEach((pv, k) => {
       const ha = pvAreaM2(pv) / 1e4, q = pivotFlow(pv) * 3.6, T = IP ? Tpeak * (pv.r / IP.pv.r) : Tpeak;      // giro proporzionale al raggio
       const key = `${Math.round(ha * 10)}|${Math.round(q)}`, g = groups.get(key);
-      if (g) g.names.push(`P${k + 1}`); else groups.set(key, { names: [`P${k + 1}`], ha, q, T });
+      if (g) g.names.push(pvCode(k)); else groups.set(key, { names: [pvCode(k)], ha, q, T });
     });
     const rows = [...groups.values()].map((g) => {
       const kgN = fert.dose * g.ha, kg = kgN / (fert.n / 100), l = kg / fert.rho;
@@ -7682,7 +7700,7 @@ export default function Page() {
           const deg = Math.min(360, p.deg ?? 360), azc = (p.az ?? 0) + deg / 2, c = spanComposition(p, pivotBrand);
           return { lat: p.lat, lng: p.lng, r: p.r, deg, az: azc, ring: TV.pivotRing(p.lat, p.lng, p.r, deg, azc),
             gunRing: p.gun && p.gun > 0 ? TV.pivotRing(p.lat, p.lng, p.r + p.gun, deg, azc) : null, spans: c?.spans.map((s) => s.len),
-            line1: `P${k + 1} · R ${n0(p.r)} m · ${n0(deg)}° · ${n1(pHa(p))} ha`,
+            line1: `${pvCode(k)} · R ${n0(p.r)} m · ${n0(deg)}° · ${n1(pHa(p))} ha`,
             line2: `${n1(pivotFlow(p) * 3.6)} m³/h · ${n1(pivotPressure(p))} bar${p.solar ? ` · FV ${n1(solarSize(p).kWp)} kWp` : ""}`,
             ...(p.solar ? { pv: solarPolys(p) as LL[][] } : {}) };
         });
@@ -7747,7 +7765,7 @@ export default function Page() {
             pushAp("V", tx("Scarichi invernali (gelo)"), i, Ltot, null);
           }
         }
-        pivots.forEach((p, k) => { const rs = pivotRiser(p); aps.push({ tag: `I${k + 1}`, k: "I", type: tx("Idrovalvola") + ` · P${k + 1}`, dn: `DN${rs.mv}`, run: "—", prog: null, q: [p.lng, p.lat], z: null }); });
+        pivots.forEach((p, k) => { const rs = pivotRiser(p); aps.push({ tag: `I${k + 1}`, k: "I", type: tx("Idrovalvola") + ` · ${pvCode(k)}`, dn: `DN${rs.mv}`, run: "—", prog: null, q: [p.lng, p.lat], z: null }); });
         stations.forEach((st, k) => { if (!st.pt) return;
           const dn = runs.find((r) => r.pts.some((q) => distM(q, st.pt!) < 30))?.dn;
           aps.push({ tag: `NR${k + 1}`, k: "V", type: tx("Valvole di non ritorno") + ` · ${st.name}`, dn: dn ? `Ø${dn}` : "—", run: "—", prog: null, q: st.pt, z: null });
@@ -7774,7 +7792,7 @@ export default function Page() {
         const sh1: TvSheet = { title: tx("Planimetria generale"), fields: fieldsTv, pivots: pivTv,
           lines: [...srcLines, ...runs.map((r) => ({ id: "p" + r.n, pts: r.pts.map(LLf), color: PIPE_C, dash: true, width: 0.6 }))], points: basePts,
           column: [{ title: tx("Impianto"), items: [...pivItems, ...stItems] },
-            ...(pivots.some((p) => p.solar) ? [{ title: tx("Pivot solari"), items: pivots.map((p, k) => (p.solar ? { head: `P${k + 1} · ${n1(solarSize(p).kWp)} kWp`, lines: [`${solarSize(p).n} × ${solarCfg.wp} Wp · ${n1(pivotKw(p))} kW${solarSize(p).batt ? ` · ${solarSize(p).batt} kWh` : ""}`, `${tx("tara")} Ø ${n0(2 * solarSize(p).taraR)} m · ${(solarSize(p).taraM2 / 1e4).toFixed(2)} ha`] } : null)).filter(Boolean) as TvColItem[] }] : []),
+            ...(pivots.some((p) => p.solar) ? [{ title: tx("Pivot solari"), items: pivots.map((p, k) => (p.solar ? { head: `${pvCode(k)} · ${n1(solarSize(p).kWp)} kWp`, lines: [`${solarSize(p).n} × ${solarCfg.wp} Wp · ${n1(pivotKw(p))} kW${solarSize(p).batt ? ` · ${solarSize(p).batt} kWh` : ""}`, `${tx("tara")} Ø ${n0(2 * solarSize(p).taraR)} m · ${(solarSize(p).taraM2 / 1e4).toFixed(2)} ha`] } : null)).filter(Boolean) as TvColItem[] }] : []),
             { title: tx("Tubo sotterraneo"), items: [...byDn.entries()].sort((a, b) => b[0] - a[0]).map(([dn, L]) => ({ head: dn ? `PE100 PN10 Ø${dn}` : tx("Tubo sotterraneo"), lines: [`${n0(L)} m`] })) }],
           cells: cellsBase(tx("Planimetria generale")) };
         // 2 — tubazioni
@@ -7889,7 +7907,7 @@ export default function Page() {
           pivots: pivTv.map((pv, k) => ({ ...pv, fill: PH_RGB[((pivots[k].phase ?? 1) - 1) % PH_RGB.length], line2: `${tx("Fase")} ${pivots[k].phase ?? 1} · ${pv.line2 ?? ""}` })),
           lines: [...srcLines, ...runs.map((r) => ({ id: "p" + r.n, pts: r.pts.map(LLf), color: "#9aa5b1", dash: true, width: 0.45 }))], points: basePts,
           column: [{ title: tx("Fasi di realizzazione"), items: phaseSummary().map((r) => ({ head: `${tx("Fase")} ${r.ph}${r.ph === 1 ? ` (${tx("con le opere comuni")})` : ""}`,
-            lines: [`${r.nPiv} pivot · ${n1(r.ha)} ha · ${n0(r.qLs)} l/s`, pivots.map((p, k) => ((p.phase ?? 1) === r.ph ? `P${k + 1}` : "")).filter(Boolean).join(", ")] })) }],
+            lines: [`${r.nPiv} pivot · ${n1(r.ha)} ha · ${n0(r.qLs)} l/s`, pivots.map((p, k) => ((p.phase ?? 1) === r.ph ? pvCode(k) : "")).filter(Boolean).join(", ")] })) }],
           cells: cellsBase(tx("Fasi di realizzazione")) } : null;
         // 5 — particolari costruttivi tipo
         const NOTES: Record<string, [string, string[]]> = {
@@ -7913,7 +7931,7 @@ export default function Page() {
             pts: (rec?.[4] ?? []) as number[][], q: pk.q, H: pk.H };
         }).filter((it) => it.pts.length >= 2);
         const spanItems = pivots.map((pv, k) => { const c = spanComposition(pv, pivotBrand);
-          return c ? { name: `P${k + 1}`, info: `R ${n0(pv.r)} m · ${c.spans.length} ${tx("campate")} · ${n1(pivotFlow(pv))} l/s · ${n1(pivotPressure(pv))} bar`,
+          return c ? { name: pvCode(k), info: `R ${n0(pv.r)} m · ${c.spans.length} ${tx("campate")} · ${n1(pivotFlow(pv))} l/s · ${n1(pivotPressure(pv))} bar`,
             spans: c.spans.map((sp) => ({ len: sp.len, d: PIPE_TXT[sp.pipe] ?? "", w: PIPE_W[sp.pipe] ?? 0.5 })), oh: c.oh, gun: pv.gun ?? 0 } : null; }).filter(Boolean) as { name: string; info: string; spans: { len: number; d: string; w: number }[]; oh: number; gun: number }[];
         const schDraw: TvDraw[] = [];
         for (let k = 0; k < curveItems.length; k += 4) schDraw.push({ kind: "curve", title: tx("Curve delle pompe e punto di lavoro"), items: curveItems.slice(k, k + 4),
@@ -7923,8 +7941,8 @@ export default function Page() {
         // uniformità dei pivot (una riga per macchina diversa) e pivot solari mese per mese
         const cuRows = new Map<string, string[]>();
         pivots.forEach((pv, k) => { const u = pivotCU(pv); if (!u) return; const key = `${n0(pv.r)}|${n1(u.CU)}|${n0(u.peak)}`;
-          const row = cuRows.get(key); if (row) { row[0] += `, P${k + 1}`; return; }
-          cuRows.set(key, [`P${k + 1}`, n0(pv.r), u.model, String(u.n), n1(u.CU), n1(u.DU), n0(u.peak), tx(cuGrade(u.CU))]); });
+          const row = cuRows.get(key); if (row) { row[0] += `, ${pvCode(k)}`; return; }
+          cuRows.set(key, [pvCode(k), n0(pv.r), u.model, String(u.n), n1(u.CU), n1(u.DU), n0(u.peak), tx(cuGrade(u.CU))]); });
         const cuTech: TvTech[] = cuRows.size ? [{ title: tx("Uniformità di distribuzione dei pivot"), blocks: [{ table: { w: [20, 9, 20, 8, 9, 9, 12, 13],
           cols: [{ t: tx("Pivot") }, { t: "R (m)", a: "r" }, { t: tx("Irrigatori") }, { t: tx("uscite"), a: "r" }, { t: "CU (%)", a: "r" }, { t: "DU (%)", a: "r" }, { t: tx("picco") + " (mm/h)", a: "r" }, { t: tx("Giudizio") }],
           rows: [...cuRows.values()].map((r) => [r[0].length > 40 ? r[0].slice(0, 38) + "…" : r[0], ...r.slice(1)]) } },
@@ -7984,7 +8002,7 @@ export default function Page() {
           pivots.forEach((pv, k) => {
             const c = spanComposition(pv, pivotBrand), dm = c && c.spans.length ? Math.max(...c.spans.map((sp) => PIPE_MM[sp.pipe] ?? 168)) : 0;
             const ctx = { mk: pivotBrand, pp: "fix", prof: "std", tube: dm >= 200 ? 254 : dm > 0 && dm < 160 ? 168 : 203, pivDn: pivotRiser(pv).mv };
-            const key = JSON.stringify(ctx); const g = grp.get(key) ?? grp.set(key, { ctx, names: [] }).get(key)!; g.names.push(`P${k + 1}`);
+            const key = JSON.stringify(ctx); const g = grp.get(key) ?? grp.set(key, { ctx, names: [] }).get(key)!; g.names.push(pvCode(k));
           });
           for (const g of grp.values()) wkJobs.push({ type: "pad", ctx: g.ctx, name: g.names.join(", ") });
           const sg = new Map<string, { ctx: Record<string, unknown>; names: string[]; vert: boolean }>();
@@ -8587,7 +8605,7 @@ export default function Page() {
           lb.push({ figure: "plan", caption: hasNet ? tx("Planimetria dell'impianto: pivot, tubazioni, linee elettriche e stazioni di pompaggio") : tx("Planimetria dell'impianto: campi e pivot") });
           lb.push({ table: { header: [tx("Pivot"), tx("Settore"), tx("Lunghezza") + " (m)", tx("Superficie") + " (ha)", tx("Campate"), tx("Sbraccio") + " (m)", tx("Irrigatore finale"), "l/s", "bar"], widths: [8, 9, 11, 11, 22, 9, 11, 9, 10],
             rows: pivots.map((pv, k) => { const c = comp[k], deg = pv.deg ?? 360; const sp = new Map<string, number>(); for (const x of c?.spans ?? []) { const kk = `${PIPE_TXT[x.pipe]} ${n1(x.len)} m`; sp.set(kk, (sp.get(kk) ?? 0) + 1); }
-              return [`P${k + 1}`, deg >= 360 ? "360°" : `${Math.round(deg)}°`, n0(c ? c.total : pv.r), n2(pvAreaM2(pv) / 10000), [...sp.entries()].map(([kk, n]) => `${n} × ${kk}`).join(", ") || "—", c?.oh ? n1(c.oh) : "—", pv.gun && pv.gun > 0 ? `${n0(pv.gun)} m` : "—", n1(pivotFlow(pv)), n2(pivotPressure(pv))]; }) } });
+              return [pvCode(k), deg >= 360 ? "360°" : `${Math.round(deg)}°`, n0(c ? c.total : pv.r), n2(pvAreaM2(pv) / 10000), [...sp.entries()].map(([kk, n]) => `${n} × ${kk}`).join(", ") || "—", c?.oh ? n1(c.oh) : "—", pv.gun && pv.gun > 0 ? `${n0(pv.gun)} m` : "—", n1(pivotFlow(pv)), n2(pivotPressure(pv))]; }) } });
           lb.push({ bullets: [tx("Lunghezza totale delle macchine: {l} m", { l: n0(comp.reduce((a, c, k) => a + (c ? c.total : pivots[k].r), 0)) }), tx("Campate totali: {n}", { n: fx(comp.reduce((a, c) => a + (c?.spans.length ?? 0), 0)) }),
             tx("Pressione massima all'ingresso dei pivot: {p} bar", { p: n2(P.pMaxBar) })] });
         }
@@ -8671,7 +8689,7 @@ export default function Page() {
           const taraHa = solP.reduce((a, p) => a + solarSize(p).taraM2, 0) / 1e4;
           eb.push({ p: tx("Il campo FV occupa un cerchio attorno al perno che il pivot attraversa senza irrigare: questa area è contata come tara ({ha} ha in tutto) e tolta dalla superficie irrigata, dalla portata e dai fabbisogni.", { ha: n1(taraHa) }) });
           eb.push({ table: { header: [tx("Pivot"), "kW", "kWp", tx("Moduli"), tx("Batterie") + " (kWh)", tx("Tara") + " Ø (m)", tx("Tara") + " (ha)"], widths: [12, 11, 13, 22, 14, 14, 14],
-            rows: pivots.map((p, k) => (p.solar ? [`P${k + 1}`, n1(pivotKw(p)), n1(solarSize(p).kWp), `${solarSize(p).n} × ${solarCfg.wp} Wp`, solarSize(p).batt ? n0(solarSize(p).batt) : "—", n0(2 * solarSize(p).taraR), (solarSize(p).taraM2 / 1e4).toFixed(2)] : null)).filter(Boolean) as string[][] } });
+            rows: pivots.map((p, k) => (p.solar ? [pvCode(k), n1(pivotKw(p)), n1(solarSize(p).kWp), `${solarSize(p).n} × ${solarCfg.wp} Wp`, solarSize(p).batt ? n0(solarSize(p).batt) : "—", n0(2 * solarSize(p).taraR), (solarSize(p).taraM2 / 1e4).toFixed(2)] : null)).filter(Boolean) as string[][] } });
         }
         if (hasNet) eb.push({ p: tx("Le linee elettriche sono interrate, a 400 V; la sezione è scelta per la corrente di esercizio e una caduta di tensione non superiore al 4 %. I pivot sono alimentati dalla stazione che li serve, con le linee posate nella stessa trincea delle tubazioni.") });
         if (hasNet && cabs.length) eb.push({ table: { header: [tx("Linea"), "kW", tx("Cavo"), tx("Lunghezza") + " (m)", "ΔV (%)"], widths: [38, 12, 22, 16, 12], rows: cabs.map((c) => [c.name, n1(c.kW), `${c.mat} 3 × ${n1(c.S)} mm²`, n0(c.L), n1(c.dv)]) } });
@@ -9072,7 +9090,7 @@ export default function Page() {
       // lungo la rete (stessa trincea del tubo, +3 % di scorta); senza rete in linea retta +15 %
       const r = route(feed, [pv.lng, pv.lat]);
       const L = Math.max(10, Math.round(r ? r.L * 1.03 : distM(feed, [pv.lng, pv.lat]) * 1.15));
-      out.push({ name: `${tx("alimentazione")} · P${k + 1}`, kW, L, ...cableFor(kW, L), coords: r ? r.coords : [feed, [pv.lng, pv.lat]] });
+      out.push({ name: `${tx("alimentazione")} · ${pvCode(k)}`, kW, L, ...cableFor(kW, L), coords: r ? r.coords : [feed, [pv.lng, pv.lat]] });
     });
     return out;
   }
@@ -9328,7 +9346,7 @@ export default function Page() {
         const c = spanComposition(pv, pivotBrand);
         if (!c) noComp++;
         else { for (const sp of c.spans) { const kk = `${sp.pipe}|${sp.len}`; spans.set(kk, (spans.get(kk) ?? 0) + 1); } if (c.oh) ohs.set(c.oh, (ohs.get(c.oh) ?? 0) + 1); nSpansTot += c.spans.length; }
-        if (macchine.length < 50) macchine.push({ nome: `P${k + 1}`, tipo: `${(pv.deg ?? 360) < 360 ? "pivot a settore" : "pivot"}${pv.solar ? " solare" : ""}`, superficie_ha: Math.round(pvAreaM2(pv) / 100) / 100,
+        if (macchine.length < 50) macchine.push({ nome: pvCode(k), tipo: `${(pv.deg ?? 360) < 360 ? "pivot a settore" : "pivot"}${pv.solar ? " solare" : ""}`, superficie_ha: Math.round(pvAreaM2(pv) / 100) / 100,
           lunghezza_m: Math.round(c ? c.total : pv.r), pluviometria_mm_24h: Math.round(mmDes * 10) / 10,
           portata_ls: Math.round(pivotFlow(pv) * 10) / 10, pressione_bar: Math.round(pivotPressure(pv) * 100) / 100 });
       });
@@ -9565,7 +9583,7 @@ export default function Page() {
     for (const f of fields) if (usedF.has(f.id)) feats.push({ type: "Feature", properties: { tipo: "campo", nome: f.name }, geometry: { type: "Polygon", coordinates: f.geom.coordinates } });
     pivots.forEach((pv, k) => {
       const deg = pv.deg ?? 360, az = pv.az ?? 0;
-      feats.push({ type: "Feature", properties: { tipo: "impianto", impianto: `P${k + 1}`, macchina: "circle", raggio_m: Math.round(pv.r), angolo_gradi: deg,
+      feats.push({ type: "Feature", properties: { tipo: "impianto", impianto: pvCode(k), macchina: "circle", raggio_m: Math.round(pv.r), angolo_gradi: deg,
         ...(deg < 360 ? { settore_gradi: [az % 360, (az + deg) % 360] } : {}) }, geometry: { type: "Point", coordinates: [pv.lng, pv.lat] } });
     });
     // tubazioni: un tratto per diametro (DN e lunghezza sulla tavola)
@@ -9600,11 +9618,11 @@ export default function Page() {
       const z = solarSize(pv), all = solarPolys(pv).flat();
       const la = all.map((q) => q[0]), lo = all.map((q) => q[1]), s0 = Math.min(...la), n0 = Math.max(...la), w0 = Math.min(...lo), e0 = Math.max(...lo);
       feats.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [[[w0, s0], [e0, s0], [e0, n0], [w0, n0], [w0, s0]]] },
-        properties: { tipo: "fotovoltaico", impianto: `P${k + 1}`, kwp: Math.round(z.kWp * 10) / 10, moduli: z.n, modulo_wp: solarCfg.wp, file: z.rows, ...(z.batt ? { batterie_kwh: z.batt } : {}) } });
+        properties: { tipo: "fotovoltaico", impianto: pvCode(k), kwp: Math.round(z.kWp * 10) / 10, moduli: z.n, modulo_wp: solarCfg.wp, file: z.rows, ...(z.batt ? { batterie_kwh: z.batt } : {}) } });
       const kx = 111320 * Math.cos((pv.lat * Math.PI) / 180), ring: number[][] = [];
       for (let j = 0; j <= 48; j++) { const a = (j / 48) * 2 * Math.PI; ring.push([pv.lng + (z.taraR * Math.sin(a)) / kx, pv.lat + (z.taraR * Math.cos(a)) / 110540]); }
       feats.push({ type: "Feature", geometry: { type: "Polygon", coordinates: [ring] },
-        properties: { tipo: "tara", impianto: `P${k + 1}`, raggio_m: z.taraR, superficie_ha: Math.round(z.taraM2 / 100) / 100, nota: "non irrigua (campo FV)" } });
+        properties: { tipo: "tara", impianto: pvCode(k), raggio_m: z.taraR, superficie_ha: Math.round(z.taraM2 / 100) / 100, nota: "non irrigua (campo FV)" } });
     });
     for (const c of cabs) if (c.coords) feats.push({ type: "Feature", geometry: { type: "LineString", coordinates: c.coords },
       properties: { tipo: "cavo", conduttori: 3, sezione_mmq: c.S, materiale: c.mat, lunghezza_m: c.L, nome: c.name.slice(0, 80) } });
@@ -9964,7 +9982,7 @@ export default function Page() {
       }
       if (pv.gun && pv.gun > 0) { if (deg >= 359.5) D.circle("IRRIGATORE_FINALE", c, pv.r + pv.gun); else D.arc("IRRIGATORE_FINALE", c, pv.r + pv.gun, 90 - (az + deg), 90 - az); }
       D.circle("PIVOT", c, 2);
-      D.text("PIVOT_TESTI", [c[0] + 6, c[1] + 6], 8, `P${k + 1} R${Math.round(pv.r)} ${fmt(Math.round(pivotFlow(pv)))} l/s`);
+      D.text("PIVOT_TESTI", [c[0] + 6, c[1] + 6], 8, `${pvCode(k)} R${Math.round(pv.r)} ${fmt(Math.round(pivotFlow(pv)))} l/s`);
       if (pv.solar) { for (const ring of solarPolys(pv)) D.poly("FV_MODULI", ring.map((q) => U([q[1], q[0]])), true); D.circle("FV_TARA", c, solarSize(pv).taraR); }
     });
     const dnLines = new Map((hydraNow()?.lines ?? []).map(([i, d]) => [i, d] as [number, number[]]));
@@ -10068,7 +10086,7 @@ export default function Page() {
     pivots.forEach((pv, i) => {
       const cu = (() => { try { return pivotCU(pv); } catch { return null; } })();
       const f = fields.find((x) => x.id === pv.field);
-      add("pivot", { type: "Point", coordinates: [pv.lng, pv.lat] }, pv.label || `P${i + 1}`, [
+      add("pivot", { type: "Point", coordinates: [pv.lng, pv.lat] }, pv.label || pvCode(i), [
         ["Raggio", `${n0(pv.r)} m`], ["Superficie irrigata", `${n1(pvAreaM2(pv) / 10000)} ha`], ["Portata", `${n1(pivotFlow(pv))} l/s`],
         ...(pv.deg && pv.deg < 360 ? [["Settore", `${n0(pv.deg)}°`] as [string, string]] : []),
         ...(pv.gun ? [["Irrigatore finale", `${n0(pv.gun)} m`] as [string, string]] : []),
@@ -10149,7 +10167,7 @@ export default function Page() {
       }
       // KMZ del progetto: campi e pivot
       const items = [...fields.filter((f) => !f.hidden).map((f) => ({ name: f.name, geom: f.geom as ExportGeom })),
-        ...pivots.map((pv, i) => ({ name: pv.label || `P${i + 1}`, geom: { type: "Polygon", coordinates: [Array.from({ length: 73 }, (_, k) => { const th = (k * 5 * Math.PI) / 180, kx = 111320 * Math.cos((pv.lat * Math.PI) / 180); return [pv.lng + (Math.sin(th) * pv.r) / kx, pv.lat + (Math.cos(th) * pv.r) / 110540]; })] } as ExportGeom }))];
+        ...pivots.map((pv, i) => ({ name: pv.label || pvCode(i), geom: { type: "Polygon", coordinates: [Array.from({ length: 73 }, (_, k) => { const th = (k * 5 * Math.PI) / 180, kx = 111320 * Math.cos((pv.lat * Math.PI) / 180); return [pv.lng + (Math.sin(th) * pv.r) / kx, pv.lat + (Math.cos(th) * pv.r) / 110540]; })] } as ExportGeom }))];
       if (items.length) {
         const zip = new JSZip(); zip.file("doc.kml", kmlForGeoms(items));
         await api.putShareFile(token, "kmz", await zip.generateAsync({ type: "blob", mimeType: "application/vnd.google-earth.kmz" }), `${safe(name)}.kmz`); n++;
@@ -14358,7 +14376,7 @@ export default function Page() {
       const c = spanComposition(pv, pivotBrand), PIPE_TXT = ['10"', '8"5/8', '6"5/8'];
       const lng: Lang = pdfLang;
       const doc = inLang(lng, () => ({
-        lang: lng, name: `P${k + 1}`, r: pv.r, lat: pv.lat, gun: pv.gun ?? 0, q_ls: pivotFlow(pv), p_bar: pivotPressure(pv), show_flow: pivotLabels,
+        lang: lng, name: pvCode(k), r: pv.r, lat: pv.lat, gun: pv.gun ?? 0, q_ls: pivotFlow(pv), p_bar: pivotPressure(pv), show_flow: pivotLabels,
         spans: c ? c.spans.map((sp) => ({ len: sp.len, d: PIPE_TXT[sp.pipe] ?? "" })) : Array.from({ length: Math.max(1, Math.round(pv.r / 50)) }, () => ({ len: pv.r / Math.max(1, Math.round(pv.r / 50)), d: "" })),
         cfg: solarCfg, tara_r: solarSize(pv).taraR,
         labels: {
@@ -14381,7 +14399,7 @@ export default function Page() {
         },
       }));
       const pname = projects.find((x) => x.id === projectId)?.name || "progetto";
-      saveBlob(await api.solarSheet(doc), `${safe(pname)}_P${k + 1}_campo_FV.pdf`);
+      saveBlob(await api.solarSheet(doc), `${safe(pname)}_${pvCode(k)}_campo_FV.pdf`);
     } catch (e) { showErr(e); } finally { setBusy(""); }
   }
   function renderSolarPivots() {
@@ -16203,7 +16221,7 @@ export default function Page() {
                         <thead><tr className="text-sage-dark text-left"><th className="font-normal">{t("Pivot")}</th><th className="font-normal text-right">{t("indice")}</th><th className="font-normal text-right">{t("insuff.")}</th><th className="font-normal text-right">AD</th><th className="font-normal pl-2">{t("limite")}</th></tr></thead>
                         <tbody>{pv.slice(0, 12).map((x) => (
                           <tr key={x.i} className={`border-t border-black/5 ${flag(x) ? "text-rust" : ""}`} data-soilmap-pivot={x.i}>
-                            <td className="py-0.5 cursor-pointer underline decoration-dotted" onClick={() => { const p = pivots[x.i]; if (p) mapApi.current?.flyTo?.(p.lat, p.lng, 16); }}>{pivots[x.i]?.label || `P${x.i + 1}`}</td>
+                            <td className="py-0.5 cursor-pointer underline decoration-dotted" onClick={() => { const p = pivots[x.i]; if (p) mapApi.current?.flyTo?.(p.lat, p.lng, 16); }}>{pivots[x.i]?.label || `${pvCode(x.i)}`}</td>
                             <td className="text-right">{fmt(x.score ?? 0, { maximumFractionDigits: 0 })}</td>
                             <td className="text-right">{fmt(x.poor_pct ?? 0)} %</td>
                             <td className="text-right">{fmt(x.taw ?? 0)}</td>
@@ -17797,7 +17815,7 @@ export default function Page() {
               // verifica per pivot con lo sprinkler chart reale (una riga per macchina diversa)
               const seen = new Map<string, { names: string[]; r: ReturnType<typeof pivotRunoff>; pv: PivotItem }>();
               pivots.forEach((pv, k) => { const r = pivotRunoff(pv); if (!r) return; const key = `${Math.round(pv.r)}|${r.peak.toFixed(0)}|${r.W.toFixed(1)}`;
-                const g = seen.get(key); if (g) g.names.push(`P${k + 1}`); else seen.set(key, { names: [`P${k + 1}`], r, pv }); });
+                const g = seen.get(key); if (g) g.names.push(pvCode(k)); else seen.set(key, { names: [pvCode(k)], r, pv }); });
               if (!seen.size) return null;
               return (
                 <div className="mt-2 overflow-x-auto" data-runoff>
