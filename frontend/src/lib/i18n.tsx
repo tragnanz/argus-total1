@@ -3609,6 +3609,8 @@ const EN: Dict = {
   "intorno": "surroundings",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "“{f}” stays whole; underneath there are two new fields: “{a}” ({x} ha) and “{b}” ({y} ha, with the area excluded for the pivots) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "For a part of the field with a different system, such as an orchard under sprinklers: the field stays whole and two fields are created underneath, the cut-out area and the rest around it, which keeps it as an excluded area so the pivots avoid it.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Delete reservoir D{n}? The others stay as they are.",
+  "Invaso D{n} eliminato.": "Reservoir D{n} deleted.",
 };
 
 const FR: Dict = {
@@ -7180,6 +7182,8 @@ const FR: Dict = {
   "intorno": "pourtour",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "« {f} » reste entier ; dessous, deux nouveaux champs : « {a} » ({x} ha) et « {b} » ({y} ha, avec la zone exclue pour les pivots) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Pour une partie du champ avec un autre système, comme un verger irrigué par aspersion : le champ reste entier et deux champs naissent dessous, la zone découpée et le reste autour, qui la garde comme zone exclue pour que les pivots l'évitent.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Supprimer la retenue D{n} ? Les autres restent telles quelles.",
+  "Invaso D{n} eliminato.": "Retenue D{n} supprimée.",
 };
 
 const ES: Dict = {
@@ -10751,6 +10755,8 @@ const ES: Dict = {
   "intorno": "alrededor",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "«{f}» se queda entero; debajo hay dos campos nuevos: «{a}» ({x} ha) y «{b}» ({y} ha, con el área excluida para los pívots) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Para una parte del campo con otro sistema, como un frutal regado por aspersión: el campo se queda entero y debajo nacen dos campos, el área recortada y el resto alrededor, que la mantiene como área excluida para que los pívots la eviten.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "¿Eliminar el embalse D{n}? Los demás se quedan como están.",
+  "Invaso D{n} eliminato.": "Embalse D{n} eliminado.",
 };
 
 const PT: Dict = {
@@ -14322,6 +14328,8 @@ const PT: Dict = {
   "intorno": "envolvente",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "«{f}» fica inteiro; por baixo há dois campos novos: «{a}» ({x} ha) e «{b}» ({y} ha, com a área excluída para os pivôs) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Para uma parte do campo com outro sistema, como um pomar regado por aspersão: o campo fica inteiro e por baixo nascem dois campos, a área recortada e o resto à volta, que a mantém como área excluída para que os pivôs a evitem.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Eliminar a albufeira D{n}? As outras ficam como estão.",
+  "Invaso D{n} eliminato.": "Albufeira D{n} eliminada.",
 };
 
 const RO: Dict = {
@@ -17895,6 +17903,8 @@ const RO: Dict = {
   "intorno": "împrejurimi",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "„{f}” rămâne întreg; dedesubt sunt două câmpuri noi: „{a}” ({x} ha) și „{b}” ({y} ha, cu zona exclusă pentru pivoți) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Pentru o parte a câmpului cu alt sistem, ca o livadă irigată prin aspersiune: câmpul rămâne întreg și dedesubt apar două câmpuri, zona decupată și restul din jur, care o păstrează ca zonă exclusă ca pivoții s-o evite.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Ștergi lacul D{n}? Celelalte rămân cum sunt.",
+  "Invaso D{n} eliminato.": "Lacul D{n} a fost șters.",
 };
 
 const KK: Dict = {
@@ -21468,6 +21478,8 @@ const KK: Dict = {
   "intorno": "айналасы",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "«{f}» бүтін қалады; астында екі жаңа алқап бар: «{a}» ({x} га) және «{b}» ({y} га, пивоттар үшін аймақ алынып тасталған) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Басқа жүйесі бар алқап бөлігіне, мысалы жаңбырлатып суарылатын бақ үшін: алқап бүтін қалады, ал астында екі алқап пайда болады — кесілген аймақ және айналасындағы қалғаны, ол пивоттар айналып өтуі үшін бұл аймақты алынып тасталған аймақ ретінде сақтайды.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "D{n} су қоймасын жою керек пе? Қалғандары өзгермейді.",
+  "Invaso D{n} eliminato.": "D{n} су қоймасы жойылды.",
 };
 
 const AR: Dict = {
@@ -25039,6 +25051,8 @@ const AR: Dict = {
   "intorno": "المحيط",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "يبقى «{f}» كاملًا؛ وتحته حقلان جديدان: «{a}» ({x} هكتار) و«{b}» ({y} هكتار، مع استبعاد المنطقة من المحاور) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "لجزء من الحقل بنظام آخر، مثل بستان يُروى بالرش: يبقى الحقل كاملًا وينشأ تحته حقلان، المنطقة المقتطعة والباقي حولها، الذي يحتفظ بها كمنطقة مستبعدة كي تتجنبها المحاور.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "حذف الخزان D{n}؟ تبقى الخزانات الأخرى كما هي.",
+  "Invaso D{n} eliminato.": "تم حذف الخزان D{n}.",
 };
 
 const ZH: Dict = {
@@ -28612,6 +28626,8 @@ const ZH: Dict = {
   "intorno": "周围",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "“{f}”保持完整；其下新增两个地块：“{a}”（{x} 公顷）和“{b}”（{y} 公顷，该区域对指针式喷灌机排除）✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "适用于地块中采用其他灌溉方式的部分，例如喷灌果园：地块保持完整，其下新建两个地块——切出的区域和周围其余部分，后者将该区域作为排除区，指针式喷灌机会避开它。",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "删除水库 D{n}？其他水库保持不变。",
+  "Invaso D{n} eliminato.": "已删除水库 D{n}。",
 };
 
 const HU: Dict = {
@@ -32185,6 +32201,8 @@ const HU: Dict = {
   "intorno": "körülötte",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "„{f}” egészben marad; alatta két új tábla van: „{a}” ({x} ha) és „{b}” ({y} ha, a terület kizárva a pivotokból) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "A tábla más rendszerű részéhez, például esőszerűen öntözött gyümölcsöshöz: a tábla egészben marad, alatta két tábla jön létre, a kivágott terület és a körülötte lévő rész, amely kizárt területként tartja meg, így a pivotok elkerülik.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Törlöd a D{n} tározót? A többi marad, ahogy van.",
+  "Invaso D{n} eliminato.": "A D{n} tározó törölve.",
 };
 
 const ID: Dict = {
@@ -35758,6 +35776,8 @@ const ID: Dict = {
   "intorno": "sekitar",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "“{f}” tetap utuh; di bawahnya ada dua lahan baru: “{a}” ({x} ha) dan “{b}” ({y} ha, dengan area dikecualikan untuk pivot) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Untuk bagian lahan dengan sistem lain, seperti kebun buah dengan irigasi sprinkler: lahan tetap utuh dan di bawahnya muncul dua lahan, area yang dipotong dan sisanya di sekitar, yang menyimpannya sebagai area dikecualikan sehingga pivot menghindarinya.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Hapus waduk D{n}? Yang lain tetap seperti semula.",
+  "Invaso D{n} eliminato.": "Waduk D{n} dihapus.",
 };
 
 const DE: Dict = {
@@ -39325,6 +39345,8 @@ const DE: Dict = {
   "intorno": "Umgebung",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "„{f}“ bleibt ganz; darunter gibt es zwei neue Felder: „{a}“ ({x} ha) und „{b}“ ({y} ha, mit der Fläche für die Pivots ausgeschlossen) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Für einen Teil des Feldes mit anderem System, etwa eine Obstanlage mit Beregnung: Das Feld bleibt ganz, darunter entstehen zwei Felder, die ausgeschnittene Fläche und der Rest drumherum, der sie als ausgeschlossene Fläche behält, damit die Pivots sie meiden.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Speicher D{n} löschen? Die anderen bleiben, wie sie sind.",
+  "Invaso D{n} eliminato.": "Speicher D{n} gelöscht.",
 };
 
 const PL: Dict = {
@@ -42894,6 +42916,8 @@ const PL: Dict = {
   "intorno": "otoczenie",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "„{f}” zostaje w całości; pod nim są dwa nowe pola: „{a}” ({x} ha) i „{b}” ({y} ha, z obszarem wyłączonym dla pivotów) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Dla części pola z innym systemem, np. sadu nawadnianego deszczownią: pole zostaje w całości, a pod nim powstają dwa pola, wycięty obszar i reszta wokół, która zachowuje go jako obszar wyłączony, by pivoty go omijały.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Usunąć zbiornik D{n}? Pozostałe zostają bez zmian.",
+  "Invaso D{n} eliminato.": "Usunięto zbiornik D{n}.",
 };
 
 const BG: Dict = {
@@ -46463,6 +46487,8 @@ const BG: Dict = {
   "intorno": "около",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "„{f}“ остава цяло; под него има две нови полета: „{a}“ ({x} ха) и „{b}“ ({y} ха, с изключена площ за пивотите) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "За част от полето с друга система, например овощна градина с дъждуване: полето остава цяло и под него се създават две полета — изрязаната площ и остатъкът около нея, който я пази като изключена площ, за да я избягват пивотите.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Да се изтрие ли язовир D{n}? Останалите остават както са.",
+  "Invaso D{n} eliminato.": "Язовир D{n} е изтрит.",
 };
 
 const RU: Dict = {
@@ -50032,6 +50058,8 @@ const RU: Dict = {
   "intorno": "вокруг",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "«{f}» остаётся целым; под ним два новых поля: «{a}» ({x} га) и «{b}» ({y} га, область исключена для пивотов) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Для части поля с другой системой, например сада с дождеванием: поле остаётся целым, а под ним появляются два поля — вырезанная область и остальная часть вокруг, которая сохраняет её как исключённую, чтобы пивоты её обходили.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Удалить водохранилище D{n}? Остальные останутся без изменений.",
+  "Invaso D{n} eliminato.": "Водохранилище D{n} удалено.",
 };
 
 const AF: Dict = {
@@ -53601,6 +53629,8 @@ const AF: Dict = {
   "intorno": "omgewing",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "“{f}” bly heel; daaronder is twee nuwe lande: “{a}” ({x} ha) en “{b}” ({y} ha, met die gebied uitgesluit vir die spilpunte) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Vir ’n deel van die land met ’n ander stelsel, soos ’n boord onder sprinkelbesproeiing: die land bly heel en daaronder ontstaan twee lande, die uitgesnyde gebied en die res rondom, wat dit as ’n uitgeslote gebied hou sodat die spilpunte dit vermy.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Skrap dam D{n}? Die ander bly soos hulle is.",
+  "Invaso D{n} eliminato.": "Dam D{n} geskrap.",
 };
 
 const MS: Dict = {
@@ -57170,6 +57200,8 @@ const MS: Dict = {
   "intorno": "sekeliling",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "“{f}” kekal utuh; di bawahnya ada dua ladang baharu: “{a}” ({x} ha) dan “{b}” ({y} ha, dengan kawasan dikecualikan untuk pivot) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Untuk bahagian ladang dengan sistem lain, seperti dusun yang diairi secara renjis: ladang kekal utuh dan di bawahnya terhasil dua ladang, kawasan yang dipotong dan bakinya di sekeliling, yang menyimpannya sebagai kawasan dikecualikan supaya pivot mengelakkannya.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Padam takungan D{n}? Yang lain kekal seperti sedia ada.",
+  "Invaso D{n} eliminato.": "Takungan D{n} dipadam.",
 };
 
 const VI: Dict = {
@@ -60739,6 +60771,8 @@ const VI: Dict = {
   "intorno": "xung quanh",
   "«{f}» resta intero; sotto ci sono due campi nuovi: «{a}» ({x} ha) e «{b}» ({y} ha, con l'area esclusa per i pivot) ✓": "“{f}” giữ nguyên; bên dưới có hai thửa mới: “{a}” ({x} ha) và “{b}” ({y} ha, vùng đó được loại trừ khỏi pivot) ✓",
   "Per una parte del campo con un altro impianto, come un frutteto irrigato a pioggia: il campo resta intero e sotto nascono due campi, l'area ritagliata e il resto intorno, che la tiene come area esclusa così i pivot la evitano.": "Cho phần thửa dùng hệ thống khác, như vườn cây ăn quả tưới phun mưa: thửa giữ nguyên và bên dưới tạo hai thửa, vùng được cắt ra và phần còn lại xung quanh, giữ vùng đó làm vùng loại trừ để pivot tránh.",
+  "Eliminare l'invaso D{n}? Gli altri restano come sono.": "Xóa hồ chứa D{n}? Các hồ khác giữ nguyên.",
+  "Invaso D{n} eliminato.": "Đã xóa hồ chứa D{n}.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

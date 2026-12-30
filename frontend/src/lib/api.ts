@@ -415,7 +415,8 @@ export type DamSite = {
 };
 export type DamCurvePt = { h_m: number; z_fsl: number; z_crest: number; len_m: number; fill_m3: number; foot_m2: number; vol_m3: number; area_ha: number;
   net_m3: number; evap_m3: number; spill_m3: number; floods_fields: boolean; flooded_field_ha: number;
-  store_m3: number[]; evap_m: number[]; draw_m: number[]; spill_m: number[]; rain_lake_m: number[]; short_m: number[] };
+  store_m3?: number[]; evap_m?: number[]; draw_m?: number[]; spill_m?: number[]; rain_lake_m?: number[]; short_m?: number[];
+  lake?: number[][] | null; axis?: number[][] };   // contorno del lago e asse della diga a questa altezza
 export type DamNeed = { m3: number; mm: number; ha: number; weeks: number; kc: number | null; eff: number; source?: string; month_from: number; month_to: number; peak_mm_day: number; eto_window_mm: number; month_m3?: number[] };
 export type DamsResult = {
   sites: DamSite[]; streams: GeoJSONFC; res_m: number; candidates: number; evaluated: number;

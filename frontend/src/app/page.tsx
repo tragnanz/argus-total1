@@ -35,7 +35,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.367";
+const REV = "v0.6.368";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -11026,10 +11026,10 @@ export default function Page() {
       if (M.kind === "pond" && damMine.ring) mine.push({ id: 0, axis: [], lake: damMine.ring, label: t("Tuo") });
     }
     if (tab === "dighe" && damPage === "model" && modelShape) mine.push({ id: -1, axis: [], lake: shapeRing(modelShape), label: t("Modello") });
-    mapApi.current?.setDams?.([...(on ? damRes.sites.map((d) => ({ id: d.id, axis: d.axis.coordinates, lake: d.lake.coordinates[0], label: `D${d.id}` })) : []), ...mine],
+    mapApi.current?.setDams?.([...(on ? damRes.sites.map((d0) => { const d = damSiteAt(d0); return { id: d.id, axis: d.axis.coordinates, lake: d.lake.coordinates[0], label: `D${d.id}` }; }) : []), ...mine],
       showStreams ? damRes.streams.features.map((f) => f.geometry.coordinates as number[][]) : [], damSel, (id) => setDamSel(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [damRes, damSel, tab, damMine, damCfg.mode, damPage, modelRingKey]);
+  }, [damRes, damSel, tab, damMine, damCfg.mode, damPage, modelRingKey, damCfg.sim_edit]);
   // primo mese in cui l'invaso è pieno, partendo dal mese in cui è più vuoto
   function damFillMonth(d: api.DamSite): number | null {
     const f = d.fill_month_pct; if (!f || f.length !== 12) return null;
@@ -11117,6 +11117,39 @@ export default function Page() {
           setMsg(t("«{name}» aggiunto agli invasi ✓: pivot e strade lo eviteranno.", { name }));
         }} data-dam-mine-towater>＋ {t("Aggiungi agli invasi")}</button>
       </div>);
+  }
+  // invaso all'altezza scelta per quel sito (− / + nella sua scheda, o in Simulazione): numeri, lago e asse dell'altezza valutata più vicina
+  function damSiteAt(d: api.DamSite, need?: api.DamNeed | null): api.DamSite & { hEdited?: boolean } {
+    const h = damCfg.sim_edit?.[`D${d.id}`]?.h;
+    if (h == null || !d.curve?.length || Math.abs(h - d.h_m) < 0.05) return d;
+    const c = d.curve.reduce((a, x) => (Math.abs(x.h_m - h) < Math.abs(a.h_m - h) ? x : a), d.curve[0]);
+    if (Math.abs(c.h_m - d.h_m) < 0.05) return d;
+    const req = need?.m3 ?? 0;
+    const st = c.store_m3?.length === 12 ? c.store_m3 : null;
+    return { ...d, hEdited: true, h_m: c.h_m, z_fsl: c.z_fsl, z_crest: c.z_crest, freeboard_m: +(c.z_crest - c.z_fsl).toFixed(1), len_m: c.len_m,
+      fill_m3: c.fill_m3, foot_m2: c.foot_m2, vol_m3: c.vol_m3, area_ha: c.area_ha, depth_mean_m: +(c.vol_m3 / Math.max(1, c.area_ha * 1e4)).toFixed(1),
+      net_m3: c.net_m3, evap_m3: c.evap_m3, spill_m3: c.spill_m3, ratio: c.net_m3 / Math.max(1, c.fill_m3),
+      cover_pct: req ? Math.round((c.net_m3 / req) * 100) : d.cover_pct, irrigable_ha: d.net_m3 > 0 ? d.irrigable_ha * (c.net_m3 / d.net_m3) : d.irrigable_ha,
+      floods_fields: c.floods_fields, flooded_field_ha: c.flooded_field_ha,
+      ...(st ? { fill_month_pct: st.map((v) => Math.min(100, Math.round((v / Math.max(1, c.vol_m3)) * 1000) / 10)), max_fill_pct: Math.min(100, Math.max(...st) / Math.max(1, c.vol_m3) * 100), fills: Math.max(...st) >= 0.98 * c.vol_m3 || c.spill_m3 > 0 } : {}),
+      ...(c.lake && c.lake.length >= 4 ? { lake: { type: "Polygon", coordinates: [c.lake] } as api.DamSite["lake"] } : {}),
+      ...(c.axis?.length === 2 ? { axis: { type: "LineString", coordinates: c.axis } as api.DamSite["axis"] } : {}) };
+  }
+  function setDamSiteH(d: api.DamSite, h: number) {
+    const c = d.curve?.find((x) => Math.abs(x.h_m - h) < 0.01);
+    setDamCfg((cf) => {
+      const se = { ...(cf.sim_edit ?? {}) };
+      if (Math.abs(h - d.h_m) < 0.01) delete se[`D${d.id}`];
+      else se[`D${d.id}`] = { ...(se[`D${d.id}`] ?? { b: h < 6 ? 3 : 4, up: 3, dn: 2.5 }), h, fb: c ? +(c.z_crest - c.z_fsl).toFixed(2) : se[`D${d.id}`]?.fb ?? 1, b: (se[`D${d.id}`]?.b ?? (h < 6 ? 3 : 4)) };
+      return { ...cf, sim_edit: se };
+    });
+  }
+  function deleteDamSite(d: api.DamSite) {
+    if (!confirm(t("Eliminare l'invaso D{n}? Gli altri restano come sono.", { n: String(d.id) }))) return;
+    setDamRes((r) => (r ? { ...r, sites: r.sites.filter((x) => x.id !== d.id) } : r));
+    setDamCfg((c) => { const se = { ...(c.sim_edit ?? {}) }; delete se[`D${d.id}`]; return { ...c, sim_edit: se, combo_off: (c.combo_off ?? []).filter((x) => x !== d.id) }; });
+    setDamSel((s) => (s === d.id ? (damRes?.sites.find((x) => x.id !== d.id)?.id ?? null) : s));
+    setMsg(t("Invaso D{n} eliminato.", { n: String(d.id) }));
   }
   function renderDams() {
     const n0 = (v: number) => fmt(Math.round(v)), n1 = (v: number) => fmt(v, { maximumFractionDigits: 1 });
@@ -11256,8 +11289,11 @@ export default function Page() {
               rain={R.rain_m ?? []} eto={R.eto_m ?? []} need={R.need} edits={damCfg.sim_edit ?? {}} coverTarget={damCfg.cover_target ?? 100}
               t={t} fmt={fmt} lang={lang} uHa={uHa} />
             <ul className="space-y-1.5" data-dam-list>
-              {R.sites.map((d) => {
+              {R.sites.map((d0) => {
+                const d = damSiteAt(d0, R.need);
                 const on = d.id === damSel;
+                const hs = (d0.curve ?? []).map((c) => c.h_m).filter((h, i, a) => a.indexOf(h) === i).sort((a, b) => a - b);
+                const hi = hs.findIndex((h) => Math.abs(h - d.h_m) < 0.05);
                 const dzTxt = d.gravity === "all" ? t("A gravità su tutti i campi (fondo diga {v} sopra il punto più alto)", { v: uM(d.dz_fields_m, 1) })
                   : d.gravity === "part" ? t("A gravità su una parte dei campi; per il resto serve una pompa")
                   : t("Più in basso dei campi: serve una pompa (dislivello {v})", { v: uM(-d.dz_fields_m, 1) });
@@ -11274,6 +11310,16 @@ export default function Page() {
                         ? <span className={"shrink-0 text-[11px] font-semibold " + (d.cover_pct >= 100 ? "text-brand-mid" : "text-amber-700")} data-dam-cover>{d.cover_pct >= 100 ? t("copre il fabbisogno") : t("copre il {p}%", { p: String(d.cover_pct) })}</span>
                         : <span className="shrink-0 text-[11px] text-sage-dark">≈ {uHa(d.irrigable_ha, 1)}</span>}
                     </button>
+                    {on && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-md bg-panel px-2 py-1.5 text-[11px]" data-dam-site-ctl>
+                        <span className="text-sage-dark">{t("Altezza d'acqua")}</span>
+                        <button type="button" className="h-6 w-6 rounded-md bg-white font-bold text-brand-darker disabled:opacity-30" disabled={hi <= 0} onClick={() => setDamSiteH(d0, hs[hi - 1])} data-dam-h-down aria-label="−">−</button>
+                        <b className="tabular-nums text-brand-darker" data-dam-h>{uM(d.h_m, 1)}</b>
+                        <button type="button" className="h-6 w-6 rounded-md bg-white font-bold text-brand-darker disabled:opacity-30" disabled={hi < 0 || hi >= hs.length - 1} onClick={() => setDamSiteH(d0, hs[hi + 1])} data-dam-h-up aria-label="+">+</button>
+                        {d.hEdited ? <button type="button" className="text-brand-mid" onClick={() => setDamSiteH(d0, d0.h_m)} data-dam-h-reset>↺ {t("Argus: {h}", { h: uM(d0.h_m, 1) })}</button>
+                          : <span className="text-sage-dark">★ {t("altezza consigliata da Argus")}</span>}
+                        <button type="button" className="ml-auto text-danger" onClick={() => deleteDamSite(d0)} data-dam-del>🗑 {t("Elimina")}</button>
+                      </div>)}
                     {on && (
                       <div className="mt-1.5 space-y-0.5 text-[11px] text-sage-dark" data-dam-detail>
                         <div>{t("Diga in terra: acqua alta {h}, lunga {l}, coronamento a {z} s.l.m. (franco {f})", { h: uM(d.h_m, 1), l: uM(d.len_m), z: uM(d.z_crest, 1), f: uM(d.freeboard_m, 1) })}</div>
@@ -12252,7 +12298,9 @@ export default function Page() {
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId) return;
     // le curve della simulazione dighe pesano: se il salvataggio diventa troppo grande si salvano solo i siti
-    const damResSaved = damRes && JSON.stringify(damRes).length > 110_000 ? { ...damRes, sites: damRes.sites.map(({ curve: _c, ...x }) => x) } : damRes;
+    // curve delle altezze nel progetto: senza i bilanci mensili di dettaglio (la pagina li ricalcola); se è ancora troppo, senza contorni
+    const slimC = (keepLake: boolean) => damRes ? { ...damRes, sites: damRes.sites.map((x) => ({ ...x, curve: x.curve?.map(({ evap_m: _e, draw_m: _d, spill_m: _s, rain_lake_m: _r, short_m: _h, lake, ...c }) => (keepLake ? { ...c, lake } : c)) })) } : damRes;
+    const damResSaved = !damRes ? damRes : JSON.stringify(slimC(true)).length <= 120_000 ? slimC(true) : JSON.stringify(slimC(false)).length <= 120_000 ? slimC(false) : { ...damRes, sites: damRes.sites.map(({ curve: _c, ...x }) => x) };
     const payload = { pivot_brand: pivotBrand, span_vmax: spanVmax, water_rules: waterRules, pivot_slope: pivSlope, free_layout: freeLayout, fonte: fonteState(), terra: { mounds: mounds.map((m) => [m.lon, m.lat, m.d, m.man ? 1 : 0]), cfg: termCfg, meta: termMeta, track: trackRes, ground: ground.map(({ flags: _f, ...L }) => L) }, terrain: { dem: demModel, smooth: demSmooth },
       crops: { base: farmCrops, fields: fieldCrops }, solar_pv: solarCfg, canal_design: { lin: canalLin, q: canalQ, fb: canalFb }, cu_model: cuModel, fert, ndvi, drain: { on: drainOn, c: drainC, s: drainS, b: drainB, prof: drainProf }, soil_sat: soilSat, irr_prog: { root: rootDepth, p: rawP, v100 },
       systems: Object.fromEntries(Object.entries(sysDesigns).filter(([k]) => k.startsWith("a"))),

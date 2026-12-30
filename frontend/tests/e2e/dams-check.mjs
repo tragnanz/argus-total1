@@ -87,6 +87,25 @@ try {
     ok(await page.locator("path.argus-dam-axis").count() === n && await page.locator("path.argus-dam-lake").count() === n, "Dighe e invasi sulla mappa");
     await page.screenshot({ path: path.join(SH, "d1_dighe.png") });
     // pagina Simulazione: movimenti terra, acqua mese per mese, giorni di scorta
+    // invasi uno per uno: altezza − / + (il lago si allarga sulla mappa) ed eliminazione
+    {
+      const util = async () => Number(((await page.locator("[data-dam-site]:has([data-dam-detail]) > button").innerText()).match(/Acqua utile ([\d.]+) m³/) || [0, "0"])[1].replace(/\./g, ""));
+      const lakeA = async () => page.evaluate(() => { let a = 0; for (const el of document.querySelectorAll("path.argus-dam-lake")) { const b = el.getBoundingClientRect(); a += b.width * b.height; } return Math.round(a); });
+      const h0 = await page.locator("[data-dam-h]").innerText(), u0 = await util(), a0 = await lakeA();
+      const upOk = await page.locator("[data-dam-h-up]").isEnabled(), dnOk = await page.locator("[data-dam-h-down]").isEnabled();
+      if (dnOk) {
+        await page.locator("[data-dam-h-down]").click(); await page.waitForTimeout(500);
+        const h1 = await page.locator("[data-dam-h]").innerText(), u1 = await util(), a1 = await lakeA();
+        ok(h1 !== h0 && u1 <= u0 && a1 < a0, `Acqua più bassa (${h0} → ${h1}): acqua utile ${u0} → ${u1} m³, lago più piccolo sulla mappa (${a0} → ${a1} px²)`);
+        ok(await page.locator("[data-dam-h-reset]").count() === 1, "Pulsante per tornare all'altezza di Argus");
+        await page.locator("[data-dam-h-up]").click(); await page.waitForTimeout(500);
+        ok(await page.locator("[data-dam-h]").innerText() === h0 && await util() === u0, "Con + si torna all'altezza consigliata");
+      } else if (upOk) {
+        await page.locator("[data-dam-h-up]").click(); await page.waitForTimeout(500);
+        ok(await lakeA() > a0, "Acqua più alta: lago più grande sulla mappa");
+        await page.locator("[data-dam-h-reset]").click(); await page.waitForTimeout(400);
+      } else ok(true, "Sito con una sola altezza valutata");
+    }
     // tutte le dighe insieme: copertura complessiva, cascate, scelta delle dighe
     ok(await page.locator("[data-dam-combo]").isVisible(), "Riquadro «Tutte le dighe insieme»");
     const covAll = Number((await page.locator("[data-dam-combo-cover]").innerText()).replace(/\D/g, ""));
@@ -182,7 +201,8 @@ try {
     await page.locator("[data-dam-towater]").first().click(); await page.waitForTimeout(600);
     ok(/aggiunto agli invasi ✓/.test(await page.locator("body").innerText()), "Invaso aggiunto ai corsi d'acqua");
     // sito dell'utente: punto della diga accanto alla D1
-    const ax = await page.locator("path.argus-dam-axis").first().boundingBox();
+    const ax = await page.evaluate(() => { for (const el of document.querySelectorAll("path.argus-dam-axis")) { const b = el.getBoundingClientRect(); const cx = b.x + b.width / 2, cy = b.y + b.height / 2; if (cx > 380 && cx < 1250 && cy > 120 && cy < 880) return { x: b.x, y: b.y, width: b.width, height: b.height }; } return null; })
+      ?? await page.locator("path.argus-dam-axis").first().boundingBox();   // un asse visibile nella mappa
     // modo «Scelgo io dove metterla»: spariscono ricerca e siti automatici, restano gli strumenti del sito
     await page.locator('[data-dam-mode-opt="manual"]').click(); await page.waitForTimeout(500);
     ok(!(await page.locator("[data-dam-run]").count()) && await page.locator("[data-dam-mine]").isVisible() && !(await page.locator("path.argus-dam-axis").count()), "Modo «Scelgo io»: niente ricerca automatica, strumenti per il sito");
@@ -216,6 +236,18 @@ try {
     await page.screenshot({ path: path.join(SH, "d2_mine.png") });
   }
   await page.waitForTimeout(6000);
+  // eliminazione di un invaso (alla fine: sposta la mappa)
+  {
+    await page.locator('[data-dam-mode-opt="auto"]').click(); await page.waitForTimeout(600);
+      const n0 = await page.locator("[data-dam-site]").count();
+    await page.locator("[data-dam-site] > button").last().click(); await page.waitForTimeout(400);   // si elimina l'ultimo: D1 serve dopo
+    const delId = await page.locator("[data-dam-site]:has([data-dam-detail])").getAttribute("data-dam-site");
+    await page.locator("[data-dam-del]").click(); await page.waitForTimeout(600);
+    const ids = await page.locator("[data-dam-site]").evaluateAll((els) => els.map((e) => e.getAttribute("data-dam-site")));
+    ok(ids.length === n0 - 1 && !ids.includes(delId), `Invaso D${delId} eliminato: restano ${ids.join(", ")}`);
+    ok(!(await page.locator(".argus-dam-label", { hasText: new RegExp(`^D${delId}$`) }).count()), "Tolto anche dalla mappa");
+    ok(await page.locator("[data-dam-site]:has([data-dam-detail])").getAttribute("data-dam-site") === ids[0], `Scheda aperta sul primo invaso rimasto (D${ids[0]})`);
+  }
   // nomi di cliente e progetto modificabili
   await page.locator('[data-rename="client"]').click();
   await page.locator('[data-rename-input="client"]').fill(CN + " srl"); await page.locator('[data-rename-save="client"]').click(); await page.waitForTimeout(800);
@@ -227,8 +259,8 @@ try {
   const pj = await call(`/projects/${p.id}`, null, tok, "GET");
   console.log("  impostazioni del progetto: " + Math.round(JSON.stringify(pj.settings).length / 1000) + " kB, dighe " + Math.round(JSON.stringify(pj.settings?.dams ?? {}).length / 1000) + " kB");
   const dm = pj.settings?.dams;
-  ok(dm?.mine?.res?.kind === "pond" && dm?.cfg?.mode === "manual" && dm?.cfg?.placement === "both", "Sito dell'utente e modo salvati nel progetto");
-  ok(dm?.cfg?.src === "manual" && dm?.cfg?.crop === "mais" && dm?.cfg?.weeks === 10 && (dm?.res?.sites?.length ?? 0) === n, `Ricerca salvata nel progetto (${dm?.res?.sites?.length ?? 0} siti)`);
+  ok(dm?.mine?.res?.kind === "pond" && dm?.cfg?.mode === "auto" && dm?.cfg?.placement === "both", "Sito dell'utente e modo salvati nel progetto");
+  ok(dm?.cfg?.src === "manual" && dm?.cfg?.crop === "mais" && dm?.cfg?.weeks === 10 && (dm?.res?.sites?.length ?? 0) === n - 1 && !dm.res.sites.some((x) => x.id === 6) && dm.res.sites.every((x) => x.curve?.length && !x.curve[0].draw_m), `Ricerca salvata nel progetto senza l'invaso eliminato, curve alleggerite (${dm?.res?.sites?.length ?? 0} siti)`);
   ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; await page.screenshot({ path: path.join(SH, "d_err.png") }).catch(() => {}); }
 await browser.close();

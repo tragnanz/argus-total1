@@ -531,6 +531,24 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
     for x in found_all:
         by_i.setdefault(x["i"], []).append(x)
 
+    def ring_of(cells, tol):
+        """Contorno del lago (lon/lat, semplificato) dalle sue celle."""
+        mm = np.zeros(n, np.uint8); mm[cells] = 1
+        mm = mm.reshape(hp, wp)
+        best, out = 0, None
+        for g, _v in features.shapes(mm, mask=mm.astype(bool), transform=tr):
+            ring = [(float(x), float(y)) for x, y in g["coordinates"][0]]
+            if len(ring) > best:
+                best = len(ring)
+                t_ = tol
+                rs = _simplify_ring(ring, t_)
+                while len(rs) > 150 and t_ < res * 20:      # contorni leggeri: si salvano nel progetto
+                    t_ *= 1.6; rs = _simplify_ring(ring, t_)
+                out = [[round(a, 5), round(b, 5)] for a, b in (to_wgs.transform(x, y) for x, y in rs)]
+        if out and out[0] != out[-1]:
+            out.append(out[0])
+        return out if out and len(out) >= 4 else None
+
     def curve_of(d):
         """Tutte le altezze valutate per questo sito: volumi d'acqua, terra da muovere, bilancio mensile."""
         out = []
@@ -542,7 +560,10 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
                         "floods_fields": bool(x["floods"]), "flooded_field_ha": round(x["fl_ha"], 1),
                         "store_m3": [round(v, -1) for v in sm["store"]], "evap_m": [round(v, -1) for v in sm["evap_m"]],
                         "draw_m": [round(v, -1) for v in sm["draw_m"]], "spill_m": [round(v, -1) for v in sm["spill_m"]],
-                        "rain_lake_m": [round(v, -1) for v in sm["rain_lake_m"]], "short_m": [round(v, -1) for v in sm["short_m"]]})
+                        "rain_lake_m": [round(v, -1) for v in sm["rain_lake_m"]], "short_m": [round(v, -1) for v in sm["short_m"]],
+                        # contorno del lago e asse della diga a questa altezza: per allargare o restringere l'invaso sulla mappa
+                        "lake": ring_of(x["cells"], res * 1.2),
+                        "axis": [ll(*x["ends"][0]), ll(*x["ends"][1])]})
         return out
 
     def profile_of(d):
