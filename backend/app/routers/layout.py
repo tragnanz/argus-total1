@@ -8,9 +8,9 @@ from ..deps import get_client
 from ..db import get_db
 from ..models import User
 from ..security import charge, get_current_user
-from ..schemas import LayoutIn, LayoutOut
+from ..schemas import LayoutIn, LayoutOut, ZonesIn
 
-from analysis.layout import compute_layout
+from analysis.layout import compute_layout, excluded_zones
 
 router = APIRouter(prefix="/api/layout", tags=["layout"])
 
@@ -42,3 +42,12 @@ def layout(body: LayoutIn, client=Depends(get_client), user: User = Depends(get_
     except Exception as e:  # noqa: BLE001
         raise HTTPException(502, f"Errore layout: {e}")
     return LayoutOut(**out)
+
+
+@router.post("/zones")
+def zones(body: ZonesIn, client=Depends(get_client), user: User = Depends(get_current_user)):
+    """Zone rosse del campo: senza addebito, si richiama riaprendo il progetto."""
+    try:
+        return excluded_zones(client, body.geom.model_dump(), body.model_dump(exclude={"geom"}))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Errore zone: {e}") from None

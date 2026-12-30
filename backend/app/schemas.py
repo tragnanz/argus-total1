@@ -378,6 +378,16 @@ class LayoutIn(BaseModel):
     dem_smooth_m: float = Field(default=100.0, ge=0, le=500)
 
 
+class ZonesIn(BaseModel):
+    """Zone rosse di un campo (dove i pivot non possono stare), senza posare i pivot."""
+    geom: GeoPolygon
+    slope_max_pct: float = Field(default=7.0, gt=0, le=100)
+    pivot_slope_max_pct: float = Field(default=0.0, ge=0, le=100)
+    dem: str = "COPERNICUS_30"
+    dem_smooth_m: float = Field(default=100.0, ge=0, le=500)
+    roads: list[dict[str, Any]] | None = None
+
+
 class LayoutOut(BaseModel):
     geojson: dict[str, Any]
     bounds: list[list[float]]

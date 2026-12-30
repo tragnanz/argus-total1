@@ -58,3 +58,16 @@ def test_ristagni_dal_terraforming():
     r = L.compute_layout(Flat(), geom, dict(p, soft_boxes=[[10.0003, 45.0036, 10.0009, 45.0044]]))["meta"]
     print(r["red_before_ha"], r["red_after_ha"], r["slid_pivots"])
     assert r["red_after_ha"] == 0 and r["n_pivots"] >= 3
+
+
+def test_zone_uguali_alla_posa():
+    """Le zone rosse chieste da sole coincidono con quelle restituite dalla posa."""
+    geom = {"type": "Polygon", "coordinates": [[[10.0, 45.0], [10.036, 45.0], [10.036, 45.0085], [10.0, 45.0085], [10.0, 45.0]]]}
+    obs = [{"geojson": {"type": "LineString", "coordinates": [[10.02, 44.99], [10.02, 45.02]]}, "width_m": 10, "clear_m": 40}]
+    p = dict(radius_m=400, gap_m=10, transport="buried", slope_max_pct=7, pivot_slope_max_pct=5, dem_smooth_m=0, roads=obs, free_layout=True, min_pivot_pct=70, allow_climate_network=False)
+    L._DEM_CACHE.clear()
+    a = L.compute_layout(Bump(), geom, p); b = L.excluded_zones(Bump(), geom, p)
+    for k in ("excluded_slope_ha", "excluded_steep_ha", "excluded_water_ha"):
+        assert a["meta"][k] == b[k]
+    assert b["excluded_slope_ha"] > 0 and b["excluded_water_ha"] > 0
+    assert [f["geometry"] for f in a["geojson"]["features"] if f["properties"]["kind"] == "excluded"] == [f["geometry"] for f in b["features"]]

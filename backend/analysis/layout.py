@@ -928,6 +928,53 @@ def _fill_gaps(*, centers, R, min_r, gap, overhang, fill_full, ring_rot, path_ro
 
 
 
+def excluded_zones(client, geom: dict, params: dict) -> dict:
+    """Solo le zone rosse del campo (pendenza, scarpate, fasce dei corsi d'acqua), senza posare i pivot:
+    servono a ridisegnarle riaprendo il progetto. Stessi criteri di compute_layout."""
+    dem_instance = params.get("dem") if params.get("dem") in ("COPERNICUS_30", "COPERNICUS_90") else "COPERNICUS_30"
+    g = _dem_grid(client, geom, smooth_m=max(0.0, min(500.0, float(params.get("dem_smooth_m", 100.0)))), dem_instance=dem_instance)
+    to_utm = pyproj.Transformer.from_crs(4326, g["epsg"], always_xy=True)
+    to_wgs = g["to_wgs"]
+    ring = [to_utm.transform(p[0], p[1]) for p in geom["coordinates"][0]]
+    slope_max = float(params.get("slope_max_pct") or TRANSPORT_SLOPE["buried"]["max"])
+    lim = float(params.get("pivot_slope_max_pct") or 0.0)
+    feats, slope_ha = _excluded_slope(g, ring, slope_max, to_wgs)
+    steep_ha = water_ha = 0.0
+    if 0 < lim < slope_max:
+        sl = np.nan_to_num(g["slope"], nan=0.0)
+        f2, steep_ha = _excluded_mask(g, ring, (sl > lim) & (sl <= slope_max), to_wgs, "steep")
+        feats += f2
+    mask = _obstacle_mask(g, params.get("roads"), to_utm)
+    f3, water_ha = _excluded_mask(g, ring, mask, to_wgs, "water")
+    feats += f3
+    return {"features": feats, "excluded_slope_ha": slope_ha, "excluded_steep_ha": steep_ha, "excluded_water_ha": water_ha, "slope_max_pct": slope_max}
+
+
+def _obstacle_mask(g, obs, to_utm):
+    """Pixel del DEM occupati dagli ostacoli (spessore + franco)."""
+    if not obs:
+        return None
+    from rasterio.features import rasterize
+    from rasterio.transform import from_origin
+    from scipy.ndimage import binary_dilation
+    om = np.zeros((g["hp"], g["wp"]), bool)
+    tr = from_origin(g["minx"], g["top"], g["res"], g["res"])
+    for f in obs:
+        gg = f.get("geojson") or f
+        coords, typ = gg.get("coordinates"), gg.get("type")
+        if typ not in ("LineString", "Polygon") or not coords:
+            continue
+        pts = [to_utm.transform(c[0], c[1]) for c in (coords if typ == "LineString" else coords[0])]
+        if len(pts) < (2 if typ == "LineString" else 4):
+            continue
+        rm = rasterize([({"type": typ, "coordinates": pts if typ == "LineString" else [pts]}, 1)], out_shape=om.shape, transform=tr, fill=0, all_touched=True).astype(bool)
+        pad = int(round((float(f.get("width_m") or 0) / 2 + float(f.get("clear_m") or 0)) / g["res"]))
+        if pad >= 1:
+            rm = binary_dilation(rm, iterations=pad)
+        om |= rm
+    return om if om.any() else None
+
+
 def _red_zones(g, ring_utm, slope_max, piv_slope_max, soft_boxes, to_utm, min_px: int = 4, max_zones: int = 40):
     """Macchie rosse del campo (le stesse tratteggiate in mappa, senza i corsi d'acqua che i pivot evitano già):
     lista di (m,2) centri UTM dei pixel. `soft_boxes` = riquadri [ovest, sud, est, nord] di ristagni e specchi d'acqua."""
