@@ -8,9 +8,9 @@ import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import ClimatePanel, { type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import FieldPhotos from "@/components/FieldPhotos";
-import DamSim, { digVol, simulate as damSimulate } from "@/components/DamSim";
+import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, type DamEdit } from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
-import DamCombo from "@/components/DamCombo";
+import DamCombo, { combine as damCombine } from "@/components/DamCombo";
 import { shapeRing, rectFromAxis } from "@/lib/pondmodel";
 import polygonClipping from "polygon-clipping";
 import { bufferRings } from "@/lib/geobuf";
@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.381";
+const REV = "v0.6.382";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -7347,6 +7347,37 @@ export default function Page() {
     };
     if (nPhases > 1) for (let ph = 1; ph <= nPhases; ph++) block(`${t("Fase")} ${ph}${ph === 1 ? ` (${t("con le opere comuni")})` : ""}`, computoRows(ph));
     block(nPhases > 1 ? t("Totale") : t("Computo metrico"), rows);
+    {   // dighe e invasi: movimenti terra e superfici (fuori dalle voci del computo)
+      const DR = damReport();
+      if (DR.sites.length) {
+        const S0 = DR.sites;
+        bold.push(sheet.length); sheet.push([t("Movimenti terra delle dighe") + " (m³)"]);
+        bold.push(sheet.length); sheet.push(["", ...S0.map((x) => `D${x.s0.id}`), t("Totale")]);
+        const er: [string, (x: (typeof S0)[number]) => number][] = [
+          [t("Scotico"), (x) => x.ew.strip], [t("Taglione"), (x) => x.ew.trench], [t("Sfioratore"), (x) => x.ew.spill], [t("Rilevato compattato"), (x) => x.ew.embank],
+          [t("Scavo dentro l'invaso"), (x) => x.ew.dig], [t("Terra dello scavo riusata nel rilevato"), (x) => x.ew.reuse], [t("Terra da cava, in banco"), (x) => x.ew.borrowBank],
+          [t("Terra in avanzo"), (x) => x.ew.surplus], [t("Terra da trasportare, sciolta"), (x) => x.ew.borrowLoose], [t("Totale scavi e riporti"), (x) => x.ew.totalMoved]];
+        for (const [k, f] of er) sheet.push([k, ...S0.map((x) => Math.round(f(x))), Math.round(S0.reduce((a, x) => a + f(x), 0))]);
+        sheet.push([]);
+        bold.push(sheet.length); sheet.push([t("Superficie occupata dalle dighe") + " (ha)"]);
+        bold.push(sheet.length); sheet.push(["", ...S0.map((x) => `D${x.s0.id}`), t("Totale")]);
+        const ar: [string, (x: (typeof S0)[number]) => number][] = [
+          [t("Specchio d'acqua"), (x) => x.d.area_ha], [t("Corpo della diga"), (x) => x.ew.footM2 / 1e4], [t("Sfioratore"), (x) => (x.ew.spW * x.ew.spL) / 1e4],
+          [t("Superficie occupata"), (x) => x.d.area_ha + x.ew.footM2 / 1e4 + (x.ew.spW * x.ew.spL) / 1e4], [t("di cui dentro i campi"), (x) => x.d.flooded_field_ha ?? 0]];
+        const r2 = (v: number) => Math.round(v * 100) / 100;
+        for (const [k, f] of ar) sheet.push([k, ...S0.map((x) => r2(f(x))), r2(S0.reduce((a, x) => a + f(x), 0))]);
+        sheet.push([]);
+        bold.push(sheet.length); sheet.push([t("Dighe in terra")]);
+        bold.push(sheet.length); sheet.push([t("Diga"), t("Acqua") + " (m)", t("Lunghezza") + " (m)", t("Invaso") + " (m³)", t("Specchio") + " (ha)", t("Acqua utile") + " (m³)", t("Copertura") + " (%)"]);
+        for (const x of S0) sheet.push([`D${x.s0.id}`, r2(x.d.h_m), Math.round(x.ew.lenM), Math.round(x.d.vol_m3), r2(x.d.area_ha), Math.round(x.d.net_m3), x.d.cover_pct ?? ""]);
+        sheet.push([]);
+      }
+      if (DR.lakes.length) {
+        bold.push(sheet.length); sheet.push([t("Laghi e invasi")]);
+        bold.push(sheet.length); sheet.push([t("Nome"), t("Tipo"), t("Superficie") + " (ha)", t("Profondità media") + " (m)", t("Volume") + " (m³)"]);
+        for (const l of DR.lakes) sheet.push([l.name, l.kind === "dam" ? t("Diga") : l.kind === "lake" ? t("Lago") : t("Invaso"), Math.round(l.ha * 100) / 100, l.depth || "", Math.round(l.vol) || ""]);
+      }
+    }
     return buildXlsx(t("Computo metrico"), sheet, { boldRows: bold, widths: [28, 52, 12, 8, 70] });
   }
   // Il file .ceres completo (progetto Ceres in «m» + computo per Mercurius).
@@ -8427,6 +8458,52 @@ export default function Page() {
           }
         }
         if (ib.length) ch.push({ title: tx("Infrastrutture idriche esistenti e opere di presa"), blocks: ib });
+        {   // DIGHE, INVASI E LAGHI: dati, movimenti terra e superfici occupate
+          const DR = damReport();
+          const db: Record<string, unknown>[] = [];
+          if (DR.lakes.length || DR.sites.length) {
+            db.push({ p: tx("Per accumulare l'acqua delle piogge il progetto prevede piccole dighe in terra sugli impluvi e gli invasi e laghi elencati qui sotto. La superficie degli invasi è tolta dagli ettari irrigui; pivot e filari restano alla distanza di rispetto di {m} m.", { m: n0(waterRules.basin.buf) }) });
+            if (DR.lakes.length) {
+              db.push({ h: tx("Laghi e invasi") });
+              db.push({ table: { header: [tx("Nome"), tx("Tipo"), tx("Campo"), tx("Superficie") + " (ha)", tx("Profondità media") + " (m)", tx("Volume") + " (m³)"],
+                rows: [...DR.lakes.map((l) => [l.name, l.kind === "dam" ? tx("Diga") : l.kind === "lake" ? tx("Lago") : tx("Invaso"), l.field || "—", n2(l.ha), l.depth ? n1(l.depth) : "—", l.vol ? n0(l.vol) : "—"]),
+                  [tx("Totale"), "", "", n2(DR.lakes.reduce((a, l) => a + l.ha, 0)), "", n0(DR.lakes.reduce((a, l) => a + l.vol, 0))]] } });
+            }
+            if (DR.sites.length) {
+              const S0 = DR.sites, nd = DR.need;
+              db.push({ h: tx("Dighe in terra") });
+              if (DR.proposed) db.push({ p: tx("Nessuna diga è ancora salvata nel progetto: sono riportati i siti proposti dalla ricerca.") });
+              db.push({ p: tx("Diga omogenea in terra compattata con taglione di fondazione e sfioratore laterale. Ogni sito è dimensionato sul rilievo satellitare e sul bilancio mese per mese di un anno medio (deflusso dal bacino col metodo SCS Curve Number, pioggia ed evaporazione sullo specchio, prelievi per irrigare).")
+                + (nd?.m3 ? " " + tx("Fabbisogno della stagione da coprire: {v} m³.", { v: n0(nd.m3) }) : "") });
+              db.push({ table: { header: [tx("Diga"), tx("Campo"), tx("Acqua") + " (m)", tx("Coronamento") + " (m s.l.m.)", tx("Lunghezza") + " (m)", tx("Bacino") + " (ha)"], widths: [12, 28, 14, 18, 14, 14],
+                rows: S0.map((x) => [`D${x.s0.id}`, x.field || "—", n1(x.d.h_m), n1(x.ew.zCrest), n0(x.ew.lenM), n0(x.s0.catch_ha)]) } });
+              db.push({ table: { header: [tx("Diga"), tx("Invaso") + " (m³)", tx("Specchio") + " (ha)", tx("Afflusso") + " (m³/" + tx("anno") + ")", tx("Acqua utile") + " (m³)", tx("Copertura")], widths: [12, 20, 14, 20, 20, 14],
+                rows: [...S0.map((x) => [`D${x.s0.id}`, n0(x.d.vol_m3), n1(x.d.area_ha), n0(x.s0.inflow_m3), n0(x.d.net_m3), x.d.cover_pct != null ? `${fx(x.d.cover_pct)}%` : "—"]),
+                  [tx("Totale"), n0(S0.reduce((a, x) => a + x.d.vol_m3, 0)), n1(S0.reduce((a, x) => a + x.d.area_ha, 0)), n0(S0.reduce((a, x) => a + x.s0.inflow_m3, 0)), n0(S0.reduce((a, x) => a + x.d.net_m3, 0)), ""]] } });
+              db.push({ table: { header: [tx("Diga"), tx("Franco") + " (m)", tx("Coronamento") + " (m)", tx("Scarpa di monte"), tx("Scarpa di valle"), tx("Scavo dei bordi") + " (m)", tx("Approfondimento del fondo") + " (m)"],
+                rows: S0.map((x) => [`D${x.s0.id}`, n1(x.e.fb), n1(x.e.b), `1:${n1(x.e.up)}`, `1:${n1(x.e.dn)}`, x.e.ds ? n1(x.e.ds) : "—", x.e.db ? n1(x.e.db) : "—"]) } });
+              if (DR.combo && S0.length > 1) db.push({ p: tx("Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio", { v: n0(DR.combo.vol), u: n0(DR.combo.net) })
+                + (DR.combo.cover != null ? " " + tx("({c}% del fabbisogno della stagione).", { c: fx(Math.round(DR.combo.cover)) }) : ".") });
+              const E = (f: (x: (typeof S0)[number]) => number) => [...S0.map((x) => n0(f(x))), n0(S0.reduce((a, x) => a + f(x), 0))];
+              db.push({ h: tx("Movimenti terra delle dighe") });
+              const er: [string, (x: (typeof S0)[number]) => number][] = [
+                [tx("Scotico"), (x) => x.ew.strip], [tx("Taglione"), (x) => x.ew.trench], [tx("Sfioratore"), (x) => x.ew.spill], [tx("Rilevato compattato"), (x) => x.ew.embank],
+                [tx("Scavo dentro l'invaso"), (x) => x.ew.dig], [tx("Terra dello scavo riusata nel rilevato"), (x) => x.ew.reuse], [tx("Terra da cava, in banco"), (x) => x.ew.borrowBank],
+                [tx("Terra in avanzo"), (x) => x.ew.surplus], [tx("Terra da trasportare, sciolta"), (x) => x.ew.borrowLoose], [tx("Totale scavi e riporti"), (x) => x.ew.totalMoved]];
+              const wN = (n: number) => [28, ...Array(n + 1).fill(72 / (n + 1))];
+              db.push({ table: { header: ["m³", ...S0.map((x) => `D${x.s0.id}`), tx("Totale")], widths: wN(S0.length),
+                rows: er.filter(([, f]) => S0.some((x) => f(x) > 0.5)).map(([k, f]) => [k, ...E(f)]) } });
+              db.push({ p: tx("Lavoro stimato: {d} giorni di una squadra tipo (500 m³ compattati al giorno) e {v} viaggi di camion da 10 m³.", { d: fx(S0.reduce((a, x) => a + x.ew.days, 0)), v: fx(S0.reduce((a, x) => a + x.ew.trips, 0)) }) });
+              db.push({ h: tx("Superficie occupata dalle dighe") });
+              const A = (f: (x: (typeof S0)[number]) => number) => [...S0.map((x) => n2(f(x))), n2(S0.reduce((a, x) => a + f(x), 0))];
+              db.push({ table: { header: ["ha", ...S0.map((x) => `D${x.s0.id}`), tx("Totale")], widths: wN(S0.length), rows: [
+                [tx("Specchio d'acqua"), ...A((x) => x.d.area_ha)], [tx("Corpo della diga"), ...A((x) => x.ew.footM2 / 1e4)], [tx("Sfioratore"), ...A((x) => (x.ew.spW * x.ew.spL) / 1e4)],
+                [tx("Superficie occupata"), ...A((x) => x.d.area_ha + x.ew.footM2 / 1e4 + (x.ew.spW * x.ew.spL) / 1e4)], [tx("di cui dentro i campi"), ...A((x) => x.d.flooded_field_ha ?? 0)]] } });
+              db.push({ p: tx("Dimensionamento di massima dal rilievo satellitare: per il progetto delle dighe servono rilievo topografico, prove geotecniche della terra di cava e della fondazione e il calcolo dello sfioratore sulla piena di progetto.") });
+            }
+            ch.push({ title: tx("Dighe, invasi e laghi"), blocks: db });
+          }
+        }
         {   // TERRAFORMING: movimenti di terra prima di montare i pivot
           const TT = terraPerPivot.tot, vT = TT.vCone + TT.vNest + TT.vCan + TT.vTrack, GG = terraGround?.tot;
           const gAny = !!GG && GROUND_CLS.some((c) => GG[c.k] >= 500);
@@ -11226,6 +11303,29 @@ export default function Page() {
       </div>);
   }
   // invaso all'altezza scelta per quel sito (− / + nella sua scheda, o in Simulazione): numeri, lago e asse dell'altezza valutata più vicina
+  // Dati di dighe e invasi per relazione e computo: le dighe salvate nel progetto (se nessuna è salvata, i siti
+  // proposti dalla ricerca), con le modifiche di Simulazione, movimenti terra, superfici e conto «tutte insieme»
+  function damReport() {
+    const R = damRes, edits = damCfg.sim_edit ?? {};
+    const savedIds = new Set(watercourses.filter((w) => w.dam != null).map((w) => w.dam as number));
+    const all = R?.sites ?? [];
+    const pick = savedIds.size ? all.filter((x) => savedIds.has(x.id)) : all;
+    const sites = pick.map((s0) => {
+      const d = damSiteAt(s0, R?.need);
+      const e = { ...damBase(s0), ...(edits[`D${s0.id}`] ?? {}), h: d.h_m } as DamEdit;
+      const ew = damEarthworks(s0, e, s0.curve, d.dug ?? 0);
+      const owner = fields.find((f) => pointInRing(s0.dam as GLL, f.geom.coordinates[0] as GLL[]));
+      return { s0, d, e, ew, saved: savedIds.has(s0.id), field: owner?.name ?? "" };
+    });
+    const lakes = watercourses.filter((w) => w.geojson.type === "Polygon" && (w.dam != null || !!w.role)).map((w) => {
+      const ha = w.area_ha || ringAreaM2(w.geojson.coordinates[0] as GLL[]) / 1e4;
+      const site = w.dam != null ? sites.find((x) => x.s0.id === w.dam) : undefined;   // diga salvata: volume del sito, non superficie × profondità arrotondata
+      return { name: w.name || "", kind: w.dam != null ? "dam" : w.role === "lake" ? "lake" : "pond", ha, depth: w.depth_m ?? 0, vol: site ? site.d.vol_m3 : ha * 1e4 * (w.depth_m ?? 0),
+        field: w.owner != null ? fields.find((f) => f.id === w.owner)?.name ?? "" : "" };
+    });
+    const combo = R && sites.length ? damCombine(sites.map((x) => x.s0), new Set(sites.map((x) => x.s0.id)), R.rain_m ?? [], R.eto_m ?? [], R.need, edits) : null;
+    return { sites, lakes, combo, need: R?.need ?? null, proposed: !savedIds.size };
+  }
   // sito con le modifiche della Simulazione: altezza d'acqua e scavo dentro l'invaso (bordi e fondo)
   function damSiteAt(d: api.DamSite, need?: api.DamNeed | null): api.DamSite & { hEdited?: boolean; dug?: number } {
     const base = damSiteAtH(d, need);
