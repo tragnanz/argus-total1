@@ -267,3 +267,10 @@ path.argus-me { filter: drop-shadow(0 0 3px rgba(37,99,235,.6)); }
 .campo-lb { display: block; margin-bottom: 5px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #3b5654; }
 .leaflet-tooltip.campo-lbl { background: rgba(18,53,36,.82); color: #ecf4ee; border: none; border-radius: 8px; padding: 2px 7px; font: 600 11px Inter, system-ui, sans-serif; box-shadow: none; }
 .leaflet-tooltip.campo-lbl::before { display: none; }
+/* blocchi del frutteto: misure del blocco selezionato, discrete */
+.argus-block-dim { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+  font: 600 10px/1.2 Inter, system-ui, sans-serif; color: #fff; background: rgba(15, 23, 42, .55); padding: 1px 5px; border-radius: 4px; }
+.argus-block-dim-w { transform: translate(-50%, -110%); }
+.argus-block-dim-l { transform: translate(6px, -50%); }
+.argus-block-dim-c { background: rgba(255, 255, 255, .85); color: #123524; font-weight: 600; }
+.leaflet-tooltip.argus-excl-label.argus-dam-body-label { background: rgba(146,64,14,.88); }

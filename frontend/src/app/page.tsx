@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.385";
+const REV = "v0.6.386";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1952,6 +1952,7 @@ export default function Page() {
   const [tab, setTab] = useState("analisi");
   const tabRef = useRef(tab); tabRef.current = tab;
   const [lakeFocus, setLakeFocus] = useState<number | null>(null);
+  const [blockSel, setBlockSel] = useState<string | null>(null);   // blocco del frutteto selezionato (campo:i:j)
   const [blockHaWant, setBlockHaWant] = useState<number | null>(null);   // null = quelli attuali (o 10 ha)   // ettari per blocco chiesti in «Divisione in blocchi»   // lago aperto dal clic sulla mappa
   // Menu verticale: clic su una voce apre la sua finestra; ri-clic sulla voce
   // attiva la chiude (mappa libera). Usato anche dai salti automatici di pagina.
@@ -10587,8 +10588,6 @@ export default function Page() {
     const plants = L.rows.reduce((a, r) => a + Math.floor(r.len / pl.plantSp) + 1, 0);
     return { ...L, plants, plantedHa: (L.rowLen * pl.rowSp) / 10000 };
   };
-  // Maglia frangivento consigliata per il campo (dal vento dominante del sito e dall'altezza delle piante)
-  const wbCache = useRef(new Map<string, ReturnType<typeof windbreakGrid> & { dMain: number; dSec: number; k: number }>());
   const wbOf = (f: Field, pl: FieldPlan) => {
     if (!windDom) return null;
     const H = Math.max(3, pl.wbH ?? 12), k = wbFactor(windDom.mean);
@@ -10643,6 +10642,26 @@ export default function Page() {
   }
   const fieldOfKey = (k: string) => fields.find((f) => sysKey(f) === k) ?? null;
   const ringOf = (f: Field) => f.geom.coordinates[0] as SysLL[];
+  // blocchi del campo attivo (filari divisi da strade e capezzagne): clic sul campo lo seleziona, clic su un blocco seleziona quello
+  const activeBlocks = useMemo(() => {
+    if (!active || active.hidden) return [];
+    const pl = planOf(active); if (!pl || (!pl.laneL && !pl.alleyL)) return [];
+    return planRows(active, pl).blocks ?? [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, fieldPlans, watercourses, waterRules]);
+  useEffect(() => { setBlockSel(null); }, [activeId]);
+  useEffect(() => {
+    if (!active) { mapApi.current?.setBlocks?.([], null, () => {}); return; }
+    const one = activeBlocks.length > 1;
+    const nx = Math.max(0, ...activeBlocks.map((b) => b.i));
+    mapApi.current?.setBlocks?.(one ? activeBlocks.map((b) => ({ key: `${active.id}:${b.i}:${b.j}`, ring: b.ring, wAt: b.wAt, lAt: b.lAt, c: b.c,
+      wTxt: `↔ ${fmt(Math.round(b.w))} m`, lTxt: `↕ ${fmt(Math.round(b.l))} m`, label: `${t("Blocco")} ${String.fromCharCode(64 + Math.min(26, b.j))}${b.i} · ${fmt(b.ha, { maximumFractionDigits: 1 })} ha` })) : [],
+      blockSel, (k) => setBlockSel((s) => (s === k ? null : k)));
+    void nx;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBlocks, blockSel, active?.id, lang]);
+  // Maglia frangivento consigliata per il campo (dal vento dominante del sito e dall'altezza delle piante)
+  const wbCache = useRef(new Map<string, ReturnType<typeof windbreakGrid> & { dMain: number; dSec: number; k: number }>());
   // Idraulica dei sistemi nel campo: diametro commerciale dalla velocità
   // massima, perdite Hazen-Williams (F = fattore delle uscite distribuite).
   const hwLoss = (qLs: number, Dm: number, Lm: number, C = hwC, F = 1) =>
@@ -10867,7 +10886,7 @@ export default function Page() {
   }, [sysDesigns, fieldPlans, frostDesigns, frostP, edgeMap, edgeShow, windbreak, pivots, fields, active, tab, irrigSys, linP, rotP, dripP, mmDes, hoursDay, lang, windDom]);
   // aree escluse dei campi sulla mappa (tratteggio rosso), per i campi visibili
   useEffect(() => {
-    mapApi.current?.setExclusions?.(fields.filter((f) => !f.hidden).flatMap((f) => (f.excl ?? []).map((e) => ({ ring: e.geom.coordinates[0], label: e.name }))));
+    mapApi.current?.setExclusions?.(fields.filter((f) => !f.hidden).flatMap((f) => (f.excl ?? []).map((e) => ({ ring: e.geom.coordinates[0], label: e.name, dam: e.dam != null }))));
   }, [fields]);
   // Pagina Campi con un campo a filari: serve il vento del sito per la maglia frangivento
   const windAsked = useRef("");

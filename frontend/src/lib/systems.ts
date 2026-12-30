@@ -2,7 +2,11 @@
 // Tutto in metri su un piano locale ruotato: l'asse y è la direzione di
 // marcia (lineari), di srotolamento (rotoloni) o delle ali gocciolanti.
 
+import polygonClipping from "polygon-clipping";
+
 export type LL = [number, number];                       // [lng, lat]
+// blocco del frutteto fra strade e capezzagne: contorno, larghezza (di traverso ai filari) e lunghezza (lungo i filari)
+export type DripBlock = { ring: LL[]; w: number; l: number; ha: number; i: number; j: number; wAt: LL; lAt: LL; c: LL };   // wAt/lAt: dove scrivere le misure
 type P = [number, number];                               // metri, sistema ruotato
 
 export type Frame = { toRot: (p: LL) => P; fromRot: (p: P) => LL; az: number; poly: P[] };
@@ -171,7 +175,7 @@ export type DripNet = { i: number; valve: LL; collector: LL[]; collLen: number; 
 // alleyL: lunghezza massima del filare fra due capezzagne (m); oltre, i filari si spezzano con
 // capezzagne interne trasversali larghe alleyW, equidistanti sulla lunghezza del campo.
 // laneL: distanza fra le strade parallele ai filari che dividono il campo in blocchi (larghe laneW).
-export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az: number | null; rowSp?: number; headland?: number; alleyL?: number; alleyW?: number; laneL?: number; laneW?: number; holes?: LL[][] }): { fieldHa: number; sectors: DripSector[]; submains: LL[][]; subLen: number; az: number; rows: DripRow[]; rowLen: number; nets: DripNet[]; main: LL[]; mainLen: number; alleys: LL[][]; alleyN: number; lanes: LL[][]; laneN: number; spanX: number; spanY: number } {
+export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az: number | null; rowSp?: number; headland?: number; alleyL?: number; alleyW?: number; laneL?: number; laneW?: number; holes?: LL[][] }): { fieldHa: number; sectors: DripSector[]; submains: LL[][]; subLen: number; az: number; rows: DripRow[]; rowLen: number; nets: DripNet[]; main: LL[]; mainLen: number; alleys: LL[][]; alleyN: number; lanes: LL[][]; laneN: number; spanX: number; spanY: number; blocks: DripBlock[] } {
   const f = frameOf(ring, o.az);
   const fieldM2 = areaM2(f.poly);
   // Settori: strisce di pari superficie lungo x
@@ -207,6 +211,7 @@ export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az
   const rows: DripRow[] = []; let rowLen = 0;
   const alleys: LL[][] = []; let alleyN = 0;
   const lanes: LL[][] = []; let laneN = 0;
+  const blocks: DripBlock[] = [];
   if (o.rowSp && o.rowSp > 0) {
     const hl = Math.max(0, o.headland ?? 0);
     // capezzagne interne: posizioni lungo i filari (y), equidistanti fra le testate
@@ -229,6 +234,26 @@ export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az
       for (let k = 1; k <= n; k++) ax.push(x0a + (k * W) / (n + 1));
       laneN = n;
       for (const x of ax) for (const [a, b] of scan(f.poly, x)) if (b - a > 2 * hl + 2) lanes.push([f.fromRot([x, a + hl]), f.fromRot([x, b - hl])]);
+    }
+    // blocchi: celle fra le strade (x) e le capezzagne interne (y), ritagliate sul campo senza la capezzagna di testata
+    if (ax.length || ay.length) {
+      const xb = [xmin + hl, ...ax, xmax - hl], yb = [ymin + hl, ...ay, ymax - hl];
+      const base = [[...f.poly, f.poly[0]].map((p) => [p[0], p[1]] as [number, number])];
+      for (let i = 0; i + 1 < xb.length; i++) for (let j = 0; j + 1 < yb.length; j++) {
+        const x0 = xb[i] + (i > 0 ? lw : 0), x1 = xb[i + 1] - (i + 2 < xb.length ? lw : 0);
+        const y0 = yb[j] + (j > 0 ? aw : 0), y1 = yb[j + 1] - (j + 2 < yb.length ? aw : 0);
+        if (x1 - x0 < 2 || y1 - y0 < 2) continue;
+        let out: number[][][][] = [];
+        try { out = polygonClipping.intersection(base as never, [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] as never) as unknown as number[][][][]; } catch { out = []; }
+        for (const poly of out) {
+          const r = poly[0] as P[]; if (r.length < 4) continue;
+          const a = areaM2(r.slice(0, -1)); if (a < 500) continue;
+          const rx = r.map((p) => p[0]), ry = r.map((p) => p[1]);
+          const X0 = Math.min(...rx), X1 = Math.max(...rx), Y0 = Math.min(...ry), Y1 = Math.max(...ry);
+          blocks.push({ ring: r.map(f.fromRot), w: X1 - X0, l: Y1 - Y0, ha: a / 10000, i: i + 1, j: j + 1,
+            wAt: f.fromRot([(X0 + X1) / 2, Y0]), lAt: f.fromRot([X1, (Y0 + Y1) / 2]), c: f.fromRot([(X0 + X1) / 2, (Y0 + Y1) / 2]) });
+        }
+      }
     }
     // aree escluse dentro il campo: i filari si fermano a una capezzagna di distanza
     const hp = (o.holes ?? []).filter((h) => h.length >= 3).map((h) => {
@@ -289,7 +314,7 @@ export function dripLayout(ring: LL[], o: { latMax: number; nSectors: number; az
   // dorsale: lungo la testata, da una valvola all'altra (seguendo il bordo basso del campo)
   const mainPts: P[] = nets.map((nt) => f.toRot(nt.valve));
   let mainLen = 0; for (let i = 1; i < mainPts.length; i++) mainLen += Math.hypot(mainPts[i][0] - mainPts[i - 1][0], mainPts[i][1] - mainPts[i - 1][1]);
-  return { fieldHa: fieldM2 / 10000, sectors, submains, subLen, az: f.az, rows, rowLen, nets, main: mainPts.map(f.fromRot), mainLen, alleys, alleyN, lanes, laneN, spanX: xmax - xmin, spanY: ymax - ymin };
+  return { fieldHa: fieldM2 / 10000, sectors, submains, subLen, az: f.az, rows, rowLen, nets, main: mainPts.map(f.fromRot), mainLen, alleys, alleyN, lanes, laneN, spanX: xmax - xmin, spanY: ymax - ymin, blocks };
 }
 
 // Maglia frangivento consigliata (solo come consiglio). windFrom: direzione di provenienza del vento

@@ -159,8 +159,10 @@ export type MapHandle = {
   // disegno generico: un poligono o una linea, restituiti alla callback (aree escluse, tagli dei campi)
   drawShape: (kind: "Polygon" | "Line", cb: (coords: number[][]) => void) => void;
   // aree escluse dei campi (tratteggio rosso, non cliccabili)
-  setExclusions: (polys: { ring: number[][]; label?: string }[]) => void;
+  setExclusions: (polys: { ring: number[][]; label?: string; dam?: boolean }[]) => void;
   // punti e note sulla mappa: segnaposto trascinabili con titolo e testo
+  // blocchi del frutteto del campo attivo: si cliccano per selezionarne uno, che mostra larghezza e lunghezza
+  setBlocks?: (blocks: { key: string; ring: number[][]; wAt: number[]; lAt: number[]; c: number[]; wTxt: string; lTxt: string; label: string }[], sel: string | null, onClick: (key: string) => void) => void;
   // segnaposto della ricerca per coordinate o indirizzo (null = togli)
   setSearchPin: (pin: { lat: number; lng: number; label: string } | null) => void;
   setNotes: (notes: { id: number; lat: number; lng: number; title: string; note: string; color: string }[],
@@ -337,6 +339,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const userExclRef = useRef<L.LayerGroup | null>(null);
   const notesRef = useRef<L.LayerGroup | null>(null);
   const searchPinRef = useRef<L.LayerGroup | null>(null);
+  const blocksRef = useRef<L.LayerGroup | null>(null);
   const damsRef = useRef<L.LayerGroup | null>(null);
   const pipeManualCbRef = useRef<((coords: number[][]) => void) | null>(null);
   const pipeSnapRef = useRef<{ pts: number[][]; lines: number[][][] }>({ pts: [], lines: [] });
@@ -581,6 +584,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     userExclRef.current = L.layerGroup().addTo(map);
     notesRef.current = L.layerGroup().addTo(map);
     searchPinRef.current = L.layerGroup().addTo(map);
+    blocksRef.current = L.layerGroup().addTo(map);
     damsRef.current = L.layerGroup().addTo(map);
     // mappa informativa del link: centri e nomi dei pivot solo da vicino (da lontano si sovrappongono)
     const infoZoom = () => map.getContainer().classList.toggle("argus-zlow", map.getZoom() < 15);
@@ -884,6 +888,24 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         drawModeRef.current = "shape"; shapeCbRef.current = cb;
         try { (map as any).pm.enableDraw(kind, { allowSelfIntersection: false }); } catch { /* */ }
       },
+      setBlocks(blocks, sel, onClick) {
+        const g = blocksRef.current; if (!g) return;
+        g.clearLayers();
+        for (const b of blocks) {
+          const on = b.key === sel;
+          const ly = L.polygon(toLatLng(b.ring), on
+            ? { color: "#ffffff", weight: 3, fillColor: "#ffffff", fillOpacity: 0.18, className: "argus-block argus-block-sel" }
+            : { color: "#ffffff", weight: 0, opacity: 0, fillColor: "#ffffff", fillOpacity: 0.01, className: "argus-block" });
+          ly.on("click", (e: L.LeafletMouseEvent) => { if (_mapBusy()) return; L.DomEvent.stop(e); onClick(b.key); });
+          ly.on("mouseover", () => { if (!on) ly.setStyle({ weight: 1.5, opacity: 0.8 }); });
+          ly.on("mouseout", () => { if (!on) ly.setStyle({ weight: 0, opacity: 0 }); });
+          g.addLayer(ly);
+          if (on) {
+            const tip = (at: number[], txt: string, cls: string) => g.addLayer(L.marker([at[1], at[0]], { icon: L.divIcon({ className: "", html: `<div class="argus-block-dim ${cls}">${txt}</div>`, iconSize: [0, 0] }), interactive: false, keyboard: false }));
+            tip(b.wAt, b.wTxt, "argus-block-dim-w"); tip(b.lAt, b.lTxt, "argus-block-dim-l"); tip(b.c, b.label, "argus-block-dim-c");
+          }
+        }
+      },
       setSearchPin(pin) {
         const g = searchPinRef.current; if (!g) return;
         g.clearLayers();
@@ -932,8 +954,10 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         g.clearLayers();
         for (const p of polys) {
           if (p.ring.length < 3) continue;
-          const ly = L.polygon(toLatLng(p.ring), { color: "#dc2626", weight: 2, dashArray: "6 4", fillColor: "#dc2626", fillOpacity: 0.22, interactive: false, className: "argus-excl" });
-          if (p.label) ly.bindTooltip(p.label, { permanent: true, direction: "center", className: "argus-excl-label" });
+          // il corpo di una diga salvata: color terra (è un'opera, non una parte da non usare)
+          const col = p.dam ? "#92400e" : "#dc2626";
+          const ly = L.polygon(toLatLng(p.ring), { color: col, weight: 2, dashArray: p.dam ? undefined : "6 4", fillColor: p.dam ? "#b45309" : "#dc2626", fillOpacity: p.dam ? 0.45 : 0.22, interactive: false, className: p.dam ? "argus-excl argus-excl-dam" : "argus-excl" });
+          if (p.label) ly.bindTooltip(p.label, { permanent: true, direction: "center", className: p.dam ? "argus-excl-label argus-dam-body-label" : "argus-excl-label" });
           g.addLayer(ly);
         }
       },

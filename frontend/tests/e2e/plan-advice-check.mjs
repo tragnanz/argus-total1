@@ -28,7 +28,7 @@ const z = Array(12).fill(1);
 await call(`/projects/${p.id}`, { settings: { site_climate: { key: "x", data: { tmax: z, tmin: z, rh: z, wind, wdir, rs: z, eto_day: [1, 1.5, 2.5, 3.5, 4.5, 5.5, 6.2, 5.6, 4, 2.6, 1.6, 1], eto_month_mm: z } } } }, tok, "PATCH");
 const browser = await chromium.launch();
 const page = await (await browser.newContext({ viewport: { width: 1700, height: 950 } })).newPage();
-const errors = []; page.on("pageerror", (e) => errors.push(e.message)); page.on("dialog", (d) => d.accept());
+const errors = []; page.on("pageerror", (e) => { errors.push(e.message); console.log("PAGEERR", e.stack?.slice(0, 1500)); }); page.on("console", (m) => { if (m.type() === "error") console.log("CONSOLE", m.text().slice(0, 1500)); }); page.on("dialog", (d) => d.accept());
 const adv = (k) => page.locator(`[data-advice="${k}"]`).innerText().catch(() => "");
 try {
   await page.goto(URL); await page.waitForLoadState("networkidle").catch(() => {}); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
@@ -73,6 +73,15 @@ try {
     const bl3 = await adv("blocks"); console.log("  5 ha: " + bl3.replace(/\s+/g, " ").slice(0, 160));
     const ha3 = Number((/blocchi di circa ([\d,]+) ha/.exec(bl3) ?? [0, "0"])[1].replace(",", "."));
     ok(Math.abs(ha3 - 5) <= 1.5 && /capezzagne interne: \d+ × \d+ blocchi/.test(bl3), `Ettari per blocco a mano: circa ${ha3} ha, divisi nei due sensi`);
+    // un blocco si seleziona col clic: misure di larghezza e lunghezza
+    const bb = await page.locator("path.argus-block").evaluateAll((els) => els.map((e) => { const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, w: b.width }; }).filter((b) => b.w > 8 && b.x > 380 && b.x < 1250 && b.y > 150 && b.y < 880));
+    ok(bb.length > 3, `Blocchi cliccabili sulla mappa: ${bb.length}`);
+    if (bb.length) { await page.mouse.click(bb[0].x, bb[0].y); await page.waitForTimeout(500); }
+    const dims = await page.locator(".argus-block-dim").allInnerTexts(); await page.screenshot({ path: path.join(SH, "pa_block.png") });
+    console.log("  blocco: " + dims.join(" | "));
+    ok(await page.locator("path.argus-block-sel").count() === 1 && dims.some((d) => /↔ [\d.]+ m/.test(d)) && dims.some((d) => /↕ [\d.]+ m/.test(d)) && dims.some((d) => /Blocco [A-Z]\d+ · [\d,]+ ha/.test(d)), "Blocco selezionato con larghezza, lunghezza ed ettari");
+    if (bb.length) { await page.mouse.click(bb[0].x, bb[0].y); await page.waitForTimeout(400); }
+    ok(!(await page.locator("path.argus-block-sel").count()), "Secondo clic sullo stesso blocco: deselezionato");
   }
   await page.locator("[data-advice-headland]").click(); await page.waitForTimeout(800);
   ok(/sufficienti/.test(await adv("headland")), "Capezzagna portata a 8 m");
@@ -93,7 +102,7 @@ try {
   const fpl = Object.values(pj.settings?.field_plans ?? {})[0] || {};
   ok(fpl.alleyL > 0 && fpl.laneL > 0 && fpl.wbShow === true && fpl.harvest === "man", `Salvato nel progetto: ${JSON.stringify({ alleyL: fpl.alleyL, alleyW: fpl.alleyW, wbShow: fpl.wbShow, harvest: fpl.harvest })}`);
   ok(errors.length === 0, `Nessun errore JavaScript${errors.length ? ": " + errors.slice(0, 3).join(" | ") : ""}`);
-} catch (e) { console.log("✗ ERRORE", e.message); fail++; }
+} catch (e) { console.log("✗ ERRORE", e.message, "| JS:", errors.slice(0, 3).join(" | ")); fail++; }
 await browser.close();
 console.log(fail ? `${fail} controlli falliti` : "Tutto ok");
 process.exit(fail ? 1 : 0);
