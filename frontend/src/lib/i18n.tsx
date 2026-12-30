@@ -3645,6 +3645,14 @@ const EN: Dict = {
   "invasi tolti: {a}": "reservoirs removed: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Reservoir area, deducted from irrigated hectares",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Lake outline not available: run the dam search again.",
+  "Salvate nel progetto: {n} di {m}": "Saved in the project: {n} of {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} dams saved in the project ✓: you'll find them in the list on the left, under «Dams and reservoirs».",
+  "Salva tutte": "Save all",
+  "Dighe e invasi": "Dams and reservoirs",
+  "DIGA": "DAM",
+  "LAGO": "LAKE",
+  "INVASO": "RESERVOIR",
+  "Impostazioni": "Settings",
 };
 
 const FR: Dict = {
@@ -7252,6 +7260,14 @@ const FR: Dict = {
   "invasi tolti: {a}": "retenues déduites : {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Surface des retenues, déduite des hectares irrigués",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Contour du lac indisponible : relancez la recherche des barrages.",
+  "Salvate nel progetto: {n} di {m}": "Enregistrés dans le projet : {n} sur {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} barrages enregistrés dans le projet ✓ : vous les trouverez dans la liste à gauche, sous « Barrages et retenues ».",
+  "Salva tutte": "Tout enregistrer",
+  "Dighe e invasi": "Barrages et retenues",
+  "DIGA": "BARRAGE",
+  "LAGO": "LAC",
+  "INVASO": "RETENUE",
+  "Impostazioni": "Réglages",
 };
 
 const ES: Dict = {
@@ -10859,6 +10875,14 @@ const ES: Dict = {
   "invasi tolti: {a}": "embalses descontados: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Superficie de los embalses, descontada de las hectáreas regadas",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Contorno del lago no disponible: repite la búsqueda de presas.",
+  "Salvate nel progetto: {n} di {m}": "Guardadas en el proyecto: {n} de {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} presas guardadas en el proyecto ✓: las encontrarás en la lista de la izquierda, en «Presas y embalses».",
+  "Salva tutte": "Guardar todas",
+  "Dighe e invasi": "Presas y embalses",
+  "DIGA": "PRESA",
+  "LAGO": "LAGO",
+  "INVASO": "EMBALSE",
+  "Impostazioni": "Ajustes",
 };
 
 const PT: Dict = {
@@ -14466,6 +14490,14 @@ const PT: Dict = {
   "invasi tolti: {a}": "albufeiras descontadas: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Área das albufeiras, descontada dos hectares regados",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Contorno do lago indisponível: repita a pesquisa de barragens.",
+  "Salvate nel progetto: {n} di {m}": "Guardadas no projeto: {n} de {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} barragens guardadas no projeto ✓: encontra-as na lista à esquerda, em «Barragens e albufeiras».",
+  "Salva tutte": "Guardar todas",
+  "Dighe e invasi": "Barragens e albufeiras",
+  "DIGA": "BARRAGEM",
+  "LAGO": "LAGO",
+  "INVASO": "ALBUFEIRA",
+  "Impostazioni": "Definições",
 };
 
 const RO: Dict = {
@@ -18075,6 +18107,14 @@ const RO: Dict = {
   "invasi tolti: {a}": "acumulări scăzute: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Suprafața acumulărilor, scăzută din hectarele irigate",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Conturul lacului nu este disponibil: repetă căutarea barajelor.",
+  "Salvate nel progetto: {n} di {m}": "Salvate în proiect: {n} din {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} baraje salvate în proiect ✓: le găsești în lista din stânga, la «Baraje și acumulări».",
+  "Salva tutte": "Salvează toate",
+  "Dighe e invasi": "Baraje și acumulări",
+  "DIGA": "BARAJ",
+  "LAGO": "LAC",
+  "INVASO": "ACUMULARE",
+  "Impostazioni": "Setări",
 };
 
 const KK: Dict = {
@@ -21684,6 +21724,14 @@ const KK: Dict = {
   "invasi tolti: {a}": "шегерілген су қоймалары: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Су қоймаларының ауданы, суармалы гектарлардан шегерілді",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Көл контуры жоқ: бөгеттерді іздеуді қайталаңыз.",
+  "Salvate nel progetto: {n} di {m}": "Жобада сақталғаны: {m} ішінен {n}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} бөгет жобаға сақталды ✓: оларды сол жақтағы тізімнен, «Бөгеттер мен су қоймалары» бөлімінен табасыз.",
+  "Salva tutte": "Барлығын сақтау",
+  "Dighe e invasi": "Бөгеттер мен су қоймалары",
+  "DIGA": "БӨГЕТ",
+  "LAGO": "КӨЛ",
+  "INVASO": "СУ ҚОЙМАСЫ",
+  "Impostazioni": "Баптаулар",
 };
 
 const AR: Dict = {
@@ -25291,6 +25339,14 @@ const AR: Dict = {
   "invasi tolti: {a}": "الخزانات المطروحة: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "مساحة الخزانات، مطروحة من الهكتارات المروية",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "حدود البحيرة غير متاحة: أعد البحث عن السدود.",
+  "Salvate nel progetto: {n} di {m}": "المحفوظة في المشروع: {n} من {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "تم حفظ {n} سدود في المشروع ✓: تجدها في القائمة على اليسار، ضمن «السدود والخزانات».",
+  "Salva tutte": "حفظ الكل",
+  "Dighe e invasi": "السدود والخزانات",
+  "DIGA": "سد",
+  "LAGO": "بحيرة",
+  "INVASO": "خزان",
+  "Impostazioni": "الإعدادات",
 };
 
 const ZH: Dict = {
@@ -28900,6 +28956,14 @@ const ZH: Dict = {
   "invasi tolti: {a}": "已扣除水库：{a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "水库面积，已从灌溉公顷中扣除",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "湖泊轮廓不可用：请重新搜索水坝。",
+  "Salvate nel progetto: {n} di {m}": "已保存到项目：{n}/{m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "已将 {n} 座水坝保存到项目 ✓：可在左侧列表的「水坝与水库」中找到。",
+  "Salva tutte": "全部保存",
+  "Dighe e invasi": "水坝与水库",
+  "DIGA": "水坝",
+  "LAGO": "湖泊",
+  "INVASO": "水库",
+  "Impostazioni": "设置",
 };
 
 const HU: Dict = {
@@ -32509,6 +32573,14 @@ const HU: Dict = {
   "invasi tolti: {a}": "levont tározók: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "A tározók területe, levonva az öntözött hektárokból",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "A tó körvonala nem érhető el: futtasd újra a gátkeresést.",
+  "Salvate nel progetto: {n} di {m}": "A projektbe mentve: {n} / {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} gát mentve a projektbe ✓: a bal oldali listában találod, a «Gátak és tározók» alatt.",
+  "Salva tutte": "Összes mentése",
+  "Dighe e invasi": "Gátak és tározók",
+  "DIGA": "GÁT",
+  "LAGO": "TÓ",
+  "INVASO": "TÁROZÓ",
+  "Impostazioni": "Beállítások",
 };
 
 const ID: Dict = {
@@ -36118,6 +36190,14 @@ const ID: Dict = {
   "invasi tolti: {a}": "waduk dikurangi: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Luas waduk, dikurangi dari hektar irigasi",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Garis danau tidak tersedia: ulangi pencarian bendungan.",
+  "Salvate nel progetto: {n} di {m}": "Tersimpan di proyek: {n} dari {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} bendungan disimpan di proyek ✓: ada di daftar kiri, pada «Bendungan dan waduk».",
+  "Salva tutte": "Simpan semua",
+  "Dighe e invasi": "Bendungan dan waduk",
+  "DIGA": "BENDUNGAN",
+  "LAGO": "DANAU",
+  "INVASO": "WADUK",
+  "Impostazioni": "Pengaturan",
 };
 
 const DE: Dict = {
@@ -39721,6 +39801,14 @@ const DE: Dict = {
   "invasi tolti: {a}": "abgezogene Speicher: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Fläche der Speicher, von den bewässerten Hektar abgezogen",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Seeumriss nicht verfügbar: Dammsuche erneut ausführen.",
+  "Salvate nel progetto: {n} di {m}": "Im Projekt gespeichert: {n} von {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} Dämme im Projekt gespeichert ✓: Du findest sie links in der Liste unter «Dämme und Speicher».",
+  "Salva tutte": "Alle speichern",
+  "Dighe e invasi": "Dämme und Speicher",
+  "DIGA": "DAMM",
+  "LAGO": "SEE",
+  "INVASO": "SPEICHER",
+  "Impostazioni": "Einstellungen",
 };
 
 const PL: Dict = {
@@ -43326,6 +43414,14 @@ const PL: Dict = {
   "invasi tolti: {a}": "odjęte zbiorniki: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Powierzchnia zbiorników, odjęta od hektarów nawadnianych",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Kontur jeziora niedostępny: powtórz wyszukiwanie zapór.",
+  "Salvate nel progetto: {n} di {m}": "Zapisane w projekcie: {n} z {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} zapór zapisanych w projekcie ✓: znajdziesz je na liście po lewej, w «Zapory i zbiorniki».",
+  "Salva tutte": "Zapisz wszystkie",
+  "Dighe e invasi": "Zapory i zbiorniki",
+  "DIGA": "ZAPORA",
+  "LAGO": "JEZIORO",
+  "INVASO": "ZBIORNIK",
+  "Impostazioni": "Ustawienia",
 };
 
 const BG: Dict = {
@@ -46931,6 +47027,14 @@ const BG: Dict = {
   "invasi tolti: {a}": "извадени язовири: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Площ на язовирите, извадена от напояваните хектари",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Контурът на езерото не е наличен: повтори търсенето на стени.",
+  "Salvate nel progetto: {n} di {m}": "Запазени в проекта: {n} от {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} стени запазени в проекта ✓: ще ги намериш в списъка вляво, в «Стени и язовири».",
+  "Salva tutte": "Запази всички",
+  "Dighe e invasi": "Стени и язовири",
+  "DIGA": "СТЕНА",
+  "LAGO": "ЕЗЕРО",
+  "INVASO": "ЯЗОВИР",
+  "Impostazioni": "Настройки",
 };
 
 const RU: Dict = {
@@ -50536,6 +50640,14 @@ const RU: Dict = {
   "invasi tolti: {a}": "вычтены водоёмы: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Площадь водоёмов, вычтена из орошаемых гектаров",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Контур озера недоступен: повторите поиск плотин.",
+  "Salvate nel progetto: {n} di {m}": "Сохранено в проекте: {n} из {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} плотин сохранено в проекте ✓: они в списке слева, в разделе «Плотины и водохранилища».",
+  "Salva tutte": "Сохранить все",
+  "Dighe e invasi": "Плотины и водохранилища",
+  "DIGA": "ПЛОТИНА",
+  "LAGO": "ОЗЕРО",
+  "INVASO": "ВОДОЁМ",
+  "Impostazioni": "Настройки",
 };
 
 const AF: Dict = {
@@ -54141,6 +54253,14 @@ const AF: Dict = {
   "invasi tolti: {a}": "damme afgetrek: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Oppervlak van die damme, afgetrek van die besproeide hektaar",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Meeromtrek nie beskikbaar nie: soek weer na damme.",
+  "Salvate nel progetto: {n} di {m}": "In die projek gestoor: {n} van {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} damwalle in die projek gestoor ✓: jy kry hulle in die lys links, onder «Damwalle en opgaardamme».",
+  "Salva tutte": "Stoor almal",
+  "Dighe e invasi": "Damwalle en opgaardamme",
+  "DIGA": "DAMWAL",
+  "LAGO": "MEER",
+  "INVASO": "OPGAARDAM",
+  "Impostazioni": "Instellings",
 };
 
 const MS: Dict = {
@@ -57746,6 +57866,14 @@ const MS: Dict = {
   "invasi tolti: {a}": "takungan ditolak: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Keluasan takungan, ditolak daripada hektar diairi",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Garis tasik tidak tersedia: ulang carian empangan.",
+  "Salvate nel progetto: {n} di {m}": "Disimpan dalam projek: {n} daripada {m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "{n} empangan disimpan dalam projek ✓: ada dalam senarai di kiri, di bawah «Empangan dan takungan».",
+  "Salva tutte": "Simpan semua",
+  "Dighe e invasi": "Empangan dan takungan",
+  "DIGA": "EMPANGAN",
+  "LAGO": "TASIK",
+  "INVASO": "TAKUNGAN",
+  "Impostazioni": "Tetapan",
 };
 
 const VI: Dict = {
@@ -61351,6 +61479,14 @@ const VI: Dict = {
   "invasi tolti: {a}": "đã trừ hồ chứa: {a}",
   "Superficie degli invasi, tolta dagli ettari irrigui": "Diện tích hồ chứa, trừ khỏi số ha tưới",
   "Contorno del lago non disponibile: ripeti la ricerca delle dighe.": "Không có đường viền hồ: hãy tìm đập lại.",
+  "Salvate nel progetto: {n} di {m}": "Đã lưu vào dự án: {n}/{m}",
+  "{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».": "Đã lưu {n} đập vào dự án ✓: xem trong danh sách bên trái, mục «Đập và hồ chứa».",
+  "Salva tutte": "Lưu tất cả",
+  "Dighe e invasi": "Đập và hồ chứa",
+  "DIGA": "ĐẬP",
+  "LAGO": "HỒ",
+  "INVASO": "HỒ CHỨA",
+  "Impostazioni": "Cài đặt",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

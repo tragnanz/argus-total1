@@ -36,7 +36,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.374";
+const REV = "v0.6.375";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -11394,6 +11394,14 @@ export default function Page() {
             <DamCombo sites={R.sites} off={damCfg.combo_off ?? []} onOff={(ids) => setDamCfg((c) => ({ ...c, combo_off: ids }))}
               rain={R.rain_m ?? []} eto={R.eto_m ?? []} need={R.need} edits={damCfg.sim_edit ?? {}} coverTarget={damCfg.cover_target ?? 100}
               t={t} fmt={fmt} lang={lang} uHa={uHa} />
+            {R.sites.length > 0 && (() => {
+              const todo = R.sites.filter((d) => !watercourses.some((w) => w.dam === d.id));
+              return (
+                <div className="flex items-center gap-2 text-[11px]" data-dam-save-all-row>
+                  <span className="text-sage-dark">{t("Salvate nel progetto: {n} di {m}", { n: String(R.sites.length - todo.length), m: String(R.sites.length) })}</span>
+                  {todo.length > 0 && <button type="button" className="ml-auto font-semibold text-brand-mid" onClick={() => { todo.forEach((d) => saveDamSite(d)); setMsg(t("{n} dighe salvate nel progetto ✓: le trovi nella lista a sinistra, in «Dighe e invasi».", { n: String(todo.length) })); }} data-dam-save-all>💾 {t("Salva tutte")}</button>}
+                </div>);
+            })()}
             <ul className="space-y-1.5" data-dam-list>
               {R.sites.map((d0) => {
                 const d = damSiteAt(d0, R.need);
@@ -15370,6 +15378,36 @@ export default function Page() {
                 {t("Trascina qui per scollegare (livello principale)")}
               </div>
             )}
+
+            {/* Dighe salvate e laghi/invasi confermati (disegnati in Geometria o salvati dalla pagina Dighe) */}
+            {(() => {
+              const items = watercourses.map((w, i) => ({ w, i })).filter(({ w }) => w.geojson.type === "Polygon" && (w.dam != null || !!w.role));
+              if (!items.length) return null;
+              const vol = (w: WaterL) => (w.area_ha || ringAreaM2(w.geojson.coordinates[0] as GLL[]) / 1e4) * 1e4 * (w.depth_m ?? 0);
+              const totHa = items.reduce((a, x) => a + (x.w.area_ha || 0), 0), totV = items.reduce((a, x) => a + vol(x.w), 0);
+              return (
+                <div className="mt-3 border-t border-brand/15 pt-2" data-left-lakes>
+                  <div className="flex items-center text-[11px] font-semibold text-sage-dark uppercase tracking-wide mb-1">
+                    <span className="flex-1">{t("Dighe e invasi")}</span>
+                    <span className="normal-case font-normal tabular-nums">{uHa(totHa, 1)}{totV > 0 ? ` · ${fmt(Math.round(totV / 100) * 100)} m³` : ""}</span>
+                  </div>
+                  <ul className="space-y-0.5">
+                    {items.map(({ w, i }) => {
+                      const v = vol(w), own = w.owner != null ? fields.find((f) => f.id === w.owner) : undefined;
+                      return (
+                        <li key={i} className="flex items-center gap-1.5 text-[12px] rounded-md px-1.5 py-0.5 hover:bg-panel" data-left-lake={i}>
+                          <button className="shrink-0 text-[11px] w-4" title={w.hidden ? t("Mostra") : t("Nascondi")} onClick={() => toggleWaterHidden(i)}>{w.hidden ? "⊘" : "●"}</button>
+                          <span className={"shrink-0 text-[9px] font-bold rounded px-1 " + (w.dam != null ? "bg-red-700 text-white" : "bg-sky-100 text-sky-800")}>{w.dam != null ? t("DIGA") : w.role === "lake" ? t("LAGO") : t("INVASO")}</span>
+                          <button className="flex-1 min-w-0 truncate text-left text-brand-darker hover:underline" onClick={() => openLakeSettings(i)} title={t("Impostazioni")} data-left-lake-open>
+                            {w.name || waterKindName(w.kind)}<span className="text-sage-dark"> · {uHa(w.area_ha || 0, 1)}{v > 0 ? ` · ${fmt(Math.round(v / 100) * 100)} m³` : ""}{own ? ` · ${own.name}` : ""}</span>
+                          </button>
+                          <button className="text-brand-mid shrink-0 px-0.5" title={t("Centra sulla mappa")} onClick={() => zoomToCoords(w.geojson.coordinates[0] as number[][])}>⌖</button>
+                          <button className="text-danger shrink-0 px-0.5" title={t("Rimuovi")} onClick={() => (w.dam != null ? unsaveDamSite(w.dam) : removeWater(i))} data-left-lake-del>✕</button>
+                        </li>);
+                    })}
+                  </ul>
+                </div>);
+            })()}
 
             {/* Oggetti NON ancora assegnati a un campo: elenco semplice (niente cartelle),
                 mostrato solo se ce ne sono. Quelli assegnati compaiono sotto al campo. */}

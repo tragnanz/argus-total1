@@ -67,6 +67,7 @@ try {
   ok(Math.abs(v - ha * 4e4) <= Math.max(200, ha * 4e4 * 0.01), `Volume dalla profondità media: ${vtxt}`);
   const netL = await page.locator("[data-geo-net]").innerText(); console.log("  " + netL);
   ok(/invasi 1,[78] ha · netta 109,[67] ha/.test(netL), "Gli ettari dell'invaso si tolgono dalla superficie netta");
+  ok(/Invaso 1 · 1,\d+ ha · 70\.800 m³/.test(await page.locator("[data-left-lakes]").innerText().catch(() => "")), "Invaso nella lista a sinistra, in «Dighe e invasi»");
   await page.screenshot({ path: path.join(SH, "g1b_invaso.png") });
   // clic sull'invaso dalla mappa, da un'altra pagina: si aprono le sue impostazioni in Geometria
   await page.locator('button[title="Clima"]').first().click(); await page.waitForTimeout(600);

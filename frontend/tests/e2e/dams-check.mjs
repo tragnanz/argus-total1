@@ -215,6 +215,7 @@ try {
     await page.locator('[data-dam-page="siti"]').click(); await page.waitForTimeout(300);
     await page.locator("[data-dam-save]").first().click(); await page.waitForTimeout(600);
     ok(/salvata nel progetto ✓/.test(await page.locator("body").innerText()) && await page.locator("[data-dam-saved]").count() === 1, "Diga salvata nel progetto (invaso + rilevato escluso)");
+    ok(/DIGA\s*Diga D\d+ · [\d,.]+ ha/.test(await page.locator("[data-left-lakes]").innerText().catch(() => "")), "Diga salvata nella lista a sinistra");
     // sito dell'utente: punto della diga accanto alla D1
     const ax = await page.evaluate(() => { for (const el of document.querySelectorAll("path.argus-dam-axis")) { const b = el.getBoundingClientRect(); const cx = b.x + b.width / 2, cy = b.y + b.height / 2; if (cx > 380 && cx < 1250 && cy > 120 && cy < 880) return { x: b.x, y: b.y, width: b.width, height: b.height }; } return null; })
       ?? await page.locator("path.argus-dam-axis").first().boundingBox();   // un asse visibile nella mappa
