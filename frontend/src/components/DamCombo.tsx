@@ -5,14 +5,14 @@
 // in proporzione all'acqua utile che ciascuna ha.
 import { useMemo } from "react";
 import type * as api from "@/lib/api";
-import { lakeAt, digVol, Kpi, WaterChart } from "@/components/DamSim";
+import { lakeAt, digVol, damBase, damEarthworks, Kpi, WaterChart, type DamEdit } from "@/components/DamSim";
 
 type Fmt = (n: number, o?: Intl.NumberFormatOptions) => string;
 type T = (k: string, v?: Record<string, string | number>) => string;
 const DEAD = 0.1;
 
 export function combine(sites: api.DamSite[], on: Set<number>, rain: number[], eto: number[], need: api.DamNeed | null | undefined,
-  edits: Record<string, { h: number; ds?: number; db?: number }>) {
+  edits: Record<string, Partial<DamEdit>>) {
   const S = sites.filter((s) => on.has(s.id));
   const byId = new Map(sites.map((s) => [s.id, s]));
   // prima diga scelta a valle (le dighe non scelte si attraversano: l'acqua ci passa)
@@ -26,12 +26,14 @@ export function combine(sites: api.DamSite[], on: Set<number>, rain: number[], e
     const h = edits[`D${s.id}`]?.h ?? s.h_m;
     const L0 = s.curve?.length ? lakeAt(s.curve, h) : { vol: s.vol_m3, areaM2: s.area_ha * 1e4, floods: !!s.floods_fields, floodHa: s.flooded_field_ha ?? 0 };
     const e = edits[`D${s.id}`];
-    const L = { ...L0, vol: L0.vol + (s.curve?.length ? digVol(s.curve, h, e?.ds ?? 0, e?.db ?? 0).total : 0) };   // scavo nell'invaso
+    const dug = s.curve?.length ? digVol(s.curve, h, e?.ds ?? 0, e?.db ?? 0).total : 0;
+    const L = { ...L0, vol: L0.vol + dug };   // scavo nell'invaso
+    const ew = damEarthworks(s, { ...damBase(s), ...(e ?? {}), h } as DamEdit, s.curve, dug);   // movimenti terra come in Simulazione
     const upC = S.filter((u) => down.get(u.id) === s.id).reduce((a, u) => a + u.catch_ha, 0);
     const k = s.catch_ha > 0 ? Math.max(0, (s.catch_ha - upC) / s.catch_ha) : 1;
     const inflow = (s.inflow_month_m3 ?? Array(12).fill(0)).map((v) => v * k);
     const near = (s.curve ?? []).reduce<api.DamCurvePt | null>((a, c) => (!a || Math.abs(c.h_m - h) < Math.abs(a.h_m - h) ? c : a), null);
-    return { s, h, vol: L.vol, dead: DEAD * L0.vol, area: L.areaM2, floodHa: L.floods ? L.floodHa : 0, inflow, fill: near?.fill_m3 ?? s.fill_m3, V: 0 };
+    return { s, h, ew, vol: L.vol, dead: DEAD * L0.vol, area: L.areaM2, floodHa: L.floods ? L.floodHa : 0, inflow, fill: near?.fill_m3 ?? s.fill_m3, V: 0 };
   }).sort((a, b) => a.s.catch_ha - b.s.catch_ha);                       // da monte a valle
   const dm = need?.month_m3 && need.month_m3.length === 12 ? need.month_m3 : null;
   let out = { store: [] as number[], inflow: [] as number[], rainLake: [] as number[], evap: [] as number[], draw: [] as number[], spill: [] as number[], short: [] as number[], delivered: 0 };
@@ -63,13 +65,13 @@ export function combine(sites: api.DamSite[], on: Set<number>, rain: number[], e
   }
   const vol = res.reduce((a, r) => a + r.vol, 0);
   const net = dm ? out.delivered : Math.max(0, Math.max(...out.store) - res.reduce((a, r) => a + r.dead, 0));
-  return { res, down, vol, net, area: res.reduce((a, r) => a + r.area, 0), fill: res.reduce((a, r) => a + r.fill, 0),
+  return { res, down, vol, net, area: res.reduce((a, r) => a + r.area, 0), fill: res.reduce((a, r) => a + r.ew.embank, 0),
     floodHa: res.reduce((a, r) => a + r.floodHa, 0), cover: need?.m3 ? (net / need.m3) * 100 : null, sim: out };
 }
 
 export default function DamCombo({ sites, off, onOff, rain, eto, need, edits, coverTarget, t, fmt, lang, uHa }: {
   sites: api.DamSite[]; off: number[]; onOff: (ids: number[]) => void; rain: number[]; eto: number[];
-  need: api.DamNeed | null | undefined; edits: Record<string, { h: number; ds?: number; db?: number }>; coverTarget: number;
+  need: api.DamNeed | null | undefined; edits: Record<string, Partial<DamEdit>>; coverTarget: number;
   t: T; fmt: Fmt; lang: string; uHa: (ha: number, dp?: number) => string;
 }) {
   const on = useMemo(() => new Set(sites.map((s) => s.id).filter((id) => !off.includes(id))), [sites, off]);
@@ -105,6 +107,27 @@ export default function DamCombo({ sites, off, onOff, rain, eto, need, edits, co
           <Kpi k={t("Terra dei rilevati")} v={m3(C.fill)} s={t("{n} dighe", { n: String(on.size) })} />
           <Kpi k={t("Campo allagato")} v={uHa(C.floodHa, 1)} s={C.floodHa > 0 ? t("da togliere dalla coltivazione") : t("nessun campo allagato")} />
         </div>
+        {(() => {
+          const R = [...C.res].sort((a, b) => a.s.id - b.s.id);
+          const sum = (f: (e: (typeof R)[number]["ew"]) => number) => R.reduce((a, r) => a + f(r.ew), 0);
+          const rows: [string, (e: (typeof R)[number]["ew"]) => number, boolean?][] = [
+            [t("Scotico"), (e) => e.strip], [t("Taglione"), (e) => e.trench], [t("Sfioratore"), (e) => e.spill],
+            [t("Rilevato compattato"), (e) => e.embank], [t("Scavo dentro l'invaso"), (e) => e.dig],
+            [t("Terra da cava, in banco"), (e) => e.borrowBank], [t("Terra in avanzo"), (e) => e.surplus],
+            [t("Totale scavi e riporti"), (e) => e.totalMoved, true]];
+          return (
+            <div className="rounded-md bg-panel px-2 py-1.5" data-dam-combo-earth>
+              <div className="text-[11px] font-semibold text-brand-darker mb-1">{t("Movimenti terra, tutte le dighe")}</div>
+              <table className="w-full text-[11px] tabular-nums"><thead><tr className="text-sage-dark"><th className="text-left font-normal">m³</th>
+                {R.map((r) => <th key={r.s.id} className="text-right font-normal">D{r.s.id}</th>)}<th className="text-right">{t("Totale")}</th></tr></thead>
+                <tbody>{rows.filter(([, f]) => sum(f) > 0.5).map(([k, f, b]) => (
+                  <tr key={k} className={b ? "border-t border-black/10 font-semibold text-brand-darker" : "text-brand-darker"}>
+                    <td className="pr-1">{k}</td>{R.map((r) => <td key={r.s.id} className="text-right pl-1">{fmt(Math.round(f(r.ew)))}</td>)}
+                    <td className="text-right pl-1 font-semibold" data-dam-combo-earth-tot={b ? "1" : undefined}>{fmt(Math.round(sum(f)))}</td></tr>))}
+                </tbody></table>
+              <p className="text-[10px] text-sage-dark mt-1">{t("Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.", { d: fmt(sum((e) => e.days)), v: fmt(sum((e) => e.trips)) })}</p>
+            </div>);
+        })()}
         <WaterChart inflow={C.sim.inflow} rainLake={C.sim.rainLake} evap={C.sim.evap} draw={C.sim.draw} spill={C.sim.spill} store={C.sim.store} vmax={C.vol} monS={monS} t={t} fmt={fmt} />
         {cover != null && <p className="text-[12px] text-brand-darker text-justify" data-dam-combo-txt>
           {ok ? t("Insieme coprono il {c}% della stagione irrigua: la copertura richiesta ({p}%) è raggiunta.", { c: String(cover), p: String(coverTarget) })

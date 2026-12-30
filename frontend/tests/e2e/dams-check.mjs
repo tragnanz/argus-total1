@@ -111,6 +111,8 @@ try {
     }
     // tutte le dighe insieme: copertura complessiva, cascate, scelta delle dighe
     ok(await page.locator("[data-dam-combo]").isVisible(), "Riquadro «Tutte le dighe insieme»");
+    const et = await page.locator("[data-dam-combo-earth]").innerText(); console.log("  " + et.replace(/\s*\n\s*/g, " | ").slice(0, 400));
+    ok(/Totale scavi e riporti/.test(et) && Number((await page.locator("[data-dam-combo-earth-tot]").innerText()).replace(/\D/g, "")) > 0, "Movimenti terra di tutte le dighe con il totale");
     const covAll = Number((await page.locator("[data-dam-combo-cover]").innerText()).replace(/\D/g, ""));
     const covs = await page.locator("[data-dam-site] [data-dam-cover]").allInnerTexts();
     const covN = covs.map((x) => (/copre il fabbisogno/.test(x) ? 100 : Number(x.replace(/\D/g, ""))));

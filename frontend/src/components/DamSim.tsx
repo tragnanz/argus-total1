@@ -101,6 +101,46 @@ export function simulate(vmax: number, amax: number, inflow: number[], rain: num
   return out;
 }
 
+// Movimenti terra di una diga in terra con i dati (eventualmente modificati) e lo scavo nell'invaso, in m³:
+// scotico, taglione, sfioratore, rilevato, terra in banco/da cava/in avanzo, giorni di lavoro e viaggi di camion.
+export function damBase(d: api.DamSite): DamEdit { return { h: d.h_m, fb: +(d.z_crest - d.z_fsl).toFixed(2), b: d.h_m < 6 ? 3 : 4, up: 3, dn: 2.5 }; }
+export function damEarthworks(d: api.DamSite, E: DamEdit, curveIn: api.DamCurvePt[] | null | undefined, digTotal = 0) {
+  const curve = (curveIn ?? []).filter((c) => c.vol_m3 > 0).sort((a, b) => a.h_m - b.h_m);
+  const zFsl = d.z_bed + E.h, zCrest = zFsl + E.fb, hDam = zCrest - d.z_bed;
+  const emb = embankment(d.profile, zCrest, E.b, E.up, E.dn);
+  // il profilo è campionato più largo del rilievo usato nella ricerca: lo si tara sull'altezza valutata più vicina,
+  // così con i dati di Argus i numeri coincidono con quelli della ricerca e le modifiche restano coerenti
+  const near = curve.reduce<CurvePt | null>((a, c) => (!a || Math.abs(c.h_m - E.h) < Math.abs(a.h_m - E.h) ? c : a), null);
+  const cal = (() => {
+    if (!emb || !near) return { f: 1, a: 1, l: 1 };
+    const ref = embankment(d.profile, near.z_crest, near.h_m < 6 ? 3 : 4, 3, 2.5);
+    if (!ref || ref.fill <= 0) return { f: 1, a: 1, l: 1 };
+    const r = (x: number, y: number) => (y > 0 && x > 0 ? Math.max(0.6, Math.min(1.6, x / y)) : 1);
+    return { f: r(near.fill_m3, ref.fill), a: r(near.foot_m2, ref.foot), l: r(near.len_m, ref.len) };
+  })();
+  const embank = emb ? emb.fill * cal.f : near?.fill_m3 ?? d.fill_m3;
+  const footM2 = emb ? emb.foot * cal.a : near?.foot_m2 ?? d.foot_m2 ?? 0;
+  const lenM = emb ? emb.len * cal.l : near?.len_m ?? d.len_m;
+
+  // ---- movimenti terra
+  const strip = footM2 * STRIP_M;
+  const trD = Math.max(1.5, Math.min(3, hDam / 3)), trW = 3;
+  const trench = lenM * trW * trD;
+  const spW = Math.max(5, Math.min(40, Math.round((d.catch_ha / 100) * 3)));    // ~3 m di soglia per km² di bacino
+  const spL = Math.max(30, Math.round(hDam * 6));
+  const spill = spW * spL * (E.fb + 0.5);
+  const needBank = (embank + trench) * BANK;                 // terra in banco che serve al rilevato e al taglione
+  const dig = digTotal;                                       // scavo nell'invaso (bordi e fondo), in banco
+  const reuse = Math.min(dig, needBank);                      // si riusa nel rilevato
+  const borrowBank = needBank - reuse;                        // resta da prendere in cava
+  const surplus = dig - reuse;                                // terra scavata in avanzo
+  const borrowLoose = (borrowBank + surplus) * LOOSE;
+  const totalMoved = strip + trench + spill + needBank + surplus;
+  const days = Math.ceil((embank + trench + surplus) / TEAM_M3_DAY);
+  const trips = Math.ceil(borrowLoose / TRUCK_M3);
+  return { emb, embank, strip, trench, spill, spW, spL, trD, trW, hDam, zFsl, zCrest, lenM, footM2, near, cal, needBank, dig, reuse, borrowBank, surplus, borrowLoose, totalMoved, days, trips };
+}
+
 export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, initial, coverTarget, onCoverTarget, edits, onEdit }: {
   sites: SimSite[]; need: api.DamNeed | null | undefined; rain: number[]; eto: number[];
   t: T; fmt: Fmt; lang: string; uM: (m: number, dp?: number) => string; uHa: (ha: number, dp?: number) => string; initial?: string | null;
@@ -117,7 +157,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
   const monL = (i: number) => { try { return new Date(2000, i, 1).toLocaleString(lang, { month: "long" }); } catch { return String(i + 1); } };
 
   // ---- dati della diga: quelli di Argus o quelli modificati
-  const base: DamEdit = { h: d.h_m, fb: +(d.z_crest - d.z_fsl).toFixed(2), b: d.h_m < 6 ? 3 : 4, up: 3, dn: 2.5 };
+  const base: DamEdit = damBase(d);
   const E: DamEdit = { ...base, ...(edits[cur.key] ?? {}) };
   const edited = !!edits[cur.key] && ((["h", "fb", "b", "up", "dn"] as const).some((k) => Math.abs(E[k] - base[k]) > 1e-9) || (E.ds ?? 0) > 0 || (E.db ?? 0) > 0);
   const hMax = curve.length ? curve[curve.length - 1].h_m : d.h_m;
@@ -146,38 +186,9 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
     return -1;
   })();
 
-  const zFsl = d.z_bed + E.h, zCrest = zFsl + E.fb, hDam = zCrest - d.z_bed;
-  const emb = embankment(d.profile, zCrest, E.b, E.up, E.dn);
-  // il profilo è campionato più largo del rilievo usato nella ricerca: lo si tara sull'altezza valutata più vicina,
-  // così con i dati di Argus i numeri coincidono con quelli della ricerca e le modifiche restano coerenti
-  const near = curve.reduce<CurvePt | null>((a, c) => (!a || Math.abs(c.h_m - E.h) < Math.abs(a.h_m - E.h) ? c : a), null);
-  const cal = (() => {
-    if (!emb || !near) return { f: 1, a: 1, l: 1 };
-    const ref = embankment(d.profile, near.z_crest, near.h_m < 6 ? 3 : 4, 3, 2.5);
-    if (!ref || ref.fill <= 0) return { f: 1, a: 1, l: 1 };
-    const r = (x: number, y: number) => (y > 0 && x > 0 ? Math.max(0.6, Math.min(1.6, x / y)) : 1);
-    return { f: r(near.fill_m3, ref.fill), a: r(near.foot_m2, ref.foot), l: r(near.len_m, ref.len) };
-  })();
-  const embank = emb ? emb.fill * cal.f : near?.fill_m3 ?? d.fill_m3;
-  const footM2 = emb ? emb.foot * cal.a : near?.foot_m2 ?? d.foot_m2 ?? 0;
-  const lenM = emb ? emb.len * cal.l : near?.len_m ?? d.len_m;
-
-  // ---- movimenti terra
-  const strip = footM2 * STRIP_M;
-  const trD = Math.max(1.5, Math.min(3, hDam / 3)), trW = 3;
-  const trench = lenM * trW * trD;
-  const spW = Math.max(5, Math.min(40, Math.round((d.catch_ha / 100) * 3)));    // ~3 m di soglia per km² di bacino
-  const spL = Math.max(30, Math.round(hDam * 6));
-  const spill = spW * spL * (E.fb + 0.5);
-  const needBank = (embank + trench) * BANK;                 // terra in banco che serve al rilevato e al taglione
-  const dig = C.dig.total;                                    // scavo nell'invaso (bordi e fondo), in banco
-  const reuse = Math.min(dig, needBank);                      // si riusa nel rilevato
-  const borrowBank = needBank - reuse;                        // resta da prendere in cava
-  const surplus = dig - reuse;                                // terra scavata in avanzo
-  const borrowLoose = (borrowBank + surplus) * LOOSE;
-  const totalMoved = strip + trench + spill + needBank + surplus;
-  const days = Math.ceil((embank + trench + surplus) / TEAM_M3_DAY);
-  const trips = Math.ceil(borrowLoose / TRUCK_M3);
+  const EW = damEarthworks(d, E, curve, C.dig.total);
+  const { emb, embank, strip, trench, spill, spW, spL, trD, trW, hDam, zFsl, zCrest, lenM, footM2, needBank, reuse, borrowBank, surplus, borrowLoose, totalMoved, days, trips } = EW;
+  const dig = C.dig.total;
   const lakeM2 = C.areaM2;
   const borrowDepth = lakeM2 > 0 ? needBank / (lakeM2 * 0.5) : 0;              // presa nella metà più bassa dell'invaso
 

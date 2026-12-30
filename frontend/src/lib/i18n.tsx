@@ -3655,6 +3655,14 @@ const EN: Dict = {
   "Impostazioni": "Settings",
   "con lo scavo: +{v}": "with the digging: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "The digging increases capacity but not usable water: in an average year only {i} comes from the catchment and the reservoir fills at most to {p}%. Digging helps when the dam spills; here a larger upstream catchment, or filling the reservoir by pumping from another source, is better.",
+  "Scotico": "Topsoil stripping",
+  "Taglione": "Cut-off trench",
+  "Sfioratore": "Spillway",
+  "Rilevato compattato": "Compacted embankment",
+  "Terra da cava, in banco": "Borrow earth, in bank",
+  "Terra in avanzo": "Surplus earth",
+  "Movimenti terra, tutte le dighe": "Earthworks, all dams",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Work: {d} days for a typical crew · {v} truck trips. Data of each dam as in Simulation.",
 };
 
 const FR: Dict = {
@@ -7272,6 +7280,14 @@ const FR: Dict = {
   "Impostazioni": "Réglages",
   "con lo scavo: +{v}": "avec le creusement : +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Le creusement augmente la capacité mais pas l'eau utile : en année moyenne, le bassin n'apporte que {i} et la retenue se remplit au maximum à {p} %. Creuser sert quand le barrage déverse ; ici mieux vaut un bassin amont plus grand ou remplir la retenue en pompant depuis une autre source.",
+  "Scotico": "Décapage",
+  "Taglione": "Tranchée parafouille",
+  "Sfioratore": "Évacuateur",
+  "Rilevato compattato": "Remblai compacté",
+  "Terra da cava, in banco": "Terre d'emprunt, en place",
+  "Terra in avanzo": "Terre excédentaire",
+  "Movimenti terra, tutte le dighe": "Terrassements, tous les barrages",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Travaux : {d} jours d'une équipe type · {v} voyages de camion. Données de chaque barrage comme dans Simulation.",
 };
 
 const ES: Dict = {
@@ -10889,6 +10905,14 @@ const ES: Dict = {
   "Impostazioni": "Ajustes",
   "con lo scavo: +{v}": "con la excavación: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "La excavación aumenta la capacidad pero no el agua útil: en un año medio la cuenca aporta solo {i} y el embalse se llena como máximo al {p}%. Excavar sirve cuando la presa vierte; aquí conviene una cuenca aguas arriba mayor o llenar el embalse bombeando desde otra fuente.",
+  "Scotico": "Desbroce",
+  "Taglione": "Dentellón",
+  "Sfioratore": "Aliviadero",
+  "Rilevato compattato": "Terraplén compactado",
+  "Terra da cava, in banco": "Tierra de préstamo, en banco",
+  "Terra in avanzo": "Tierra sobrante",
+  "Movimenti terra, tutte le dighe": "Movimientos de tierra, todas las presas",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Trabajo: {d} días de una cuadrilla tipo · {v} viajes de camión. Datos de cada presa como en Simulación.",
 };
 
 const PT: Dict = {
@@ -14506,6 +14530,14 @@ const PT: Dict = {
   "Impostazioni": "Definições",
   "con lo scavo: +{v}": "com a escavação: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "A escavação aumenta a capacidade mas não a água útil: num ano médio a bacia só traz {i} e a albufeira enche no máximo a {p}%. Escavar serve quando a barragem descarrega; aqui convém uma bacia a montante maior ou encher a albufeira bombeando de outra fonte.",
+  "Scotico": "Decapagem",
+  "Taglione": "Trincheira de vedação",
+  "Sfioratore": "Descarregador",
+  "Rilevato compattato": "Aterro compactado",
+  "Terra da cava, in banco": "Terra de empréstimo, no local",
+  "Terra in avanzo": "Terra excedente",
+  "Movimenti terra, tutte le dighe": "Movimentos de terra, todas as barragens",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Trabalho: {d} dias de uma equipa tipo · {v} viagens de camião. Dados de cada barragem como em Simulação.",
 };
 
 const RO: Dict = {
@@ -18125,6 +18157,14 @@ const RO: Dict = {
   "Impostazioni": "Setări",
   "con lo scavo: +{v}": "cu săpătura: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Săpătura mărește capacitatea, dar nu și apa utilă: într-un an mediu din bazin vin doar {i}, iar lacul se umple cel mult la {p}%. Săpătura ajută când barajul deversează; aici e mai bine un bazin amonte mai mare sau umplerea lacului prin pompare din altă sursă.",
+  "Scotico": "Decopertare",
+  "Taglione": "Șanț de etanșare",
+  "Sfioratore": "Deversor",
+  "Rilevato compattato": "Rambleu compactat",
+  "Terra da cava, in banco": "Pământ de împrumut, în situ",
+  "Terra in avanzo": "Pământ în exces",
+  "Movimenti terra, tutte le dighe": "Terasamente, toate barajele",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Lucrări: {d} zile pentru o echipă tip · {v} curse de camion. Datele fiecărui baraj ca în Simulare.",
 };
 
 const KK: Dict = {
@@ -21744,6 +21784,14 @@ const KK: Dict = {
   "Impostazioni": "Баптаулар",
   "con lo scavo: +{v}": "қазумен: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Қазу сыйымдылықты арттырады, бірақ пайдалы суды емес: орташа жылы бассейннен тек {i} келеді, қойма ең көбі {p}% толады. Қазу бөгет асып төгілгенде пайдалы; мұнда жоғарғы бассейн үлкенірек болғаны немесе қойманы басқа көзден сорғымен толтырған дұрыс.",
+  "Scotico": "Үстіңгі қабатты алу",
+  "Taglione": "Сүзгіге қарсы ор",
+  "Sfioratore": "Су тастағыш",
+  "Rilevato compattato": "Тығыздалған үйінді",
+  "Terra da cava, in banco": "Карьер топырағы, табиғи күйінде",
+  "Terra in avanzo": "Артық топырақ",
+  "Movimenti terra, tutte le dighe": "Жер жұмыстары, барлық бөгеттер",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Жұмыс: типтік бригадаға {d} күн · {v} жүк көлігі рейсі. Әр бөгеттің деректері Модельдеудегідей.",
 };
 
 const AR: Dict = {
@@ -25361,6 +25409,14 @@ const AR: Dict = {
   "Impostazioni": "الإعدادات",
   "con lo scavo: +{v}": "مع الحفر: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "يزيد الحفر السعة لكنه لا يزيد المياه المفيدة: في سنة متوسطة لا يصل من الحوض سوى {i} ويمتلئ الخزان بحد أقصى إلى {p}%. يفيد الحفر عندما يفيض السد؛ هنا الأفضل حوض أكبر في المنبع أو ملء الخزان بالضخ من مصدر آخر.",
+  "Scotico": "كشط التربة السطحية",
+  "Taglione": "خندق القطع",
+  "Sfioratore": "مفيض",
+  "Rilevato compattato": "ردم مدموك",
+  "Terra da cava, in banco": "تربة الاقتراض، في مكانها",
+  "Terra in avanzo": "تربة فائضة",
+  "Movimenti terra, tutte le dighe": "أعمال الحفر والردم، جميع السدود",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "العمل: {d} يومًا لفريق نموذجي · {v} رحلة شاحنة. بيانات كل سد كما في المحاكاة.",
 };
 
 const ZH: Dict = {
@@ -28980,6 +29036,14 @@ const ZH: Dict = {
   "Impostazioni": "设置",
   "con lo scavo: +{v}": "含开挖：+{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "开挖增加了库容，但没有增加可用水量：平均年份流域仅来水 {i}，水库最多蓄到 {p}%。只有在大坝溢流时开挖才有用；这里更适合更大的上游流域，或从其他水源抽水补库。",
+  "Scotico": "表土剥离",
+  "Taglione": "截水槽",
+  "Sfioratore": "溢洪道",
+  "Rilevato compattato": "压实坝体",
+  "Terra da cava, in banco": "取土（自然方）",
+  "Terra in avanzo": "多余土方",
+  "Movimenti terra, tutte le dighe": "土方工程，全部水坝",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "工作量：标准班组 {d} 天 · 卡车 {v} 车次。每座坝的数据与「模拟」一致。",
 };
 
 const HU: Dict = {
@@ -32599,6 +32663,14 @@ const HU: Dict = {
   "Impostazioni": "Beállítások",
   "con lo scavo: +{v}": "a kotrással: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "A kotrás növeli a térfogatot, de a hasznos vizet nem: átlagos évben a vízgyűjtőről csak {i} érkezik, és a tározó legfeljebb {p}%-ig telik. A kotrás akkor hasznos, ha a gát átbukik; itt nagyobb vízgyűjtő vagy más forrásból szivattyúzott feltöltés kell.",
+  "Scotico": "Humuszletolás",
+  "Taglione": "Szivárgásgátló árok",
+  "Sfioratore": "Árapasztó",
+  "Rilevato compattato": "Tömörített töltés",
+  "Terra da cava, in banco": "Anyagnyerőhelyi föld, termett",
+  "Terra in avanzo": "Többlet föld",
+  "Movimenti terra, tutte le dighe": "Földmunkák, összes gát",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Munka: {d} nap egy átlagos brigádnak · {v} teherautó-forduló. Minden gát adatai a Szimulációból.",
 };
 
 const ID: Dict = {
@@ -36218,6 +36290,14 @@ const ID: Dict = {
   "Impostazioni": "Pengaturan",
   "con lo scavo: +{v}": "dengan penggalian: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Penggalian menambah kapasitas tetapi tidak menambah air berguna: pada tahun rata-rata dari DAS hanya datang {i} dan waduk terisi paling banyak {p}%. Menggali berguna bila bendungan melimpas; di sini lebih baik DAS hulu yang lebih besar atau mengisi waduk dengan pompa dari sumber lain.",
+  "Scotico": "Pengupasan tanah atas",
+  "Taglione": "Parit pemotong",
+  "Sfioratore": "Pelimpah",
+  "Rilevato compattato": "Timbunan dipadatkan",
+  "Terra da cava, in banco": "Tanah pinjam, asli",
+  "Terra in avanzo": "Kelebihan tanah",
+  "Movimenti terra, tutte le dighe": "Pekerjaan tanah, semua bendungan",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Pekerjaan: {d} hari untuk satu tim standar · {v} perjalanan truk. Data tiap bendungan seperti di Simulasi.",
 };
 
 const DE: Dict = {
@@ -39831,6 +39911,14 @@ const DE: Dict = {
   "Impostazioni": "Einstellungen",
   "con lo scavo: +{v}": "mit Aushub: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Der Aushub erhöht das Volumen, nicht aber das nutzbare Wasser: In einem mittleren Jahr kommen aus dem Einzugsgebiet nur {i}, und der Speicher füllt sich höchstens zu {p} %. Aushub lohnt, wenn der Damm überläuft; hier ist ein größeres Einzugsgebiet oder das Auffüllen per Pumpe aus einer anderen Quelle besser.",
+  "Scotico": "Oberbodenabtrag",
+  "Taglione": "Dichtungsgraben",
+  "Sfioratore": "Hochwasserentlastung",
+  "Rilevato compattato": "Verdichtete Schüttung",
+  "Terra da cava, in banco": "Entnahmeerde, gewachsen",
+  "Terra in avanzo": "Überschüssige Erde",
+  "Movimenti terra, tutte le dighe": "Erdarbeiten, alle Dämme",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Arbeit: {d} Tage für eine typische Kolonne · {v} Lkw-Fahrten. Daten jedes Damms wie in der Simulation.",
 };
 
 const PL: Dict = {
@@ -43446,6 +43534,14 @@ const PL: Dict = {
   "Impostazioni": "Ustawienia",
   "con lo scavo: +{v}": "z wykopem: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Wykop zwiększa pojemność, ale nie wodę użyteczną: w przeciętnym roku ze zlewni dopływa tylko {i}, a zbiornik napełnia się najwyżej do {p}%. Wykop ma sens, gdy zapora się przelewa; tu lepsza jest większa zlewnia powyżej lub napełnianie zbiornika pompą z innego źródła.",
+  "Scotico": "Zdjęcie humusu",
+  "Taglione": "Rów uszczelniający",
+  "Sfioratore": "Przelew",
+  "Rilevato compattato": "Nasyp zagęszczony",
+  "Terra da cava, in banco": "Grunt z ukopu, rodzimy",
+  "Terra in avanzo": "Nadmiar ziemi",
+  "Movimenti terra, tutte le dighe": "Roboty ziemne, wszystkie zapory",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Praca: {d} dni typowej brygady · {v} kursów ciężarówek. Dane każdej zapory jak w Symulacji.",
 };
 
 const BG: Dict = {
@@ -47061,6 +47157,14 @@ const BG: Dict = {
   "Impostazioni": "Настройки",
   "con lo scavo: +{v}": "с изкопа: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Изкопът увеличава обема, но не и полезната вода: в средна година от водосбора идват само {i}, а язовирът се пълни най-много до {p}%. Изкопът помага, когато стената прелива; тук е по-добре по-голям водосбор или пълнене на язовира с помпа от друг източник.",
+  "Scotico": "Изземване на хумус",
+  "Taglione": "Противофилтрационен ров",
+  "Sfioratore": "Преливник",
+  "Rilevato compattato": "Уплътнен насип",
+  "Terra da cava, in banco": "Земен материал, в масив",
+  "Terra in avanzo": "Излишна пръст",
+  "Movimenti terra, tutte le dighe": "Земни работи, всички стени",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Работа: {d} дни за типов екип · {v} курса с камион. Данните за всяка стена са като в Симулация.",
 };
 
 const RU: Dict = {
@@ -50676,6 +50780,14 @@ const RU: Dict = {
   "Impostazioni": "Настройки",
   "con lo scavo: +{v}": "с выемкой: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Выемка увеличивает ёмкость, но не полезную воду: в средний год с водосбора приходит только {i}, и водохранилище наполняется максимум на {p}%. Выемка полезна, когда плотина переливается; здесь лучше больший водосбор выше или заполнение водохранилища насосом из другого источника.",
+  "Scotico": "Срезка растительного слоя",
+  "Taglione": "Замковая траншея",
+  "Sfioratore": "Водосброс",
+  "Rilevato compattato": "Уплотнённая насыпь",
+  "Terra da cava, in banco": "Карьерный грунт, в плотном теле",
+  "Terra in avanzo": "Излишек грунта",
+  "Movimenti terra, tutte le dighe": "Земляные работы, все плотины",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Работы: {d} дней для типовой бригады · {v} рейсов самосвалов. Данные каждой плотины как в Моделировании.",
 };
 
 const AF: Dict = {
@@ -54291,6 +54403,14 @@ const AF: Dict = {
   "Impostazioni": "Instellings",
   "con lo scavo: +{v}": "met die uitgrawing: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Die uitgrawing vergroot die kapasiteit, maar nie die bruikbare water nie: in ’n gemiddelde jaar kom net {i} uit die opvangsgebied en die dam vul hoogstens tot {p}%. Uitgrawing help wanneer die wal oorloop; hier is ’n groter opvangsgebied of vul met ’n pomp uit ’n ander bron beter.",
+  "Scotico": "Bogrond stroop",
+  "Taglione": "Afsnysloot",
+  "Sfioratore": "Oorloop",
+  "Rilevato compattato": "Gekompakteerde wal",
+  "Terra da cava, in banco": "Leengrond, in situ",
+  "Terra in avanzo": "Oorskotgrond",
+  "Movimenti terra, tutte le dighe": "Grondwerke, alle damwalle",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Werk: {d} dae vir ’n tipiese span · {v} vragmotorritte. Data van elke damwal soos in Simulasie.",
 };
 
 const MS: Dict = {
@@ -57906,6 +58026,14 @@ const MS: Dict = {
   "Impostazioni": "Tetapan",
   "con lo scavo: +{v}": "dengan korekan: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Korekan menambah kapasiti tetapi bukan air berguna: pada tahun purata hanya {i} datang dari lembangan dan takungan terisi paling banyak {p}%. Korekan berguna apabila empangan melimpah; di sini lebih baik lembangan hulu yang lebih besar atau mengisi takungan dengan pam dari sumber lain.",
+  "Scotico": "Pengupasan tanah atas",
+  "Taglione": "Parit pemotong",
+  "Sfioratore": "Alur limpah",
+  "Rilevato compattato": "Tambakan dipadatkan",
+  "Terra da cava, in banco": "Tanah pinjam, in situ",
+  "Terra in avanzo": "Lebihan tanah",
+  "Movimenti terra, tutte le dighe": "Kerja tanah, semua empangan",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Kerja: {d} hari untuk satu pasukan biasa · {v} perjalanan lori. Data setiap empangan seperti dalam Simulasi.",
 };
 
 const VI: Dict = {
@@ -61521,6 +61649,14 @@ const VI: Dict = {
   "Impostazioni": "Cài đặt",
   "con lo scavo: +{v}": "kèm phần đào: +{v}",
   "Lo scavo aumenta la capacità ma non l'acqua utile: in un anno medio dal bacino arrivano solo {i} e l'invaso si riempie al massimo al {p}%. Scavare serve quando la diga sfiora; qui conviene un bacino a monte più grande o riempire l'invaso pompando da un'altra fonte.": "Việc đào tăng dung tích nhưng không tăng nước hữu ích: năm trung bình lưu vực chỉ mang về {i} và hồ chỉ đầy tối đa {p}%. Đào chỉ có ích khi đập tràn; ở đây nên có lưu vực thượng nguồn lớn hơn hoặc bơm nước từ nguồn khác để tích hồ.",
+  "Scotico": "Bóc lớp đất mặt",
+  "Taglione": "Rãnh chống thấm",
+  "Sfioratore": "Đập tràn",
+  "Rilevato compattato": "Khối đắp đầm chặt",
+  "Terra da cava, in banco": "Đất mỏ, nguyên khối",
+  "Terra in avanzo": "Đất thừa",
+  "Movimenti terra, tutte le dighe": "Đào đắp đất, tất cả các đập",
+  "Lavoro: {d} giorni di una squadra tipo · {v} viaggi di camion. Dati di ogni diga come in Simulazione.": "Khối lượng: {d} ngày cho một tổ tiêu chuẩn · {v} chuyến xe tải. Số liệu từng đập như trong Mô phỏng.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
