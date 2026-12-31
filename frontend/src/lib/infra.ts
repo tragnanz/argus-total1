@@ -43,7 +43,8 @@ export const B_LABEL: Record<BKind, string> = {
 export const B_COLOR: Record<BKind, string> = {
   grain: "#d97706", hay: "#ca8a04", dry: "#b45309", shed: "#a16207", pack: "#7c3aed", cold: "#0284c7", box: "#8b5cf6", fert: "#65a30d", chem: "#dc2626",
   mach: "#475569", shop: "#64748b", fuel: "#ea580c", office: "#0f766e", staff: "#0d9488", gate: "#334155", extra: "#6b7280" };
-export type InfraPrm = { keepPct: number; bag: boolean; peak: number; fertPct: number; perm?: number; seas?: number; tract?: number; clerks?: number };
+// proc = lavorazione e confezionamento in azienda (di base no: il fresco si raccoglie, si raffredda e si carica)
+export type InfraPrm = { proc?: boolean; keepPct: number; bag: boolean; peak: number; fertPct: number; perm?: number; seas?: number; tract?: number; clerks?: number };
 export const PRM_DEF: InfraPrm = { keepPct: 100, bag: false, peak: 1.5, fertPct: 40 };
 export type CropRow = { key: string; ha: number; y: number; days: number; keep: number };
 export type Building = { off?: boolean; w?: number; l?: number; lat?: number; lng?: number; az?: number; name?: string };
@@ -51,7 +52,9 @@ export type InfraState = { all?: boolean; crops: Record<string, Partial<Omit<Cro
 export const INFRA_DEF: InfraState = { crops: {}, add: [], prm: PRM_DEF, az: 0, b: {} };
 export const kindOf = (id: string): BKind => (id.startsWith("extra") ? "extra" : (id as BKind));
 
-export type Need = { id: BKind; m2: number; why: { k: "store" | "peak" | "mach" | "ppl" | "tank" | "area" | "fertil"; a: number; b?: number } };
+export const PROC_ONLY = ["pack", "box"];   // edifici che esistono solo con la lavorazione
+export type Need = { id: BKind; m2: number; crops: string[];   // colture che lo richiedono (vuoto: servizio comune)
+  why: { k: "store" | "peak" | "mach" | "ppl" | "tank" | "area" | "fertil"; a: number; b?: number } };
 const up = (v: number, s: number) => Math.ceil(v / s) * s;
 // arrotonda per eccesso a misure da costruire
 const rnd = (v: number) => (v <= 0 ? 0 : v < 100 ? up(v, 5) : v < 500 ? up(v, 10) : v < 2000 ? up(v, 50) : up(v, 100));
@@ -66,7 +69,9 @@ export function sizeInfra(rows: CropRow[], p: InfraPrm) {
   const of = (k: StoreKind) => R.filter((r) => r.c.store === k);
   const keep = Math.max(0, Math.min(100, p.keepPct)) / 100;
   const need: Need[] = [];
-  const put = (id: BKind, m2: number, why: Need["why"]) => { if (m2 > 0) need.push({ id, m2: rnd(m2), why }); };
+  const BY: Partial<Record<BKind, StoreKind[]>> = { grain: ["grain"], hay: ["hay"], dry: ["dry"], shed: p.proc ? ["shed"] : ["shed", "fresh"], pack: ["fresh"], cold: ["fresh"], box: ["fresh"] };
+  const put = (id: BKind, m2: number, why: Need["why"]) => {
+    if (m2 > 0) need.push({ id, m2: rnd(m2), why, crops: BY[id] ? R.filter((r) => BY[id]!.includes(r.c.store) && r.prod > 0 && (id !== "cold" || r.keep > 0)).map((r) => r.key) : [] }); };
   // granaglie: sacchi in pile da 5 m con corsie (×1,6) oppure sfuse in cumulo medio di 3,5 m (×1,2)
   const gT = of("grain").reduce((a, r) => a + r.prod * keep, 0);
   put("grain", of("grain").reduce((a, r) => a + r.prod * keep * (p.bag ? ((r.c.sv ?? 1.8) / 5) * 1.6 : 1.2 / ((r.c.dens ?? 0.72) * 3.5)), 0), { k: "store", a: gT });
@@ -76,15 +81,17 @@ export function sizeInfra(rows: CropRow[], p: InfraPrm) {
   put("dry", of("dry").reduce((a, r) => a + ((r.prod * keep) / ((r.c.dens ?? 0.45) * 3.5)) * 1.5, 0), { k: "store", a: dT });
   const day = (r: (typeof R)[number]) => (r.prod / Math.max(1, r.days)) * Math.max(1, p.peak);
   const sD = of("shed").reduce((a, r) => a + day(r), 0);
-  if (sD) put("shed", Math.max(80, sD * 5), { k: "peak", a: sD });
-  // fresco: linee, ricevimento e spedizione ~25 m² per t/giorno nel picco; celle 0,25 t/m³ su 6 m
+  // con lavorazione: linee, ricevimento e spedizione ~25 m² per t/giorno nel picco; celle 0,25 t/m³ su 6 m
   const fD = of("fresh").reduce((a, r) => a + day(r), 0);
+  // senza lavorazione il fresco passa da una tettoia (arrivo, cassette, carico): ~10 m² per t/giorno; olive 5
+  const sA = sD * 5 + (p.proc ? 0 : fD * 10), sT = sD + (p.proc ? 0 : fD);
+  if (sT) put("shed", Math.max(80, sA), { k: "peak", a: sT });
   if (fD) {
     const pk = Math.max(150, fD * 25);
-    put("pack", pk, { k: "peak", a: fD });
+    if (p.proc) put("pack", pk, { k: "peak", a: fD });
     const cT = of("fresh").reduce((a, r) => a + day(r) * Math.max(0, r.keep), 0);
     if (cT > 0) put("cold", Math.max(40, cT / (0.25 * 6)), { k: "store", a: cT });
-    put("box", pk * 0.3, { k: "area", a: pk });
+    if (p.proc) put("box", pk * 0.3, { k: "area", a: pk });
   }
   if (ha > 0) {
     const fT = (sum((r) => r.ha * r.c.fert) / 1000) * (Math.max(0, p.fertPct) / 100);

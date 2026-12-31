@@ -3781,6 +3781,9 @@ const EN: Dict = {
   "Guardiania": "Gatehouse",
   "Dimensioni": "Dimensions",
   "Mietitrebbie": "Combine harvesters",
+  "Prevedi lavorazione e confezionamento in azienda": "Include processing and packing on the farm",
+  "Per le colture": "For the crops",
+  "Servizi comuni": "Shared services",
 };
 
 const FR: Dict = {
@@ -7524,6 +7527,9 @@ const FR: Dict = {
   "Guardiania": "Poste de garde",
   "Dimensioni": "Dimensions",
   "Mietitrebbie": "Moissonneuses-batteuses",
+  "Prevedi lavorazione e confezionamento in azienda": "Prévoir transformation et conditionnement sur l'exploitation",
+  "Per le colture": "Pour les cultures",
+  "Servizi comuni": "Services communs",
 };
 
 const ES: Dict = {
@@ -11267,6 +11273,9 @@ const ES: Dict = {
   "Guardiania": "Garita",
   "Dimensioni": "Dimensiones",
   "Mietitrebbie": "Cosechadoras",
+  "Prevedi lavorazione e confezionamento in azienda": "Prever procesado y envasado en la finca",
+  "Per le colture": "Para los cultivos",
+  "Servizi comuni": "Servicios comunes",
 };
 
 const PT: Dict = {
@@ -15010,6 +15019,9 @@ const PT: Dict = {
   "Guardiania": "Portaria",
   "Dimensioni": "Dimensões",
   "Mietitrebbie": "Ceifeiras-debulhadoras",
+  "Prevedi lavorazione e confezionamento in azienda": "Prever processamento e embalagem na exploração",
+  "Per le colture": "Para as culturas",
+  "Servizi comuni": "Serviços comuns",
 };
 
 const RO: Dict = {
@@ -18755,6 +18767,9 @@ const RO: Dict = {
   "Guardiania": "Cabină de pază",
   "Dimensioni": "Dimensiuni",
   "Mietitrebbie": "Combine",
+  "Prevedi lavorazione e confezionamento in azienda": "Include procesare și ambalare în fermă",
+  "Per le colture": "Pentru culturi",
+  "Servizi comuni": "Servicii comune",
 };
 
 const KK: Dict = {
@@ -22500,6 +22515,9 @@ const KK: Dict = {
   "Guardiania": "Күзет бекеті",
   "Dimensioni": "Өлшемдері",
   "Mietitrebbie": "Комбайндар",
+  "Prevedi lavorazione e confezionamento in azienda": "Шаруашылықта өңдеу мен орауды қосу",
+  "Per le colture": "Дақылдар үшін",
+  "Servizi comuni": "Ортақ қызметтер",
 };
 
 const AR: Dict = {
@@ -26243,6 +26261,9 @@ const AR: Dict = {
   "Guardiania": "غرفة الحراسة",
   "Dimensioni": "الأبعاد",
   "Mietitrebbie": "الحصادات",
+  "Prevedi lavorazione e confezionamento in azienda": "إدراج المعالجة والتعبئة في المزرعة",
+  "Per le colture": "للمحاصيل",
+  "Servizi comuni": "خدمات مشتركة",
 };
 
 const ZH: Dict = {
@@ -29988,6 +30009,9 @@ const ZH: Dict = {
   "Guardiania": "门卫室",
   "Dimensioni": "尺寸",
   "Mietitrebbie": "联合收割机",
+  "Prevedi lavorazione e confezionamento in azienda": "包括农场内加工与包装",
+  "Per le colture": "作物所需",
+  "Servizi comuni": "公共服务",
 };
 
 const HU: Dict = {
@@ -33733,6 +33757,9 @@ const HU: Dict = {
   "Guardiania": "Porta",
   "Dimensioni": "Méretek",
   "Mietitrebbie": "Kombájnok",
+  "Prevedi lavorazione e confezionamento in azienda": "Feldolgozás és csomagolás a gazdaságban",
+  "Per le colture": "A növényekhez",
+  "Servizi comuni": "Közös szolgáltatások",
 };
 
 const ID: Dict = {
@@ -37478,6 +37505,9 @@ const ID: Dict = {
   "Guardiania": "Pos jaga",
   "Dimensioni": "Dimensi",
   "Mietitrebbie": "Mesin panen",
+  "Prevedi lavorazione e confezionamento in azienda": "Sertakan pengolahan dan pengemasan di kebun",
+  "Per le colture": "Untuk tanaman",
+  "Servizi comuni": "Layanan bersama",
 };
 
 const DE: Dict = {
@@ -41217,6 +41247,9 @@ const DE: Dict = {
   "Guardiania": "Pförtnerhaus",
   "Dimensioni": "Abmessungen",
   "Mietitrebbie": "Mähdrescher",
+  "Prevedi lavorazione e confezionamento in azienda": "Verarbeitung und Verpackung im Betrieb vorsehen",
+  "Per le colture": "Für die Kulturen",
+  "Servizi comuni": "Gemeinsame Dienste",
 };
 
 const PL: Dict = {
@@ -44958,6 +44991,9 @@ const PL: Dict = {
   "Guardiania": "Portiernia",
   "Dimensioni": "Wymiary",
   "Mietitrebbie": "Kombajny",
+  "Prevedi lavorazione e confezionamento in azienda": "Uwzględnij przetwarzanie i pakowanie w gospodarstwie",
+  "Per le colture": "Dla upraw",
+  "Servizi comuni": "Usługi wspólne",
 };
 
 const BG: Dict = {
@@ -48699,6 +48735,9 @@ const BG: Dict = {
   "Guardiania": "Портиерна",
   "Dimensioni": "Размери",
   "Mietitrebbie": "Комбайни",
+  "Prevedi lavorazione e confezionamento in azienda": "Включи преработка и опаковане в стопанството",
+  "Per le colture": "За културите",
+  "Servizi comuni": "Общи услуги",
 };
 
 const RU: Dict = {
@@ -52440,6 +52479,9 @@ const RU: Dict = {
   "Guardiania": "Проходная",
   "Dimensioni": "Размеры",
   "Mietitrebbie": "Комбайны",
+  "Prevedi lavorazione e confezionamento in azienda": "Предусмотреть переработку и упаковку в хозяйстве",
+  "Per le colture": "Для культур",
+  "Servizi comuni": "Общие службы",
 };
 
 const AF: Dict = {
@@ -56181,6 +56223,9 @@ const AF: Dict = {
   "Guardiania": "Waghuis",
   "Dimensioni": "Afmetings",
   "Mietitrebbie": "Stropers",
+  "Prevedi lavorazione e confezionamento in azienda": "Sluit verwerking en verpakking op die plaas in",
+  "Per le colture": "Vir die gewasse",
+  "Servizi comuni": "Gedeelde dienste",
 };
 
 const MS: Dict = {
@@ -59922,6 +59967,9 @@ const MS: Dict = {
   "Guardiania": "Pondok pengawal",
   "Dimensioni": "Dimensi",
   "Mietitrebbie": "Jentuai",
+  "Prevedi lavorazione e confezionamento in azienda": "Sertakan pemprosesan dan pembungkusan di ladang",
+  "Per le colture": "Untuk tanaman",
+  "Servizi comuni": "Perkhidmatan bersama",
 };
 
 const VI: Dict = {
@@ -63663,6 +63711,9 @@ const VI: Dict = {
   "Guardiania": "Chòi bảo vệ",
   "Dimensioni": "Kích thước",
   "Mietitrebbie": "Máy gặt",
+  "Prevedi lavorazione e confezionamento in azienda": "Bao gồm sơ chế và đóng gói tại trang trại",
+  "Per le colture": "Cho cây trồng",
+  "Servizi comuni": "Dịch vụ chung",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

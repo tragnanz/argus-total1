@@ -23,8 +23,8 @@ export function whyText(n: Need | undefined, t: T, fmt: Fmt): string {
   }
 }
 
-export default function InfraPanel({ st, set, rows, items, sel, onSel, onPlace, onPlaceAll, auto, cropList, t, fmt, tot }: {
-  st: InfraState; set: (f: (s: InfraState) => InfraState) => void; rows: InfraRow[]; items: InfraItem[]; sel: string | null; onSel: (id: string | null) => void;
+export default function InfraPanel({ cropName, st, set, rows, items, sel, onSel, onPlace, onPlaceAll, auto, cropList, t, fmt, tot }: {
+  cropName: (k: string) => string; st: InfraState; set: (f: (s: InfraState) => InfraState) => void; rows: InfraRow[]; items: InfraItem[]; sel: string | null; onSel: (id: string | null) => void;
   onPlace: (id: string) => void; onPlaceAll: () => void; auto: { perm: number; seas: number; tract: number; clerks: number };
   cropList: { key: string; label: string }[]; t: T; fmt: Fmt; tot: { cov: number; yard: number; placed: number };
 }) {
@@ -62,6 +62,7 @@ export default function InfraPanel({ st, set, rows, items, sel, onSel, onPlace, 
         <button className="w-full flex items-center justify-between text-xs font-semibold text-brand-darker" onClick={() => setOpenP(!openP)} data-infra-prm-open><span>{t("Parametri del dimensionamento")}</span><span>{openP ? "▾" : "▸"}</span></button>
         {openP && (<div className="mt-2 space-y-2">
           <div className="seg"><div className="seg-item" data-active={!st.prm.bag} onClick={() => prm({ bag: false })}>{t("Granaglie sfuse")}</div><div className="seg-item" data-active={st.prm.bag} data-infra-bag onClick={() => prm({ bag: true })}>{t("Granaglie in sacchi")}</div></div>
+          <label className="flex items-start gap-2 text-[11px] text-sage-dark"><input type="checkbox" className="mt-0.5" checked={!!st.prm.proc} data-infra-proc onChange={(e) => prm({ proc: e.target.checked })} />{t("Prevedi lavorazione e confezionamento in azienda")}</label>
           <div className="grid grid-cols-2 gap-2">
             {num(t("Raccolto conservato in azienda (%)"), st.prm.keepPct, (x) => prm({ keepPct: Math.min(100, x ?? 100) }), "keep")}
             {num(t("Concimi in scorta (% dell'anno)"), st.prm.fertPct, (x) => prm({ fertPct: Math.min(100, x ?? 40) }), "fert")}
@@ -70,13 +71,15 @@ export default function InfraPanel({ st, set, rows, items, sel, onSel, onPlace, 
             {num(t("Trattori"), auto.tract, (x) => prm({ tract: x }), "tract", st.prm.tract != null)}
             {num(t("Impiegati in ufficio"), auto.clerks, (x) => prm({ clerks: x }), "clerks", st.prm.clerks != null)}
           </div>
-          <button className="btn-ghost w-full text-[11px]" onClick={() => set((s) => ({ ...s, crops: Object.fromEntries(Object.entries(s.crops).filter(([k]) => s.add.includes(k)).map(([k, v]) => [k, { ha: v.ha }])), prm: { keepPct: 100, bag: s.prm.bag, peak: 1.5, fertPct: 40 } }))}>{t("Torna ai valori consigliati")}</button>
+          <button className="btn-ghost w-full text-[11px]" onClick={() => set((s) => ({ ...s, crops: Object.fromEntries(Object.entries(s.crops).filter(([k]) => s.add.includes(k)).map(([k, v]) => [k, { ha: v.ha }])), prm: { keepPct: 100, bag: s.prm.bag, proc: s.prm.proc, peak: 1.5, fertPct: 40 } }))}>{t("Torna ai valori consigliati")}</button>
         </div>)}
       </div>
 
       {items.length > 0 && (<div className="bg-panel rounded-lg p-2" data-infra-list>
         <div className="flex items-baseline justify-between mb-1"><span className="text-xs font-semibold text-brand-darker">{t("Edifici")} · {on.length}</span><span className="text-[11px] text-sage-dark">{t("larghezza × lunghezza (m)")}</span></div>
-        <ul className="space-y-1">{items.map((x) => {
+        {([["c", t("Per le colture"), items.filter((x) => x.need?.crops.length)], ["s", t("Servizi comuni"), items.filter((x) => !x.need?.crops.length)]] as [string, string, InfraItem[]][]).filter((g) => g[2].length).map(([gk, gl, list]) => (<div key={gk} data-infra-group={gk}>
+        <div className="text-[10.5px] uppercase tracking-wide text-sage-dark mt-2 mb-1">{gl}</div>
+        <ul className="space-y-1">{list.map((x) => {
           const k = kindOf(x.id), pl = x.b.lat != null, m2 = x.w * x.l, low = x.need && m2 < x.need.m2 * 0.95, d0 = x.need ? dims(x.need.m2) : null, diff = d0 && (Math.abs(x.w - d0.w) > 0.5 || Math.abs(x.l - d0.l) > 0.5);
           return (<li key={x.id} data-infra-b={x.id} className={"rounded-lg px-1.5 py-1.5 bg-white/70 border " + (sel === x.id ? "border-brand ring-1 ring-brand/40" : "border-transparent") + (x.b.off ? " opacity-50" : "")}>
             <div className="flex items-center gap-1.5">
@@ -89,7 +92,7 @@ export default function InfraPanel({ st, set, rows, items, sel, onSel, onPlace, 
               {k === "extra" && <button className="text-danger text-[12px] shrink-0" title={t("Rimuovi")} onClick={() => set((s) => { const b = { ...s.b }; delete b[x.id]; return { ...s, b }; })}>✕</button>}
             </div>
             {!x.b.off && (<div className="flex items-center gap-1.5 mt-1 pl-5 text-[11px] text-sage-dark">
-              <span className="flex-1 min-w-0 leading-tight">{whyText(x.need, t, fmt)}</span>
+              <span className="flex-1 min-w-0 leading-tight">{!!x.need?.crops.length && <b className="block font-medium text-brand-mid" data-infra-for>{x.need.crops.map(cropName).join(", ")}</b>}{whyText(x.need, t, fmt)}</span>
               <NumInput type="number" min={2} value={x.w} onChange={(e) => { const v = val(e); setB(x.id, { w: v ? Math.max(2, v) : undefined, l: x.l }); }} className={fld + " w-12 shrink-0"} />×
               <NumInput type="number" min={2} value={x.l} onChange={(e) => { const v = val(e); setB(x.id, { l: v ? Math.max(2, v) : undefined, w: x.w }); }} className={fld + " w-14 shrink-0"} />
               <b className="w-[62px] text-right shrink-0 tabular-nums text-brand-darker">{n0(m2)} m²</b>
@@ -101,7 +104,7 @@ export default function InfraPanel({ st, set, rows, items, sel, onSel, onPlace, 
               <button className="btn-ghost px-2 py-0.5" onClick={() => setB(x.id, { az: ((x.b.az ?? 0) + 15) % 180 })}>+15</button></label>)}
             {x.under.length > 0 && <div className="pl-5 mt-0.5 text-[10.5px] text-danger" data-infra-under>{t("Si sovrappone ai pivot: {l}", { l: x.under.join(", ") })}</div>}
           </li>);
-        })}</ul>
+        })}</ul></div>))}
         <button className="btn-ghost w-full mt-2 text-[12px]" data-infra-extra onClick={() => set((s) => { let i = 1; while (s.b[`extra${i}`]) i++; return { ...s, b: { ...s.b, [`extra${i}`]: { w: 10, l: 20 } } }; })}>+ {t("Altro edificio")}</button>
       </div>)}
 

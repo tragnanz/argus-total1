@@ -47,7 +47,10 @@ try {
   ok(Math.abs(Number(hm.replace(",", ".")) - 150.8) < 1 && Number(ha.replace(",", ".")) > 40, "Ettari presi da pivot e filari del progetto");
   const ids = await page.locator("[data-infra-b]").evaluateAll((e) => e.map((x) => x.dataset.infraB)); console.log("  " + ids.join(", "));
   for (const id of ids) console.log("   · " + (await B2(id).innerText()).replace(/\s+/g, " "));
-  ok(["grain", "pack", "cold", "fert", "mach", "office", "staff"].every((k) => ids.includes(k)), "Edifici adatti alle colture: granaglie, lavorazione, celle, concimi, macchine, uffici");
+  ok(["grain", "shed", "cold", "fert", "mach", "office", "staff"].every((k) => ids.includes(k)) && !ids.includes("pack") && !ids.includes("box"), "Nessuna lavorazione: granaglie, tettoia, celle e servizi");
+  const per = async (id) => (await B2(id).locator("[data-infra-for]").innerText().catch(() => "")); ok(await per("grain") === "Mais" && await per("cold") === "Agrumi" && await per("shed") === "Agrumi" && !(await per("office")), "Ogni edificio dice per quale coltura serve");
+  await page.locator("[data-infra-prm-open]").click(); await page.locator("[data-infra-proc]").check(); await page.waitForTimeout(300); ok(await n('[data-infra-b="pack"]') === 1, "Lavorazione attivabile in seguito");
+  await page.locator("[data-infra-proc]").uncheck(); await page.waitForTimeout(300); ok(await n('[data-infra-b="pack"]') === 0, "e di nuovo esclusa");
   const g0 = await m2("grain"); await page.locator('[data-infra-y="mais"]').fill("18"); await page.waitForTimeout(500);
   ok((await m2("grain")) > g0 * 1.8, `Raddoppiando la resa cresce il magazzino: ${g0} → ${await m2("grain")} m²`);
   await page.locator('[data-infra-y="mais"]').fill("9"); await page.waitForTimeout(300);

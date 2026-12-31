@@ -11,7 +11,7 @@ import FieldPhotos from "@/components/FieldPhotos";
 import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, type DamEdit } from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import InfraPanel, { whyText, type InfraItem, type InfraRow } from "@/components/InfraPanel";
-import { arrange, B_COLOR, B_LABEL, CROP_INFRA, dims, INFRA_DEF, kindOf, PRM_DEF, rectRing, siteArea, sizeInfra, type InfraState } from "@/lib/infra";
+import { arrange, B_COLOR, B_LABEL, CROP_INFRA, dims, INFRA_DEF, kindOf, PRM_DEF, PROC_ONLY, rectRing, siteArea, sizeInfra, type InfraState } from "@/lib/infra";
 import DamCombo, { combine as damCombine } from "@/components/DamCombo";
 import { shapeRing, rectFromAxis } from "@/lib/pondmodel";
 import polygonClipping from "polygon-clipping";
@@ -38,7 +38,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.402";
+const REV = "v0.6.403";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1724,7 +1724,7 @@ export default function Page() {
   const [infraSel, setInfraSel] = useState<string | null>(null);
   const [infraTab, setInfraTab] = useState<"roads" | "build">("roads");
   // edifici già sulla mappa: ostacoli per pivot e filari
-  const placedBuildings = () => Object.entries(infra.b).filter(([, b]) => !b.off && b.lat != null && b.lng != null && b.w && b.l)
+  const placedBuildings = () => Object.entries(infra.b).filter(([id, b]) => (infra.prm.proc || !PROC_ONLY.includes(id)) && !b.off && b.lat != null && b.lng != null && b.w && b.l)
     .map(([id, b]) => ({ id, name: b.name, lat: b.lat!, lng: b.lng!, w: b.w!, l: b.l!, az: b.az ?? 0 }));
   const [pivSlope, setPivSlope] = useState({ on: true, manual: false, max: 12, tol: 5 });
   const [pivotR, setPivotR] = useState(400);    // raggio pivot (parametro proprio della scheda Pivot)
@@ -7429,8 +7429,8 @@ export default function Page() {
       const BD = infraDoc();
       if (BD.length) {
         bold.push(sheet.length); sheet.push([t("Edifici e centro aziendale")]);
-        bold.push(sheet.length); sheet.push([t("Edificio"), t("Dimensionamento"), t("Larghezza") + " (m)", t("Lunghezza") + " (m)", t("Superficie") + " (m²)"]);
-        for (const x of BD) sheet.push([infraName(x), whyText(x.need, t, fmt), x.w, x.l, Math.round(x.w * x.l)]);
+        bold.push(sheet.length); sheet.push([t("Edificio"), t("Colture") + " · " + t("Dimensionamento"), t("Larghezza") + " (m)", t("Lunghezza") + " (m)", t("Superficie") + " (m²)"]);
+        for (const x of BD) sheet.push([infraName(x), [x.need?.crops.map((k) => t(cropOf(k).label)).join(", "), whyText(x.need, t, fmt)].filter(Boolean).join(" · "), x.w, x.l, Math.round(x.w * x.l)]);
         sheet.push([t("Totale"), "", "", "", Math.round(BD.reduce((a, x) => a + x.w * x.l, 0))]); sheet.push([]);
       }
     }
@@ -8552,7 +8552,7 @@ export default function Page() {
             ch.push({ title: tx("Edifici e centro aziendale"), blocks: [
               { p: tx("Gli edifici sono dimensionati di massima sulle colture, sulle superfici e sulle rese del progetto; le misure vanno verificate con le norme locali e con il progettista delle strutture.") },
               { table: { header: [tx("Coltura"), "ha", "t/ha", tx("t/anno")], rows: [...infraRows.map((r) => [tx(cropOf(r.key).label), n1(r.ha), n1(r.y), n0(r.prod)]), [tx("Totale"), n1(infraRows.reduce((a, r) => a + r.ha, 0)), "", n0(infraRows.reduce((a, r) => a + r.prod, 0))]] } },
-              { table: { header: [tx("Edificio"), tx("Dimensionamento"), "m × m", "m²"], widths: [32, 40, 14, 14], rows: [...BD.map((x) => [kindOf(x.id) === "extra" && x.b.name ? x.b.name : tx(B_LABEL[kindOf(x.id)]), whyText(x.need, tx, (v) => (v < 10 ? n1(v) : n0(v))), `${n0(x.w)} × ${n0(x.l)}`, n0(x.w * x.l)]), [tx("Totale"), "", "", n0(cov)]] } },
+              { table: { header: [tx("Edificio"), tx("Colture"), tx("Dimensionamento"), "m × m", "m²"], widths: [27, 21, 28, 13, 11], rows: [...BD.map((x) => [kindOf(x.id) === "extra" && x.b.name ? x.b.name : tx(B_LABEL[kindOf(x.id)]), x.need?.crops.map((k) => tx(cropOf(k).label)).join(", ") ?? "", whyText(x.need, tx, (v) => (v < 10 ? n1(v) : n0(v))), `${n0(x.w)} × ${n0(x.l)}`, n0(x.w * x.l)]), [tx("Totale"), "", "", "", n0(cov)]] } },
               { p: tx("Con piazzali e aree di manovra l'area da riservare è di circa {a} ha.", { a: n1((infraTot.cov + infraTot.yard) / 1e4) }) }] });
           }
         }
@@ -11246,9 +11246,9 @@ export default function Page() {
     };
     // un edificio già sulla mappa resta anche se le colture non lo richiedono più
     const ids = new Set(infraSize.need.map((n) => n.id as string));
-    return [...infraSize.need.map((n) => one(n.id, n)), ...Object.keys(infra.b).filter((id) => !ids.has(id) && (id.startsWith("extra") || infra.b[id].lat != null)).map((id) => one(id))];
+    return [...infraSize.need.map((n) => one(n.id, n)), ...Object.keys(infra.b).filter((id) => !ids.has(id) && (infra.prm.proc || !PROC_ONLY.includes(id)) && (id.startsWith("extra") || infra.b[id].lat != null)).map((id) => one(id))];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [infraSize, infra.b, pivots]);
+  }, [infraSize, infra.b, infra.prm, pivots]);
   const infraName = (x: InfraItem) => (kindOf(x.id) === "extra" && x.b.name ? x.b.name : t(B_LABEL[kindOf(x.id)]));
   const infraTot = useMemo(() => {
     const on = infraItems.filter((x) => !x.b.off), cov = on.reduce((a, x) => a + x.w * x.l, 0);
@@ -17426,7 +17426,7 @@ export default function Page() {
               <div className="seg-item" data-active={infraTab === "build"} data-infra-tab="build" onClick={() => { setInfraTab("build"); stopMultiPick(); }}>{t("Edifici")}</div>
             </div>
             {infraTab === "build" && <InfraPanel st={infra} set={setInfra} rows={infraRows} items={infraItems} sel={infraSel} onSel={setInfraSel} onPlace={placeBuilding} onPlaceAll={placeAllBuildings}
-              auto={infraSize.auto} cropList={CROP_LIST} t={t} fmt={fmt} tot={infraTot} />}
+              auto={infraSize.auto} cropName={(k) => t(cropOf(k).label)} cropList={CROP_LIST} t={t} fmt={fmt} tot={infraTot} />}
             {/* Livello Strade: linee disegnabili/importabili che i pivot rispettano */}
             <div className="bg-panel rounded-lg p-2" hidden={infraTab !== "roads"}>
               <div className="seg mb-2" data-road-mode>
