@@ -4,6 +4,8 @@
 import { useMemo, useState } from "react";
 import type * as api from "@/lib/api";
 import NumInput from "@/components/NumInput";
+import DamSpill, { DamHydro } from "@/components/DamSpill";
+import { spillOf, spillVol } from "@/lib/damHydro";
 
 type Fmt = (n: number, o?: Intl.NumberFormatOptions) => string;
 type T = (k: string, v?: Record<string, string | number>) => string;
@@ -18,7 +20,7 @@ export const TEAM_M3_DAY = 500;        // squadra tipo (escavatore, 2–3 dumper
 export const TRUCK_M3 = 10;            // dumper/camion: m³ sciolti a viaggio
 
 // ds: profondità minima a cui si scavano i bordi poco profondi (m); db: approfondimento del fondo (m)
-export type DamEdit = { h: number; fb: number; b: number; up: number; dn: number; ds?: number; db?: number };
+export type DamEdit = { h: number; fb: number; b: number; up: number; dn: number; ds?: number; db?: number; sp?: api.DamSpill };
 
 // Scavo dentro l'invaso di una diga, dalla curva superficie-quota (A(y) = superficie con l'acqua alta y alla diga):
 // - bordi: dove l'acqua è più bassa di ds si scava fino a ds → ∫ (A(h) − A(y)) dy fra h−ds e h
@@ -104,6 +106,7 @@ export function simulate(vmax: number, amax: number, inflow: number[], rain: num
 // Movimenti terra di una diga in terra con i dati (eventualmente modificati) e lo scavo nell'invaso, in m³:
 // scotico, taglione, sfioratore, rilevato, terra in banco/da cava/in avanzo, giorni di lavoro e viaggi di camion.
 export function damBase(d: api.DamSite): DamEdit { return { h: d.h_m, fb: +(d.z_crest - d.z_fsl).toFixed(2), b: d.h_m < 6 ? 3 : 4, up: 3, dn: 2.5 }; }
+export const spillW = (d: api.DamSite) => Math.max(5, Math.min(40, Math.round((d.catch_ha / 100) * 3)));    // ~3 m di soglia per km² di bacino
 export function damEarthworks(d: api.DamSite, E: DamEdit, curveIn: api.DamCurvePt[] | null | undefined, digTotal = 0) {
   const curve = (curveIn ?? []).filter((c) => c.vol_m3 > 0).sort((a, b) => a.h_m - b.h_m);
   const zFsl = d.z_bed + E.h, zCrest = zFsl + E.fb, hDam = zCrest - d.z_bed;
@@ -126,9 +129,11 @@ export function damEarthworks(d: api.DamSite, E: DamEdit, curveIn: api.DamCurveP
   const strip = footM2 * STRIP_M;
   const trD = Math.max(1.5, Math.min(3, hDam / 3)), trW = 3;
   const trench = lenM * trW * trD;
-  const spW = Math.max(5, Math.min(40, Math.round((d.catch_ha / 100) * 3)));    // ~3 m di soglia per km² di bacino
-  const spL = Math.max(30, Math.round(hDam * 6));
-  const spill = spW * spL * (E.fb + 0.5);
+  // troppo pieno: con la posizione scelta lo scavo viene dal profilo vero dello scolo, altrimenti è una stima
+  const spO = spillOf(E.sp);
+  const spW = E.sp?.w ?? spillW(d);
+  const spL = spO ? spO.L + 20 : Math.max(30, Math.round(hDam * 6));
+  const spill = spO ? spillVol(spO, spW, zFsl) : spW * spL * (E.fb + 0.5);
   const needBank = (embank + trench) * BANK;                 // terra in banco che serve al rilevato e al taglione
   const dig = digTotal;                                       // scavo nell'invaso (bordi e fondo), in banco
   const reuse = Math.min(dig, needBank);                      // si riusa nel rilevato
@@ -141,10 +146,11 @@ export function damEarthworks(d: api.DamSite, E: DamEdit, curveIn: api.DamCurveP
   return { emb, embank, strip, trench, spill, spW, spL, trD, trW, hDam, zFsl, zCrest, lenM, footM2, near, cal, needBank, dig, reuse, borrowBank, surplus, borrowLoose, totalMoved, days, trips };
 }
 
-export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, initial, coverTarget, onCoverTarget, edits, onEdit }: {
+export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, initial, coverTarget, onCoverTarget, edits, onEdit, onSpill, spillBusy }: {
   sites: SimSite[]; need: api.DamNeed | null | undefined; rain: number[]; eto: number[];
   t: T; fmt: Fmt; lang: string; uM: (m: number, dp?: number) => string; uHa: (ha: number, dp?: number) => string; initial?: string | null;
   coverTarget: number; onCoverTarget: (p: number) => void; edits: Record<string, DamEdit>; onEdit: (key: string, e: DamEdit | null) => void;
+  onSpill: (key: string, site: api.DamSite, e: DamEdit, pick: boolean) => void; spillBusy: boolean;
 }) {
   const [key, setKey] = useState<string>(initial && sites.some((s) => s.key === initial) ? initial : sites[0]?.key ?? "");
   const cur = sites.find((s) => s.key === key) ?? sites[0];
@@ -159,7 +165,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
   // ---- dati della diga: quelli di Argus o quelli modificati
   const base: DamEdit = damBase(d);
   const E: DamEdit = { ...base, ...(edits[cur.key] ?? {}) };
-  const edited = !!edits[cur.key] && ((["h", "fb", "b", "up", "dn"] as const).some((k) => Math.abs(E[k] - base[k]) > 1e-9) || (E.ds ?? 0) > 0 || (E.db ?? 0) > 0);
+  const edited = !!edits[cur.key] && ((["h", "fb", "b", "up", "dn"] as const).some((k) => Math.abs(E[k] - base[k]) > 1e-9) || (E.ds ?? 0) > 0 || (E.db ?? 0) > 0 || !!E.sp);
   const hMax = curve.length ? curve[curve.length - 1].h_m : d.h_m;
   const hMin = Math.min(0.5, d.h_m);
   const setE = (patch: Partial<DamEdit>) => onEdit(cur.key, { ...E, ...patch });
@@ -220,7 +226,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
   })();
   const dTxt = (v: number | null) => (v == null ? "–" : v >= 365 ? `${n1(v / 30.4)} ${t("mesi")}` : `${n0(v)} ${t("giorni")}`);
   const ok = cover != null && cover >= coverTarget;
-  const num = (k: keyof DamEdit, lab: string, min: number, max: number, step: number, unit: string) => (
+  const num = (k: Exclude<keyof DamEdit, "sp">, lab: string, min: number, max: number, step: number, unit: string) => (
     <label className="text-[11px] text-sage-dark">{lab}
       <div className="mt-0.5 flex items-center gap-1">
         <NumInput type="number" min={min} max={max} step={step} value={+(E[k] ?? 0).toFixed(2)} data-dam-edit={k}
@@ -308,6 +314,9 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
         <Kpi k={t("Scorta a fine {m}", { m: monL(mMax) })} v={dTxt(bestDays)} s={bestPeak != null ? t("{d} al consumo di punta", { d: dTxt(bestPeak) }) : m3(best)} data="reserve" />
       </div>
 
+      <DamSpill sp={E.sp} zFsl={zFsl} w={spW} fb={E.fb} spill={spill} busy={spillBusy} t={t} fmt={fmt} onSuggest={() => onSpill(cur.key, d, E, false)} onPick={() => onSpill(cur.key, d, E, true)} onChange={(sp) => setE({ sp })} />
+      <DamHydro key={cur.key} h={E.h} vmax={H.vol_m3} store={H.store_m3} spill={H.spill_m} draw={dm ? H.draw_m : null} gravity={d.gravity !== "no"} monS={monS} t={t} fmt={fmt} />
+
       {/* ---------------- movimenti terra */}
       <section className="rounded-lg bg-panel px-2.5 py-2 space-y-2" data-dam-sim-earth>
         <div className="text-[12px] font-semibold text-brand-darker">{t("Movimenti terra")}</div>
@@ -318,7 +327,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
             <Row k={t("Lunghezza della diga al coronamento")} v={`${n0(lenM)} m`} />
             <Row k={t("Scotico del terreno vegetale ({c} cm sotto il rilevato, {a})", { c: String(STRIP_M * 100), a: `${n0(footM2)} m²` })} v={m3(strip)} />
             <Row k={t("Scavo del taglione ({w} × {d} m lungo l'asse)", { w: String(trW), d: n1(trD) })} v={m3(trench)} />
-            <Row k={t("Scavo dello sfioratore laterale (soglia {w} m, lungo {l} m, stima di massima)", { w: String(spW), l: String(spL) })} v={m3(spill)} />
+            <Row k={E.sp ? t("Scavo del troppo pieno e dello scolo (soglia {w} m, lungo {l} m)", { w: n1(spW), l: n0(spL) }) : t("Scavo dello sfioratore laterale (soglia {w} m, lungo {l} m, stima di massima)", { w: String(spW), l: String(spL) })} v={m3(spill)} />
             <Row k={t("Rilevato compattato (corpo diga)")} v={m3(embank)} b />
             <Row k={t("Riempimento del taglione con terra argillosa compattata")} v={m3(trench)} />
             {dig > 0 && (<>

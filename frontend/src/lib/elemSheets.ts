@@ -68,7 +68,7 @@ export function pivotSheet(o: { code: string; r: number; spans: { len: number; m
 
 // ---- DIGA IN TERRA: sezione maestra, sezione lungo l'asse, pianta del corpo
 export type DamDraw = { name: string; zBed: number; zFsl: number; zCrest: number; b: number; up: number; dn: number; profile: number[][] | null; lenM: number; trD: number; trW: number; spW: number; spL: number; stripM: number;
-  vol: number; areaHa: number; embank: number; strip: number; trench: number; spill: number; dig: number; borrow: number; foot: number; days: number };
+  vol: number; areaHa: number; embank: number; strip: number; trench: number; spill: number; dig: number; borrow: number; foot: number; days: number; sp?: { end: 0 | 1 | null; prof: number[][]; L: number; bw: number; y: number; name: string; lining: string; q: number } };
 export function damSheet(o: DamDraw, notes: string[], tx: Tx, TT: (k: string) => string, dec: string): WkSheet[] {
   const K = mkKit(tx, TT, dec), { M, D } = K, H = o.zCrest - o.zBed, hw = o.zFsl - o.zBed, fb = o.zCrest - o.zFsl, z = (v: number) => String(r1(v)).replace(".", dec), sl = (v: number) => `1:${String(r1(v)).replace(".", dec)}`;
   const xu = -o.b / 2 - o.up * H, xd = o.b / 2 + o.dn * H, tw = o.trW / 2, m = Math.max(4, H);
@@ -85,17 +85,26 @@ export function damSheet(o: DamDraw, notes: string[], tx: Tx, TT: (k: string) =>
   if (P0.length > 2) { const i0 = P0.findIndex((p) => p[1] < o.zCrest), i1 = P0.length - 1 - [...P0].reverse().findIndex((p) => p[1] < o.zCrest); prof = P0.slice(Math.max(0, i0 - 1), Math.min(P0.length, i1 + 2)).map((p) => [p[0], p[1]] as P2); }
   if (prof.length > 2) {
     const x0 = prof[0][0], Lx = prof[prof.length - 1][0] - x0, ex = Math.max(1, Math.min(10, Math.round(Lx / (H * 5)))), q = prof.map(([a, b]) => [a - x0, Math.min(b, o.zCrest + 2) - o.zBed] as P2), Y = (v: number) => v * ex, body = q.filter((p) => p[1] <= H);
-    const xa = body[0][0], xb = body[body.length - 1][0], xs = xb - Math.min(o.spW, (xb - xa) * 0.3);
+    const xa = body[0][0], xb = body[body.length - 1][0], side = o.sp ? o.sp.end : 1, xs = side === 0 ? xa - 5 - o.spW : xb + 5, xe = xs + o.spW;   // troppo pieno sempre oltre il coronamento, mai sul rilevato
     B.push(Pg([...body.map((p) => [p[0], Y(p[1])] as P2), [xb, Y(H)], [xa, Y(H)]], EARTH, "k"), Pg([...body.map((p) => [p[0], Y(p[1])] as P2), ...body.slice().reverse().map((p) => [p[0], Y(p[1] - o.trD)] as P2)], CLAY, "t"),
-      Lg(q.map((p) => [p[0], Y(p[1])] as P2)), W(xa + (xb - xa) * 0.06, xs - (xb - xa) * 0.02, Y(hw)), D([xa, Y(H)], [xb, Y(H)], Y(H) * 0.14 + 0.5, M(xb - xa, 0)), D([q.reduce((a, p) => (p[1] < a[1] ? p : a), q[0])[0], Y(Math.min(...q.map((p) => p[1])))], [q.reduce((a, p) => (p[1] < a[1] ? p : a), q[0])[0], Y(H)], 0.01, `H ${M(H, 1)}`),
-      Lg([[xs, Y(H)], [xs, Y(hw)], [xb, Y(hw)], [xb, Y(H)]], "h"), Ld([(xs + xb) / 2, Y(hw)], [xb + Lx * 0.02, Y(H) * 1.25 + 1], `${tx("Sfioratore")} ${M(o.spW, 0)}`));
+      Lg(q.map((p) => [p[0], Y(p[1])] as P2)), W(xa + (xb - xa) * 0.06, xb - (xb - xa) * 0.06, Y(hw)), D([xa, Y(H)], [xb, Y(H)], Y(H) * 0.14 + 0.5, M(xb - xa, 0)), D([q.reduce((a, p) => (p[1] < a[1] ? p : a), q[0])[0], Y(Math.min(...q.map((p) => p[1])))], [q.reduce((a, p) => (p[1] < a[1] ? p : a), q[0])[0], Y(H)], 0.01, `H ${M(H, 1)}`));
+    if (side != null) B.push(Lg([[xs, Y(H)], [xs, Y(hw)], [xe, Y(hw)], [xe, Y(H)]], "h"), Ld([(xs + xe) / 2, Y(hw)], [side === 0 ? xs - Lx * 0.02 : xe + Lx * 0.02, Y(H) * 1.25 + 1], `${tx("Sfioratore")} ${M(o.spW, 0)}`));
     // la pianta segue l'altezza vera del rilevato in ogni punto
     const half = (h: number, s: number) => o.b / 2 + s * Math.max(0, H - h);
     const upS = body.map((p) => [p[0], half(p[1], o.up)] as P2), dnS = body.map((p) => [p[0], -half(p[1], o.dn)] as P2), Pn: any[] = [Pg([...upS, ...dnS.slice().reverse()], [240, 232, 214], "k"), R(xa, -o.b / 2, xb - xa, o.b, "k"), Lg([[xa - Lx * 0.03, 0], [xb + Lx * 0.03, 0]], "cl")];
     for (let i = 1; i < body.length - 1; i += Math.max(1, Math.round(body.length / 18))) Pn.push(Lg([[body[i][0], o.b / 2], [body[i][0], upS[i][1]]], "t"), Lg([[body[i][0], -o.b / 2], [body[i][0], dnS[i][1]]], "t"));
     const yU = Math.max(...upS.map((p) => p[1])), yD = Math.min(...dnS.map((p) => p[1])), xm = body.reduce((a, p) => (p[1] < a[1] ? p : a), body[0])[0];
-    Pn.push(R(xs, -o.b / 2 - o.spL, xb - xs, o.b + o.spL, "h"), Tt((xs + xb) / 2, -o.b / 2 - o.spL - 1.5, tx("Sfioratore"), 2.4), D([xs, -o.b / 2 - o.spL], [xb, -o.b / 2 - o.spL], -Math.max(3, o.spL * 0.12)), Tt((xa + xb) / 2, yU + 2, tx("Monte (acqua)"), 2.8), Tt((xa + xs) / 2, yD - 2.5, tx("Valle"), 2.8), D([xa - Lx * 0.05, yD], [xa - Lx * 0.05, yU], 0.01, M(yU - yD, 1)), Cut([[xm - Lx * 0.08, yU + 4], [xm - Lx * 0.08, yD - 4]]));
+    const lS = Math.min(o.spL, Math.max(40, (yU - yD) * 1.2));
+    if (side != null) Pn.push(R(xs, -o.b / 2 - lS, xe - xs, o.b + lS, "h"), Tt((xs + xe) / 2, -o.b / 2 - lS - 1.5, tx("Sfioratore"), 2.4), D([xs, -o.b / 2 - lS], [xe, -o.b / 2 - lS], -Math.max(3, lS * 0.12)));
+    Pn.push(Tt((xa + xb) / 2, yU + 2, tx("Monte (acqua)"), 2.8), Tt((xa + xb) / 2, yD - 2.5, tx("Valle"), 2.8), D([xa - Lx * 0.05, yD], [xa - Lx * 0.05, yU], 0.01, M(yU - yD, 1)), Cut([[xm - Lx * 0.08, yU + 4], [xm - Lx * 0.08, yD - 4]]));
     const views = [{ title: `${tx("Sezione maestra")} A-A`, items: A }, { title: `${tx("Sezione lungo l'asse")}${ex > 1 ? ` · ${tx("altezze ×{k}", { k: ex })}` : ""}`, items: B }, { title: tx("Pianta del corpo diga"), items: Pn }];
+    if (o.sp) {   // scolo: profilo dal rilievo e sezione tipo
+      const p = o.sp.prof, L = p[p.length - 1][0], lo = p[p.length - 1][2], dz = Math.max(...p.map((a) => a[1])) - lo, k = Math.max(1, Math.min(10, Math.round(L / (dz * 6)))), T = (v: number) => (v - lo) * k;
+      const gr = p.map((a) => [a[0], T(a[1])] as P2), bd = p.map((a) => [a[0], T(a[2])] as P2), y = o.sp.y, hc = y + 0.5, w = o.sp.bw / 2;
+      views.push({ title: `${tx("Profilo dello scolo")}${k > 1 ? ` · ${tx("altezze ×{k}", { k })}` : ""}`, items: [Pg([...gr, ...bd.slice().reverse()], EARTH, "t"), Lg(gr, "t"), Lg(bd), D([0, 0], [L, 0], -Math.max(2, dz * k * 0.14), M(L, 0)), D([L, T(lo)], [L, T(p[0][2])], -0.01 - L * 0.03, M(p[0][2] - lo, 1)), Tt(0, T(p[0][2]) + dz * k * 0.12 + 1, `${z(p[0][2])} ${tx("m s.l.m.")}`, 2.4, "l")] },
+        { title: tx("Sezione tipo dello scolo"), items: [Pg([[-w - 1.5 * y, y], [w + 1.5 * y, y], [w, 0], [-w, 0]], WATER, "t"), Lg([[-w - 1.5 * hc - 1.5, hc], [-w - 1.5 * hc, hc], [-w, 0], [w, 0], [w + 1.5 * hc, hc], [w + 1.5 * hc + 1.5, hc]]), D([-w, 0], [w, 0], -0.5, M(2 * w, 1)), D([0, 0], [0, y], 0.01, M(y, 1)), Tt(w + 0.75 * hc + 0.4, hc * 0.35, "1:1" + dec + "5", 2.6, "l"), Tt(0, hc + 0.5, o.sp.lining, 2.4)] });
+      notes = [...notes, `${tx("Troppo pieno e scolo")}: ${o.sp.name.toLowerCase()}, ${tx("portata")} ${String(r1(o.sp.q)).replace(".", dec)} m³/s.`];
+    }
     return fin(views);
   }
   return fin([{ title: tx("Sezione maestra"), items: A }]);

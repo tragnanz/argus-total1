@@ -7,6 +7,7 @@ import type { MapHandle, PivotItem, PivotSel, CircleInfo } from "@/components/Ma
 import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import { groupCrops } from "@/lib/cropGroups";
+import { chute, chuteW, hydro, LINING, sillQ, SPILL_NAME, spillOf, TURBINE } from "@/lib/damHydro";
 import PushToggle from "@/components/PushToggle";
 import { pushDisable, pushRefresh } from "@/lib/pushclient";
 import { buildingSheet, damSheet, pivotSheet, plantingSheet, pondSheet, type WkSheet } from "@/lib/elemSheets";
@@ -15,7 +16,7 @@ import { calendarOf, calShort, curveOf, cycleText, isPerennial, monName, type Ca
 import { yieldsFor } from "@/lib/yields";
 import ClimatePanel, { CLIMATE_CROPS, climateCropOf, type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import FieldPhotos from "@/components/FieldPhotos";
-import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, type DamEdit } from "@/components/DamSim";
+import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, spillW, type DamEdit } from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import InfraPanel, { whyText, type InfraItem, type InfraRow } from "@/components/InfraPanel";
 import { arrange, B_COLOR, B_LABEL, CROP_INFRA, dims, INFRA_DEF, kindOf, PRM_DEF, PROC_ONLY, rectRing, siteArea, sizeInfra, type InfraState } from "@/lib/infra";
@@ -45,7 +46,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.413";
+const REV = "v0.6.414";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -4376,9 +4377,9 @@ export default function Page() {
           const dd = damSiteAt(s0, damRes?.need), e = { ...damBase(s0), ...(damCfg.sim_edit?.[`D${s0.id}`] ?? {}), h: dd.h_m } as DamEdit, ew = damEarthworks(s0, e, s0.curve, dd.dug ?? 0);
           name = `${tx("Diga")} ${id === 0 ? tx("Tuo") : `D${s0.id}`}`; tag = `diga_D${s0.id}`;
           const ax = dd.axis.coordinates as number[][], lk = (dd.lake?.coordinates?.[0] ?? []) as number[][];
-          loc = { rings: lk.length > 3 ? [lk] : [], lines: [{ id: "ax", pts: LLr(ax), color: "#b45309", width: 1.4, lab: name }], items: [{ head: name, lines: [`${tx("Altezza")} ${n1(ew.hDam)} m · ${tx("Lunghezza")} ${n0(ew.lenM)} m`, `${tx("Coronamento")} ${n1(ew.zCrest)} ${tx("m s.l.m.")}`] }, { head: tx("Invaso"), lines: [`${n0(dd.vol_m3)} m³ · ${n2(dd.area_ha)} ha`, `${tx("Bacino")} ${n0(s0.catch_ha)} ha`] }, { head: tx("Coordinate"), lines: [`A ${ax[0][1].toFixed(6)}, ${ax[0][0].toFixed(6)}`, `B ${ax[ax.length - 1][1].toFixed(6)}, ${ax[ax.length - 1][0].toFixed(6)}`] }], c: [(ax[0][0] + ax[ax.length - 1][0]) / 2, (ax[0][1] + ax[ax.length - 1][1]) / 2] };
+          loc = { rings: lk.length > 3 ? [lk] : [], lines: [{ id: "ax", pts: LLr(ax), color: "#b45309", width: 1.4, lab: name }, ...(spillOf(e.sp) ? [{ id: "sp", pts: LLr(spillOf(e.sp)!.line), color: "#f59e0b", width: 1, lab: tx("Scolo") }] : [])], items: [{ head: name, lines: [`${tx("Altezza")} ${n1(ew.hDam)} m · ${tx("Lunghezza")} ${n0(ew.lenM)} m`, `${tx("Coronamento")} ${n1(ew.zCrest)} ${tx("m s.l.m.")}`] }, { head: tx("Invaso"), lines: [`${n0(dd.vol_m3)} m³ · ${n2(dd.area_ha)} ha`, `${tx("Bacino")} ${n0(s0.catch_ha)} ha`] }, { head: tx("Coordinate"), lines: [`A ${ax[0][1].toFixed(6)}, ${ax[0][0].toFixed(6)}`, `B ${ax[ax.length - 1][1].toFixed(6)}, ${ax[ax.length - 1][0].toFixed(6)}`] }], c: [(ax[0][0] + ax[ax.length - 1][0]) / 2, (ax[0][1] + ax[ax.length - 1][1]) / 2] };
           damSheet({ name, zBed: s0.z_bed, zFsl: ew.zFsl, zCrest: ew.zCrest, b: e.b, up: e.up, dn: e.dn, profile: s0.profile ?? null, lenM: ew.lenM, trD: ew.trD, trW: ew.trW, spW: ew.spW, spL: ew.spL, stripM: 0.3, vol: dd.vol_m3, areaHa: dd.area_ha,
-            embank: ew.embank, strip: ew.strip, trench: ew.trench, spill: ew.spill, dig: ew.dig, borrow: ew.borrowBank, foot: ew.footM2, days: ew.days },
+            embank: ew.embank, strip: ew.strip, trench: ew.trench, spill: ew.spill, dig: ew.dig, borrow: ew.borrowBank, foot: ew.footM2, days: ew.days, sp: (() => { const o = spillOf(e.sp); if (!o) return undefined; const q = sillQ(ew.spW, e.fb), c = chute(q, chuteW(ew.spW), o.slope); return { end: o.end, prof: o.prof, L: o.L, bw: chuteW(ew.spW), y: c.y, name: tx(SPILL_NAME[o.k]), lining: tx(LINING[c.lining]), q }; })() },
             [tx("Diga omogenea in terra compattata con taglione di fondazione e sfioratore laterale. Ogni sito è dimensionato sul rilievo satellitare e sul bilancio mese per mese di un anno medio (deflusso dal bacino col metodo SCS Curve Number, pioggia ed evaporazione sullo specchio, prelievi per irrigare)."),
               tx("Dimensionamento di massima dal rilievo satellitare: per il progetto delle dighe servono rilievo topografico, prove geotecniche della terra di cava e della fondazione e il calcolo dello sfioratore sulla piena di progetto.")], tx, TT, dec).forEach((sheet) => wk.push({ title: name, sheet }));
           return true;
@@ -8803,6 +8804,19 @@ export default function Page() {
               db.push({ table: { header: ["m³", ...S0.map((x) => `D${x.s0.id}`), tx("Totale")], widths: wN(S0.length),
                 rows: er.filter(([, f]) => S0.some((x) => f(x) > 0.5)).map(([k, f]) => [k, ...E(f)]) } });
               db.push({ p: tx("Lavoro stimato: {d} giorni di una squadra tipo (500 m³ compattati al giorno) e {v} viaggi di camion da 10 m³.", { d: fx(S0.reduce((a, x) => a + x.ew.days, 0)), v: fx(S0.reduce((a, x) => a + x.ew.trips, 0)) }) });
+              if (S0.some((x) => spillOf(x.e.sp))) {
+                db.push({ h: tx("Troppo pieno e scolo") });
+                db.push({ table: { header: [tx("Diga"), tx("Posizione"), tx("Soglia") + " (m)", tx("Portata") + " (m³/s)", tx("Scolo") + " (m)", tx("Dislivello") + " (m)", tx("Protezione del fondo")],
+                  rows: S0.map((x) => { const o = spillOf(x.e.sp); if (!o) return [`D${x.s0.id}`, tx("da scegliere"), "—", "—", "—", "—", "—"]; const q = sillQ(x.ew.spW, x.e.fb), c = chute(q, chuteW(x.ew.spW), o.slope); return [`D${x.s0.id}`, tx(SPILL_NAME[o.k]), n1(x.ew.spW), n1(q), n0(o.L), n1(o.drop), tx(LINING[c.lining])]; }) } });
+                db.push({ p: tx("Consiglio dal rilievo satellitare: la portata va verificata sulla piena di progetto e il terreno con prove sul posto. L'acqua non deve mai passare sul rilevato.") });
+              }
+              const HY = S0.map((x) => ({ id: x.s0.id, y: damHydro(x.d, DR.need) })).filter((x) => x.y.ok !== "no");
+              if (HY.length) {
+                db.push({ h: tx("Energia idroelettrica") });
+                db.push({ table: { header: [tx("Diga"), tx("Salto medio") + " (m)", tx("Portata") + " (m³/s)", tx("Potenza") + " (kW)", tx("Energia l'anno") + " (kWh)", tx("Turbina")],
+                  rows: HY.map(({ id, y }) => [`D${id}`, n1(y.head), n2(y.q), n1(y.kW), n0(y.kWh), tx(TURBINE[y.turbine])]) } });
+                db.push({ p: tx("Stima su un anno medio con rendimento complessivo del 65%: usa solo l'acqua che sfiora o che già esce per irrigare, quindi non toglie nulla all'irrigazione. Servono la concessione e un progetto dedicato.") });
+              }
               db.push({ h: tx("Superficie occupata dalle dighe") });
               const A = (f: (x: (typeof S0)[number]) => number) => [...S0.map((x) => n2(f(x))), n2(S0.reduce((a, x) => a + f(x), 0))];
               db.push({ table: { header: ["ha", ...S0.map((x) => `D${x.s0.id}`), tx("Totale")], widths: wN(S0.length), rows: [
@@ -11562,6 +11576,34 @@ export default function Page() {
     } catch (e) { setMsg((e as Error).message); }
     finally { setDamBusy(false); }
   }
+  // Troppo pieno: il server legge il terreno e valuta le posizioni; quella dell'utente si aggiunge alle altre
+  const [spillBusy, setSpillBusy] = useState(false);
+  function damSpillway(key: string, s0: api.DamSite, e: DamEdit, pick: boolean) {
+    const d = key === "mine" ? s0 : damSiteAt(s0), zF = s0.z_bed + e.h;
+    const run = async (point?: number[]) => {
+      setSpillBusy(true); setMsg(t("Leggo il terreno attorno alla diga…"));
+      try {
+        const r = await api.fetchSpillway({ axis: d.axis.coordinates, lake: d.lake.coordinates[0], z_fsl: zF, z_crest: zF + e.fb, width: e.sp?.w ?? spillW(s0), dn: e.dn, b: e.b, ...(point ? { point } : {}) });
+        const old = !point && e.sp && Math.abs(e.sp.z - r.z) <= 0.3 ? e.sp.opts.filter((o) => o.k === "M") : [], opts = [...r.opts, ...old];
+        const k = point ? "M" : (opts.find((o) => o.best) ?? opts[0]).k;
+        setDamCfg((c) => ({ ...c, sim_edit: { ...(c.sim_edit ?? {}), [key]: { ...e, ...(c.sim_edit?.[key] ?? {}), sp: { k, z: r.z, ...(e.sp?.w ? { w: e.sp.w } : {}), opts } } } }));
+        const ln = opts.find((o) => o.k === k)!.line, xs = ln.map((q) => q[0]), ys = ln.map((q) => q[1]), ax = d.axis.coordinates;
+        mapApi.current?.fitBox?.([[Math.min(...ys, ax[0][1], ax[1][1]), Math.min(...xs, ax[0][0], ax[1][0])], [Math.max(...ys, ax[0][1], ax[1][1]), Math.max(...xs, ax[0][0], ax[1][0])]]);
+        setMsg(point ? t("Troppo pieno nel punto scelto ✓: lo scolo è in arancione sulla mappa.") : t("Posizione del troppo pieno consigliata ✓: lo scolo è in arancione sulla mappa."));
+      } catch (x) { showErr(x); } finally { setSpillBusy(false); }
+    };
+    setDamSel(key === "mine" ? 0 : s0.id);
+    if (!pick) { void run(); return; }
+    setMsg(t("Clicca sul terreno accanto alla diga dove vuoi il troppo pieno (Esc per annullare)."));
+    mapApi.current?.pickPoint((lat, lng) => { mapApi.current?.pickPoint(null); void run([lng, lat]); });
+  }
+  const spillMap = (key: string) => { const o = spillOf(damCfg.sim_edit?.[key]?.sp); return o ? { line: o.line, tip: `${t("Troppo pieno e scolo")} · ${t(SPILL_NAME[o.k])} · ${fmt(o.L)} m` } : undefined; };
+  // energia di una diga in un anno medio (l'acqua per irrigare passa dalla turbina solo se scende a gravità)
+  function damHydro(d: api.DamSite, need?: api.DamNeed | null) {
+    const N = need ?? damRes?.need ?? null, dm = N?.month_m3?.length === 12 ? N.month_m3 : null;
+    const S = damSimulate(d.vol_m3, d.area_ha * 1e4, d.inflow_month_m3 ?? Array(12).fill(0), damRes?.rain_m ?? [], damRes?.eto_m ?? [], dm);
+    return hydro(d.h_m, d.vol_m3, S.store, S.spill, S.draw, d.gravity !== "no" && !!dm);
+  }
   // Sito dell'utente: punto della diga o confine dell'invaso disegnati sulla mappa
   const [damMine, setDamMine] = useState<{ point?: number[]; ring?: number[][]; axis?: number[][]; res: api.DamAssess } | null>(null);
   async function assessMine(where: { point?: number[]; ring?: number[][]; axis?: number[][]; snap?: boolean }) {
@@ -11651,16 +11693,16 @@ export default function Page() {
   useEffect(() => {
     const on = tab === "dighe" && damRes && (damCfg.mode ?? "auto") === "auto";
     const showStreams = tab === "dighe" && damRes && (damShowProp || (damCfg.mode ?? "auto") === "manual");
-    const mine: { id: number; axis: number[][]; lake: number[][]; label: string }[] = [];
+    const mine: { id: number; axis: number[][]; lake: number[][]; label: string; spill?: { line: number[][]; tip: string } }[] = [];
     if (tab === "dighe" && damMine) {
       const M = damMine.res;
-      if (M.kind === "dam" && M.sites[0]) mine.push({ id: 0, axis: M.sites[0].axis.coordinates, lake: M.sites[0].lake.coordinates[0], label: t("Tua") });
+      if (M.kind === "dam" && M.sites[0]) mine.push({ id: 0, axis: M.sites[0].axis.coordinates, lake: M.sites[0].lake.coordinates[0], label: t("Tua"), spill: spillMap("mine") });
       if (M.kind === "pond" && damMine.ring) mine.push({ id: 0, axis: [], lake: damMine.ring, label: t("Tuo") });
     }
     if (tab === "dighe" && damPage === "model" && modelShape) mine.push({ id: -1, axis: [], lake: shapeRing(modelShape), label: t("Modello") });
     mapApi.current?.setDams?.([
       // le dighe salvate sono già sulla mappa (invaso e corpo diga): qui si ridisegna solo quella scelta, senza seconda etichetta
-      ...(on ? damShown.filter((d) => !damSavedIds.has(d.id) || d.id === damSel).map((d0) => { const d = damSiteAt(d0); return { id: d.id, axis: d.axis.coordinates, lake: d.lake.coordinates[0], label: damSavedIds.has(d.id) ? "" : `D${d.id}` }; }) : []), ...mine],
+      ...(on ? damShown.filter((d) => !damSavedIds.has(d.id) || d.id === damSel).map((d0) => { const d = damSiteAt(d0); return { id: d.id, axis: d.axis.coordinates, lake: d.lake.coordinates[0], label: damSavedIds.has(d.id) ? "" : `D${d.id}`, spill: spillMap(`D${d.id}`) }; }) : []), ...mine],
       showStreams ? damRes.streams.features.map((f) => f.geometry.coordinates as number[][]) : [], damSel, (id) => setDamSel(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [damRes, damSel, tab, damMine, damCfg.mode, damPage, modelRingKey, damCfg.sim_edit, damShowProp, watercourses]);
@@ -11912,6 +11954,7 @@ export default function Page() {
           eto={R?.eto_m ?? (damMine?.res.kind === "dam" ? damMine.res.eto_m ?? [] : [])} t={t} fmt={fmt} lang={lang} uM={uM} uHa={uHa}
           coverTarget={damCfg.cover_target ?? 100} onCoverTarget={(p) => setDamCfg((c) => ({ ...c, cover_target: p }))}
           edits={damCfg.sim_edit ?? {}} onEdit={(k, e) => setDamCfg((c) => { const se = { ...(c.sim_edit ?? {}) }; if (e) se[k] = e; else delete se[k]; return { ...c, sim_edit: se }; })}
+          onSpill={damSpillway} spillBusy={spillBusy}
           initial={damSel === 0 ? "mine" : damSel != null ? `D${damSel}` : null} />
       </div>);
     return (
@@ -12075,6 +12118,11 @@ export default function Page() {
                         <div>{t("Afflusso di un anno medio: {v}", { v: m3(d.inflow_m3) })} ({t("{p}% della pioggia sul bacino", { p: fmt(d.runoff_c * 100, { maximumFractionDigits: 0 }) })}) · {fillTxt}</div>
                         {d.fill_month_pct && d.inflow_month_m3 && renderDamFill(d)}
                         {(d.spill_m3 ?? 0) > 0 && <div>{t("Sfiora {v} in un anno medio: serve uno sfioratore.", { v: m3(d.spill_m3 ?? 0) })}</div>}
+                        {(() => { const o = spillOf(damCfg.sim_edit?.[`D${d.id}`]?.sp); return (
+                          <div data-dam-spill-line>{o ? <>{t("Troppo pieno: {p}, scolo di {l} m", { p: t(SPILL_NAME[o.k]).toLowerCase(), l: fmt(o.L) })} · </> : <>{t("Troppo pieno: posizione da scegliere")} · </>}
+                            <button type="button" className="text-brand-mid" onClick={() => setDamPage("sim")} data-dam-spill-open>{o ? t("Modifica") : t("Consiglia la posizione")} →</button></div>); })()}
+                        {(() => { const y = damHydro(d, nd); return y.ok === "no" ? null : (
+                          <div className="text-brand-darker" data-dam-hydro-line>⚡ {y.ok === "good" ? t("Adatta a produrre energia: circa {p} kW e {e} kWh l'anno", { p: fmt(y.kW, { maximumFractionDigits: y.kW < 10 ? 1 : 0 }), e: fmt(Math.round(y.kWh)) }) : t("Energia possibile ma piccola: circa {p} kW", { p: n1(y.kW) })} · <button type="button" className="text-brand-mid" onClick={() => setDamPage("sim")}>{t("Dettagli")} →</button></div>); })()}
                         <div>{t("Evaporazione dallo specchio d'acqua: {v}/anno", { v: m3(d.evap_m3) })}</div>
                         {nd && d.cover_pct != null && d.cover_pct < 100 && <div className="text-amber-700">{t("Non basta per tutto il fabbisogno: irriga circa {v} per {w} settimane, oppure si aggiunge un secondo invaso.", { v: uHa(d.irrigable_ha, 1), w: String(nd.weeks) })}</div>}
                         <div>{t("Terra del rilevato: {v} · {r} m³ d'acqua utile per m³ di terra", { v: m3(d.fill_m3), r: n1(d.ratio) })}</div>

@@ -174,7 +174,7 @@ export type MapHandle = {
   setNotes: (notes: { id: number; lat: number; lng: number; title: string; note: string; color: string }[],
     cbs?: { onMove?: (id: number, lat: number, lng: number) => void; onClick?: (id: number) => void }) => void;
   // siti consigliati per dighe: invaso (azzurro), asse della diga (rosso) e impluvi (tratteggio)
-  setDams: (sites: { id: number; axis: number[][]; lake: number[][]; label: string }[], streams: number[][][], sel: number | null,
+  setDams: (sites: { id: number; axis: number[][]; lake: number[][]; label: string; spill?: { line: number[][]; tip: string } }[], streams: number[][][], sel: number | null,
     onClick?: (id: number) => void) => void;
   // link del cliente: toccando il terreno o un oggetto, link per guidare fino al punto (Google Maps, Mappe di Apple)
   enableNav: () => void;
@@ -1033,6 +1033,15 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
             if (onClick) ax.on("click", () => onClick(d.id));
             g.addLayer(ax);
           } else if (d.label) lake.bindTooltip(d.label, { permanent: true, direction: "center", className: "argus-dam-label" });
+          // troppo pieno: soglia (quadrato) e scolo con la freccia verso valle
+          if (d.spill && d.spill.line.length > 1) {
+            const ll = d.spill.line.map((c) => [c[1], c[0]] as [number, number]);
+            g.addLayer(L.polyline(ll, { color: "#fff", weight: 7, opacity: 0.9, interactive: false }));
+            g.addLayer(L.polyline(ll, { color: "#f59e0b", weight: 4, className: "argus-dam-spill" }).bindTooltip(d.spill.tip, { sticky: true }).on("click", () => onClick?.(d.id)));
+            const a = ll[ll.length - 2], b = ll[ll.length - 1], ang = (Math.atan2((b[1] - a[1]) * Math.cos((b[0] * Math.PI) / 180), b[0] - a[0]) * 180) / Math.PI;
+            g.addLayer(L.marker(b, { interactive: false, icon: L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 9], html: `<svg width="18" height="18" viewBox="0 0 18 18" style="transform:rotate(${ang.toFixed(0)}deg)"><path d="M9 1 16 15 9 11 2 15Z" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/></svg>` }) }));
+            g.addLayer(L.marker(ll[0], { interactive: false, icon: L.divIcon({ className: "", iconSize: [14, 14], iconAnchor: [7, 7], html: '<div style="width:14px;height:14px;border-radius:3px;background:#f59e0b;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)"></div>' }) }));
+          }
         }
       },
       setExclusions(polys, onDam) {

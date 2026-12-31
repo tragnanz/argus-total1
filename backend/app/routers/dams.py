@@ -133,6 +133,32 @@ def dams_model(body: DamsAtIn, client=Depends(get_client), user: User = Depends(
         raise HTTPException(502, f"Errore nella lettura del terreno: {e}")
 
 
+class SpillIn(BaseModel):
+    axis: list[list[float]] = Field(min_length=2, max_length=50)
+    lake: list[list[float]] = Field(min_length=4, max_length=2000)
+    z_fsl: float = Field(ge=-500, le=6000)
+    z_crest: float = Field(ge=-500, le=6000)
+    width: float = Field(default=10, ge=2, le=100)
+    dn: float = Field(default=2.5, ge=1, le=6)
+    b: float = Field(default=3, ge=1, le=20)
+    point: Optional[list[float]] = Field(default=None, min_length=2, max_length=2)
+
+
+@router.post("/dams/spillway")
+def dams_spillway(body: SpillIn, client=Depends(get_client), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Dove mettere il troppo pieno della diga e per dove far scendere lo scolo."""
+    from analysis.spillway import spillway_options
+    if body.z_crest <= body.z_fsl:
+        raise HTTPException(422, "Il coronamento deve stare sopra l'acqua")
+    charge(db, user)
+    try:
+        return spillway_options(client, body.axis, body.lake, body.z_fsl, body.z_crest, body.width, dn=body.dn, b=body.b, point=body.point)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(502, f"Errore nella lettura del terreno: {e}")
+
+
 @router.post("/dams")
 def dams(body: DamsIn, client=Depends(get_client), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     from analysis.dams import find_dam_sites

@@ -443,7 +443,7 @@ export type DamsCfg = { radius_m: number; max_h: number; max_len_m: number; min_
   crop: string; ha: number; weeks: number; start_month: number; src?: "fields" | "manual"; soil?: "sand" | "loam" | "clay" | "rock";
   mode?: "auto" | "manual"; snap?: boolean; inside?: boolean; placement?: "in" | "out" | "both";
   // Simulazione: copertura della stagione richiesta dal cliente (%) e dati della diga modificati per sito (D1…, mine)
-  cover_target?: number; sim_edit?: Record<string, { h: number; fb: number; b: number; up: number; dn: number; ds?: number; db?: number }>;
+  cover_target?: number; sim_edit?: Record<string, { h: number; fb: number; b: number; up: number; dn: number; ds?: number; db?: number; sp?: DamSpill }>;
   model?: { shape: DamModelShape | null; p: DamModelParams }; combo_off?: number[] };
 export type DamNeedFields = { need_m3: number; need_months: number[]; need_peak_m3_day: number; ha: number; need_month_m3?: number[] };
 export const fetchDams = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: number, eff: number, nf?: DamNeedFields | null) =>
@@ -463,6 +463,12 @@ export const fetchDamModel = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: n
     min_catch_ha: cfg.min_catch_ha, max_catch_km2: cfg.max_catch_km2, runoff_c: cfg.runoff_c > 0 ? cfg.runoff_c : null,
     kc, ha: nf ? nf.ha : ha, weeks: cfg.weeks, eff, start_month: cfg.start_month || null, soil: cfg.soil ?? "loam",
     ...(nf ? { need_m3: nf.need_m3, need_months: nf.need_months, need_peak_m3_day: nf.need_peak_m3_day, need_month_m3: nf.need_month_m3 } : {}), ring }) });
+// Troppo pieno: posizioni valutate dal server (L/R sponde guardando a valle, S sella, M punto dell'utente) e quella scelta.
+// z: quota dell'acqua del calcolo; w: larghezza della soglia scelta a mano; prof: [distanza, terreno, fondo dello scolo]
+export type SpillOpt = { k: "L" | "R" | "S" | "M"; end: 0 | 1 | null; line: number[][]; prof: number[][]; L: number; drop: number; zs: number; s1: number; s2: number; slope: number; smax: number; vol: number; score: number; best?: boolean };
+export type DamSpill = { k: SpillOpt["k"]; z: number; w?: number; opts: SpillOpt[] };
+export const fetchSpillway = (body: { axis: number[][]; lake: number[][]; z_fsl: number; z_crest: number; width: number; dn: number; b: number; point?: number[] }) =>
+  req<{ z: number; opts: SpillOpt[]; res_m: number }>("/api/dams/spillway", { method: "POST", body: JSON.stringify(body) });
 export type DamModelShape = { kind: "rect"; c: number[]; L: number; W: number; rot: number } | { kind: "poly"; ring: number[][] };
 export type DamModelParams = { hw: number; fb: number; b: number; sin: number; sout: number; mode: "bal" | "cut"; cut: number };
 
