@@ -42,7 +42,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.410";
+const REV = "v0.6.411";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1507,6 +1507,9 @@ export default function Page() {
   const dragRef = useRef<{ kind: "field" | "canal" | "road" | "water" | "pivot" | "pipe"; id: number | string } | null>(null);
   // Salvataggio automatico: stato UI + riferimenti di serializzazione/serializzazione salvataggi.
   const savingRef = useRef(false);
+  const lastInputRef = useRef(0), [saveNudge, setSaveNudge] = useState(0);   // ultimo gesto dell'utente, per il salvataggio subito dopo l'apertura
+  useEffect(() => { const f = () => { lastInputRef.current = Date.now(); }, ev = ["pointerdown", "keydown", "input"] as const;
+    ev.forEach((x) => window.addEventListener(x, f, true)); return () => ev.forEach((x) => window.removeEventListener(x, f, true)); }, []);
   const pendingSaveRef = useRef<null | (() => Promise<void>)>(null);
   const saveChainRef = useRef<Promise<void>>(Promise.resolve());
   const lastSavedSigRef = useRef("");
@@ -2332,7 +2335,9 @@ export default function Page() {
       }
       // Caricamento COMPLETO: riallinea la firma e riattiva l'autosave (dopo il
       // flush di render).
-      setTimeout(() => { lastSavedSigRef.current = latestSigRef.current; suppressAutosaveRef.current = false; setAutosave("saved"); }, 600);
+      // Se intanto l'utente ha già toccato qualcosa, non lo si prende per «già salvato»: si salva.
+      const tLoaded = Date.now();
+      setTimeout(() => { const touched = lastInputRef.current > tLoaded; lastSavedSigRef.current = touched ? "" : latestSigRef.current; suppressAutosaveRef.current = false; setAutosave("saved"); if (touched) setSaveNudge((n) => n + 1); }, 600);
       histBaseline(1200);
     } catch (e) {
       // Caricamento FALLITO: lascia l'autosave inibito, così uno stato parziale
@@ -10433,7 +10438,7 @@ export default function Page() {
     }, 1500);
     return () => clearTimeout(tm);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [saveSig, projectId]);
+  }, [saveSig, projectId, saveNudge]);
 
   // Quota (min/max/mediana) del campo attivo per il riquadro informazioni.
   useEffect(() => {
@@ -12278,11 +12283,12 @@ export default function Page() {
   const cropCal = useMemo(() => {
     const out: Record<string, CropCalInfo> = {}, lat = calLat ?? 45, cl = siteClimNow && [siteClimNow.tmax, siteClimNow.tmin, siteClimNow.eto_month_mm, siteClimNow.rain_month_mm].every((x) => Array.isArray(x) && x.length === 12 && x.every((v) => Number.isFinite(v))) ? siteClimNow : null;   // i dati salvati da versioni vecchie possono essere incompleti
     const S = cl ? Object.fromEntries(yieldsFor(CROP_LIST.map((c) => c.key).filter((k) => !isPerennial(k) && k !== "ananas" && k !== "canna"), cl, lat, "", { fert: true, two: false, lvl: "avg" }).map((y) => [y.key, y.sow != null && !y.warn ? y.sow + 1 : null])) : {};
-    for (const c of CROP_LIST) out[c.key] = calendarOf(c.key, lat, S[c.key] ?? null, calEdit[c.key]);
+    for (const c of CROP_LIST) out[c.key] = calendarOf(c.key, lat, S[c.key] ?? null, calEdit[c.key], cl ? cl.tmax.reduce((a, x, i) => a + (x + cl.tmin[i]) / 2, 0) / 12 : null);
     return out;
   }, [calLat, siteClimNow, calEdit]);
   const setCal = (k: string, e: CalEdit | null) => setCalEdit((m) => { const n = { ...m }; if (!e) delete n[k]; else n[k] = { ...n[k], ...e }; return n; });
-  const calInfo = (k: string) => calShort(cropCal[k], lang, t);
+  const calTxt = useMemo(() => Object.fromEntries(Object.entries(cropCal).map(([k, c]) => [k, calShort(c, lang, t)])), [cropCal, lang]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const calInfo = (k: string) => calTxt[k] ?? "";
   const calAnn = useMemo(() => Object.fromEntries(Object.entries(cropCal).filter(([, c]) => c.kind === "ann").map(([k, c]) => [k, { sow: c.sow, days: c.days }])), [cropCal]);
   const calBox = (keys: string[]) => <CropCalendar keys={[...new Set(keys)]} name={(k) => t(cropOf(k).label)} cal={cropCal} set={setCal} lang={lang} t={t} />;
   const [cropSeason, setCropSeason] = useState<Record<string, { s: number; n: number }>>({});

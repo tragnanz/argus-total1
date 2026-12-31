@@ -40,7 +40,8 @@ const open = async (page) => {
 const change = async (page, i) => {
   await page.locator("button,span", { hasText: new RegExp(`^Campo ${i}$`) }).locator("visible=true").first().click(); await page.waitForTimeout(300);
   await page.locator('input[type="range"]').locator("visible=true").first().evaluate((el, v) => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, String(v)); el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, 20 + (Date.now() % 60));
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, String(Math.abs(Number(el.value) - v) < 5 ? v + 15 : v));   // sempre un valore diverso da quello che c'è
+    el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }, 20 + (Date.now() % 60));
 };
 const isSave = (r) => (r.method() === "POST" && /\/api\/areas$/.test(r.url())) || (r.method() === "PUT" && /\/tree$/.test(r.url()));
 try {

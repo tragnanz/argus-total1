@@ -3853,7 +3853,6 @@ const EN: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Dioecious plant: hand or mechanical pollination, with 2–3 male palms per 100 females.",
   "per raccolto": "per harvest",
   "{p} l'anno": "{p} per year",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Short dry spells at sensitive stages such as flowering also count: effect calibrated on maize studies at Parakou, Benin (+27% with irrigation, for the same cycle).",
   "Semina": "Sowing",
   "Ripresa": "Regrowth",
   "Ciclo": "Cycle",
@@ -3867,8 +3866,8 @@ const EN: Dict = {
   "{n} mesi": "{n} months",
   "ogni {n} mesi": "every {n} months",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Yield per harvest, one every {n} months: per year {a} t/ha without irrigation and {b} with.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Calibrated on Benin: rainfed pineapple yields recorded in the country and irrigation studies in Ghana and China (from no increase to +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Sowing considered: {m} (change it in the crop calendar).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Calculated on the climate where the fields are; short dry spells at sensitive stages such as flowering also count.",
 };
 
 const FR: Dict = {
@@ -7684,7 +7683,6 @@ const FR: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Plante dioïque : pollinisation manuelle ou mécanique, avec 2–3 palmiers mâles pour 100 femelles.",
   "per raccolto": "par récolte",
   "{p} l'anno": "{p} par an",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Les courtes périodes sèches aux stades sensibles, comme la floraison, comptent aussi : effet calé sur des essais de maïs à Parakou, au Bénin (+27 % avec irrigation, à cycle égal).",
   "Semina": "Semis",
   "Ripresa": "Reprise",
   "Ciclo": "Cycle",
@@ -7698,8 +7696,8 @@ const FR: Dict = {
   "{n} mesi": "{n} mois",
   "ogni {n} mesi": "tous les {n} mois",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Rendement par récolte, une tous les {n} mois : par an {a} t/ha sans irrigation et {b} avec.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Calé sur le Bénin : rendements d'ananas pluvial relevés dans le pays et essais d'irrigation au Ghana et en Chine (de aucune hausse à +46 %).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Semis considéré : {m} (modifiable dans le calendrier de la culture).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Calcul sur le climat du lieu des champs ; les courtes périodes sèches aux stades sensibles, comme la floraison, comptent aussi.",
 };
 
 const ES: Dict = {
@@ -11515,7 +11513,6 @@ const ES: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Planta dioica: polinización manual o mecánica, con 2–3 palmeras macho por cada 100 hembras.",
   "per raccolto": "por cosecha",
   "{p} l'anno": "{p} al año",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "También cuentan los breves periodos secos en fases delicadas, como la floración: efecto calibrado con ensayos de maíz en Parakou, Benín (+27% con riego, a igual ciclo).",
   "Semina": "Siembra",
   "Ripresa": "Rebrote",
   "Ciclo": "Ciclo",
@@ -11529,8 +11526,8 @@ const ES: Dict = {
   "{n} mesi": "{n} meses",
   "ogni {n} mesi": "cada {n} meses",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Rendimiento por cosecha, una cada {n} meses: al año {a} t/ha sin riego y {b} con riego.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Calibrado para Benín: rendimientos de piña de secano registrados en el país y ensayos de riego en Ghana y China (de ningún aumento a +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Siembra considerada: {m} (se cambia en el calendario del cultivo).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Cálculo con el clima del lugar de los campos; también cuentan los breves periodos secos en fases delicadas, como la floración.",
 };
 
 const PT: Dict = {
@@ -15346,7 +15343,6 @@ const PT: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Planta dioica: polinização manual ou mecânica, com 2–3 palmeiras macho por cada 100 fêmeas.",
   "per raccolto": "por colheita",
   "{p} l'anno": "{p} por ano",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Contam também os curtos períodos secos em fases sensíveis, como a floração: efeito calibrado com ensaios de milho em Parakou, no Benim (+27% com rega, no mesmo ciclo).",
   "Semina": "Sementeira",
   "Ripresa": "Rebentação",
   "Ciclo": "Ciclo",
@@ -15360,8 +15356,8 @@ const PT: Dict = {
   "{n} mesi": "{n} meses",
   "ogni {n} mesi": "a cada {n} meses",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Rendimento por colheita, uma a cada {n} meses: por ano {a} t/ha sem rega e {b} com rega.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Calibrado para o Benim: rendimentos de ananás de sequeiro registados no país e ensaios de rega no Gana e na China (de nenhum aumento a +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Sementeira considerada: {m} (altera-se no calendário da cultura).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Cálculo com o clima do local dos campos; contam também os curtos períodos secos em fases sensíveis, como a floração.",
 };
 
 const RO: Dict = {
@@ -19179,7 +19175,6 @@ const RO: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Plantă dioică: polenizare manuală sau mecanică, cu 2–3 palmieri masculi la 100 femele.",
   "per raccolto": "pe recoltă",
   "{p} l'anno": "{p} pe an",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Contează și perioadele secetoase scurte în fazele sensibile, precum înflorirea: efect calibrat pe studii de porumb la Parakou, Benin (+27% cu irigații, la același ciclu).",
   "Semina": "Semănat",
   "Ripresa": "Pornire în vegetație",
   "Ciclo": "Ciclu",
@@ -19193,8 +19188,8 @@ const RO: Dict = {
   "{n} mesi": "{n} luni",
   "ogni {n} mesi": "la fiecare {n} luni",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Producție pe recoltă, una la {n} luni: pe an {a} t/ha fără irigații și {b} cu irigații.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Calibrat pentru Benin: producții de ananas neirigat înregistrate în țară și studii de irigare în Ghana și China (de la nicio creștere la +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Semănat considerat: {m} (se schimbă în calendarul culturii).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Calcul pe clima locului unde sunt câmpurile; contează și perioadele secetoase scurte în fazele sensibile, precum înflorirea.",
 };
 
 const KK: Dict = {
@@ -23012,7 +23007,6 @@ const KK: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Қос үйлі өсімдік: қолмен немесе механикалық тозаңдандыру, 100 аналыққа 2–3 аталық пальма.",
   "per raccolto": "бір өнімге",
   "{p} l'anno": "жылына {p}",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Гүлдеу сияқты сезімтал кезеңдердегі қысқа құрғақшылық та ескеріледі: әсері Бениндегі Паракуда жүгері зерттеулерімен калибрленген (бір циклде суарумен +27%).",
   "Semina": "Егу",
   "Ripresa": "Өсудің басталуы",
   "Ciclo": "Цикл",
@@ -23026,8 +23020,8 @@ const KK: Dict = {
   "{n} mesi": "{n} ай",
   "ogni {n} mesi": "әр {n} ай сайын",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Бір жинаудағы өнімділік, {n} айда бір: жылына суарусыз {a} т/га, суарумен {b}.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Бенинге калибрленген: елде тіркелген суарусыз ананас өнімділігі және Гана мен Қытайдағы суару зерттеулері (өсімсізден +46%-ға дейін).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Ескерілген егу: {m} (дақыл күнтізбесінде өзгертіледі).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Есеп егістік орнының климаты бойынша; гүлдеу сияқты сезімтал кезеңдердегі қысқа құрғақшылық та ескеріледі.",
 };
 
 const AR: Dict = {
@@ -26843,7 +26837,6 @@ const AR: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "نبات ثنائي المسكن: تلقيح يدوي أو آلي، بمعدل 2–3 نخلات ذكور لكل 100 أنثى.",
   "per raccolto": "لكل حصاد",
   "{p} l'anno": "{p} في السنة",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "تُحتسب أيضًا فترات الجفاف القصيرة في المراحل الحساسة كالإزهار: أثر معايَر على دراسات للذرة في باراكو، بنين (+27% مع الري لنفس الدورة).",
   "Semina": "الزراعة",
   "Ripresa": "استئناف النمو",
   "Ciclo": "الدورة",
@@ -26857,8 +26850,8 @@ const AR: Dict = {
   "{n} mesi": "{n} شهرًا",
   "ogni {n} mesi": "كل {n} شهرًا",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "الغلة لكل حصاد، مرة كل {n} شهرًا: في السنة {a} طن/هكتار بدون ري و{b} مع الري.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "معايَرة على بنين: غلات الأناناس البعلي المسجلة في البلد ودراسات ري في غانا والصين (من دون زيادة إلى +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "الزراعة المعتمدة: {m} (تُغيَّر في تقويم المحصول).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "حساب على مناخ موقع الحقول؛ وتُحتسب أيضًا فترات الجفاف القصيرة في المراحل الحساسة كالإزهار.",
 };
 
 const ZH: Dict = {
@@ -30676,7 +30669,6 @@ const ZH: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "雌雄异株：人工或机械授粉，每 100 株雌树配 2–3 株雄树。",
   "per raccolto": "每季",
   "{p} l'anno": "每年 {p}",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "开花等敏感期的短期干旱也计入：依据贝宁帕拉库玉米研究校准（同一季灌溉增产 27%）。",
   "Semina": "播种",
   "Ripresa": "萌芽",
   "Ciclo": "生长期",
@@ -30690,8 +30682,8 @@ const ZH: Dict = {
   "{n} mesi": "{n} 个月",
   "ogni {n} mesi": "每 {n} 个月",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "每次收获产量，每 {n} 个月一次：每年无灌溉 {a} 吨/公顷，有灌溉 {b}。",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "按贝宁校准：该国雨养菠萝单产记录及加纳、中国的灌溉研究（从无增产到 +46%）。",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "采用播种期：{m}（可在作物日历中修改）。",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "按田块所在地气候计算；开花等敏感期的短期干旱也计入。",
 };
 
 const HU: Dict = {
@@ -34509,7 +34501,6 @@ const HU: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Kétlaki növény: kézi vagy gépi beporzás, 100 nőivarú pálmára 2–3 hímivarú.",
   "per raccolto": "betakarításonként",
   "{p} l'anno": "évente {p}",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Az érzékeny szakaszok, például a virágzás rövid száraz időszakai is számítanak: a hatást a benini Parakouban végzett kukoricavizsgálatokhoz igazítottuk (öntözéssel +27%, azonos ciklusban).",
   "Semina": "Vetés",
   "Ripresa": "Kihajtás",
   "Ciclo": "Ciklus",
@@ -34523,8 +34514,8 @@ const HU: Dict = {
   "{n} mesi": "{n} hónap",
   "ogni {n} mesi": "{n} havonta",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Termés betakarításonként, {n} havonta egy: évente {a} t/ha öntözés nélkül és {b} öntözéssel.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Beninre kalibrálva: az országban mért öntözetlen ananásztermések, valamint ghánai és kínai öntözési vizsgálatok (nincs növekedéstől +46%-ig).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Figyelembe vett vetés: {m} (a növény naptárában módosítható).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "A táblák helyének éghajlatával számolva; az érzékeny szakaszok, például a virágzás rövid száraz időszakai is számítanak.",
 };
 
 const ID: Dict = {
@@ -38342,7 +38333,6 @@ const ID: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Tanaman berumah dua: penyerbukan manual atau mekanis, 2–3 palem jantan per 100 betina.",
   "per raccolto": "per panen",
   "{p} l'anno": "{p} per tahun",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Masa kering singkat pada fase peka seperti pembungaan juga dihitung: pengaruh dikalibrasi pada studi jagung di Parakou, Benin (+27% dengan irigasi, siklus yang sama).",
   "Semina": "Tanam",
   "Ripresa": "Tumbuh kembali",
   "Ciclo": "Siklus",
@@ -38356,8 +38346,8 @@ const ID: Dict = {
   "{n} mesi": "{n} bulan",
   "ogni {n} mesi": "setiap {n} bulan",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Hasil per panen, sekali tiap {n} bulan: per tahun {a} t/ha tanpa irigasi dan {b} dengan irigasi.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Dikalibrasi untuk Benin: hasil nanas tadah hujan yang tercatat di negara ini dan studi irigasi di Ghana dan Tiongkok (dari tanpa kenaikan hingga +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Penanaman yang dipakai: {m} (ubah di kalender tanaman).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Dihitung dengan iklim lokasi lahan; masa kering singkat pada fase peka seperti pembungaan juga dihitung.",
 };
 
 const DE: Dict = {
@@ -42169,7 +42159,6 @@ const DE: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Zweihäusige Pflanze: Hand- oder mechanische Bestäubung, 2–3 männliche Palmen je 100 weibliche.",
   "per raccolto": "pro Ernte",
   "{p} l'anno": "{p} pro Jahr",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Auch kurze Trockenphasen in empfindlichen Stadien wie der Blüte zählen: Wirkung kalibriert an Maisstudien in Parakou, Benin (+27 % mit Bewässerung, bei gleichem Zyklus).",
   "Semina": "Aussaat",
   "Ripresa": "Austrieb",
   "Ciclo": "Zyklus",
@@ -42183,8 +42172,8 @@ const DE: Dict = {
   "{n} mesi": "{n} Monate",
   "ogni {n} mesi": "alle {n} Monate",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Ertrag pro Ernte, eine alle {n} Monate: pro Jahr {a} t/ha ohne und {b} mit Bewässerung.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Auf Benin kalibriert: im Land erfasste Erträge von Ananas im Regenfeldbau und Bewässerungsstudien in Ghana und China (von keinem Zuwachs bis +46 %).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Angenommene Aussaat: {m} (im Kulturkalender änderbar).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Berechnet mit dem Klima am Standort der Felder; auch kurze Trockenphasen in empfindlichen Stadien wie der Blüte zählen.",
 };
 
 const PL: Dict = {
@@ -45998,7 +45987,6 @@ const PL: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Roślina dwupienna: zapylanie ręczne lub mechaniczne, 2–3 palmy męskie na 100 żeńskich.",
   "per raccolto": "na zbiór",
   "{p} l'anno": "{p} rocznie",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Liczą się też krótkie okresy suszy w wrażliwych fazach, jak kwitnienie: efekt skalibrowany na badaniach kukurydzy w Parakou, Benin (+27% z nawadnianiem, w tym samym cyklu).",
   "Semina": "Siew",
   "Ripresa": "Ruszenie wegetacji",
   "Ciclo": "Cykl",
@@ -46012,8 +46000,8 @@ const PL: Dict = {
   "{n} mesi": "{n} mies.",
   "ogni {n} mesi": "co {n} mies.",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Plon na zbiór, jeden co {n} mies.: rocznie {a} t/ha bez nawadniania i {b} z nawadnianiem.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Skalibrowano dla Beninu: plony ananasa bez nawadniania odnotowane w kraju oraz badania nawadniania w Ghanie i Chinach (od braku wzrostu do +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Przyjęty siew: {m} (zmienisz w kalendarzu uprawy).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Obliczenia na klimacie miejsca pól; liczą się też krótkie okresy suszy w wrażliwych fazach, jak kwitnienie.",
 };
 
 const BG: Dict = {
@@ -49827,7 +49815,6 @@ const BG: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Двудомно растение: ръчно или механично опрашване, с 2–3 мъжки палми на 100 женски.",
   "per raccolto": "на реколта",
   "{p} l'anno": "{p} годишно",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Отчитат се и кратките сухи периоди в чувствителни фази като цъфтежа: ефектът е калибриран по проучвания с царевица в Параку, Бенин (+27% с напояване при същия цикъл).",
   "Semina": "Сеитба",
   "Ripresa": "Начало на вегетация",
   "Ciclo": "Цикъл",
@@ -49841,8 +49828,8 @@ const BG: Dict = {
   "{n} mesi": "{n} месеца",
   "ogni {n} mesi": "на всеки {n} месеца",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Добив на реколта, една на {n} месеца: годишно {a} т/ха без напояване и {b} с напояване.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Калибрирано за Бенин: добиви от неполивен ананас, отчетени в страната, и проучвания за напояване в Гана и Китай (от никакво увеличение до +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Приета сеитба: {m} (променя се в календара на културата).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Изчислено по климата на мястото на полетата; отчитат се и кратките сухи периоди в чувствителни фази като цъфтежа.",
 };
 
 const RU: Dict = {
@@ -53656,7 +53643,6 @@ const RU: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Двудомное растение: ручное или механическое опыление, 2–3 мужские пальмы на 100 женских.",
   "per raccolto": "за урожай",
   "{p} l'anno": "{p} в год",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Учитываются и короткие засухи в чувствительные фазы, например в цветение: эффект откалиброван по исследованиям кукурузы в Параку, Бенин (+27% с орошением за тот же цикл).",
   "Semina": "Посев",
   "Ripresa": "Начало вегетации",
   "Ciclo": "Цикл",
@@ -53670,8 +53656,8 @@ const RU: Dict = {
   "{n} mesi": "{n} мес.",
   "ogni {n} mesi": "каждые {n} мес.",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Урожайность за уборку, одна в {n} мес.: в год {a} т/га без орошения и {b} с орошением.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Откалибровано по Бенину: урожайность богарного ананаса в стране и исследования орошения в Гане и Китае (от отсутствия прироста до +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Принятый посев: {m} (меняется в календаре культуры).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Расчёт по климату места полей; учитываются и короткие засухи в чувствительные фазы, например в цветение.",
 };
 
 const AF: Dict = {
@@ -57485,7 +57471,6 @@ const AF: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Tweehuisige plant: hand- of meganiese bestuiwing, met 2–3 manlike palms per 100 vroulike.",
   "per raccolto": "per oes",
   "{p} l'anno": "{p} per jaar",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Kort droë tye in sensitiewe stadiums soos blom tel ook: effek gekalibreer op mieliestudies by Parakou, Benin (+27% met besproeiing, vir dieselfde siklus).",
   "Semina": "Saai",
   "Ripresa": "Hergroei",
   "Ciclo": "Siklus",
@@ -57499,8 +57484,8 @@ const AF: Dict = {
   "{n} mesi": "{n} maande",
   "ogni {n} mesi": "elke {n} maande",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Opbrengs per oes, een elke {n} maande: per jaar {a} t/ha sonder en {b} met besproeiing.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Vir Benin gekalibreer: droëland-pynappelopbrengste in die land aangeteken en besproeiingstudies in Ghana en China (van geen toename tot +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Planttyd aangeneem: {m} (verander dit in die gewaskalender).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Bereken met die klimaat waar die lande is; kort droë tye in sensitiewe stadiums soos blom tel ook.",
 };
 
 const MS: Dict = {
@@ -61314,7 +61299,6 @@ const MS: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Tumbuhan dioesius: pendebungaan tangan atau mekanikal, 2–3 pokok jantan bagi 100 betina.",
   "per raccolto": "setiap tuaian",
   "{p} l'anno": "{p} setahun",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Tempoh kering singkat pada peringkat peka seperti pembungaan juga dikira: kesan ditentukur dengan kajian jagung di Parakou, Benin (+27% dengan pengairan, kitaran yang sama).",
   "Semina": "Semaian",
   "Ripresa": "Tumbuh semula",
   "Ciclo": "Kitaran",
@@ -61328,8 +61312,8 @@ const MS: Dict = {
   "{n} mesi": "{n} bulan",
   "ogni {n} mesi": "setiap {n} bulan",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Hasil setiap tuaian, sekali setiap {n} bulan: setahun {a} t/ha tanpa pengairan dan {b} dengan pengairan.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Ditentukur untuk Benin: hasil nanas tadah hujan yang direkodkan di negara itu dan kajian pengairan di Ghana dan China (daripada tiada peningkatan hingga +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Semaian yang diambil kira: {m} (ubah dalam kalendar tanaman).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Dikira dengan iklim lokasi ladang; tempoh kering singkat pada peringkat peka seperti pembungaan juga dikira.",
 };
 
 const VI: Dict = {
@@ -65143,7 +65127,6 @@ const VI: Dict = {
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Cây khác gốc: thụ phấn bằng tay hoặc máy, 2–3 cây đực cho 100 cây cái.",
   "per raccolto": "mỗi vụ",
   "{p} l'anno": "{p} mỗi năm",
-  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Các đợt khô hạn ngắn ở giai đoạn nhạy cảm như ra hoa cũng được tính: hiệu chỉnh theo nghiên cứu ngô ở Parakou, Benin (+27% khi có tưới, cùng một vụ).",
   "Semina": "Gieo",
   "Ripresa": "Nảy chồi",
   "Ciclo": "Chu kỳ",
@@ -65157,8 +65140,8 @@ const VI: Dict = {
   "{n} mesi": "{n} tháng",
   "ogni {n} mesi": "mỗi {n} tháng",
   "Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.": "Năng suất mỗi vụ, {n} tháng một lần: mỗi năm {a} tấn/ha khi không tưới và {b} khi có tưới.",
-  "Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).": "Hiệu chỉnh cho Benin: năng suất dứa không tưới ghi nhận trong nước và các nghiên cứu tưới ở Ghana và Trung Quốc (từ không tăng đến +46%).",
   "Semina considerata: {m} (si cambia nel calendario della coltura).": "Thời điểm gieo: {m} (thay đổi trong lịch cây trồng).",
+  "Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.": "Tính theo khí hậu nơi có ruộng; các đợt khô hạn ngắn ở giai đoạn nhạy cảm như ra hoa cũng được tính.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

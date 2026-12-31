@@ -1,7 +1,7 @@
 // Calendario colturale: durata del ciclo, mese di semina (o ripresa vegetativa) e mesi di raccolta.
 //  · annuali: durata delle fasi FAO-56 (tab. 11), più corta ai tropici; semina dal clima del luogo, raccolta = semina + ciclo;
 //  · perenni: mesi tipici dell'emisfero nord, spostati di sei mesi a sud; ai tropici i mesi dell'Africa occidentale dove cambiano;
-//  · ananas: circa 18 mesi dall'impianto alla raccolta in Benin (15–18, INSAE 2020: fino a 19).
+//  · ananas: dipende dalla temperatura del luogo, a somma termica: 540 giorni a 27,3 °C (Benin, 15–19 mesi) e 790 a 23 °C (Hawaii, FAO-56) → base 13,7 °C, 7.340 °C·giorno.
 // Tutto si può correggere a mano nel menu delle colture.
 import { CLIMATE_CROPS, climateCropOf } from "@/components/ClimatePanel";
 export type Curve = { sow: number; L: [number, number, number, number]; kc: [number, number, number]; root: number };
@@ -26,19 +26,23 @@ export function curveOf(k: string, lat: number, days?: number): Curve {
 }
 const CUM = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 export const addDays = (m: number, days: number) => { const d = (CUM[m - 1] + 14 + days) % 365; let i = 11; while (i > 0 && CUM[i] > d) i--; return i + 1; };   // da metà mese
-export function calendarOf(k: string, lat: number, sowSite: number | null, e: CalEdit = {}): CropCalInfo {
+const pineDays = (t: number | null, lat: number) => { const T = t ?? (isTropic(lat) ? 26.5 : 22); return Math.round(Math.max(420, Math.min(900, 7340 / Math.max(1, T - 13.7))) / 15) * 15; };
+export function calendarOf(k: string, lat: number, sowSite: number | null, e: CalEdit = {}, tMean: number | null = null): CropCalInfo {
   const edited = Object.values(e).some((x) => x != null), z = isTropic(lat), sh = lat < 0 ? 6 : 0;
   const p = PER[k];
   if (p) {
     const q = (Array.isArray(p[0]) ? (z ? p[1] : p[0]) : p) as [number, number, number], all = q[1] === 0 && e.h1 == null;
     return { kind: all ? "all" : "per", sow: e.sow ?? mod(q[0] + sh), days: 365, h1: all ? 0 : e.h1 ?? mod(q[1] + sh), h2: all ? 0 : e.h2 ?? e.h1 ?? mod(q[2] + sh), edited };
   }
-  const L = curveOf(k, lat).L, days = Math.max(30, Math.min(900, Math.round(e.days ?? (k === "ananas" ? 540 : L.reduce((a, b) => a + b, 0)))));
+  const L = curveOf(k, lat).L, days = Math.max(30, Math.min(900, Math.round(e.days ?? (k === "ananas" ? pineDays(tMean, lat) : L.reduce((a, b) => a + b, 0)))));
   const sow = e.sow ?? (z && TROP_SOW[k] ? mod(TROP_SOW[k] + sh) : null) ?? sowSite ?? mod(CLIMATE_CROPS[climateCropOf(k)].sow + sh + (k === "ananas" ? 3 : 0)), h = addDays(sow, days);
   return { kind: "ann", sow, days, h1: h, h2: h, edited };
 }
 type T = (k: string, v?: Record<string, string | number>) => string;
-export const monName = (m: number, lang: string, f: "short" | "long" = "short") => { try { return new Date(2001, m - 1, 1).toLocaleString(lang, { month: f }); } catch { return String(m); } };
+// nomi dei mesi in memoria: toLocaleString è lento e i menu ne chiedono centinaia a ogni ridisegno
+const MN = new Map<string, string>();
+export const monName = (m: number, lang: string, f: "short" | "long" = "short") => { const k = `${lang}|${f}|${m}`; let v = MN.get(k);
+  if (v == null) { try { v = new Date(2001, m - 1, 1).toLocaleString(lang, { month: f }); } catch { v = String(m); } MN.set(k, v); } return v; };
 export const cycleText = (days: number, t: T) => (days > 365 ? t("{n} mesi", { n: Math.round(days / 30) }) : t("{n} giorni", { n: days }));
 // riga breve per i menu a tendina: «125 giorni · giu → ott», «raccolta ago–ott»
 export function calShort(c: CropCalInfo | undefined, lang: string, t: T): string {

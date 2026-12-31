@@ -59,10 +59,9 @@ export default function YieldPanel({ cal, awc, rows, cfg, set, at, fallback, onA
               <td className="px-1 text-right tabular-nums whitespace-nowrap text-brand-mid font-medium"><span data-yield-up>{up(x.wet1)}</span>{x.cyc > 1 && <span className="block text-[9.5px] font-normal text-sage-dark leading-none">{t("{p} l'anno", { p: up(x.wet) })}</span>}</td></tr>,
             op && <tr key={x.key + "d"}><td colSpan={4} className="pb-1.5"><div className="bg-panel rounded-lg px-2 py-1.5 text-[11px] text-sage-dark leading-snug space-y-0.5" data-yield-detail>
               <div>{t("La pioggia copre il {p}% del fabbisogno: mancano in media {m} mm.", { p: x.rainPct, m: n0(x.defMm) })}</div>
-              {!x.local && <div>{t("Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).")}</div>}
+              <div>{t("Calcolo sul clima del punto in cui sono i campi; contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura.")}</div>
               {x.worst != null && <div>{t("Senza irrigazione, nell'anno più secco: {y} t/ha.", { y: v1(x.worst) })}</div>}
               {x.months > 12 && <div>{t("Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.", { n: x.months, a: v1(x.dry * x.perY), b: v1(x.wet * x.perY) })}</div>}
-              {x.local && <div>{t("Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).")}</div>}
               {x.sow != null && <div>{t("Semina considerata: {m} (si cambia nel calendario della coltura).", { m: mon(x.sow) })}</div>}
               {x.sow2 != null && <div>{t("Con l'irrigazione c'è posto per un secondo ciclo, da {m}.", { m: mon(x.sow2) })}</div>}
               <div>{x.src === "nat" ? t("Resa media rilevata nel Paese (FAOSTAT): {y} t/ha.", { y: v1(x.nat ?? 0) }) : x.src === "zone" ? t("Nel Paese il dato non c'è: uso la media dei Paesi con clima simile.") : t("Coltura non rilevata da FAOSTAT: valore tipico.")}</div>

@@ -11,11 +11,12 @@ export type YieldLevel = "avg" | "good";
 export type YieldCfg = { iso?: string; auto?: string; at?: string; irr: boolean; fert: boolean; two: boolean; lvl: YieldLevel; used?: { irr: boolean; fert: boolean; lvl: YieldLevel; iso: string; v: Record<string, [number, number]>; cyc: Record<string, number> } };
 export const YIELD_DEF: YieldCfg = { irr: true, fert: true, two: false, lvl: "avg" };
 export type YieldClim = { tmax: number[]; tmin: number[]; eto_month_mm: number[]; rain_month_mm: number[]; days?: { e: number[]; p: number[]; y1: number; y2: number } };
-export type YieldOut = { key: string; dry: number; worst: number | null; wet: number; wet1: number; perY: number; months: number; local: boolean; rainPct: number; defMm: number; sow: number | null; sow2: number | null; cyc: number; nat: number | null; src: "nat" | "zone" | "typ"; sorghum: boolean; warn: "cold" | "warm" | null };
+export type YieldOut = { key: string; dry: number; worst: number | null; wet: number; wet1: number; perY: number; months: number; rainPct: number; defMm: number; sow: number | null; sow2: number | null; cyc: number; nat: number | null; src: "nat" | "zone" | "typ"; sorghum: boolean; warn: "cold" | "warm" | null };
 
 // k: voce FAOSTAT · m: moltiplicatore rispetto alla voce (sesti intensivi, uva da vino/da tavola) · ky · nf: resa senza concimi · t: limiti termici
 // t = [temperatura media minima del mese più freddo, massima del mese più freddo (fabbisogno in freddo)]
-type P = { k: string; m?: number; ky: number; nf: number; t?: [number, number]; av?: [number, number] };   // av: temperatura media ammessa durante il ciclo (annuali)
+type P = { k: string; m?: number; ky: number; nf: number; fz?: number; t?: [number, number]; av?: [number, number] };   // fz: quota concimata, se la coltura è di norma concimata in ogni Paese
+//   // av: temperatura media ammessa durante il ciclo (annuali)
 const PRM: Record<string, P> = {
   canna: { k: "canna", ky: 1.2, nf: 0.6, t: [10, 99] }, mais: { k: "mais", ky: 1.25, nf: 0.5 }, soia: { k: "soia", ky: 0.85, nf: 0.8 }, medica: { k: "medica", ky: 1.1, nf: 0.8 },
   frumento: { k: "frumento", ky: 1.05, nf: 0.5 }, orzo: { k: "orzo", ky: 1, nf: 0.5 }, riso: { k: "riso", ky: 1.2, nf: 0.55 }, sorgo: { k: "sorgo", ky: 0.9, nf: 0.5 }, miglio: { k: "miglio", ky: 0.9, nf: 0.55 },
@@ -33,12 +34,8 @@ const PRM: Record<string, P> = {
   ciliegio: { k: "ciliegio", ky: 1, nf: 0.65, t: [-9, 11] }, susino: { k: "susino", ky: 1, nf: 0.65, t: [-9, 14] },
   agrumi: { k: "agrumi", ky: 1.15, nf: 0.6, t: [5, 99] },
   actinidia: { k: "actinidia", ky: 1.1, nf: 0.65, t: [-8, 12] }, avocado: { k: "avocado", ky: 1, nf: 0.65, t: [9, 99] }, banano: { k: "banano", ky: 1.25, nf: 0.5, t: [15, 99] },
-  mango: { k: "mango", ky: 0.9, nf: 0.65, t: [13, 99] }, ananas: { k: "ananas", ky: 0.6, nf: 0.45, t: [14, 99] },
+  mango: { k: "mango", ky: 0.9, nf: 0.65, t: [13, 99] }, ananas: { k: "ananas", ky: 0.6, nf: 0.45, fz: 0.8, t: [14, 99] },
 };
-// ananas in Benin: coltura tutta in asciutto (INSAE, Monographie de la filière de l'ananas au Bénin, 2020): Pain de sucre 45–50 e Cayenne lisse 65 t/ha
-// in media, potenziale 65 e 80; perdita del modello sull'altopiano di Allada 15 %. L'effetto dell'acqua sta fra le prove note:
-// nessuna differenza a Nsawam, Ghana (Bomarts Farms), +19…+46 % irrigando la stagione secca a Zhanjiang, Cina (MD-2, 2018)
-const LOCAL: Record<string, Record<string, { avg: number; good: number; loss: number }>> = { BJ: { ananas: { avg: 56, good: 72, loss: 0.15 } } };
 const DRY = 0.17, IRRIG = new Set(["riso", "pomodoro", "ortive", "cipolla", "agrumi", "actinidia", "palma_dattero", "vite", "mandorlo", "pistacchio"]);
 const TYP: Record<string, [number, number]> = { medica: [13, 18], melograno: [15, 22] };   // non rilevati da FAOSTAT: media e buona tecnica
 const MD = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -97,7 +94,7 @@ export function yieldsFor(keys: string[], C: YieldClim, lat: number, iso: string
     // stagione delle piogge a Parakou, Benin (irrigato +27 %: Yessoufou et al. 2026); si somma in quadratura alla perdita del bilancio
     const dl = DRY * p.ky, fY = (r: number) => Math.max(0.05, 1 - Math.hypot(p.ky * (1 - r), dl)), fw = C.days && best.all.length ? best.all.reduce((x, y) => x + fY(y), 0) / best.all.length : fY(best.r), cyc = sow2 != null && cfg.two ? 2 : 1, nf = Math.max(0.3, p.nf - (z && p.nf < 0.8 ? 0.1 : 0));
     const k = sorghum ? "cerealiT" : p.k, m = p.m ?? 1;
-    const lo = LOCAL[iso]?.[key], months = key === "ananas" ? Math.max(12, Math.round((cal[key]?.days ?? 540) / 30)) : 12;
+    const months = key === "ananas" ? Math.max(12, Math.round((cal[key]?.days ?? 540) / 30)) : 12;
     let nat: number | null = null, src: YieldOut["src"] = "typ", top = 0;
     if (TYP[k]) { nat = null; top = TYP[k][cfg.lvl === "good" ? 1 : 0]; }
     else {
@@ -107,14 +104,12 @@ export function yieldsFor(keys: string[], C: YieldClim, lat: number, iso: string
       // anche le medie dei Paesi migliori vengono in gran parte da campi asciutti, salvo le colture di norma irrigate: si riportano ad acqua sufficiente
       const good = Math.max(ZONE[k][z][1] / (1 - dl * (IRRIG.has(k) ? 0.1 : 0.7)), base);
       nat = n ?? null;   // il dato rilevato così com'è, senza il moltiplicatore
-      const fwN = Math.max(fw, 0.75), F = (1 - (1 - fwN) * (1 - (n != null ? si : 0.2))) * (nf + (1 - nf) * (n != null ? sf : 0.6));
+      const fwN = Math.max(fw, 0.75), F = (1 - (1 - fwN) * (1 - (n != null ? si : 0.2))) * (nf + (1 - nf) * (p.fz ?? (n != null ? sf : 0.6)));
       const avg = Math.min(base / F, Math.max(good, base * 1.1));
       top = (cfg.lvl === "good" ? Math.max(good, avg) : avg) * m;
     }
-    // valori locali misurati in asciutto: si riportano ad acqua sufficiente con la perdita del modello nella zona di produzione
-    if (lo) top = (cfg.lvl === "good" ? lo.good : lo.avg) / (1 - lo.loss);
     const wet = top * (cfg.fert ? 1 : nf), r = (v: number) => (v >= 20 ? Math.round(v) : Math.round(v * 10) / 10);
-    return { key, wet: r(wet * cyc), wet1: r(wet), perY: 12 / months, months, local: !!lo, cyc, sow2, dry: r(wet * fw), worst: C.days && best.all.length > 3 ? r(wet * fY(best.all[0])) : null, rainPct: Math.round(best.r * 100), defMm: Math.round(best.def / 10) * 10, sow, nat: nat != null ? r(nat) : null, src, sorghum, warn };
+    return { key, wet: r(wet * cyc), wet1: r(wet), perY: 12 / months, months, cyc, sow2, dry: r(wet * fw), worst: C.days && best.all.length > 3 ? r(wet * fY(best.all[0])) : null, rainPct: Math.round(best.r * 100), defMm: Math.round(best.def / 10) * 10, sow, nat: nat != null ? r(nat) : null, src, sorghum, warn };
   });
 }
 
