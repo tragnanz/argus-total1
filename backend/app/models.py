@@ -295,3 +295,43 @@ class FieldRecord(Base):
     data: Mapped[str] = mapped_column(Text, nullable=False)
     result: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class AppKey(Base):
+    """Chiavi generate dal server una volta sola (es. la coppia che firma le notifiche push).
+    Tabella nuova → create_all la crea senza migrazioni."""
+    __tablename__ = "app_keys"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class PushSub(Base):
+    """Telefono o computer che riceve le notifiche. scope: «campo» = tecnico, avvisato quando cambia un
+    progetto che ha scaricato; «office» = ufficio, avvisato quando arrivano rilievi dal campo.
+    texts = frasi già nella lingua di chi riceve (le manda l'app). Tabella nuova → create_all la crea."""
+    __tablename__ = "push_subs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    scope: Mapped[str] = mapped_column(String(10), nullable=False)
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True, nullable=False)
+    p256dh: Mapped[str] = mapped_column(String(200), nullable=False)
+    auth: Mapped[str] = mapped_column(String(100), nullable=False)
+    texts: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    projects: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class PushPending(Base):
+    """Avvisi in attesa: un progetto si salva da solo a ogni ritocco, quindi si avvisa una volta sola
+    quando chi lo modifica si ferma. Tabella nuova → create_all la crea senza migrazioni."""
+    __tablename__ = "push_pending"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)          # changed | field
+    what: Mapped[str] = mapped_column(Text, nullable=False, default="{}")  # {voce: quanti}
+    first_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False)
+    last_at: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False, index=True)

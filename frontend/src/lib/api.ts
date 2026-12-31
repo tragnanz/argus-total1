@@ -233,6 +233,12 @@ export type ProjectLayer = {
 };
 export const listLayers = (projectId: number) =>
   req<ProjectLayer[]>(`/api/projects/${projectId}/layers`);
+// ---- notifiche push
+export const pushKey = () => req<{ key: string }>("/api/push/key");
+export const pushSubscribe = (body: { endpoint: string; keys: { p256dh: string; auth: string }; scope: string; texts: Record<string, string>; projects: number[] }) =>
+  req<{ ok: boolean }>("/api/push/subscribe", { method: "POST", body: JSON.stringify(body) });
+export const pushUnsubscribe = (endpoint: string) => req<{ ok: boolean }>("/api/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint }) });
+export const pushTest = (endpoint: string) => req<{ sent: boolean }>("/api/push/test", { method: "POST", body: JSON.stringify({ endpoint }) });
 // Salvataggio unico di campi e livelli (tutto o niente, id dei campi stabili).
 export const saveTree = (pid: number, body: {
   areas: { ref: number; id?: number; parent_ref?: number; name: string; geojson: Polygon; area_ha?: number; kind: string }[];

@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..access import own_project
+from .. import push
 from ..db import get_db
 from ..models import Area, FieldPhoto, FieldRecord, User
 from ..security import get_current_user
@@ -200,6 +201,7 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
     s = _settings(p)
     out = []
     changed = False
+    new: dict[str, int] = {}
     for r in body.records:
         _uid(r.uid)
         old = db.scalar(select(FieldRecord).where(FieldRecord.uid == r.uid))
@@ -221,8 +223,11 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
         db.add(FieldRecord(uid=r.uid, project_id=project_id, user_id=user.id, kind=r.kind,
                            data=json.dumps(r.data, ensure_ascii=False)[:100_000], result=json.dumps(res)))
         out.append({"uid": r.uid, "ok": True, **res})
+        w = {"note": "points", "sample": "samples", "boundary": "bounds"}[r.kind]
+        new[w] = new.get(w, 0) + 1
     if changed:
         _save_settings(p, s)
+    push.queue(db, project_id, user.id, "field", new)
     db.commit()
     return {"results": out}
 

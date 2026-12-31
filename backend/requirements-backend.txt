@@ -9,6 +9,7 @@ pydantic-settings>=2.4
 python-multipart>=0.0.9   # form login (OAuth2 password)
 PyJWT>=2.9                # token di autenticazione (JWT)
 bcrypt>=4.1              # hashing password
+pywebpush>=2.0           # notifiche push (telefono e computer)
 
 # --- Database (SQLite in dev, Postgres in prod) ---
 SQLAlchemy>=2.0

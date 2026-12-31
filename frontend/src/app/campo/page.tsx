@@ -3,6 +3,8 @@
 // Progetti e mappa scaricati sul telefono; punti con note e foto, campioni di suolo e confini col GPS
 // salvati sul telefono anche senza rete e inviati al progetto quando la rete torna.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import PushToggle from "@/components/PushToggle";
+import { pushRefresh } from "@/lib/pushclient";
 import type * as Leaflet from "leaflet";
 import * as api from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -124,6 +126,26 @@ export default function CampoPage() {
     }
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("beforeinstallprompt", bip); window.clearInterval(iv); };
   }, [reloadLocal, requestSync, refreshProject]);
+
+  // ---- notifiche: il server sa quali progetti ha questo telefono; al tocco si apre il progetto già aggiornato
+  const localIds = local.map((p) => p.id).join(",");
+  useEffect(() => { if (authed && online) pushRefresh("campo", t, localIds ? localIds.split(",").map(Number) : []).catch(() => {}); }, [authed, online, localIds, t]);
+  useEffect(() => {
+    const go = async (url: string) => {
+      const id = Number(new URLSearchParams(url.split("?")[1] ?? "").get("p"));
+      if (!id || !(await fs.project(id).catch(() => undefined))) return;
+      if (navigator.onLine) await refreshProject(id);
+      await reloadLocal(); setOpenId(id);
+    };
+    if (location.search) { go(location.pathname + location.search); history.replaceState(null, "", location.pathname); }
+    const h = (ev: MessageEvent) => {
+      const d = ev.data || {};
+      if (d.type === "push-open") go(String(d.url));
+      if (d.type === "push" && navigator.onLine) { const id = Number(new URLSearchParams(String(d.url).split("?")[1] ?? "").get("p")); if (id) fs.project(id).then((x) => { if (x) refreshProject(id); }).catch(() => {}); }
+    };
+    navigator.serviceWorker?.addEventListener("message", h);
+    return () => navigator.serviceWorker?.removeEventListener("message", h);
+  }, [refreshProject, reloadLocal]);
 
   // ---- progetti sul server (solo con la rete)
   useEffect(() => {
@@ -254,6 +276,10 @@ export default function CampoPage() {
               </p>
             )}
           </div>
+        )}
+
+        {authed && online && !authErr && (
+          <div className="rounded-2xl bg-white p-4 shadow-widget"><PushToggle scope="campo" t={t} projects={local.map((p) => p.id)} needInstall={ios && !standalone} onMsg={flash} /></div>
         )}
 
         <section>

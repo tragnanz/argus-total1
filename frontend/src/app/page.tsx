@@ -7,6 +7,8 @@ import type { MapHandle, PivotItem, PivotSel, CircleInfo } from "@/components/Ma
 import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import { groupCrops } from "@/lib/cropGroups";
+import PushToggle from "@/components/PushToggle";
+import { pushDisable, pushRefresh } from "@/lib/pushclient";
 import { buildingSheet, damSheet, pivotSheet, plantingSheet, pondSheet, type WkSheet } from "@/lib/elemSheets";
 import CropCalendar from "@/components/CropCalendar";
 import { calendarOf, calShort, curveOf, cycleText, isPerennial, monName, type CalEdit, type CropCalInfo } from "@/lib/cropCal";
@@ -43,7 +45,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.412";
+const REV = "v0.6.413";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1467,7 +1469,9 @@ export default function Page() {
   const [nuSeparate, setNuSeparate] = useState(false);   // spazio separato (accesso demo)
   const [usersMsg, setUsersMsg] = useState("");
   const refreshUsage = () => { api.fetchUsage().then(setUsage).catch(() => {}); };
-  function logout() { api.clearToken(); router.replace("/login"); }
+  // uscendo, questo computer smette di ricevere gli avvisi dell'account (al massimo 2 s di attesa)
+  async function logout() { await Promise.race([pushDisable("office").catch(() => {}), new Promise((r) => setTimeout(r, 2000))]); api.clearToken(); router.replace("/login"); }
+  useEffect(() => { if (api.getToken()) pushRefresh("office", t, []).catch(() => {}); }, [t]);
   async function openUsers() {
     setShowUsers(true); setUsersMsg("");
     try { setAdminUsers(await api.adminListUsers()); } catch (e) { setUsersMsg(e instanceof Error ? e.message : String(e)); }
@@ -2176,6 +2180,17 @@ export default function Page() {
     return () => clearInterval(iv);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Notifica arrivata o toccata con Argus aperto
+  useEffect(() => {
+    const h = (ev: MessageEvent) => {
+      const d = ev.data || {};
+      if (!/^\/(\?|$)/.test(String(d.url ?? ""))) return;
+      if (d.type === "push" && d.title) setMsg(`${d.title} · ${d.body}`);
+      if (d.type === "push-open") { const id = Number(new URLSearchParams(String(d.url).split("?")[1] ?? "").get("project")); if (id && id !== openPidRef.current) location.href = `/?project=${id}`; }
+    };
+    navigator.serviceWorker?.addEventListener("message", h);
+    return () => navigator.serviceWorker?.removeEventListener("message", h);
+  }, []);
   // Cliente e progetto aperti restano aperti dopo un ricaricamento della pagina
   const lastOpen = useRef<{ c: number | null; p: number | null } | null>((() => {
     try { const v = JSON.parse(localStorage.getItem("argus.lastOpen") || "null"); return v && typeof v === "object" ? v : null; } catch { return null; }
@@ -2185,6 +2200,13 @@ export default function Page() {
     (async () => {
       let cs: Awaited<ReturnType<typeof api.listClients>> = [];
       try { cs = await api.listClients(); setClients(cs); } catch (e) { showErr(e); }
+      // aperto da una notifica: ?project=<id>
+      const want = Number(new URLSearchParams(location.search).get("project"));
+      if (want) {
+        history.replaceState(null, "", location.pathname);
+        const p = await api.listProjects().then((ps) => ps.find((x) => x.id === want)).catch(() => undefined);
+        if (p?.client_id != null) lastOpen.current = { c: p.client_id, p: p.id };
+      }
       const L = lastOpen.current;
       if (L?.c != null && cs.some((c) => c.id === L.c)) setClientId(L.c); else lastOpen.current = null;
     })();
@@ -15673,6 +15695,7 @@ export default function Page() {
               <div className="absolute top-full right-0 mt-2 widget p-2 w-80 max-h-72 overflow-auto scroll-soft z-10">
                 <div className="px-2 py-1 text-[11px] font-semibold text-sage-dark uppercase tracking-wide">{t("Avvisi")}</div>
                 {!alerts.length && <div className="px-2 py-2 text-sm text-sage-dark">{t("Nessun avviso.")}</div>}
+                <div className="px-2 py-2 border-y border-black/5"><PushToggle scope="office" t={t} projects={[]} onMsg={setMsg} /></div>
                 {alerts.map((n) => (
                   <div key={n.id} className="px-2 py-1.5 text-[13px] text-brand-darker border-t border-black/5 first:border-0">
                     <span className="text-[10px] text-sage-dark tabular-nums mr-2">

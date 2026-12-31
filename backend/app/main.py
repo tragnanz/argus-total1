@@ -11,14 +11,15 @@ from fastapi.responses import JSONResponse
 
 from .config import cors_origin_list, settings
 from .db import init_db
+from .push import start_worker
 from .routers import (admin, auth, canal, dams, field, elevation, guided, layers, layout,
-                      macroareas, projects, report, satellite, share, suitability,
+                      macroareas, projects, push, report, satellite, share, suitability,
                       terrain, usage)
 from .schemas import HealthOut
 from .security import decode_token
 
 # Revisione backend: allineala alla REV del frontend a ogni versione.
-REV = "0.6.401"
+REV = "0.6.413"
 
 app = FastAPI(title=settings.app_name, version=REV)
 
@@ -63,6 +64,11 @@ app.add_middleware(
 init_db()
 
 
+@app.on_event("startup")
+def _push_worker() -> None:
+    start_worker()
+
+
 @app.get("/api/health", response_model=HealthOut, tags=["meta"])
 def health() -> HealthOut:
     return HealthOut(status="ok", provider_mode=settings.provider_mode, rev=REV)
@@ -82,6 +88,7 @@ app.include_router(layers.router)
 app.include_router(terrain.router)
 app.include_router(dams.router)
 app.include_router(field.router)
+app.include_router(push.router)
 app.include_router(elevation.router)
 app.include_router(share.router)
 app.include_router(report.router)

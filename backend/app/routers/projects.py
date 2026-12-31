@@ -11,6 +11,7 @@ from ..db import get_db
 from ..models import Area, Client, Project, ProjectLayer, User
 from ..security import get_current_user
 from .field import keep_field_data
+from .. import push
 from ..access import own_area, own_client, own_project, visible_projects_query
 from ..schemas import (TreeIn, TreeOut, AreaIn, AreaOut, AreaPatch, ClientIn, ClientOut,
                        ClientPatch, ProjectIn, ProjectOut, ProjectPatch)
@@ -107,6 +108,7 @@ def update_project(project_id: int, body: ProjectPatch, db: Session = Depends(ge
         setattr(p, k, v)
     if patch_settings is not None:
         cur = project_settings(p)
+        old = json.loads(json.dumps(cur))
         keep_field_data(cur, patch_settings)
         for k, v in patch_settings.items():
             if v is None:
@@ -117,6 +119,7 @@ def update_project(project_id: int, body: ProjectPatch, db: Session = Depends(ge
         if len(raw) > 2_000_000:
             raise HTTPException(413, "Impostazioni di progetto troppo grandi")
         p.settings_json = raw
+        push.queue(db, p.id, user.id, "changed", {k: 1 for k in sorted(push.settings_diff(old, cur))})
     db.commit(); db.refresh(p)
     return p
 
@@ -186,7 +189,10 @@ def save_tree(project_id: int, body: TreeIn, db: Session = Depends(get_db), user
     db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
     if len({a.ref for a in body.areas}) != len(body.areas):
         raise HTTPException(400, "Riferimenti ripetuti")
-    cur = {a.id: a for a in db.scalars(select(Area).where(Area.project_id == project_id)).all()}
+    areas_of = select(Area).where(Area.project_id == project_id)
+    layers_of = select(ProjectLayer).where(ProjectLayer.project_id == project_id)
+    cur = {a.id: a for a in db.scalars(areas_of).all()}
+    before = push.snapshot(cur.values(), db.scalars(layers_of).all())
     ids: dict[int, int] = {}
     used: set[int] = set()
     same: set[tuple[str, str]] = set()
@@ -225,6 +231,9 @@ def save_tree(project_id: int, body: TreeIn, db: Session = Depends(get_db), user
     for x in body.layers:
         db.add(ProjectLayer(project_id=project_id, kind=x.kind, name=x.name,
                             data=json.dumps(_resolve_refs(x.data, ids))))
+    db.flush()
+    what = push.diff(before, push.snapshot(db.scalars(areas_of).all(), db.scalars(layers_of).all()))
+    push.queue(db, project_id, user.id, "changed", {k: 1 for k in sorted(what)})
     db.commit()
     return TreeOut(ids=ids)
 

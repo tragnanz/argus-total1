@@ -5,6 +5,7 @@
  * - I rilievi in coda (IndexedDB «argus-field») si inviano al server: su richiesta della pagina e,
  *   dove il telefono lo permette (Android/Chrome), da soli al ritorno della rete (Background Sync).
  */
+importScripts("/push-common.js");
 const SHELL = "argus-campo-shell-v1";
 const TILES = "argus-tiles";
 const TILE_HOSTS = ["server.arcgisonline.com", "tile.openstreetmap.org", "tile.opentopomap.org"];
