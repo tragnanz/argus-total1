@@ -37,7 +37,7 @@ function sectorLatLngs(lat: number, lng: number, r: number, deg = 360, az = 0): 
 }
 export type PivotModel = { pivots: PivotItem[]; lines: { kind: string; coords: number[][]; dn?: number[]; qs?: number[]; tip?: string }[] };
 // fid = campo del gruppo selezionato (assente: tutti i pivot); members = indici evidenziati sulla mappa
-export type PivotSel = { mode: "none" | "group" | "single"; idx: number; fid?: number; members?: Set<number> };
+export type PivotSel = { mode: "none" | "group" | "single"; idx: number; fid?: number; hit?: number; members?: Set<number> };
 // Stato dello strumento «cerchi»: cerchi fissati (n, ettari totali) e cerchio in corso (r, ha).
 export type CircleInfo = { n: number; totHa: number; r: number | null; ha: number | null };
 export type PivotCbs = {

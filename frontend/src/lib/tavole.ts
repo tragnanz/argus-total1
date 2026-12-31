@@ -42,6 +42,8 @@ export type TvSheet = {
   fields: { pts: LL[] }[]; pivots: TvPivot[]; lines: TvLine[]; points: TvPoint[];
   nodes?: TvNode[]; app?: TvApp[]; vertices?: boolean;
   column: { title: string; items: TvColItem[] }[];      // colonna dei dati a destra
+  center?: LL;                                          // centro vero dell'elemento, al posto della media dei vertici
+  frame?: LL[];                                         // punti in più da inquadrare (contesto attorno a un elemento piccolo)
   noMap?: boolean;                                      // solo pagine tecniche e disegni (computo, schede, particolari)
   cells: [string, string][];                            // celle del cartiglio (etichetta, valore)
   tech?: TvTech[]; draw?: TvDraw[];
@@ -130,7 +132,7 @@ export async function buildTavole(sheets: TvSheet[], C: TvCommon): Promise<Blob>
     doc.setLineWidth(0.3); setDraw(120, 150, 130); doc.line(colX, 8, colX, tbY); doc.line(8, tbY, W - 8, tbY);
     const aX0 = 10, aX1 = colX - 4, aY0 = 10, aY1 = tbY - 4, pad = 11, availW = aX1 - aX0 - 2 * pad, availH = aY1 - aY0 - 2 * pad;
     const boxX = 8, boxY = 8, boxW = colX - 8, boxH = tbY - 8;
-    const extent: LL[] = allPts.concat(sh.pivots.flatMap((p) => p.ring), sh.lines.flatMap((l) => l.pts), sh.points.map((p) => p.pt));
+    const extent: LL[] = allPts.concat(sh.pivots.flatMap((p) => p.ring), sh.lines.flatMap((l) => l.pts), sh.points.map((p) => p.pt), sh.frame ?? []);
     let sat: Sat | null = null;
     if (!C.noPlanSat) {
       const key = JSON.stringify([extent.length, extent[0], extent[extent.length - 1], fmtId]);
@@ -277,7 +279,7 @@ export async function buildTavole(sheets: TvSheet[], C: TvCommon): Promise<Blob>
     doc.setFont("helvetica", "bold"); doc.setFontSize(7); doc.text(`1:${denom}`, sbx + barL + 4, sby);
     // colonna dei dati: si comprime quel tanto che basta per stare in UNA pagina
     const colBottom = tbY - 4, detW = COLW - 16;
-    let cLat = 0, cLng = 0; allPts.forEach((v) => { cLat += v[0]; cLng += v[1]; }); const np0 = allPts.length || 1; cLat /= np0; cLng /= np0;
+    let cLat = 0, cLng = 0; allPts.forEach((v) => { cLat += v[0]; cLng += v[1]; }); const np0 = allPts.length || 1; cLat /= np0; cLng /= np0; if (sh.center) [cLat, cLng] = sh.center;
     const drawColumn = (S: number, draw: boolean) => {
       const Sf = Math.max(S, 0.82), cx = colX + 3; let cy = 13;
       const nl = (h?: number) => { cy += S * (h || 3.1); };

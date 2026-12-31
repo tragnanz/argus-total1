@@ -2166,7 +2166,7 @@ let WK_DEC = ",";   // separatore decimale della lingua della tavola (78.29): vi
 const fmtM = (v) => (Math.round(v * 100) / 100).toFixed(2).replace(".", WK_DEC) + " m";
 
 // ---- impaginazione A3 orizzontale (mm) e disegno: lo stesso per SVG e PDF ----
-const WK_SCALES = [10, 20, 25, 30, 40, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000];   // le scale grandi servono al reservoir (78.18)
+const WK_SCALES = [10, 20, 25, 30, 40, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000, 15000, 20000, 25000];   // le scale grandi servono al reservoir (78.18)
 function wkLayout(sheet, mode) {
   const W = 420, H = 297, M = 10, top = 22, areaB = 205, mainV = sheet.views.filter(v => !v.inset || v._noIn), nV = mainV.length, gapV = 12;   // inset (77.86): dettaglio nello spazio libero sotto la vista che lo precede
   const boxH = areaB - top - 14, totW = W - 2 * M - (nV - 1) * gapV;

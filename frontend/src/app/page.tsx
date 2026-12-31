@@ -7,6 +7,7 @@ import type { MapHandle, PivotItem, PivotSel, CircleInfo } from "@/components/Ma
 import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import { groupCrops } from "@/lib/cropGroups";
+import { buildingSheet, damSheet, pivotSheet, plantingSheet, pondSheet, type WkSheet } from "@/lib/elemSheets";
 import CropCalendar from "@/components/CropCalendar";
 import { calendarOf, calShort, curveOf, cycleText, isPerennial, monName, type CalEdit, type CropCalInfo } from "@/lib/cropCal";
 import { yieldsFor } from "@/lib/yields";
@@ -42,7 +43,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.411";
+const REV = "v0.6.412";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -4152,7 +4153,7 @@ export default function Page() {
         const fid = pivots[real].field ?? -1;
         setPivotSel((s) => {
           const cur = s.mode === "single" ? (pivots[s.idx]?.field ?? -1) : s.fid;
-          return s.mode === "none" || (cur != null && cur !== fid) ? { mode: "group", idx: -1, fid } : { mode: "single", idx: real };
+          return s.mode === "none" || (cur != null && cur !== fid) ? { mode: "group", idx: -1, fid, hit: real } : { mode: "single", idx: real };
         });
       },
       onMove: (i, lat, lng) => {
@@ -4322,6 +4323,122 @@ export default function Page() {
       saveBlob(await api.componentSheet(doc), `${safe(pname)}_tavola_${safe(nm)}.pdf`);
       setMsg(t("Tavola scaricata ✓"));
     } catch (e) { showErr(e); } finally { setBusy(""); }
+  }
+  // ---- TAVOLA COSTRUTTIVA DEL SINGOLO ELEMENTO (clic sulla mappa → PDF A3): inquadramento su ortofoto, disegni quotati, computo dei materiali
+  type ElemRef = { k: "pivot"; i: number } | { k: "lake"; i: number } | { k: "dam"; id: number } | { k: "build"; id: string } | { k: "tap"; i: number } | { k: "source" } | { k: "field"; id: number };
+  function elemStation(st: { name: string; qLs: number; nTot: number; well: boolean; pick: PumpPick | null }, atRes = false) {
+    const pk = st.pick; if (!pk) return [];
+    const kind = pk.diesel ? "moto" : pk.fam === "vert" ? "vert" : pk.fam === "subm" ? "subm" : "horiz", inst = st.well ? "well" : kind === "vert" ? "sump" : atRes ? "flooded" : "bank";
+    const ctx = { kind, model: pk.model, motorKw: pk.motor, stKw: pk.motor, motoKw: pk.motor, stN: st.nTot, motoN: st.nTot, stQ: Math.round(st.qLs * 10) / 10, rpm: pk.rpm, water: st.well ? "well" : "surf", drive: pk.diesel ? "diesel" : "el", inst, ...(atRes ? { rvType: "earth" } : {}) };
+    return [{ type: "station", ctx, name: st.name }, ...(kind === "vert" ? [{ type: "vpump", ctx, name: String(pk.model) }] : [])] as { type: string; ctx: Record<string, unknown>; name: string }[];
+  }
+  async function downloadElem(el: ElemRef) {
+    setBusy("elem");
+    try {
+      if (el.k === "pivot" || el.k === "tap" || el.k === "source") { ensureHydra(); await ensureProfile(); }
+      const TV = await import("@/lib/tavole"), WK = await import("@/lib/ceres-wk/wk.js"), I = (await import("@/lib/ceres-wk/i18n.json")).default as Record<string, Record<string, string>>;
+      const lng: Lang = (["it", "en", "fr", "es", "pt", "de", "af", "ms", "id"] as Lang[]).includes(lang) ? lang : "en";   // font dei PDF: lingue latine
+      const TT = (k: string) => I[k]?.[lng] ?? I[k]?.en ?? I[k]?.it ?? k, dec = TT("wk_decSep") === "." ? "." : ",";
+      let logo: string | null = null;
+      try { const b = await (await fetch("/argusmark.png")).blob(); logo = await new Promise<string>((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result)); fr.onerror = rej; fr.readAsDataURL(b); }); } catch { logo = null; }
+      const out = inLang(lng, () => {
+        const n0 = (x: number) => fx(Math.round(x)), n1 = (x: number) => fx(x, { maximumFractionDigits: 1 }), n2 = (x: number) => fx(x, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const LLr = (r: number[][]) => r.map((q): LL => [q[1], q[0]]), pname = projects.find((x) => x.id === projectId)?.name || "Argus Total", cname = clients.find((c) => c.id === clientId)?.name || "—";
+        const d = new Date(), date = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+        const wk: { title: string; sheet?: WkSheet; job?: { type: string; ctx: Record<string, unknown>; name: string } }[] = [];
+        let name = "", tag = "", loc: { rings: number[][][]; pivots?: TvPivot[]; lines?: TvLine[]; points?: TvPoint[]; items: TvColItem[]; c: number[] } | null = null;
+        const jobT = (j: { type: string; name: string }) => `${({ pad: tx("Piazzola del pivot"), station: tx("Stazione di pompaggio"), vpump: tx("Pompa verticale"), reservoir: tx("Vasca di accumulo") } as Record<string, string>)[j.type] ?? j.type} · ${j.name}`;
+        const dam = (id: number) => {
+          const mine = damMine?.res.kind === "dam" ? damMine.res.sites[0] : undefined, s0 = damRes?.sites.find((x) => x.id === id) ?? (mine && (id === 0 || mine.id === id) ? mine : undefined);
+          if (!s0) throw new Error(t("Mancano i dati di calcolo di questa diga: ricalcolala nella pagina Dighe, poi scarica la tavola."));
+          const dd = damSiteAt(s0, damRes?.need), e = { ...damBase(s0), ...(damCfg.sim_edit?.[`D${s0.id}`] ?? {}), h: dd.h_m } as DamEdit, ew = damEarthworks(s0, e, s0.curve, dd.dug ?? 0);
+          name = `${tx("Diga")} ${id === 0 ? tx("Tuo") : `D${s0.id}`}`; tag = `diga_D${s0.id}`;
+          const ax = dd.axis.coordinates as number[][], lk = (dd.lake?.coordinates?.[0] ?? []) as number[][];
+          loc = { rings: lk.length > 3 ? [lk] : [], lines: [{ id: "ax", pts: LLr(ax), color: "#b45309", width: 1.4, lab: name }], items: [{ head: name, lines: [`${tx("Altezza")} ${n1(ew.hDam)} m · ${tx("Lunghezza")} ${n0(ew.lenM)} m`, `${tx("Coronamento")} ${n1(ew.zCrest)} ${tx("m s.l.m.")}`] }, { head: tx("Invaso"), lines: [`${n0(dd.vol_m3)} m³ · ${n2(dd.area_ha)} ha`, `${tx("Bacino")} ${n0(s0.catch_ha)} ha`] }, { head: tx("Coordinate"), lines: [`A ${ax[0][1].toFixed(6)}, ${ax[0][0].toFixed(6)}`, `B ${ax[ax.length - 1][1].toFixed(6)}, ${ax[ax.length - 1][0].toFixed(6)}`] }], c: [(ax[0][0] + ax[ax.length - 1][0]) / 2, (ax[0][1] + ax[ax.length - 1][1]) / 2] };
+          damSheet({ name, zBed: s0.z_bed, zFsl: ew.zFsl, zCrest: ew.zCrest, b: e.b, up: e.up, dn: e.dn, profile: s0.profile ?? null, lenM: ew.lenM, trD: ew.trD, trW: ew.trW, spW: ew.spW, spL: ew.spL, stripM: 0.3, vol: dd.vol_m3, areaHa: dd.area_ha,
+            embank: ew.embank, strip: ew.strip, trench: ew.trench, spill: ew.spill, dig: ew.dig, borrow: ew.borrowBank, foot: ew.footM2, days: ew.days },
+            [tx("Diga omogenea in terra compattata con taglione di fondazione e sfioratore laterale. Ogni sito è dimensionato sul rilievo satellitare e sul bilancio mese per mese di un anno medio (deflusso dal bacino col metodo SCS Curve Number, pioggia ed evaporazione sullo specchio, prelievi per irrigare)."),
+              tx("Dimensionamento di massima dal rilievo satellitare: per il progetto delle dighe servono rilievo topografico, prove geotecniche della terra di cava e della fondazione e il calcolo dello sfioratore sulla piena di progetto.")], tx, TT, dec).forEach((sheet) => wk.push({ title: name, sheet }));
+          return true;
+        };
+        if (el.k === "pivot") {
+          const p = pivots[el.i]; if (!p) return null; const c = spanComposition(p, pivotBrand), deg = Math.min(360, p.deg ?? 360), az = (p.az ?? 0) + deg / 2, code = pvCode(el.i), ris = pivotRiser(p);
+          name = `${tx("Pivot")} ${code}`; tag = `pivot_${code}`; const nm = ["10\"", "8\"5/8", "6\"5/8"], sp = c?.spans ?? [], lenS = sp.reduce((a, s) => a + s.len, 0), oh = c ? Math.max(0, p.r - lenS) : 0;
+          const ring = TV.pivotRing(p.lat, p.lng, p.r, deg, az), sol = p.solar ? `${tx("Pivot solari")}: ${n1(solarSize(p).kWp)} kWp · ${solarSize(p).n} × ${solarCfg.wp} Wp` : "";
+          loc = { rings: [ring.map((q) => [q[1], q[0]])], pivots: [{ lat: p.lat, lng: p.lng, r: p.r, deg, az, ring, gunRing: p.gun && p.gun > 0 ? TV.pivotRing(p.lat, p.lng, p.r + p.gun, deg, az) : null, spans: sp.map((s) => s.len), line1: `${code} · R ${n0(p.r)} m`, line2: `${n1(pivotFlow(p) * 3.6)} m³/h · ${n1(pivotPressure(p))} bar`, ...(p.solar ? { pv: solarPolys(p) as LL[][] } : {}) }],
+            items: [{ head: name, lines: [`R ${n0(p.r)} m · ${n0(deg)}° · ${n1(pvAreaM2(p) / 1e4)} ha`, `${n1(pivotFlow(p) * 3.6)} m³/h · ${n1(pivotPressure(p))} bar · ${n1(pivotKw(p))} kW`, ...(sol ? [sol] : [])] }], c: [p.lng, p.lat] };
+          wk.push({ title: name, sheet: pivotSheet({ code, r: p.r, spans: sp.map((s) => ({ len: s.len, mm: PIPE_MM[s.pipe] ?? 168, name: nm[s.pipe] ?? "" })), oh: Math.round(oh * 10) / 10, gun: p.gun ?? 0, riser: ris.mv, q: pivotFlow(p) * 3.6, bar: pivotPressure(p), kw: pivotKw(p), solar: sol }, tx, TT, dec) });
+          const dm = sp.length ? Math.max(...sp.map((s) => PIPE_MM[s.pipe] ?? 168)) : 0;
+          wk.push({ title: jobT({ type: "pad", name: code }), job: { type: "pad", ctx: { mk: pivotBrand, pp: "fix", prof: "std", tube: dm >= 200 ? 254 : dm > 0 && dm < 160 ? 168 : 203, pivDn: ris.mv }, name: code } });
+        } else if (el.k === "dam") dam(el.id);
+        else if (el.k === "lake") {
+          const w = watercourses[el.i]; if (!w || w.geojson.type !== "Polygon") return null;
+          if (w.dam != null) dam(w.dam); else {
+            const r = w.geojson.coordinates[0] as number[][], c = ringCentroid(r as GLL[]), kx = 111320 * Math.cos((c[1] * Math.PI) / 180), A = ringAreaM2(r as GLL[]); name = w.name || (w.role === "lake" ? tx("Lago") : tx("Invaso")); tag = `invaso_${name}`;
+            loc = { rings: [r], items: [{ head: name, lines: [`${n2(A / 1e4)} ha`, ...(w.depth_m ? [`${tx("Profondità media")} ${n1(w.depth_m)} m`, `${n0(A * w.depth_m)} m³`] : [])] }], c };
+            const open = r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r.slice(0, -1) : r;
+            wk.push({ title: name, sheet: pondSheet({ ring: open.map((q) => [(q[0] - c[0]) * kx, (q[1] - c[1]) * 110540] as [number, number]), areaM2: A, depth: w.depth_m || 2, natural: w.role === "lake", name }, tx, TT, dec) });
+          }
+        } else if (el.k === "build") {
+          const x = infraItems.find((q) => q.id === el.id); if (!x) return null; name = kindOf(x.id) === "extra" && x.b.name ? x.b.name : tx(B_LABEL[kindOf(x.id)]); tag = `edificio_${infraItems.indexOf(x) + 1}`;
+          const ring = x.b.lat != null ? rectRing({ lat: x.b.lat, lng: x.b.lng!, w: x.w, l: x.l, az: x.b.az ?? 0 }) : null, why = [x.need?.crops.map((k) => tx(cropOf(k).label)).join(", "), whyText(x.need, tx, (v) => (v < 10 ? n1(v) : n0(v)))].filter(Boolean).join(": ");
+          if (ring) loc = { rings: [ring], items: [{ head: name, lines: [`${n1(x.w)} × ${n1(x.l)} m · ${n0(x.w * x.l)} m²`, `${tx("Orientamento (°)")} ${n0(x.b.az ?? 0)}`, ...(why ? [why] : [])] }, { head: tx("Coordinate"), lines: ring.slice(0, 4).map((q, k) => `${"ABCD"[k]} ${q[1].toFixed(6)}, ${q[0].toFixed(6)}`) }], c: [x.b.lng!, x.b.lat!] };
+          wk.push({ title: name, sheet: buildingSheet({ kind: kindOf(x.id), name, w: x.w, l: x.l, why }, tx, TT, dec) });
+        } else if (el.k === "tap") {
+          const st = tapStations[el.i]; if (!st) return null; name = `${tx("Stazione di pompaggio")} ${el.i + 1}`; tag = `stazione_${el.i + 1}`; const pick = pickPump(st.qLs, st.head, false);
+          loc = { rings: [], points: [{ pt: [st.pt[1], st.pt[0]], color: "#1d4ed8", square: true, lab: name }], lines: st.branches.length ? pivotLines.filter((l) => l.kind === "pipe" && l.coords.some((q) => distM(q, st.pt) < 400)).slice(0, 12).map((l, k) => ({ id: `p${k}`, pts: LLr(l.coords), color: "#c2410c", dash: true, width: 0.6 })) : [], items: [{ head: name, lines: [`${n0(st.qLs)} l/s · ${n0(st.head)} m · ${n0(st.kW)} kW`, ...(pick ? [`${pick.n} × ${pick.model}`] : [])] }], c: st.pt };
+          for (const j of elemStation({ name, qLs: st.qLs, nTot: pick?.n ?? 1, well: false, pick })) wk.push({ title: jobT(j), job: j });
+          if (!wk.length) throw new Error(t("Nessuna pompa del catalogo copre questa portata e prevalenza: la tavola della stazione non si può disegnare."));
+        } else if (el.k === "source") {
+          const S = srcPt && pivots.length ? sourceSchemes() : null, sc = S ? (S.schemes.find((x) => x.key === (srcShown ?? S.best?.key)) ?? null) : null, resPt = srcRoute && srcRoute.length >= 2 ? srcRoute[srcRoute.length - 1] : null, sts = pumpStationsList();
+          name = tx("Fonte d'acqua e adduttrice"); tag = "fonte";
+          const sd = sourceDrawing();
+          loc = { rings: [], points: [...(srcPt ? [{ pt: [srcPt[1], srcPt[0]] as LL, color: "#0369a1", square: false, lab: tx("Presa") }] : []), ...sts.filter((s) => s.pt && !(srcPt && distM(s.pt, srcPt) < 5)).map((s) => ({ pt: [s.pt![1], s.pt![0]] as LL, color: "#1d4ed8", square: true, lab: s.name }))],
+            lines: [...(sd?.line && sd.line.length > 1 ? [sd.line] : []), ...(sd?.branches ?? []).map((b) => b.coords)].map((c, k) => ({ id: `src${k}`, pts: LLr(c), color: "#0369a1", width: 1 })), items: sts.map((s) => ({ head: s.name, lines: [`${n0(s.qLs)} l/s · ${n0(s.head)} m · ${n0(s.kW)} kW`, ...(s.pick ? [`${s.nTot} × ${s.pick.model}`] : []), ...(s.pt ? [`${s.pt[1].toFixed(6)}, ${s.pt[0].toFixed(6)}`] : [])] })), c: srcPt! };
+          for (const s of sts) for (const j of elemStation(s, !!(resPt && s.pt && distM(s.pt, resPt) < 30 && sc?.res))) wk.push({ title: jobT(j), job: j });
+          if (sc?.res && S) { const days = Math.max(1, sc.res.days || resDays); const j = { type: "reservoir", name: `${n0(sc.res.vol)} m³`, ctx: { rv: { ok: true, type: "earth", V: sc.res.vol, H: resDepth, Q: Math.round(S.Qd * 3.6), Vday: Math.round(sc.res.vol / days), days, fillQ: Math.round((sc.key === "B" ? sc.stages[0].qLs : S.Qd) * 36) / 10, soil: "loam", mode: "eff" }, dnIn: sc.main?.dn ?? 0, dnOut: 0 } }; wk.push({ title: jobT(j), job: j }); }
+          if (!wk.length) throw new Error(t("Completa prima la fonte d'acqua: servono il punto di presa e i pivot."));
+        } else {
+          const f = fields.find((x) => x.id === el.id); if (!f) return null; const r = f.geom.coordinates[0], pl = planOf(f), A = polyAreaM2(f.geom.coordinates) / 1e4; name = f.name; tag = `area_${f.name}`; const pv = pivots.map((p, i) => ({ p, i })).filter((x) => x.p.field === f.id);
+          const Rw = pl ? planRows(f, pl) : null;
+          loc = { rings: [r], pivots: pv.map(({ p, i }) => { const deg = Math.min(360, p.deg ?? 360), az = (p.az ?? 0) + deg / 2; return { lat: p.lat, lng: p.lng, r: p.r, deg, az, ring: TV.pivotRing(p.lat, p.lng, p.r, deg, az), line1: `${pvCode(i)} · R ${n0(p.r)} m` }; }), lines: Rw ? Rw.rows.slice(0, 1500).map((row, k) => ({ id: `r${k}`, pts: (row.ll as number[][]).map((q) => [q[1], q[0]] as LL), color: "#5b4214", width: 0.15 })) : [],
+            items: [{ head: name, lines: [`${n2(A)} ha · ${tx("Vertici")} ${r.length - 1}`, `${tx("Pivot")} ${pv.length}`] }, ...(r.length <= 41 ? [{ head: tx("Vertici"), lines: r.slice(0, -1).map((q, k) => `V${k + 1}  ${q[1].toFixed(6)}, ${q[0].toFixed(6)}`) }] : [])], c: ringCentroid(r as GLL[]) };
+          if (pl && Rw) { const sp = TREE[pl.crop]; wk.push({ title: `${tx("Sesto d'impianto")} · ${name}`, sheet: plantingSheet({ crop: tx(cropOf(pl.crop).label), rowSp: pl.rowSp, plantSp: pl.plantSp, lines: sp?.lines ?? 1, emSp: sp?.emSp ?? 0.75, emQ: sp?.emQ ?? 2, headland: pl.headland, plants: Rw.plants, rows: Rw.rows.length, rowLen: Rw.rowLen, ha: Rw.plantedHa }, tx, TT, dec) }); }
+        }
+        const L0 = loc as { rings: number[][][]; pivots?: TvPivot[]; lines?: TvLine[]; points?: TvPoint[]; items: TvColItem[]; c: number[] } | null, code = `ARGUS-${projectId ?? 0}-${tag.replace(/[^A-Za-z0-9]+/g, "-").toUpperCase().slice(0, 16).replace(/-$/, "")}`;
+        // elementi piccoli: attorno si vede abbastanza contesto da riconoscere il posto
+        const ex = L0 ? [...L0.rings.flat(), ...(L0.lines ?? []).flatMap((l) => l.pts.map((q) => [q[1], q[0]])), ...(L0.points ?? []).map((q) => [q.pt[1], q.pt[0]])] : [], fr: LL[] = [];
+        if (ex.length && el.k !== "field" && el.k !== "pivot") { const xs = ex.map((q) => q[0]), ys = ex.map((q) => q[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, k = 111320 * Math.cos((cy * Math.PI) / 180), h = Math.max(el.k === "build" ? 90 : 220, (Math.max(...ys) - Math.min(...ys)) * 110540 * 0.8, (Math.max(...xs) - Math.min(...xs)) * k * 0.6); fr.push([cy - h / 110540, cx - (h * 1.35) / k], [cy + h / 110540, cx + (h * 1.35) / k]); }
+        const locSheet: TvSheet | null = L0 ? { title: `${tx("Inquadramento")} · ${name}`, fields: L0.rings.map((r) => ({ pts: LLr(r) })), pivots: L0.pivots ?? [], lines: L0.lines ?? [], points: L0.points ?? [], frame: fr, center: [L0.c[1], L0.c[0]], vertices: el.k === "field" && (L0.rings[0]?.length ?? 99) <= 41, column: [{ title: tx("Dati dell'elemento"), items: L0.items }],
+          cells: [[tx("Cliente"), cname], [tx("Riferimento"), `${code} · ${pname}`], [tx("Elemento"), name], [tx("Data"), date]] } : null;
+        const common: TvCommon = { format: "a3", brand: "Argus Total", brandSub: "by Nabu · Agrostar Group", version: REV, logo, coordsTitle: tx("COORDINATE GPS"), centroidLabel: tx("Centro"), client: cname, rev: "1",
+          footer: `© ${new Date().getFullYear()} Nabu srl · Agrostar Group · Argus Total ${REV} · ${tx("esportato il")} {d}`, disclaimer: tx("I risultati sono stime a scopo di progettazione preliminare e non sostituiscono la verifica di un tecnico qualificato. Dati da confermare sul campo.") };
+        const meta = (title: string) => ({ title, sub: [cname, pname, code].filter(Boolean).join(" · "), app: "Argus Total", by: "by Nabu · Agrostar Group", ver: REV, logo, foot1: `Argus Total ${REV} · © ${new Date().getFullYear()} Nabu · Agrostar Group`, disc: TT("wk_disc").replace(/Ceres/g, "Argus Total"), notesT: TT("wk_notesT"), qtyT: TT("wk_qtyT"), brand: "Argus Total · Agrostar Group",
+          cells: [[tx("Cliente"), cname], [tx("Riferimento"), code], [TT("wk_bSheet"), title], [TT("wk_bScale"), TT("wk_scaleV")], [tx("Data"), date]], cellW: [0.18, 0.24, 0.28, 0.16, 0.14] });
+        return { locSheet, common, tag, pname, wk: wk.map((x) => ({ ...x, meta: meta(x.title) })) };
+      });
+      if (!out) { setMsg(t("Dati dell'elemento non disponibili.")); return; }
+      const parts: ArrayBuffer[] = [];
+      if (out.locSheet) parts.push(await (await TV.buildTavole([out.locSheet], out.common)).arrayBuffer());
+      for (const x of out.wk) { const sh = x.sheet ?? WK.wkBuild(x.job!.type, WK.wkDefaults(x.job!.type, x.job!.ctx), TT); parts.push(WK.wkPdf(sh, x.meta).output("arraybuffer")); }
+      if (!parts.length) return;
+      const { PDFDocument } = await import("pdf-lib"), doc = await PDFDocument.load(parts[0]);
+      for (const b of parts.slice(1)) { const d2 = await PDFDocument.load(b); (await doc.copyPages(d2, d2.getPageIndices())).forEach((pg) => doc.addPage(pg)); }
+      saveBlob(new Blob([await doc.save() as BlobPart], { type: "application/pdf" }), `${safe(out.pname)}_${safe(out.tag)}.pdf`);
+      setMsg(t("Tavola scaricata ✓"));
+    } catch (e) { showErr(e); } finally { setBusy(""); }
+  }
+  // elemento cliccato con una tavola costruttiva (canali, strade e tubazioni hanno la loro scheda)
+  function elemPicked(): { title: string; info: string; el: ElemRef; close: () => void } | null {
+    const n0 = (x: number) => fmt(Math.round(x)), n1 = (x: number) => fmt(x, { maximumFractionDigits: 1 });
+    if (infraSel != null) { const x = infraItems.find((q) => q.id === infraSel); if (x) return { title: infraName(x), info: `${n1(x.w)} × ${n1(x.l)} m · ${n0(x.w * x.l)} m²`, el: { k: "build", id: x.id }, close: () => setInfraSel(null) }; }
+    const pi = pivotSel.mode === "single" ? pivotSel.idx : pivotSel.mode === "group" && pivotSel.fid != null ? pivotSel.hit ?? -1 : -1;   // primo clic: gruppo, ma la tavola è del pivot cliccato
+    if (pivots[pi]) { const p = pivots[pi]; return { title: `${t("Pivot")} ${pvCode(pi)}`, info: `R ${n0(p.r)} m · ${n1(pvAreaM2(p) / 1e4)} ha`, el: { k: "pivot", i: pi }, close: () => { clearSel(); } }; }
+    if (srcPicked && srcPt) return { title: t("Fonte d'acqua e adduttrice"), info: t("Stazioni di pompaggio e vasca"), el: { k: "source" }, close: () => setSrcPicked(false) };
+    if (damSel != null) { const s = damRes?.sites.find((x) => x.id === damSel) ?? (damMine?.res.kind === "dam" ? damMine.res.sites[0] : undefined); if (s) { const d = damSiteAt(s); return { title: `${t("Diga")} ${damSel === 0 ? t("Tuo") : `D${s.id}`}`, info: `${n1(d.h_m)} m · ${n0(d.vol_m3)} m³`, el: { k: "dam", id: damSel }, close: () => setDamSel(null) }; } }
+    const wi = waterSel.idx, w = wi != null ? watercourses[wi] : null;
+    if (wi != null && w?.geojson.type === "Polygon" && (w.role || w.dam != null || w.kind === "basin")) return { title: w.name || t("Invaso"), info: `${fmt(ringAreaM2(w.geojson.coordinates[0] as GLL[]) / 1e4, { maximumFractionDigits: 2 })} ha${w.depth_m ? ` · ${n1(w.depth_m)} m` : ""}`, el: { k: "lake", i: wi }, close: () => { setLakeFocus(null); selectWater({ kind: null, idx: null }); } };
+    return null;
   }
   // Elemento selezionato che ⌫ può eliminare (nome per la barretta in alto)
   const delTarget: { name: string; del: () => void } | null =
@@ -8595,7 +8712,7 @@ export default function Page() {
             const L0 = lining(canalLin);
             ib.push({ h: tx("Canali") });
             ib.push({ p: tx("I canali sono dimensionati a moto uniforme con la formula di Manning, Q = (1/n)·A·R^(2/3)·i^(1/2), per {q} l/s alla pendenza di fondo del tracciato. Rivestimento: {lin} (n = {n}, velocità massima {v} m/s). La sezione trapezia parte da quella idraulicamente più efficiente e si allarga se la velocità supera il limite del rivestimento; il franco è il maggiore tra {f} m e il 20% del tirante.", { q: n0(CK[0].q), lin: tx(L0.label).toLowerCase(), n: String(L0.n), v: n1(L0.vmax), f: n2(canalFb) }) });
-            ib.push({ table: { header: [tx("Canale"), tx("Stato"), tx("Lunghezza") + " (m)", tx("Pendenza") + " (‰)", "b (m)", "y (m)", tx("Franco") + " (m)", "v (m/s)", tx("Scavo") + " (m³)", tx("Rilevato") + " (m³)"],
+            ib.push({ table: { header: [tx("Canale"), tx("Stato"), tx("Lunghezza") + " (m)", tx("Pendenza") + " (‰)", "b (m)", "y (m)", tx("Franco idraulico") + " (m)", "v (m/s)", tx("Scavo") + " (m³)", tx("Rilevato") + " (m³)"],
               rows: CK.map((k) => [`K${k.idx + 1}`, k.c.exist ? tx("esistente") : tx("da realizzare"), n0(k.ew?.len ?? k.c.length_m), n2(k.S), n2(k.sec!.b), n2(k.sec!.y), n2(k.sec!.fb), n2(k.sec!.v), k.ew && !k.c.exist ? n0(k.ew.cut) : "—", k.ew && !k.c.exist ? n0(k.ew.fill) : "—"]) } });
             const slow = CK.filter((k) => k.sec!.slow).map((k) => `K${k.idx + 1}`);
             if (slow.length) ib.push({ p: tx("Nei canali {l} la velocità resta sotto 0,3 m/s: rischio di deposito e di crescita di erbe, da gestire con la manutenzione o con una pendenza maggiore.", { l: slow.join(", ") }) });
@@ -8650,7 +8767,7 @@ export default function Page() {
               db.push({ table: { header: [tx("Diga"), tx("Invaso") + " (m³)", tx("Specchio") + " (ha)", tx("Afflusso") + " (m³/" + tx("anno") + ")", tx("Acqua utile") + " (m³)", tx("Copertura")], widths: [12, 20, 14, 20, 20, 14],
                 rows: [...S0.map((x) => [`D${x.s0.id}`, n0(x.d.vol_m3), n1(x.d.area_ha), n0(x.s0.inflow_m3), n0(x.d.net_m3), x.d.cover_pct != null ? `${fx(x.d.cover_pct)}%` : "—"]),
                   [tx("Totale"), n0(S0.reduce((a, x) => a + x.d.vol_m3, 0)), n1(S0.reduce((a, x) => a + x.d.area_ha, 0)), n0(S0.reduce((a, x) => a + x.s0.inflow_m3, 0)), n0(S0.reduce((a, x) => a + x.d.net_m3, 0)), ""]] } });
-              db.push({ table: { header: [tx("Diga"), tx("Franco") + " (m)", tx("Coronamento") + " (m)", tx("Scarpa di monte"), tx("Scarpa di valle"), tx("Scavo dei bordi") + " (m)", tx("Approfondimento del fondo") + " (m)"],
+              db.push({ table: { header: [tx("Diga"), tx("Franco idraulico") + " (m)", tx("Coronamento") + " (m)", tx("Scarpa di monte"), tx("Scarpa di valle"), tx("Scavo dei bordi") + " (m)", tx("Approfondimento del fondo") + " (m)"],
                 rows: S0.map((x) => [`D${x.s0.id}`, n1(x.e.fb), n1(x.e.b), `1:${n1(x.e.up)}`, `1:${n1(x.e.dn)}`, x.e.ds ? n1(x.e.ds) : "—", x.e.db ? n1(x.e.db) : "—"]) } });
               if (DR.combo && S0.length > 1) db.push({ p: tx("Tutte le dighe insieme invasano {v} m³ e danno {u} m³ d'acqua utile in un anno medio", { v: n0(DR.combo.vol), u: n0(DR.combo.net) })
                 + (DR.combo.cover != null ? " " + tx("({c}% del fabbisogno della stagione).", { c: fx(Math.round(DR.combo.cover)) }) : ".") });
@@ -15331,6 +15448,14 @@ export default function Page() {
       <MapCanvas apiRef={mapApi} onCreate={addDrawnField} onEditActive={updateActiveGeom} onSelect={(id) => { selectField(id); setFieldPicked(true); setSrcPicked(false); setPivotSel({ mode: "none", idx: -1 }); setPipeSel({ mode: "none", idx: -1 }); }}
         onCanalProfile={(i) => setProfileCanal(i)} onDrawChange={setDrawing} />
 
+      {/* elemento cliccato: tavola costruttiva in PDF */}
+      {!drawing && tapSel == null && (() => { const x = elemPicked(); if (!x) return null; return (
+        <div data-elem-card={x.el.k} className="ui-scale fixed bottom-14 left-1/2 -translate-x-1/2 z-[500] widget px-3 py-2 max-w-[94vw] pointer-events-auto text-xs flex items-center gap-3">
+          <div className="min-w-0"><b className="block text-brand-darker text-sm leading-tight truncate max-w-[260px]">{x.title}</b><span className="text-sage-dark">{x.info}</span></div>
+          <button className="btn-primary py-1.5 whitespace-nowrap" data-elem-pdf={x.el.k} disabled={busy === "elem"} onClick={() => downloadElem(x.el)}>{busy === "elem" ? t("Preparo la tavola…") : `⬇ ${t("Tavola costruttiva PDF")}`}</button>
+          <button className="btn-ghost py-0.5" onClick={x.close} title={t("Chiudi")}>✕</button>
+        </div>); })()}
+
       {/* scheda della stazione di pompaggio su una presa */}
       {tapSel != null && tapStations[tapSel] && (() => {
         const st = tapStations[tapSel];
@@ -15339,6 +15464,7 @@ export default function Page() {
           <div data-tap-card className="ui-scale fixed bottom-14 left-1/2 -translate-x-1/2 z-[500] widget p-3 w-[640px] max-w-[96vw] max-h-[70vh] overflow-auto pointer-events-auto text-xs">
             <div className="flex items-center gap-2 mb-2">
               <b className="text-brand-darker text-sm flex-1">{t("Stazione di pompaggio")} {tapSel + 1} · {t("presa sul fiume")}</b>
+              <button className="btn-primary py-1" data-elem-pdf="tap" disabled={busy === "elem"} onClick={() => downloadElem({ k: "tap", i: tapSel })}>{busy === "elem" ? "…" : `⬇ ${t("Tavola costruttiva PDF")}`}</button>
               <button className="btn-ghost py-0.5" onClick={() => setTapSel(null)} title={t("Chiudi")}>✕</button>
             </div>
             {row(t("Fonte"), st.src || "–")}
@@ -15467,7 +15593,7 @@ export default function Page() {
               );
             })()}
             <div className="flex flex-wrap gap-1.5 mt-2">
-              <button className="btn-primary py-1 flex-1" data-comp-pdf disabled={busy === "sheet"} onClick={() => downloadSheet([me])}>{busy === "sheet" ? "…" : t("Tavola PDF")}</button>
+              <button className="btn-primary py-1 flex-1" data-comp-pdf disabled={busy === "sheet"} onClick={() => downloadSheet([me])}>{busy === "sheet" ? "…" : `⬇ ${t("Tavola costruttiva PDF")}`}</button>
               {mate && <button className="btn-ghost py-1 flex-1" data-comp-pdf-pair disabled={busy === "sheet"} onClick={() => downloadSheet(me.kind === "canal" ? [me, mate] : [mate, me])}>
                 {me.kind === "canal" ? t("Tavola canale + strada") : t("Tavola strada + canale")}</button>}
               <button className="btn-ghost py-1" data-comp-add onClick={() => setSheetItems((xs) => inSheet ? xs.filter((x) => !(x.kind === me.kind && x.sig === me.sig)) : [...xs, me])}>
@@ -16275,6 +16401,7 @@ export default function Page() {
                       </div>
                     );
                   })()}
+                  <button className="btn-primary w-full text-[11.5px] py-1.5" data-elem-pdf="field" disabled={busy === "elem"} onClick={() => downloadElem({ k: "field", id: active.id })}>{busy === "elem" ? t("Preparo la tavola…") : `⬇ ${t("Tavola dell'area PDF")}`}</button>
                   <button className="btn-ghost w-full text-[11px]" onClick={resetFieldStyle}>{t("Ripristina colori predefiniti")}</button>
                 </div>
               ) : (
