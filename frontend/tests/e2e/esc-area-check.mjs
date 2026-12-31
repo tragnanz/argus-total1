@@ -52,7 +52,7 @@ try {
   // tutte le pagine si aprono senza area selezionata
   for (const b of await page.locator("nav button[title], button[title]").locator("visible=true").all()) {
     const t = await b.getAttribute("title").catch(() => null);
-    if (["Geometria", "Analisi", "Clima", "Rilievo", "Dighe", "Campi", "Irrigazione", "Fonte d'acqua", "Terraforming", "Drenaggio", "Impianti", "Pompaggio", "Tubazioni", "PV", "Strade", "Informazioni", "Finanziamento", "Esporta"].includes(t)) { await b.click().catch(() => {}); await page.waitForTimeout(350); }
+    if (["Geometria", "Analisi", "Clima", "Rilievo", "Dighe", "Campi", "Irrigazione", "Fonte d'acqua", "Terraforming", "Drenaggio", "Impianti", "Pompaggio", "Tubazioni", "PV", "Infrastrutture", "Informazioni", "Finanziamento", "Esporta"].includes(t)) { await b.click().catch(() => {}); await page.waitForTimeout(350); }
   }
   ok(!errors.length, `Tutte le pagine si aprono senza area attiva ${errors.slice(0, 2).join(" | ")}`);
   await page.waitForTimeout(2500);

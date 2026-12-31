@@ -70,7 +70,7 @@ try {
     await page.locator('button[title^="Seleziona · trascina"]').first().click(); await page.waitForTimeout(800);
   }
   // strade: a fianco dei canali e raccordi ortogonali fino ai centri dei pivot
-  await page.locator('button[title="Strade"]').first().click(); await page.waitForTimeout(800);
+  await page.locator('button[title="Infrastrutture"]').first().click(); await page.waitForTimeout(800);
   const nR = Number(((await page.locator("text=/^Strade · \\d+/").first().innerText().catch(() => "")).match(/(\d+)/) || [])[1] || 0);
   await page.locator('button:has-text("Genera strade di servizio")').click(); await page.waitForTimeout(800);
   const rmsg = await page.locator("text=/Strade lungo \\d+ canali/").first().innerText().catch(() => "");

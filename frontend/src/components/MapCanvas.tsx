@@ -168,6 +168,9 @@ export type MapHandle = {
   setBlocks?: (blocks: { key: string; ring: number[][]; wAt: number[]; lAt: number[]; c: number[]; wTxt: string; lTxt: string; label: string }[], sel: string | null, onClick: (key: string) => void) => void;
   // segnaposto della ricerca per coordinate o indirizzo (null = togli)
   setSearchPin: (pin: { lat: number; lng: number; label: string } | null) => void;
+  fitBox: (b: [[number, number], [number, number]]) => void;
+  // edifici del centro aziendale: clic = seleziona, il pallino al centro si trascina
+  setBuildings: (items: { id: string; ring: number[][]; lat: number; lng: number; label: string; color: string; sel?: boolean }[], cbs?: { onMove?: (id: string, lat: number, lng: number) => void; onClick?: (id: string) => void }, groupLabel?: string) => void;
   setNotes: (notes: { id: number; lat: number; lng: number; title: string; note: string; color: string }[],
     cbs?: { onMove?: (id: number, lat: number, lng: number) => void; onClick?: (id: number) => void }) => void;
   // siti consigliati per dighe: invaso (azzurro), asse della diga (rosso) e impluvi (tratteggio)
@@ -348,6 +351,8 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const shapeCbRef = useRef<((coords: number[][]) => void) | null>(null);
   const userExclRef = useRef<L.LayerGroup | null>(null);
   const notesRef = useRef<L.LayerGroup | null>(null);
+  const buildRef = useRef<L.LayerGroup | null>(null);
+  const buildZoom = useRef<(() => void) | null>(null);
   const searchPinRef = useRef<L.LayerGroup | null>(null);
   const blocksRef = useRef<L.LayerGroup | null>(null);
   const damsRef = useRef<L.LayerGroup | null>(null);
@@ -574,6 +579,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     // non intercetta i clic
     // fascia di clic delle tubazioni sopra i cerchi dei pivot: passando su un tubo si prende il tubo, non il pivot
     const pipePane = map.createPane("argusPipeHit"); pipePane.style.zIndex = "450";
+    map.createPane("argusBuild").style.zIndex = "440";   // edifici sopra campi e pivot
     const exclPane = map.createPane("argusExcluded");
     exclPane.style.zIndex = "405";   // sopra i cerchi dei pivot: una zona rossa coperta si deve vedere
     exclPane.style.pointerEvents = "none";
@@ -629,6 +635,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
     infoRef.current = L.layerGroup().addTo(map);
     userExclRef.current = L.layerGroup().addTo(map);
     notesRef.current = L.layerGroup().addTo(map);
+    buildRef.current = L.layerGroup().addTo(map);
     searchPinRef.current = L.layerGroup().addTo(map);
     blocksRef.current = L.layerGroup().addTo(map);
     damsRef.current = L.layerGroup().addTo(map);
@@ -967,6 +974,34 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
         m.bindTooltip(esc(pin.label), { permanent: true, direction: "right", offset: [10, -16], className: "argus-note-label" });
         g.addLayer(m);
+      },
+      fitBox(b) { mapRef.current?.fitBounds(b, { maxZoom: 18, paddingTopLeft: [360, 80], paddingBottomRight: [420, 60] }); },
+      setBuildings(items, cbs, groupLabel) {
+        const g = buildRef.current, map = mapRef.current; if (!g || !map) return;
+        g.clearLayers();
+        // da lontano gli edifici sono puntini: un'etichetta sola, il clic li inquadra
+        if (buildZoom.current) { map.off("zoomend", buildZoom.current); buildZoom.current = null; }
+        if (items.length && groupLabel) {
+          const all = L.latLngBounds(items.flatMap((b) => b.ring.map((c) => [c[1], c[0]] as [number, number])));
+          const tag = L.marker(all.getCenter(), { keyboard: false, zIndexOffset: 1200, icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="argus-build-tag">${groupLabel.replace(/</g, "&lt;")}</div>` }) });
+          tag.on("click", (e) => { L.DomEvent.stop(e); map.fitBounds(all.pad(0.6), { maxZoom: 18 }); });
+          const upd = () => { const far = map.getZoom() < 16; if (far && !g.hasLayer(tag)) g.addLayer(tag); else if (!far && g.hasLayer(tag)) g.removeLayer(tag); };
+          buildZoom.current = upd; map.on("zoomend", upd); upd();
+        }
+        const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+        for (const b of items) {
+          const ly = L.polygon(toLatLng(b.ring), { pane: "argusBuild", color: "#ffffff", weight: b.sel ? 3 : 1, fillColor: b.color, fillOpacity: b.sel ? 0.95 : 0.82, className: "argus-build" });
+          if (cbs?.onClick) ly.on("click", (e: L.LeafletMouseEvent) => { if (_mapBusy() || weRef.current) return; L.DomEvent.stop(e); cbs.onClick!(b.id); });
+          const lab = esc(b.label);
+          ly.bindTooltip(lab, b.sel ? { permanent: true, direction: "top", className: "argus-build-label" } : { sticky: true, className: "argus-build-label" });
+          g.addLayer(ly);
+          if (b.sel && cbs?.onMove) {
+            const m = L.marker([b.lat, b.lng], { draggable: true, keyboard: false, zIndexOffset: 1500, icon: L.divIcon({ className: "argus-build-grip", iconSize: [18, 18], iconAnchor: [9, 9] }) });
+            m.on("drag", () => { const q = m.getLatLng(); ly.setLatLngs(b.ring.map((c) => [c[1] + q.lat - b.lat, c[0] + q.lng - b.lng] as [number, number])); });
+            m.on("dragend", () => { const q = m.getLatLng(); cbs.onMove!(b.id, q.lat, q.lng); });
+            g.addLayer(m);
+          }
+        }
       },
       setNotes(notes, cbs) {
         const g = notesRef.current; if (!g) return;

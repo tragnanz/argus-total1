@@ -31,7 +31,7 @@ try {
   await page.locator("text=/pivot su \\d+ aree/").first().waitFor({ timeout: 180000 });
   // bordo del campo sullo schermo: il poligono più grande sulla mappa
   const box = await page.evaluate(() => { let b = null; for (const p of document.querySelectorAll(".leaflet-overlay-pane path")) { const r = p.getBoundingClientRect(); if (!b || r.width * r.height > b.width * b.height) b = { x: r.x, y: r.y, width: r.width, height: r.height }; } return b; });
-  await page.locator('button[title="Strade"]').first().click(); await page.waitForTimeout(800);
+  await page.locator('button[title="Infrastrutture"]').first().click(); await page.waitForTimeout(800);
   // 1 · strade dagli ingressi
   await page.locator('[data-road-mode-k="auto"]').click();
   await page.locator("[data-road-gate-pick]").click();

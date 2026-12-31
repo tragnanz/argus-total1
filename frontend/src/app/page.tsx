@@ -10,6 +10,8 @@ import ClimatePanel, { type ZoneClimate, type ClimateCfg } from "@/components/Cl
 import FieldPhotos from "@/components/FieldPhotos";
 import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, type DamEdit } from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
+import InfraPanel, { whyText, type InfraItem, type InfraRow } from "@/components/InfraPanel";
+import { arrange, B_COLOR, B_LABEL, CROP_INFRA, dims, INFRA_DEF, kindOf, PRM_DEF, rectRing, siteArea, sizeInfra, type InfraState } from "@/lib/infra";
 import DamCombo, { combine as damCombine } from "@/components/DamCombo";
 import { shapeRing, rectFromAxis } from "@/lib/pondmodel";
 import polygonClipping from "polygon-clipping";
@@ -36,7 +38,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.401";
+const REV = "v0.6.402";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -178,7 +180,7 @@ const TABS: { key: string; label: string }[] = [
   { key: "pompaggio", label: "Pompaggio" },
   { key: "accessori", label: "Tubazioni" },
   { key: "solare", label: "PV" },
-  { key: "strade", label: "Strade" },
+  { key: "strade", label: "Infrastrutture" },
   { key: "informazioni", label: "Informazioni" },
   { key: "finanza", label: "Finanziamento" },
   { key: "export", label: "Esporta" },
@@ -506,6 +508,7 @@ type Snapshot = {
   cr?: { base: string[]; fields: Record<string, string[]> };
   fp?: Record<string, unknown>;      // progettazione dei campi (coltura, sesto, filari)
   fr?: Record<string, unknown>;      // antibrina
+  inf?: InfraState;                  // edifici del centro aziendale
 };
 
 // ---- KMZ (KML zippato) lato client per l'export delle geometrie ----
@@ -1717,6 +1720,12 @@ export default function Page() {
   // SCARPATE: pendenza massima sotto tutto il cerchio del pivot (non solo al centro) e quota tollerata
   // valore da manuale (limite pratico del pivot, secondo il trasporto dell'acqua): canali a gravità ~2 %,
   // tubazioni in pressione ~12 %; si cambia solo sbloccando il campo («a mano»)
+  const [infra, setInfra] = useState<InfraState>(INFRA_DEF);         // edifici (pagina Infrastrutture)
+  const [infraSel, setInfraSel] = useState<string | null>(null);
+  const [infraTab, setInfraTab] = useState<"roads" | "build">("roads");
+  // edifici già sulla mappa: ostacoli per pivot e filari
+  const placedBuildings = () => Object.entries(infra.b).filter(([, b]) => !b.off && b.lat != null && b.lng != null && b.w && b.l)
+    .map(([id, b]) => ({ id, name: b.name, lat: b.lat!, lng: b.lng!, w: b.w!, l: b.l!, az: b.az ?? 0 }));
   const [pivSlope, setPivSlope] = useState({ on: true, manual: false, max: 12, tol: 5 });
   const [pivotR, setPivotR] = useState(400);    // raggio pivot (parametro proprio della scheda Pivot)
   const [minPivotPct, setMinPivotPct] = useState(100);   // dimensione minima pivot di riempimento bordi (% del raggio); 100 = disattivato
@@ -4289,6 +4298,7 @@ export default function Page() {
       if (blockSel != null) { setBlockSel(null); any = true; }
       if (lakeFocus != null) { setLakeFocus(null); any = true; }
       if (damSel != null) { setDamSel(null); any = true; }
+      if (infraSel != null) { setInfraSel(null); any = true; }
       if (clearSel()) any = true;
       // anche l'area (o la cartella) attiva: niente vertici sulla mappa né riga evidenziata; la vista non si sposta
       if (activeId != null || activeFolder != null) {
@@ -4681,7 +4691,7 @@ export default function Page() {
       </div>
     );
   }
-  function obstacleLines(wcArg?: WaterL[]) {
+  function obstacleLines(wcArg?: WaterL[], buildings = true) {
     // corsi d'acqua in anteprima (importati ma non ancora confermati): si confermano prima di posare i pivot
     const wcList = wcArg ?? (waterPreviewOn.current ? confirmWaterUI() : wcRef.current);
     // Corsi d'acqua rilevati (fiumi/alvei da DEM, canali esistenti, invasi/paludi):
@@ -4700,6 +4710,8 @@ export default function Page() {
       ...waterItems,
       // aree escluse disegnate a mano nei campi: i pivot non ci vanno sopra
       ...fields.flatMap((f) => (f.excl ?? []).map((e) => ({ geojson: { type: "Polygon", coordinates: e.geom.coordinates }, width_m: 0, clear_m: 0 }))),
+      // edifici del centro aziendale, con 10 m di rispetto
+      ...(buildings ? placedBuildings().map((b) => ({ geojson: { type: "Polygon", coordinates: [rectRing(b)] }, width_m: 0, clear_m: 10 })) : []),
     ];
     return items.length ? items : null;
   }
@@ -5279,7 +5291,7 @@ export default function Page() {
   useEffect(() => {
     const h = window.setTimeout(() => {
       const withPv = new Set(pivots.map((p) => p.field));
-      const obs = obstacleLines(wcRef.current);
+      const obs = obstacleLines(wcRef.current, false);
       for (const f of fields) {
         if (f.hidden || !withPv.has(f.id) || !f.geom?.coordinates?.[0]?.length) continue;
         const p = paramsFrom(effSettings(f));
@@ -7413,6 +7425,15 @@ export default function Page() {
     };
     if (nPhases > 1) for (let ph = 1; ph <= nPhases; ph++) block(`${t("Fase")} ${ph}${ph === 1 ? ` (${t("con le opere comuni")})` : ""}`, computoRows(ph));
     block(nPhases > 1 ? t("Totale") : t("Computo metrico"), rows);
+    {   // edifici del centro aziendale (dimensioni di massima, fuori dalle voci del computo)
+      const BD = infraDoc();
+      if (BD.length) {
+        bold.push(sheet.length); sheet.push([t("Edifici e centro aziendale")]);
+        bold.push(sheet.length); sheet.push([t("Edificio"), t("Dimensionamento"), t("Larghezza") + " (m)", t("Lunghezza") + " (m)", t("Superficie") + " (m²)"]);
+        for (const x of BD) sheet.push([infraName(x), whyText(x.need, t, fmt), x.w, x.l, Math.round(x.w * x.l)]);
+        sheet.push([t("Totale"), "", "", "", Math.round(BD.reduce((a, x) => a + x.w * x.l, 0))]); sheet.push([]);
+      }
+    }
     {   // dighe e invasi: movimenti terra e superfici (fuori dalle voci del computo)
       const DR = damReport();
       if (DR.sites.length) {
@@ -8524,6 +8545,17 @@ export default function Page() {
           }
         }
         if (ib.length) ch.push({ title: tx("Infrastrutture idriche esistenti e opere di presa"), blocks: ib });
+        {   // EDIFICI E CENTRO AZIENDALE
+          const BD = infraDoc();
+          if (BD.length) {
+            const cov = BD.reduce((a, x) => a + x.w * x.l, 0);
+            ch.push({ title: tx("Edifici e centro aziendale"), blocks: [
+              { p: tx("Gli edifici sono dimensionati di massima sulle colture, sulle superfici e sulle rese del progetto; le misure vanno verificate con le norme locali e con il progettista delle strutture.") },
+              { table: { header: [tx("Coltura"), "ha", "t/ha", tx("t/anno")], rows: [...infraRows.map((r) => [tx(cropOf(r.key).label), n1(r.ha), n1(r.y), n0(r.prod)]), [tx("Totale"), n1(infraRows.reduce((a, r) => a + r.ha, 0)), "", n0(infraRows.reduce((a, r) => a + r.prod, 0))]] } },
+              { table: { header: [tx("Edificio"), tx("Dimensionamento"), "m × m", "m²"], widths: [32, 40, 14, 14], rows: [...BD.map((x) => [kindOf(x.id) === "extra" && x.b.name ? x.b.name : tx(B_LABEL[kindOf(x.id)]), whyText(x.need, tx, (v) => (v < 10 ? n1(v) : n0(v))), `${n0(x.w)} × ${n0(x.l)}`, n0(x.w * x.l)]), [tx("Totale"), "", "", n0(cov)]] } },
+              { p: tx("Con piazzali e aree di manovra l'area da riservare è di circa {a} ha.", { a: n1((infraTot.cov + infraTot.yard) / 1e4) }) }] });
+          }
+        }
         {   // DIGHE, INVASI E LAGHI: dati, movimenti terra e superfici occupate
           const DR = damReport();
           const db: Record<string, unknown>[] = [];
@@ -10171,6 +10203,8 @@ export default function Page() {
       add("acqua", { type: "LineString", coordinates: cs }, `${t("Canale")} ${i + 1}`, [["Lunghezza", `${n0(cs.reduce((a, q, k) => a + (k ? distM(cs[k - 1], q) : 0), 0))} m`]], "#0ea5e9", "canal"); });
     // punti e note della pagina Geometria
     for (const n of mapNotes) add("note", { type: "Point", coordinates: [n.lng, n.lat] }, n.title || t("Punto"), n.note ? [["Nota", n.note]] : [], n.color, "note");
+    for (const x of infraDoc()) if (x.b.lat != null) add("edifici", { type: "Polygon", coordinates: [rectRing({ lat: x.b.lat, lng: x.b.lng!, w: x.w, l: x.l, az: x.b.az ?? 0 })] }, infraName(x),
+      [["Superficie", `${n0(x.w * x.l)} m²`], ["Dimensioni", `${n0(x.w)} × ${n0(x.l)} m`]], B_COLOR[kindOf(x.id)], "building");
     // siti consigliati per dighe
     for (const d of damShown) {
       const rows: [string, string][] = [["Altezza d'acqua", `${n1(d.h_m)} m`], ["Lunghezza della diga", `${n0(d.len_m)} m`], ["Invaso", `${n0(d.vol_m3)} m³`],
@@ -10178,8 +10212,8 @@ export default function Page() {
       add("dighe", d.lake, `${t("Invaso diga")} D${d.id}`, rows, "#3b82f6", "lake");
       add("dighe", d.axis, `${t("Diga")} D${d.id}`, rows, "#b91c1c", "dam");
     }
-    const LAB: Record<string, string> = { campi: "Campi", pivot: "Pivot", tubazioni: "Tubazioni", acqua: "Acqua e pompaggio", impianti: "Altri impianti", suolo: "Suolo per zone", carta_suolo: "Carta consigliata del suolo", note: "Punti e note", dighe: "Siti per dighe (consigliati)" };
-    const order = ["note", "dighe", "campi", "pivot", "tubazioni", "acqua", "impianti", "suolo", "carta_suolo"];
+    const LAB: Record<string, string> = { edifici: "Edifici", campi: "Campi", pivot: "Pivot", tubazioni: "Tubazioni", acqua: "Acqua e pompaggio", impianti: "Altri impianti", suolo: "Suolo per zone", carta_suolo: "Carta consigliata del suolo", note: "Punti e note", dighe: "Siti per dighe (consigliati)" };
+    const order = ["note", "edifici", "dighe", "campi", "pivot", "tubazioni", "acqua", "impianti", "suolo", "carta_suolo"];
     return { layers: order.filter((x) => L.has(x)).map((id) => ({ id, label: LAB[id], on: id !== "carta_suolo" })), features: F, overlays: O };
   }
   // Allega al link: mappa informativa, tavole di progetto, tavole degli elementi, schede tecniche, computo e KMZ
@@ -10643,7 +10677,8 @@ export default function Page() {
     const r0 = f.geom.coordinates[0] as number[][];
     let a = 180, b = 90, c = -180, d = -90; for (const p of r0) { if (p[0] < a) a = p[0]; if (p[1] < b) b = p[1]; if (p[0] > c) c = p[0]; if (p[1] > d) d = p[1]; }
     return [...(f.excl ?? []).map((e) => e.geom.coordinates[0] as SysLL[]),
-      ...basinBufs.filter((x) => !(x.bb[0] > c || x.bb[2] < a || x.bb[1] > d || x.bb[3] < b)).map((x) => x.ring)];
+      ...basinBufs.filter((x) => !(x.bb[0] > c || x.bb[2] < a || x.bb[1] > d || x.bb[3] < b)).map((x) => x.ring),
+      ...placedBuildings().filter((x) => !(x.lng > c || x.lng < a || x.lat > d || x.lat < b)).map((x) => rectRing(x, 5) as SysLL[])];
   };
   const planRows = (f: Field, pl: FieldPlan) => {
     const holes = fieldHoles(f);
@@ -11172,6 +11207,82 @@ export default function Page() {
     mapApi.current?.setNotes?.(mapNotes, { onMove: (id, lat, lng) => setNote(id, { lat, lng }), onClick: (id) => { setNoteOpen(id); setTab("geometria"); setRightMin(false); } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapNotes]);
+  // ---- INFRASTRUTTURE: edifici del centro aziendale (magazzini, celle, uffici…) da colture e superfici ----
+  const infraAuto = useMemo(() => {
+    const m = new Map<string, number>(); const put = (k: string, ha: number) => m.set(k, (m.get(k) ?? 0) + ha);
+    for (const f of fields) {
+      if (f.hidden) continue;
+      const pv = pivots.filter((p) => p.field === f.id).reduce((a, p) => a + pvIrrM2(p) / 1e4, 0);
+      const pl = fieldPlans[sysKey(f)], sy = sysDesigns[sysKey(f)];
+      const cs = cropsOfField(f), split = (ha: number) => cs.forEach((c) => put(c.key, ha / cs.length));
+      if (pv > 0) split(pv);
+      if (pl) { try { put(pl.crop, planRows(f, pl).plantedHa); } catch { /* piano non calcolabile */ } }
+      const gross = () => Math.max(0, polyAreaM2(f.geom.coordinates) / 1e4 - fieldLakeHa(f) - fields.filter((x) => x.parentId === f.id && !x.hidden).reduce((a, x) => a + polyAreaM2(x.geom.coordinates) / 1e4, 0));
+      if (!pv && !pl && (sy || infra.all)) split(gross());
+    }
+    return m;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fields, pivots, fieldPlans, sysDesigns, fieldCrops, farmCrops, watercourses, infra.all, infra.b, gset, sameRules]);
+  const infraRows = useMemo<InfraRow[]>(() => {
+    const keys = [...new Set([...infraAuto.keys(), ...infra.add])].filter((k) => CROP_LIST.some((c) => c.key === k));
+    return keys.map((key) => {
+      const d = CROP_INFRA[key] ?? CROP_INFRA.altro, o = infra.crops[key] ?? {}, auto = infraAuto.get(key) ?? 0;
+      const ha = o.ha ?? auto, y = o.y ?? d.y;
+      return { key, label: t(cropOf(key).label), ha, y, days: o.days ?? d.days, keep: o.keep ?? d.keep, auto, prod: ha * y };
+    }).filter((r) => r.ha > 0.05 || infra.add.includes(r.key) || infra.crops[r.key]?.ha != null).sort((a, b) => b.auto - a.auto);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [infraAuto, infra.add, infra.crops, lang]);
+  const infraSize = useMemo(() => sizeInfra(infraRows, infra.prm), [infraRows, infra.prm]);
+  const infraItems = useMemo<InfraItem[]>(() => {
+    const one = (id: string, need?: InfraItem["need"]): InfraItem => {
+      const b = infra.b[id] ?? {}, d = dims(need?.m2 ?? 200), w = b.w ?? d.w, l = b.l ?? d.l;
+      const under: string[] = [];
+      if (!b.off && b.lat != null && b.lng != null) {
+        const ring = rectRing({ lat: b.lat, lng: b.lng, w, l, az: b.az ?? 0 }), kx = 111320 * Math.cos((b.lat * Math.PI) / 180);
+        const pts = [[b.lng, b.lat], ...ring.slice(0, 4).flatMap((q, j) => [0, 0.25, 0.5, 0.75].map((f) => [q[0] + (ring[j + 1][0] - q[0]) * f, q[1] + (ring[j + 1][1] - q[1]) * f]))];
+        pivots.forEach((p, i) => { if (pts.some((q) => Math.hypot((q[0] - p.lng) * kx, (q[1] - p.lat) * 110574) < p.r)) under.push(pvCode(i)); });
+      }
+      return { id, b, need, w, l, under };
+    };
+    // un edificio già sulla mappa resta anche se le colture non lo richiedono più
+    const ids = new Set(infraSize.need.map((n) => n.id as string));
+    return [...infraSize.need.map((n) => one(n.id, n)), ...Object.keys(infra.b).filter((id) => !ids.has(id) && (id.startsWith("extra") || infra.b[id].lat != null)).map((id) => one(id))];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [infraSize, infra.b, pivots]);
+  const infraName = (x: InfraItem) => (kindOf(x.id) === "extra" && x.b.name ? x.b.name : t(B_LABEL[kindOf(x.id)]));
+  const infraTot = useMemo(() => {
+    const on = infraItems.filter((x) => !x.b.off), cov = on.reduce((a, x) => a + x.w * x.l, 0);
+    return { cov, yard: Math.max(0, siteArea(on.map((x) => ({ id: x.id, w: x.w, l: x.l }))) - cov), placed: on.filter((x) => x.b.lat != null).length };
+  }, [infraItems]);
+  // posizionando si fissano le misure: i consigli possono cambiare, l'edificio disegnato no
+  function placeBuilding(id: string) {
+    const x = infraItems.find((q) => q.id === id); if (!x) return;
+    setMsg(t("Clicca sulla mappa dove mettere l'edificio."));
+    mapApi.current?.pickPoint((lat, lng) => {
+      setInfra((s) => ({ ...s, b: { ...s.b, [id]: { ...s.b[id], w: x.w, l: x.l, az: s.b[id]?.az ?? s.az, lat, lng } } })); setInfraSel(id);
+      setMsg(t("Edificio posizionato ✓: trascina il pallino bianco per spostarlo."));
+    });
+  }
+  function placeAllBuildings() {
+    const on = infraItems.filter((x) => !x.b.off); if (!on.length) return;
+    setMsg(t("Clicca sulla mappa il punto al centro dell'area degli edifici."));
+    mapApi.current?.pickPoint((lat, lng) => {
+      const pos = arrange(on.map((x) => ({ id: x.id, w: x.w, l: x.l })), lat, lng, infra.az);
+      setInfra((s) => ({ ...s, b: { ...s.b, ...Object.fromEntries(on.map((x) => [x.id, { ...s.b[x.id], w: x.w, l: x.l, ...pos[x.id] }])) } })); setInfraSel(null);
+      { const c = on.flatMap((x) => rectRing({ ...pos[x.id], w: x.w, l: x.l }, 60)), xs = c.map((q) => q[0]), ys = c.map((q) => q[1]);
+        window.setTimeout(() => mapApi.current?.fitBox?.([[Math.min(...ys), Math.min(...xs)], [Math.max(...ys), Math.max(...xs)]]), 60); }
+      setMsg(t("{n} edifici posizionati ✓: clicca un edificio per spostarlo o ruotarlo.", { n: on.length }));
+    });
+  }
+  useEffect(() => {
+    mapApi.current?.setBuildings?.(infraItems.filter((x) => !x.b.off && x.b.lat != null).map((x) => ({ id: x.id, lat: x.b.lat!, lng: x.b.lng!, color: B_COLOR[kindOf(x.id)], sel: infraSel === x.id,
+      ring: rectRing({ lat: x.b.lat!, lng: x.b.lng!, w: x.w, l: x.l, az: x.b.az ?? 0 }), label: `${infraName(x)} · ${fmt(Math.round(x.w * x.l))} m²` })),
+      { onMove: (id, lat, lng) => setInfra((s) => ({ ...s, b: { ...s.b, [id]: { ...s.b[id], lat, lng } } })),
+        onClick: (id) => { clearSel(); setActiveFolder(null); setActiveId(null); setFields((fs) => { renderFields(fs, null); return fs; }); setInfraSel(id); setInfraTab("build"); setTab("strade"); setRightMin(false); } }, `${t("Edifici")} · ${infraTot.placed}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [infraItems, infraSel, lang]);
+  // edifici per i documenti: solo se il progetto li usa (almeno uno sulla mappa o con misure scelte)
+  const infraDoc = () => (Object.values(infra.b).some((b) => !b.off && (b.lat != null || b.w != null)) ? infraItems.filter((x) => !x.b.off) : []);
   // ---- DIGHE: siti consigliati per piccole dighe in terra attorno ai campi (dal DEM) ----
   const DAM_DEF: api.DamsCfg = { radius_m: 3000, max_h: 10, max_len_m: 400, min_catch_ha: 25, max_catch_km2: 30, runoff_c: 0, crop: "", ha: 0, weeks: 12, start_month: 0, src: "fields", soil: "loam" };
   const [damCfg, setDamCfg] = useState<api.DamsCfg>(DAM_DEF);
@@ -12701,7 +12812,7 @@ export default function Page() {
   }
   useEffect(() => {
     const curr: Snapshot = { f: fields, a: activeIdRef.current, pv: pivots, pl: pivotLines, rd: roads, g: guided,
-      cn: canals, wc: watercourses, sy: sysDesigns, fo: fonteState(), cr: { base: farmCrops, fields: fieldCrops }, fp: fieldPlans, fr: frostDesigns };
+      cn: canals, wc: watercourses, sy: sysDesigns, fo: fonteState(), cr: { base: farmCrops, fields: fieldCrops }, fp: fieldPlans, fr: frostDesigns, inf: infra };
     curSnap.current = curr;
     if (histPaused.current || !prevSnap.current) { prevSnap.current = curr; return; }
     if (applyingHist.current) { applyingHist.current = false; prevSnap.current = curr; return; }
@@ -12715,7 +12826,7 @@ export default function Page() {
     prevSnap.current = curr;
     syncHistUi();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields, pivots, pivotLines, roads, guided, canals, watercourses, sysDesigns, fieldPlans, frostDesigns, histSig]);
+  }, [fields, pivots, pivotLines, roads, guided, canals, watercourses, sysDesigns, fieldPlans, frostDesigns, infra, histSig]);
   useEffect(() => { histBaseline(500); /* all'avvio */ // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   function applySnap(s: Snapshot) {
@@ -12727,6 +12838,7 @@ export default function Page() {
     if (s.sy) setSysDesigns(s.sy as Record<string, SysDesign>);
     if (s.fp) setFieldPlans(s.fp as Record<string, FieldPlan>);
     if (s.fr) setFrostDesigns(s.fr as Record<string, FrostP>);
+    if (s.inf) setInfra(s.inf);
     if (s.fo && JSON.stringify(s.fo) !== JSON.stringify(fonteState())) applyFonte(s.fo);
     if (s.cr) { setFarmCrops(s.cr.base); setFieldCrops(s.cr.fields); }
     setPivotSel({ mode: "none", idx: -1 });
@@ -12826,6 +12938,8 @@ export default function Page() {
     setMapNotes(Array.isArray(mn) ? mn.filter((n) => n && Number.isFinite(n.lat) && Number.isFinite(n.lng)).map((n) => ({ id: n.id, lat: n.lat, lng: n.lng, title: String(n.title ?? ""), note: String(n.note ?? ""), color: n.color || "#dc2626",
       ...(n.fuid ? { fuid: String(n.fuid), photos: Array.isArray(n.photos) ? n.photos.filter((x) => typeof x === "string") : [], at: n.at, by: n.by, acc: n.acc } : {}) })) : []);
     { const fr = (st as { field_removed?: string[] }).field_removed; setFieldRemoved(Array.isArray(fr) ? fr.filter((x) => typeof x === "string").slice(-500) : []); }
+    { const inf = (st as { infra?: Partial<InfraState> }).infra; setInfraSel(null);
+      setInfra(inf && typeof inf === "object" ? { ...INFRA_DEF, ...inf, crops: inf.crops ?? {}, add: Array.isArray(inf.add) ? inf.add : [], prm: { ...PRM_DEF, ...(inf.prm ?? {}) }, b: inf.b ?? {} } : INFRA_DEF); }
     const frs = (st as { frost?: Record<string, FrostP> }).frost;
     setFrostDesigns(frs && typeof frs === "object" ? Object.fromEntries(Object.entries(frs).filter(([, v]) => v && (v.kind === "sopra" || v.kind === "sotto")).map(([k, v]) => [k, { ...FROST_DEF, ...v }])) : {});
     projSaved.current = "";   // il primo salvataggio allinea le chiavi mancanti
@@ -12849,7 +12963,7 @@ export default function Page() {
       frost: Object.fromEntries(Object.entries(frostDesigns).filter(([k]) => k.startsWith("a"))),
       edge: { on: edgeOn, windbreak, sat: edgeSat },
       soil_study: Object.fromEntries(Object.entries(soilStudy).filter(([k]) => k.startsWith("a") || k.startsWith("d:"))),
-      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, field_removed: fieldRemoved, dams: { cfg: damCfg, res: damResSaved, mine: damMine }, crop_season: cropSeason,
+      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, infra, field_removed: fieldRemoved, dams: { cfg: damCfg, res: damResSaved, mine: damMine }, crop_season: cropSeason,
       zone_climate: zoneClim, climate_cfg: climCfg };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
@@ -12863,7 +12977,7 @@ export default function Page() {
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, fieldRemoved, damCfg, damRes, cropSeason, damMine, zoneClim, climCfg]);
+    infra, resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, fieldRemoved, damCfg, damRes, cropSeason, damMine, zoneClim, climCfg]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);
@@ -16094,7 +16208,7 @@ export default function Page() {
                 className={"w-[68px] py-2 rounded-xl flex flex-col items-center gap-1 transition " +
                   (on ? "bg-brand text-white" : "text-sage-dark hover:bg-black/5")}>
                 <Ico />
-                <span className="text-[10px] leading-none font-medium">
+                <span className={"leading-none font-medium text-center max-w-full " + (t(tb.label).split(" ").some((w) => w.length > 11) ? "text-[8.5px] tracking-tight" : "text-[10px]")}>
                   <span className={on ? "opacity-70 mr-0.5" : "opacity-50 mr-0.5"}>{i + 1}</span>{t(tb.label)}
                 </span>
               </button>
@@ -17305,10 +17419,16 @@ export default function Page() {
 
 
           <section hidden={tab !== "strade"}>
-            <SectionHead title={t("Strade")} help={t("Traccia o importa le strade preesistenti (con spessore). Gli impianti evitano il footprint reale secondo il franco «Da strade» impostato nella pagina Impianti.")} />
+            <SectionHead title={t("Infrastrutture")} help={t("Traccia o importa le strade preesistenti (con spessore). Gli impianti evitano il footprint reale secondo il franco «Da strade» impostato nella pagina Impianti.")} />
 
+            <div className="seg mb-2" data-infra-tabs>
+              <div className="seg-item" data-active={infraTab === "roads"} data-infra-tab="roads" onClick={() => setInfraTab("roads")}>{t("Strade")}</div>
+              <div className="seg-item" data-active={infraTab === "build"} data-infra-tab="build" onClick={() => { setInfraTab("build"); stopMultiPick(); }}>{t("Edifici")}</div>
+            </div>
+            {infraTab === "build" && <InfraPanel st={infra} set={setInfra} rows={infraRows} items={infraItems} sel={infraSel} onSel={setInfraSel} onPlace={placeBuilding} onPlaceAll={placeAllBuildings}
+              auto={infraSize.auto} cropList={CROP_LIST} t={t} fmt={fmt} tot={infraTot} />}
             {/* Livello Strade: linee disegnabili/importabili che i pivot rispettano */}
-            <div className="bg-panel rounded-lg p-2">
+            <div className="bg-panel rounded-lg p-2" hidden={infraTab !== "roads"}>
               <div className="seg mb-2" data-road-mode>
                 {([["manual", t("A mano")], ["auto", t("Dagli ingressi")], ["power", t("Rete elettrica")]] as const).map(([k, l]) => (
                   <div key={k} className="seg-item" data-active={roadMode === k} data-road-mode-k={k} onClick={() => { setRoadMode(k); stopMultiPick(); }}>{l}</div>
@@ -18376,7 +18496,7 @@ export default function Page() {
                 [t("Fonte d'acqua e portata"), !!srcPt || !!srcGroup?.length],
                 [t("Rete di tubazioni o canali"), pivotLines.length > 0 || canals.length > 0],
                 [t("Rete elettrica"), powerPts.length > 0],
-                [t("Strade"), roads.length > 0],
+                [t("Infrastrutture"), roads.length > 0 || infraTot.placed > 0],
               ];
               return (
                 <div className="space-y-2">
