@@ -22,9 +22,16 @@ const monthOfDoy = (d: number) => { for (let m = 0; m < 12; m++) if (d < CUM[m] 
 type Curve = { label: string; sow: number; L: [number, number, number, number]; kc: [number, number, number]; root: number };
 export const CLIMATE_CROPS: Record<string, Curve> = {
   mais: { label: "Mais", sow: 4, L: [30, 40, 50, 30], kc: [0.3, 1.2, 0.35], root: 1.0 },
-  cereali: { label: "Cereali", sow: 10, L: [30, 140, 40, 30], kc: [0.4, 1.15, 0.4], root: 1.2 },
+  frumento: { label: "Frumento", sow: 11, L: [30, 140, 40, 30], kc: [0.4, 1.15, 0.3], root: 1.4 },
+  orzo: { label: "Orzo", sow: 11, L: [40, 60, 60, 40], kc: [0.3, 1.15, 0.25], root: 1.2 },
+  riso: { label: "Riso", sow: 5, L: [30, 30, 60, 30], kc: [1.05, 1.2, 0.75], root: 0.6 },
+  sorgo: { label: "Sorgo", sow: 5, L: [20, 35, 45, 30], kc: [0.3, 1.05, 0.55], root: 1.2 },
+  miglio: { label: "Miglio", sow: 5, L: [15, 25, 40, 25], kc: [0.3, 1.0, 0.3], root: 1.2 },
+  cereali: { label: "Altri cereali", sow: 10, L: [30, 140, 40, 30], kc: [0.4, 1.15, 0.4], root: 1.2 },
   soia: { label: "Soia", sow: 4, L: [20, 30, 60, 25], kc: [0.4, 1.15, 0.5], root: 1.0 },
   medica: { label: "Erba medica", sow: 4, L: [10, 20, 160, 20], kc: [0.4, 1.15, 1.05], root: 1.5 },
+  pomodoro_ind: { label: "Pomodoro da industria", sow: 4, L: [30, 40, 45, 30], kc: [0.6, 1.15, 0.7], root: 1.0 },
+  pomodoro_tav: { label: "Pomodoro da tavola", sow: 4, L: [30, 40, 45, 30], kc: [0.6, 1.2, 0.9], root: 1.0 },
   ortive: { label: "Ortive", sow: 5, L: [30, 40, 45, 30], kc: [0.6, 1.15, 0.8], root: 0.8 },
   canna: { label: "Canna da zucchero", sow: 3, L: [30, 50, 180, 105], kc: [0.4, 1.25, 0.75], root: 1.2 },
   vite_vino: { label: "Vite da vino (spalliera)", sow: 4, L: [20, 50, 75, 60], kc: [0.3, 0.7, 0.45], root: 1.2 },
@@ -47,7 +54,7 @@ export const CLIMATE_CROPS: Record<string, Curve> = {
   avocado: { label: "Avocado", sow: 1, L: [60, 90, 120, 95], kc: [0.6, 0.85, 0.75], root: 0.9 },
   ananas: { label: "Ananas", sow: 1, L: [30, 60, 245, 30], kc: [0.5, 0.3, 0.3], root: 0.4 },
   mango: { label: "Mango", sow: 1, L: [60, 90, 150, 65], kc: [0.6, 0.85, 0.7], root: 1.5 },
-  banano: { label: "Banano", sow: 1, L: [120, 90, 120, 35], kc: [0.5, 1.1, 1.0], root: 0.6 },
+  banano: { label: "Banana", sow: 1, L: [120, 90, 120, 35], kc: [0.5, 1.1, 1.0], root: 0.6 },
   altro: { label: "Altro", sow: 4, L: [30, 40, 50, 30], kc: [0.5, 1.1, 0.6], root: 0.8 },
 };
 // la curva di una coltura di Argus; «pomacee» e «drupacee» sono i vecchi gruppi salvati nei progetti

@@ -18,7 +18,8 @@ export type YieldOut = { key: string; dry: number; worst: number | null; wet: nu
 type P = { k: string; m?: number; ky: number; nf: number; t?: [number, number] };
 const PRM: Record<string, P> = {
   canna: { k: "canna", ky: 1.2, nf: 0.6, t: [10, 99] }, mais: { k: "mais", ky: 1.25, nf: 0.5 }, soia: { k: "soia", ky: 0.85, nf: 0.8 }, medica: { k: "medica", ky: 1.1, nf: 0.8 },
-  cereali: { k: "cereali", ky: 1.05, nf: 0.5 }, ortive: { k: "ortive", ky: 1.05, nf: 0.5 },
+  frumento: { k: "frumento", ky: 1.05, nf: 0.5 }, orzo: { k: "orzo", ky: 1, nf: 0.5 }, riso: { k: "riso", ky: 1.2, nf: 0.55 }, sorgo: { k: "sorgo", ky: 0.9, nf: 0.5 }, miglio: { k: "miglio", ky: 0.9, nf: 0.55 },
+  cereali: { k: "cereali", ky: 1.05, nf: 0.5 }, pomodoro_ind: { k: "pomodoro", m: 1.15, ky: 1.05, nf: 0.5 }, pomodoro_tav: { k: "pomodoro", m: 0.9, ky: 1.05, nf: 0.5 }, ortive: { k: "ortive", ky: 1.05, nf: 0.5 },
   vite_vino: { k: "vite", m: 0.9, ky: 0.85, nf: 0.75, t: [-6, 16] }, vite_tavola: { k: "vite", m: 1.8, ky: 0.85, nf: 0.7, t: [-6, 20] },
   olivo: { k: "olivo", ky: 0.8, nf: 0.7, t: [2, 15] }, olivo_int: { k: "olivo", m: 1.8, ky: 0.8, nf: 0.65, t: [2, 15] }, olivo_sint: { k: "olivo", m: 2, ky: 0.8, nf: 0.65, t: [2, 15] },
   mandorlo: { k: "mandorlo", ky: 1, nf: 0.65, t: [-2, 14] }, nocciolo: { k: "nocciolo", ky: 1, nf: 0.65, t: [-5, 10] }, noce: { k: "noce", ky: 1, nf: 0.65, t: [-6, 12] }, pistacchio: { k: "pistacchio", ky: 0.8, nf: 0.65, t: [-6, 11] },
@@ -63,15 +64,17 @@ export function yieldsFor(keys: string[], C: YieldClim, lat: number, iso: string
   return keys.filter(hasYield).map((key) => {
     // cereali: dove il frumento non si coltiva valgono sorgo e miglio
     const sorghum = key === "cereali" && NAT[iso]?.cereali == null && (NAT[iso]?.cerealiT != null || cold > 18);
-    const p = sorghum ? { ...PRM.cereali, ky: 0.9 } : PRM[key], c: Curve = sorghum ? SORGHUM : CLIMATE_CROPS[climateCropOf(key)], len = c.L.reduce((x, y) => x + y, 0), annual = !p.t && key !== "medica";
+    const p = sorghum ? { ...PRM.cereali, ky: 0.9 } : PRM[key], winter = !sorghum && ["cereali", "frumento", "orzo"].includes(key);
+    // frumento e orzo ai tropici: ciclo breve d'altopiano (FAO-56, Africa orientale: 150 giorni)
+    const c: Curve = sorghum ? SORGHUM : winter && z ? { ...CLIMATE_CROPS[key], L: [15, 30, 65, 40] } : CLIMATE_CROPS[climateCropOf(key)], len = c.L.reduce((x, y) => x + y, 0), annual = !p.t && key !== "medica";
     let best = { r: -1, def: 0, all: [] as number[] }, sow: number | null = null, sow2: number | null = null, warn: YieldOut["warn"] = null;
     if (annual) {   // semina nel mese in cui la pioggia aiuta di più, fra quelli con temperature adatte
       const fits = (m: number) => { const T: number[] = []; for (let j = 0; j < len; j += 15) T.push(tm[MON[(CUM[m] + j) % 365]]);
-        const av = T.reduce((x, y) => x + y, 0) / T.length; return key === "cereali" && !sorghum ? av >= 6 && av <= 21 && T[T.length - 1] >= 12 : tm[m] >= 11 && av >= 16 && Math.min(...T) >= 9; };
+        const av = T.reduce((x, y) => x + y, 0) / T.length; return winter ? av >= 6 && av <= 21 && T[T.length - 1] >= 12 : tm[m] >= 11 && av >= 16 && Math.min(...T) >= 9; };
       const all = [...Array(12).keys()].filter(fits), usual = (c.sow - 1 + (lat < 0 ? 6 : 0)) % 12;
       let ms = z ? all : all.filter((m) => Math.min((m - usual + 12) % 12, (usual - m + 12) % 12) <= 1);   // fuori dai tropici: il mese abituale, più o meno uno
       if (!ms.length) ms = all;
-      if (!ms.length) { ms = [...Array(12).keys()]; if (key !== "cereali") warn = "cold"; else if (cold < 15) ms = [lat < 0 ? 4 : 9]; }
+      if (!ms.length) { ms = [...Array(12).keys()]; if (!winter) warn = Math.max(...tm) < 20 ? "cold" : null; else { if (cold > 15) warn = "warm"; else ms = [(9 + (lat < 0 ? 6 : 0)) % 12]; } }
       for (const m of ms) { const q = rainfed(c, C, CUM[m]); if (q.r > best.r + 0.005) { best = q; sow = m; } }
       // con l'acqua c'è posto per un secondo ciclo? (20 giorni fra l'uno e l'altro)
       if (sow != null && !warn && all.includes(sow)) { const s1 = CUM[sow], c2 = all.filter((m) => { const g = (CUM[m] - s1 + 365) % 365; return g >= len + 20 && g + len + 20 <= 365; }); if (c2.length) sow2 = c2[0]; }
@@ -85,8 +88,9 @@ export function yieldsFor(keys: string[], C: YieldClim, lat: number, iso: string
     if (k === "medica") { nat = null; top = cfg.lvl === "good" ? 18 : 13; }          // foraggi: non rilevati da FAOSTAT
     else {
       const n = NAT[iso]?.[k]; src = n != null ? "nat" : "zone";
-      const base = n ?? ZONE[k][z][0] ?? ZONE[k][1 - z][0] ?? ZONE[k][z][1], good = Math.max(ZONE[k][z][1], base);
-      nat = n != null ? n * m : null;
+      // pomodoro: oltre 100 t/ha la media nazionale è di serra, qui si parla di pieno campo
+      const base = (n != null && k === "pomodoro" ? Math.min(n, 100) : n) ?? ZONE[k][z][0] ?? ZONE[k][1 - z][0] ?? ZONE[k][z][1], good = Math.max(ZONE[k][z][1], base);
+      nat = n ?? null;   // il dato rilevato così com'è, senza il moltiplicatore
       const fwN = Math.max(fw, 0.75), F = (1 - (1 - fwN) * (1 - (n != null ? si : 0.2))) * (nf + (1 - nf) * (n != null ? sf : 0.6));
       const avg = Math.min(base / F, Math.max(good, base * 1.1));
       top = (cfg.lvl === "good" ? Math.max(good, avg) : avg) * m;

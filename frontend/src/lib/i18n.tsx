@@ -3820,6 +3820,15 @@ const EN: Dict = {
   "Avocado": "Avocado",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Dioecious plant: one male every 6–8 females, evenly distributed, and 8 or more hives/ha at flowering.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Type A and B flowering: combine varieties of both types, one pollinizer every 8–10 plants, and 2–3 hives/ha.",
+  "Frumento": "Wheat",
+  "Orzo": "Barley",
+  "Riso": "Rice",
+  "Sorgo": "Sorghum",
+  "Miglio": "Millet",
+  "Altri cereali": "Other cereals",
+  "Banana": "Banana",
+  "Pomodoro da industria": "Processing tomato",
+  "Pomodoro da tavola": "Fresh-market tomato",
 };
 
 const FR: Dict = {
@@ -7602,6 +7611,15 @@ const FR: Dict = {
   "Avocado": "Avocatier",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Plante dioïque : un mâle pour 6–8 femelles, répartis uniformément, et 8 ruches/ha ou plus à la floraison.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Floraison de type A et B : associer des variétés des deux types, un pollinisateur tous les 8–10 arbres, et 2–3 ruches/ha.",
+  "Frumento": "Blé",
+  "Orzo": "Orge",
+  "Riso": "Riz",
+  "Sorgo": "Sorgho",
+  "Miglio": "Mil",
+  "Altri cereali": "Autres céréales",
+  "Banana": "Bananier",
+  "Pomodoro da industria": "Tomate d'industrie",
+  "Pomodoro da tavola": "Tomate de table",
 };
 
 const ES: Dict = {
@@ -11384,6 +11402,15 @@ const ES: Dict = {
   "Avocado": "Aguacate",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Planta dioica: un macho cada 6–8 hembras, distribuidos de modo uniforme, y 8 o más colmenas/ha en floración.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Floración de tipo A y B: combinar variedades de ambos tipos, un polinizador cada 8–10 plantas, y 2–3 colmenas/ha.",
+  "Frumento": "Trigo",
+  "Orzo": "Cebada",
+  "Riso": "Arroz",
+  "Sorgo": "Sorgo",
+  "Miglio": "Mijo",
+  "Altri cereali": "Otros cereales",
+  "Banana": "Banano",
+  "Pomodoro da industria": "Tomate de industria",
+  "Pomodoro da tavola": "Tomate de mesa",
 };
 
 const PT: Dict = {
@@ -15166,6 +15193,15 @@ const PT: Dict = {
   "Avocado": "Abacateiro",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Planta dioica: um macho por cada 6–8 fêmeas, distribuídos uniformemente, e 8 ou mais colmeias/ha na floração.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Floração de tipo A e B: combinar variedades dos dois tipos, uma polinizadora a cada 8–10 plantas, e 2–3 colmeias/ha.",
+  "Frumento": "Trigo",
+  "Orzo": "Cevada",
+  "Riso": "Arroz",
+  "Sorgo": "Sorgo",
+  "Miglio": "Milhete",
+  "Altri cereali": "Outros cereais",
+  "Banana": "Bananeira",
+  "Pomodoro da industria": "Tomate de indústria",
+  "Pomodoro da tavola": "Tomate de mesa",
 };
 
 const RO: Dict = {
@@ -18950,6 +18986,15 @@ const RO: Dict = {
   "Avocado": "Avocado",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Plantă dioică: un mascul la 6–8 femele, distribuiți uniform, și 8 sau mai mulți stupi/ha la înflorire.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Înflorire de tip A și B: combinați soiuri din ambele tipuri, un polenizator la 8–10 plante, și 2–3 stupi/ha.",
+  "Frumento": "Grâu",
+  "Orzo": "Orz",
+  "Riso": "Orez",
+  "Sorgo": "Sorg",
+  "Miglio": "Mei",
+  "Altri cereali": "Alte cereale",
+  "Banana": "Banan",
+  "Pomodoro da industria": "Tomate pentru industrie",
+  "Pomodoro da tavola": "Tomate de masă",
 };
 
 const KK: Dict = {
@@ -22734,6 +22779,15 @@ const KK: Dict = {
   "Avocado": "Авокадо",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Қос үйлі өсімдік: 6–8 аналыққа бір аталық, біркелкі орналасады, гүлдеу кезінде гектарына 8 не одан көп ұя.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "А және В типті гүлдеу: екі типтің сорттарын қатар отырғызу, 8–10 өсімдікке бір тозаңдандырғыш, гектарына 2–3 ұя.",
+  "Frumento": "Бидай",
+  "Orzo": "Арпа",
+  "Riso": "Күріш",
+  "Sorgo": "Құмай",
+  "Miglio": "Тары",
+  "Altri cereali": "Басқа дәнді дақылдар",
+  "Banana": "Банан",
+  "Pomodoro da industria": "Өңдеуге арналған қызанақ",
+  "Pomodoro da tavola": "Асханалық қызанақ",
 };
 
 const AR: Dict = {
@@ -26516,6 +26570,15 @@ const AR: Dict = {
   "Avocado": "أفوكادو",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "نبات ثنائي المسكن: ذكر لكل 6–8 إناث موزعة بانتظام، و8 خلايا نحل أو أكثر للهكتار عند الإزهار.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "إزهار من النوعين A وB: اجمع أصنافًا من النوعين، ملقِّح كل 8–10 أشجار، و2–3 خلايا للهكتار.",
+  "Frumento": "قمح",
+  "Orzo": "شعير",
+  "Riso": "أرز",
+  "Sorgo": "ذرة رفيعة",
+  "Miglio": "دخن",
+  "Altri cereali": "حبوب أخرى",
+  "Banana": "موز",
+  "Pomodoro da industria": "طماطم للتصنيع",
+  "Pomodoro da tavola": "طماطم مائدة",
 };
 
 const ZH: Dict = {
@@ -30300,6 +30363,15 @@ const ZH: Dict = {
   "Avocado": "鳄梨",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "雌雄异株：每 6–8 株雌株配 1 株雄株，均匀分布，花期每公顷 8 箱以上蜜蜂。",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "A 型与 B 型开花：两类品种搭配，每 8–10 株配 1 株授粉树，每公顷 2–3 箱蜜蜂。",
+  "Frumento": "小麦",
+  "Orzo": "大麦",
+  "Riso": "水稻",
+  "Sorgo": "高粱",
+  "Miglio": "小米",
+  "Altri cereali": "其他谷物",
+  "Banana": "香蕉",
+  "Pomodoro da industria": "加工番茄",
+  "Pomodoro da tavola": "鲜食番茄",
 };
 
 const HU: Dict = {
@@ -34084,6 +34156,15 @@ const HU: Dict = {
   "Avocado": "Avokádó",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Kétlaki növény: 6–8 nőivarúra egy hímivarú, egyenletesen elosztva, virágzáskor legalább 8 méhcsalád/ha.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "A és B típusú virágzás: mindkét típus fajtáit társítani, 8–10 fánként egy porzó, és 2–3 méhcsalád/ha.",
+  "Frumento": "Búza",
+  "Orzo": "Árpa",
+  "Riso": "Rizs",
+  "Sorgo": "Cirok",
+  "Miglio": "Köles",
+  "Altri cereali": "Egyéb gabonák",
+  "Banana": "Banán",
+  "Pomodoro da industria": "Ipari paradicsom",
+  "Pomodoro da tavola": "Étkezési paradicsom",
 };
 
 const ID: Dict = {
@@ -37868,6 +37949,15 @@ const ID: Dict = {
   "Avocado": "Alpukat",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Tanaman berumah dua: satu jantan per 6–8 betina, tersebar merata, dan 8 atau lebih sarang lebah/ha saat berbunga.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Pembungaan tipe A dan B: padukan varietas kedua tipe, satu penyerbuk tiap 8–10 tanaman, dan 2–3 sarang lebah/ha.",
+  "Frumento": "Gandum",
+  "Orzo": "Jelai",
+  "Riso": "Padi",
+  "Sorgo": "Sorgum",
+  "Miglio": "Milet",
+  "Altri cereali": "Serealia lain",
+  "Banana": "Pisang",
+  "Pomodoro da industria": "Tomat industri",
+  "Pomodoro da tavola": "Tomat segar",
 };
 
 const DE: Dict = {
@@ -41646,6 +41736,15 @@ const DE: Dict = {
   "Avocado": "Avocado",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Zweihäusige Pflanze: eine männliche je 6–8 weibliche, gleichmäßig verteilt, und mindestens 8 Bienenvölker/ha zur Blüte.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Blühtyp A und B: Sorten beider Typen kombinieren, ein Befruchter je 8–10 Bäume, und 2–3 Bienenvölker/ha.",
+  "Frumento": "Weizen",
+  "Orzo": "Gerste",
+  "Riso": "Reis",
+  "Sorgo": "Sorghum",
+  "Miglio": "Hirse",
+  "Altri cereali": "Andere Getreide",
+  "Banana": "Banane",
+  "Pomodoro da industria": "Industrietomate",
+  "Pomodoro da tavola": "Tafeltomate",
 };
 
 const PL: Dict = {
@@ -45426,6 +45525,15 @@ const PL: Dict = {
   "Avocado": "Awokado",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Roślina dwupienna: jedna męska na 6–8 żeńskich, równomiernie rozmieszczone, i co najmniej 8 uli/ha w czasie kwitnienia.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Kwitnienie typu A i B: łączyć odmiany obu typów, jeden zapylacz na 8–10 roślin, i 2–3 ule/ha.",
+  "Frumento": "Pszenica",
+  "Orzo": "Jęczmień",
+  "Riso": "Ryż",
+  "Sorgo": "Sorgo",
+  "Miglio": "Proso",
+  "Altri cereali": "Inne zboża",
+  "Banana": "Banan",
+  "Pomodoro da industria": "Pomidor przemysłowy",
+  "Pomodoro da tavola": "Pomidor stołowy",
 };
 
 const BG: Dict = {
@@ -49206,6 +49314,15 @@ const BG: Dict = {
   "Avocado": "Авокадо",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Двудомно растение: едно мъжко на 6–8 женски, равномерно разпределени, и 8 или повече кошера/ха при цъфтеж.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Цъфтеж тип A и B: съчетайте сортове от двата типа, един опрашител на 8–10 растения, и 2–3 кошера/ха.",
+  "Frumento": "Пшеница",
+  "Orzo": "Ечемик",
+  "Riso": "Ориз",
+  "Sorgo": "Сорго",
+  "Miglio": "Просо",
+  "Altri cereali": "Други зърнени",
+  "Banana": "Банан",
+  "Pomodoro da industria": "Домат за преработка",
+  "Pomodoro da tavola": "Домат за прясна консумация",
 };
 
 const RU: Dict = {
@@ -52986,6 +53103,15 @@ const RU: Dict = {
   "Avocado": "Авокадо",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Двудомное растение: одно мужское на 6–8 женских, равномерно распределённые, и не менее 8 ульев/га в цветение.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Цветение типов A и B: сочетать сорта обоих типов, один опылитель на 8–10 деревьев, и 2–3 улья/га.",
+  "Frumento": "Пшеница",
+  "Orzo": "Ячмень",
+  "Riso": "Рис",
+  "Sorgo": "Сорго",
+  "Miglio": "Просо",
+  "Altri cereali": "Другие зерновые",
+  "Banana": "Банан",
+  "Pomodoro da industria": "Томат для переработки",
+  "Pomodoro da tavola": "Томат столовый",
 };
 
 const AF: Dict = {
@@ -56766,6 +56892,15 @@ const AF: Dict = {
   "Avocado": "Avokado",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Tweehuisige plant: een manlike vir elke 6–8 vroulike, eweredig versprei, en 8 of meer korwe/ha tydens blom.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Tipe A- en B-blom: kombineer variëteite van albei tipes, een bestuiwer elke 8–10 plante, en 2–3 korwe/ha.",
+  "Frumento": "Koring",
+  "Orzo": "Gars",
+  "Riso": "Rys",
+  "Sorgo": "Sorghum",
+  "Miglio": "Manna",
+  "Altri cereali": "Ander graan",
+  "Banana": "Piesang",
+  "Pomodoro da industria": "Verwerkingstamatie",
+  "Pomodoro da tavola": "Tafeltamatie",
 };
 
 const MS: Dict = {
@@ -60546,6 +60681,15 @@ const MS: Dict = {
   "Avocado": "Avokado",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Tumbuhan dioesius: satu jantan bagi 6–8 betina, tersebar sekata, dan 8 atau lebih sarang lebah/ha semasa berbunga.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Pembungaan jenis A dan B: gabungkan varieti kedua-dua jenis, satu pendebunga setiap 8–10 pokok, dan 2–3 sarang lebah/ha.",
+  "Frumento": "Gandum",
+  "Orzo": "Barli",
+  "Riso": "Padi",
+  "Sorgo": "Sorghum",
+  "Miglio": "Sekoi",
+  "Altri cereali": "Bijirin lain",
+  "Banana": "Pisang",
+  "Pomodoro da industria": "Tomato industri",
+  "Pomodoro da tavola": "Tomato segar",
 };
 
 const VI: Dict = {
@@ -64326,6 +64470,15 @@ const VI: Dict = {
   "Avocado": "Bơ",
   "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Cây khác gốc: một cây đực cho 6–8 cây cái, phân bố đều, và từ 8 đàn ong/ha trở lên khi ra hoa.",
   "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Ra hoa kiểu A và B: trồng xen giống của cả hai kiểu, một cây thụ phấn cho 8–10 cây, và 2–3 đàn ong/ha.",
+  "Frumento": "Lúa mì",
+  "Orzo": "Lúa mạch",
+  "Riso": "Lúa",
+  "Sorgo": "Cao lương",
+  "Miglio": "Kê",
+  "Altri cereali": "Ngũ cốc khác",
+  "Banana": "Chuối",
+  "Pomodoro da industria": "Cà chua chế biến",
+  "Pomodoro da tavola": "Cà chua ăn tươi",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
