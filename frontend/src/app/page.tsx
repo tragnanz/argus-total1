@@ -7,6 +7,9 @@ import type { MapHandle, PivotItem, PivotSel, CircleInfo } from "@/components/Ma
 import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
 import { groupCrops } from "@/lib/cropGroups";
+import CropCalendar from "@/components/CropCalendar";
+import { calendarOf, calShort, curveOf, cycleText, isPerennial, monName, type CalEdit, type CropCalInfo } from "@/lib/cropCal";
+import { yieldsFor } from "@/lib/yields";
 import ClimatePanel, { CLIMATE_CROPS, climateCropOf, type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import FieldPhotos from "@/components/FieldPhotos";
 import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, type DamEdit } from "@/components/DamSim";
@@ -39,7 +42,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.408";
+const REV = "v0.6.409";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1822,6 +1825,7 @@ export default function Page() {
   // Colture dell'azienda (una o più, in rotazione) e colture di ogni campo (una o più):
   // un campo senza colture proprie segue quelle dell'azienda. Salvate con il progetto.
   const [farmCrops, setFarmCrops] = useState<string[]>(["canna"]);
+  const [calEdit, setCalEdit] = useState<Record<string, CalEdit>>({});   // correzioni a mano del calendario
   const [fieldCrops, setFieldCrops] = useState<Record<string, string[]>>({});
   // pivot solari: modulo Wp, kWp/kW e ore di batteria (solo a mano), distanza dal perno (m),
   // auto = pannelli e batterie dimensionati sul mese peggiore, util = utilizzo medio dei motori delle torri
@@ -8330,6 +8334,7 @@ export default function Page() {
         ch.push({ title: tx("Piano colturale"), blocks: [
           { p: tx("Il piano colturale considerato per il dimensionamento comprende: {c}. L'impianto è dimensionato sulla coltura più esigente, {m}, in modo che rete, pompe e linee elettriche coprano la domanda di punta di ogni coltura della rotazione.", { c: crops.map((c) => `${tx(c.label)} (Kc ${n2(c.kc)})`).join(", "), m: tx(crops[0].label) }) },
           ...cropTable,
+          { table: { header: [tx("Coltura"), tx("Ciclo"), tx("Semina o ripresa"), tx("Raccolta")], rows: crops.filter((c) => cropCal[c.key]).map((c) => { const q = cropCal[c.key]; return [tx(c.label), q.kind === "ann" ? cycleText(q.days, tx) : tx("perenne"), q.kind === "all" ? "–" : monName(q.sow, lang, "long"), q.kind === "all" ? tx("tutto l'anno") : q.h1 === q.h2 ? monName(q.h1, lang, "long") : `${monName(q.h1, lang, "long")} – ${monName(q.h2, lang, "long")}`]; }) } },
           { p: tx("Le colture con fabbisogno minore lavorano con turni più brevi o con dosi ridotte; l'alternanza delle colture distribuisce la domanda d'acqua nel corso della stagione e riduce i picchi sulla rete.") },
         ] });
         // 5 — Metodologia di stima dell'evapotraspirazione
@@ -11788,7 +11793,7 @@ export default function Page() {
           <div className="grid grid-cols-2 gap-2">
             <label className="text-[11px] text-sage-dark col-span-2">{t("Coltura")}
               <select className="field-input mt-0.5 px-2 py-1.5 text-sm" value={damCfg.crop || cropKey} onChange={(e) => setDamCfg((c) => ({ ...c, crop: e.target.value }))} data-dam-crop>
-                {groupCrops(CROP_LIST).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)} (Kc {fmt(c.kc, { maximumFractionDigits: 2 })})</option>)}</optgroup>)}
+                {groupCrops(CROP_LIST).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)} (Kc {fmt(c.kc, { maximumFractionDigits: 2 })}) · {calInfo(c.key)}</option>)}</optgroup>)}
               </select></label>
             <label className="text-[11px] text-sage-dark">{t("Ettari da irrigare")}
               <NumInput type="number" min={0} max={100000} step={1} value={damCfg.ha > 0 ? damCfg.ha : Math.round(fHa * 10) / 10} data-dam-ha
@@ -12232,7 +12237,7 @@ export default function Page() {
           <p className="text-[11px] text-sage-dark leading-snug text-justify">{t("Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.", { f: active.name })}</p>
           <div className="flex gap-2">
             <select className="field-input py-1.5 text-sm flex-1" value={newCrop} onChange={(e) => setNewCrop(e.target.value)} data-geo-newfield-crop>
-              {groupCrops(CROP_LIST.filter((c) => c.key !== "altro")).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</optgroup>)}
+              {groupCrops(CROP_LIST.filter((c) => c.key !== "altro")).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)} · {calInfo(c.key)}</option>)}</optgroup>)}
             </select>
             <button className="btn-primary shrink-0" onClick={() => {
               const f = active; const c = cropOf(newCrop);
@@ -12268,6 +12273,18 @@ export default function Page() {
   // Consumo d'acqua della coltura del campo: giorno, settimana e stagione dal clima del sito (ET₀ × Kc − pioggia utile) / efficienza
   const SEASON_LEN: Record<string, number> = { canna: 12, mais: 5, medica: 8, cereali: 5, frumento: 5, orzo: 5, riso: 5, sorgo: 4, miglio: 4, pomodoro_ind: 5, pomodoro_tav: 5, soia: 4, ortive: 4, nocciolo: 6, noce: 6, melo: 6, mango: 6, ananas: 12, avocado: 12, banano: 12,
     cotone: 6, arachide: 4, girasole: 4, barbabietola: 6, colza: 7, patata: 4, cipolla: 5, manioca: 7, igname: 8, palma_dattero: 12, anacardio: 12, papaya: 12, palma_olio: 12, cacao: 12, caffe: 12 };
+  // calendario delle colture: ciclo, semina e raccolta proposti dal clima del luogo e corretti a mano
+  const calC = siteCenter(), calLat = calC ? Math.round(calC[0] * 2) / 2 : null;
+  const cropCal = useMemo(() => {
+    const out: Record<string, CropCalInfo> = {}, lat = calLat ?? 45, cl = siteClimNow?.tmax?.length === 12 && siteClimNow?.eto_month_mm?.length === 12 ? siteClimNow : null;
+    const S = cl ? Object.fromEntries(yieldsFor(CROP_LIST.map((c) => c.key).filter((k) => !isPerennial(k) && k !== "ananas" && k !== "canna"), cl, lat, "", { fert: true, two: false, lvl: "avg" }).map((y) => [y.key, y.sow != null && !y.warn ? y.sow + 1 : null])) : {};
+    for (const c of CROP_LIST) out[c.key] = calendarOf(c.key, lat, S[c.key] ?? null, calEdit[c.key]);
+    return out;
+  }, [calLat, siteClimNow, calEdit]);
+  const setCal = (k: string, e: CalEdit | null) => setCalEdit((m) => { const n = { ...m }; if (!e) delete n[k]; else n[k] = { ...n[k], ...e }; return n; });
+  const calInfo = (k: string) => calShort(cropCal[k], lang, t);
+  const calAnn = useMemo(() => Object.fromEntries(Object.entries(cropCal).filter(([, c]) => c.kind === "ann").map(([k, c]) => [k, { sow: c.sow, days: c.days }])), [cropCal]);
+  const calBox = (keys: string[]) => <CropCalendar keys={[...new Set(keys)]} name={(k) => t(cropOf(k).label)} cal={cropCal} set={setCal} lang={lang} t={t} />;
   const [cropSeason, setCropSeason] = useState<Record<string, { s: number; n: number }>>({});
   const siteClimMonthly = () => (siteClimNow?.eto_month_mm?.length === 12 ? siteClimNow : null) ?? (fields.map((x) => (x.lay as { climate?: { eto_month_mm?: number[]; rain_month_mm?: number[] } } | null | undefined)?.climate)
     .find((x) => x && x.eto_month_mm?.length === 12 && x.rain_month_mm?.length === 12) as { eto_month_mm: number[]; rain_month_mm: number[]; source?: string } | undefined) ?? null;
@@ -12279,7 +12296,9 @@ export default function Page() {
     const eff = tree ? DRIP_EFF : Math.max(0.3, effPct / 100);
     const re = Math.max(0, Math.min(100, psRainEff)) / 100;
     const gross = clim.eto_month_mm.map((e, i) => Math.max(0, e * c.kc - clim.rain_month_mm[i] * re) / eff);
-    const sv = cropSeason[cropFKey(f)];
+    // mesi: scelti nel campo, altrimenti dal calendario se corretto a mano, altrimenti i più esigenti (prudente)
+    const ce = calEdit[cropK], cc = cropCal[cropK];
+    const sv = cropSeason[cropFKey(f)] ?? (cc?.kind === "ann" && (ce?.sow != null || ce?.days != null) ? { s: cc.sow, n: Math.max(1, Math.min(12, Math.round(cc.days / 30.4))) } : undefined);
     const n = Math.max(1, Math.min(12, sv?.n ?? SEASON_LEN[cropK] ?? (tree ? 7 : 5)));
     let s0 = (sv?.s ?? 0) - 1;
     if (s0 < 0) { let best = -1; for (let i = 0; i < 12; i++) { let a = 0; for (let j = 0; j < n; j++) a += gross[(i + j) % 12]; if (a > best) { best = a; s0 = i; } } }
@@ -12417,8 +12436,9 @@ export default function Page() {
         <label className="text-[11px] text-sage-dark block">{t("Coltura")}
           <select className="field-input mt-0.5 py-1 text-sm" value={cur} onChange={(e) => pick(e.target.value)} data-field-crop>
             <option value="">{t("Come l'azienda")}</option>
-            {groupCrops(CROP_LIST).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)} · Kc {fmt(c.kc, { maximumFractionDigits: 2 })}</option>)}</optgroup>)}
+            {groupCrops(CROP_LIST).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)} · Kc {fmt(c.kc, { maximumFractionDigits: 2 })} · {calInfo(c.key)}</option>)}</optgroup>)}
           </select></label>
+        {calBox(cur ? [cur] : cropsOfField(active).map((c) => c.key))}
         {(() => { const ck = cur || cropsOfField(active).reduce((b, x) => (!b || x.kc > cropOf(b).kc ? x.key : b), ""); return ck ? renderWaterUse(active, ck, R && pl ? R.plantedHa : Math.max(0, polyAreaM2(active.geom.coordinates) / 10000 - fieldLakeHa(active))) : null; })()}
         {pl && R ? (<>
           <div className="grid grid-cols-2 gap-2">
@@ -12986,6 +13006,7 @@ export default function Page() {
     setSysDesigns(sy && typeof sy === "object" ? sy : {});
     const cs = (st as { crop_season?: Record<string, { s: number; n: number }> }).crop_season;
     setCropSeason(cs && typeof cs === "object" ? cs : {});
+    { const cc = (st as { crop_cal?: Record<string, CalEdit> }).crop_cal; setCalEdit(cc && typeof cc === "object" ? cc : {}); }
     const fpl = (st as { field_plans?: Record<string, FieldPlan> }).field_plans;
     setFieldPlans(fpl && typeof fpl === "object" ? Object.fromEntries(Object.entries(fpl).filter(([k, v]) => !/^f\d+$/.test(k) && v && TREE[v.crop])) : {});
     const edg = (st as { edge?: { on?: boolean; windbreak?: boolean; sat?: { date: string; by: Record<string, (number | null)[]> } | null } }).edge;
@@ -13025,7 +13046,7 @@ export default function Page() {
       frost: Object.fromEntries(Object.entries(frostDesigns).filter(([k]) => k.startsWith("a"))),
       edge: { on: edgeOn, windbreak, sat: edgeSat },
       soil_study: Object.fromEntries(Object.entries(soilStudy).filter(([k]) => k.startsWith("a") || k.startsWith("d:"))),
-      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, infra, field_removed: fieldRemoved, dams: { cfg: damCfg, res: damResSaved, mine: damMine }, crop_season: cropSeason,
+      power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, infra, field_removed: fieldRemoved, dams: { cfg: damCfg, res: damResSaved, mine: damMine }, crop_season: cropSeason, crop_cal: calEdit,
       zone_climate: zoneClim, climate_cfg: climCfg };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
@@ -13039,7 +13060,7 @@ export default function Page() {
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    infra, resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, fieldRemoved, damCfg, damRes, cropSeason, damMine, zoneClim, climCfg]);
+    infra, calEdit, resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, fieldRemoved, damCfg, damRes, cropSeason, damMine, zoneClim, climCfg]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);
@@ -14511,7 +14532,7 @@ export default function Page() {
               {L.map((cp) => {
                 const on = sel.includes(cp.key);
                 return <button key={cp.key} type="button" onClick={() => onToggle(cp.key)} aria-pressed={on}
-                  title={`Kc ${fmt(cp.kc, { maximumFractionDigits: 2 })}`}
+                  title={`Kc ${fmt(cp.kc, { maximumFractionDigits: 2 })} · ${calInfo(cp.key)}`}
                   className={"px-2.5 py-1 rounded-full border text-[11px] font-medium leading-none transition-colors " + (on
                     ? (dim ? "bg-brand/10 border-brand/30 text-brand-dark" : "bg-brand border-brand text-white shadow-sm")
                     : "bg-white border-black/10 text-sage-dark hover:border-brand/40 hover:text-brand-dark")}>
@@ -14720,6 +14741,7 @@ export default function Page() {
       <div>
         <div className="text-xs text-sage-dark">{fields.length > 1 ? t("Colture dell'azienda") : t("Colture")}</div>
         {cropChips(farmCrops, toggleFarmCrop)}
+        {calBox([...farmCrops, ...fields.flatMap((f) => cropsOfField(f).map((c) => c.key))])}
       </div>
     );
   }
@@ -17488,7 +17510,7 @@ export default function Page() {
               <div className="seg-item" data-active={infraTab === "build"} data-infra-tab="build" onClick={() => { setInfraTab("build"); stopMultiPick(); }}>{t("Edifici")}</div>
             </div>
             {infraTab === "build" && <InfraPanel st={infra} set={setInfra} rows={infraRows} items={infraItems} sel={infraSel} onSel={setInfraSel} onPlace={placeBuilding} onPlaceAll={placeAllBuildings}
-              auto={infraSize.auto} awc={({ sabbioso: 60, franco_sabbioso: 110, franco: 145, franco_limoso: 170, franco_argilloso: 160, argilloso: 150 } as Record<string, number>)[soilKey] ?? 145} at={siteCenter()} lang={lang} climFallback={siteClimateCached} cropName={(k) => t(cropOf(k).label)} cropList={CROP_LIST} t={t} fmt={fmt} tot={infraTot} />}
+              auto={infraSize.auto} cal={calAnn} info={calInfo} awc={({ sabbioso: 60, franco_sabbioso: 110, franco: 145, franco_limoso: 170, franco_argilloso: 160, argilloso: 150 } as Record<string, number>)[soilKey] ?? 145} at={siteCenter()} lang={lang} climFallback={siteClimateCached} cropName={(k) => t(cropOf(k).label)} cropList={CROP_LIST} t={t} fmt={fmt} tot={infraTot} />}
             {/* Livello Strade: linee disegnabili/importabili che i pivot rispettano */}
             <div className="bg-panel rounded-lg p-2" hidden={infraTab !== "roads"}>
               <div className="seg mb-2" data-road-mode>
@@ -17916,7 +17938,7 @@ export default function Page() {
               const c = pts.length ? [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length] : null;
               const anchor = active && G.has(active.id) ? active : fs.find((f) => f.parentId == null) ?? fs[0];
               return <ClimatePanel lat={c ? c[1] : null} lng={c ? c[0] : null} zoneName={anchor?.name} data={zoneClim} onData={setZoneClim}
-                cfg={climCfg} onCfg={setClimCfg} defaultCrop={(active && planOf(active)?.crop) || (active ? (fieldCrops[cropFKey(active)] ?? [])[0] : "") || cropKey} effPct={effPct} />;
+                cal={(k) => cropCal[k]} curve={(k) => ({ ...CLIMATE_CROPS[k], ...curveOf(k, calLat ?? 45, cropCal[k]?.days) })} info={calInfo} cfg={climCfg} onCfg={setClimCfg} defaultCrop={(active && planOf(active)?.crop) || (active ? (fieldCrops[cropFKey(active)] ?? [])[0] : "") || cropKey} effPct={effPct} />;
             })()}
           </section>
 

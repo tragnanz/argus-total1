@@ -43,7 +43,7 @@ export const CROP_INFRA: Record<string, CropInfra> = {
   avocado: C(10, "fresh", 90, 4, 0.06, 0.25, 40, 500),
   banano: C(35, "fresh", 300, 2, 0.2, 0.3, 40, 900),
   mango: C(12, "fresh", 60, 5, 0.06, 0.25, 40, 500),
-  ananas: C(60, "fresh", 200, 4, 0.2, 0.4, 30, 1200),
+  ananas: C(40, "fresh", 200, 4, 0.2, 0.4, 30, 1200),
   // cotone in bioccoli, arachidi in guscio, cacao, caffè, anacardi e datteri: magazzino asciutto; manioca, igname e palma da olio: tettoia
   cotone: C(2.5, "dry", 40, 0, 0.01, 0.1, 100, 350, undefined, 0.15),
   arachide: C(2, "grain", 30, 0, 0.01, 0.05, 100, 150, 3.5, 0.28),

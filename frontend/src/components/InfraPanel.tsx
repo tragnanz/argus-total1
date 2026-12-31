@@ -26,8 +26,8 @@ export function whyText(n: Need | undefined, t: T, fmt: Fmt): string {
   }
 }
 
-export default function InfraPanel({ awc, at, lang, climFallback, cropName, st, set, rows, items, sel, onSel, onPlace, onPlaceAll, auto, cropList, t, fmt, tot }: {
-  awc: number; at: [number, number] | null; lang: string; climFallback: () => Promise<YieldClim | null>; cropName: (k: string) => string; st: InfraState; set: (f: (s: InfraState) => InfraState) => void; rows: InfraRow[]; items: InfraItem[]; sel: string | null; onSel: (id: string | null) => void;
+export default function InfraPanel({ cal, info, awc, at, lang, climFallback, cropName, st, set, rows, items, sel, onSel, onPlace, onPlaceAll, auto, cropList, t, fmt, tot }: {
+  cal: Record<string, { sow: number; days: number }>; info: (k: string) => string; awc: number; at: [number, number] | null; lang: string; climFallback: () => Promise<YieldClim | null>; cropName: (k: string) => string; st: InfraState; set: (f: (s: InfraState) => InfraState) => void; rows: InfraRow[]; items: InfraItem[]; sel: string | null; onSel: (id: string | null) => void;
   onPlace: (id: string) => void; onPlaceAll: () => void; auto: { perm: number; seas: number; tract: number; clerks: number };
   cropList: { key: string; label: string }[]; t: T; fmt: Fmt; tot: { cov: number; yard: number; placed: number };
 }) {
@@ -54,13 +54,13 @@ export default function InfraPanel({ awc, at, lang, climFallback, cropName, st, 
         <div className="flex items-center gap-2 mt-2">
           <select className="field-input py-1 text-[12px] flex-1 min-w-0" value="" data-infra-addcrop onChange={(e) => { const k = e.target.value; if (k) set((s) => ({ ...s, add: [...new Set([...s.add, k])], crops: { ...s.crops, [k]: { ...s.crops[k], ha: s.crops[k]?.ha ?? 10 } } })); }}>
             <option value="">+ {t("Aggiungi coltura")}</option>
-            {groupCrops(cropList.filter((c) => !rows.some((r) => r.key === c.key))).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</optgroup>)}
+            {groupCrops(cropList.filter((c) => !rows.some((r) => r.key === c.key))).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)} · {info(c.key)}</option>)}</optgroup>)}
           </select>
         </div>
         {rows.length > 0 && <button className={"w-full mt-2 flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold border transition-colors " + (openY ? "bg-brand text-white border-brand" : "bg-white text-brand-darker border-brand/50 hover:bg-brand/10")} data-yield-open onClick={() => setOpenY(!openY)}>
           <span className="flex items-center gap-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21V9" /><path d="M12 13c-4 0-6-2-6-6 4 0 6 2 6 6Z" /><path d="M12 10c0-4 2-6 6-6 0 4-2 6-6 6Z" /><path d="M5 21h14" /></svg>{t("Resa per ettaro")}</span>
           <span className="text-[11px] font-normal">{t("senza e con irrigazione")} {openY ? "▾" : "▸"}</span></button>}
-        {openY && rows.length > 0 && <YieldPanel awc={awc} rows={rows} cfg={{ ...YIELD_DEF, ...st.yc }} set={(p) => set((s) => ({ ...s, yc: { ...YIELD_DEF, ...s.yc, ...p } }))} at={at} fallback={climFallback} lang={lang} t={t} fmt={fmt}
+        {openY && rows.length > 0 && <YieldPanel cal={cal} awc={awc} rows={rows} cfg={{ ...YIELD_DEF, ...st.yc }} set={(p) => set((s) => ({ ...s, yc: { ...YIELD_DEF, ...s.yc, ...p } }))} at={at} fallback={climFallback} lang={lang} t={t} fmt={fmt}
           onApply={(y, used) => set((s) => ({ ...s, yc: { ...YIELD_DEF, ...s.yc, used }, prm: { ...s.prm, fertPct: used.fert ? s.prm.fertPct || 40 : 0 },
             crops: Object.fromEntries([...new Set([...Object.keys(s.crops), ...Object.keys(y)])].map((k) => [k, y[k] != null ? { ...s.crops[k], y: y[k], cyc: used.irr && used.cyc[k] > 1 ? used.cyc[k] : undefined } : s.crops[k]])) }))} />}
         <label className="flex items-start gap-2 text-[11px] text-sage-dark mt-2"><input type="checkbox" className="mt-0.5" checked={!!st.all} data-infra-all onChange={(e) => set((s) => ({ ...s, all: e.target.checked }))} />{t("Conta anche i campi senza impianto")}</label>

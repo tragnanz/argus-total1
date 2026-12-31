@@ -6,8 +6,8 @@ import { countryAt, hasYield, yieldClimate, yieldCountries, yieldsFor, type Yiel
 type Fmt = (n: number, o?: Intl.NumberFormatOptions) => string;
 type T = (k: string, v?: Record<string, string | number>) => string;
 
-export default function YieldPanel({ awc, rows, cfg, set, at, fallback, onApply, lang, t, fmt }: {
-  awc: number; rows: { key: string; label: string; ha: number; y: number }[]; cfg: YieldCfg; set: (p: Partial<YieldCfg>) => void; at: [number, number] | null;
+export default function YieldPanel({ cal, awc, rows, cfg, set, at, fallback, onApply, lang, t, fmt }: {
+  cal: Record<string, { sow: number; days: number }>; awc: number; rows: { key: string; label: string; ha: number; y: number }[]; cfg: YieldCfg; set: (p: Partial<YieldCfg>) => void; at: [number, number] | null;
   fallback: () => Promise<YieldClim | null>; onApply: (y: Record<string, number>, used: NonNullable<YieldCfg["used"]>) => void; lang: string; t: T; fmt: Fmt;
 }) {
   const [clim, setClim] = useState<YieldClim | null>(null), [busy, setBusy] = useState(false), [open, setOpen] = useState<string | null>(null), [tick, setTick] = useState(0);
@@ -26,10 +26,10 @@ export default function YieldPanel({ awc, rows, cfg, set, at, fallback, onApply,
   const names = useMemo(() => { let d: Intl.DisplayNames | null = null; try { d = new Intl.DisplayNames([lang], { type: "region" }); } catch { /* sigla */ }
     const nm = (c: string) => { try { return d?.of(c) ?? c; } catch { return c; } };
     return [...new Set([...yieldCountries(), ...(cfg.auto ? [cfg.auto] : [])])].map((c) => [c, nm(c)] as const).sort((a, b) => a[1].localeCompare(b[1], lang)); }, [lang, cfg.auto]);
-  const Y = useMemo(() => (clim && at ? yieldsFor(rows.map((r) => r.key), clim, at[0], iso, cfg, awc) : []), [clim, spot, iso, awc, cfg.fert, cfg.two, cfg.lvl, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const Y = useMemo(() => (clim && at ? yieldsFor(rows.map((r) => r.key), clim, at[0], iso, cfg, awc, cal) : []), [clim, spot, iso, awc, cal, cfg.fert, cfg.two, cfg.lvl, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
   const v1 = (x: number) => fmt(x, { maximumFractionDigits: x < 20 ? 1 : 0 }), n0 = (x: number) => fmt(Math.round(x));
   const R = Y.map((y) => ({ ...y, row: rows.find((r) => r.key === y.key)! })), skip = rows.filter((r) => !hasYield(r.key));
-  const tot = (k: "dry" | "wet") => R.reduce((a, x) => a + x[k] * x.row.ha, 0), pick = (x: { dry: number; wet: number }) => (cfg.irr ? x.wet : x.dry);
+  const tot = (k: "dry" | "wet") => R.reduce((a, x) => a + x[k] * x.perY * x.row.ha, 0), r1 = (v: number) => (v >= 20 ? Math.round(v) : Math.round(v * 10) / 10), pick = (x: { dry: number; wet: number; perY: number }) => r1((cfg.irr ? x.wet : x.dry) * x.perY);
   const same = R.length > 0 && R.every((x) => Math.abs(x.row.y - pick(x)) < 0.06);
   const mon = (m: number) => { try { return new Date(2001, m, 1).toLocaleString(lang, { month: "long" }); } catch { return String(m + 1); } };
   const Sw = ({ on, label, k }: { on: boolean; label: string; k: "irr" | "fert" | "two" }) => (
@@ -55,13 +55,15 @@ export default function YieldPanel({ awc, rows, cfg, set, at, fallback, onApply,
           <tbody>{R.map((x) => { const up = (w: number) => { const p = x.dry > 0 ? Math.round((w / x.dry - 1) * 100) : 0; return p > 300 ? `×${v1(w / x.dry)}` : `+${p}%`; }, op = open === x.key; return [
             <tr key={x.key} className="border-t border-black/5 cursor-pointer" data-yield-row={x.key} onClick={() => setOpen(op ? null : x.key)}>
               <td className="py-1 text-brand-darker"><span className="text-sage-dark">{op ? "▾" : "▸"}</span> {x.row.label}{x.warn && <span className="text-amber-600" title={x.warn === "cold" ? t("Clima troppo freddo per questa coltura") : t("Inverno troppo caldo per questa coltura")}> ⚠</span>}</td>
-              <td className={td(!cfg.irr)} data-yield-dry>{v1(x.dry)}</td><td className={td(cfg.irr)} ><span data-yield-wet>{v1(x.wet)}</span>{x.cyc > 1 && <span className="block text-[9.5px] font-normal text-sage-dark leading-none whitespace-nowrap">2 × {v1(x.wet1)}</span>}</td>
+              <td className={td(!cfg.irr)} data-yield-dry>{v1(x.dry)}</td><td className={td(cfg.irr)} ><span data-yield-wet>{v1(x.wet)}</span>{(x.cyc > 1 || x.months > 12) && <span className="block text-[9.5px] font-normal text-sage-dark leading-none whitespace-nowrap">{x.cyc > 1 ? `2 × ${v1(x.wet1)}` : t("ogni {n} mesi", { n: x.months })}</span>}</td>
               <td className="px-1 text-right tabular-nums whitespace-nowrap text-brand-mid font-medium"><span data-yield-up>{up(x.wet1)}</span>{x.cyc > 1 && <span className="block text-[9.5px] font-normal text-sage-dark leading-none">{t("{p} l'anno", { p: up(x.wet) })}</span>}</td></tr>,
             op && <tr key={x.key + "d"}><td colSpan={4} className="pb-1.5"><div className="bg-panel rounded-lg px-2 py-1.5 text-[11px] text-sage-dark leading-snug space-y-0.5" data-yield-detail>
               <div>{t("La pioggia copre il {p}% del fabbisogno: mancano in media {m} mm.", { p: x.rainPct, m: n0(x.defMm) })}</div>
-              <div>{t("Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).")}</div>
+              {!x.local && <div>{t("Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).")}</div>}
               {x.worst != null && <div>{t("Senza irrigazione, nell'anno più secco: {y} t/ha.", { y: v1(x.worst) })}</div>}
-              {x.sow != null && <div>{t("Semina considerata: {m}, il mese più favorevole con la sola pioggia.", { m: mon(x.sow) })}</div>}
+              {x.months > 12 && <div>{t("Resa per raccolto, uno ogni {n} mesi: all'anno {a} t/ha senza irrigazione e {b} con.", { n: x.months, a: v1(x.dry * x.perY), b: v1(x.wet * x.perY) })}</div>}
+              {x.local && <div>{t("Tarata sul Benin: rese dell'ananas in asciutto rilevate nel Paese e prove irrigue in Ghana e Cina (da nessun aumento a +46%).")}</div>}
+              {x.sow != null && <div>{t("Semina considerata: {m} (si cambia nel calendario della coltura).", { m: mon(x.sow) })}</div>}
               {x.sow2 != null && <div>{t("Con l'irrigazione c'è posto per un secondo ciclo, da {m}.", { m: mon(x.sow2) })}</div>}
               <div>{x.src === "nat" ? t("Resa media rilevata nel Paese (FAOSTAT): {y} t/ha.", { y: v1(x.nat ?? 0) }) : x.src === "zone" ? t("Nel Paese il dato non c'è: uso la media dei Paesi con clima simile.") : t("Coltura non rilevata da FAOSTAT: valore tipico.")}</div>
               {x.sorghum && <div>{t("Per i cereali qui valgono sorgo e miglio.")}</div>}
@@ -69,7 +71,7 @@ export default function YieldPanel({ awc, rows, cfg, set, at, fallback, onApply,
             </div></td></tr>]; })}</tbody>
           <tfoot><tr className="border-t border-black/20 font-semibold text-brand-darker" data-yield-tot><td className="py-1">{t("t/anno")}</td><td className={td(!cfg.irr)}>{n0(tot("dry"))}</td><td className={td(cfg.irr)}>{n0(tot("wet"))}</td><td className="px-1 text-right tabular-nums text-brand-mid">+{n0(tot("wet") - tot("dry"))}</td></tr></tfoot>
         </table>
-        <button className="btn-primary w-full" disabled={same} data-yield-apply onClick={() => onApply(Object.fromEntries(R.map((x) => [x.key, pick(x)])), { irr: cfg.irr, fert: cfg.fert, lvl: cfg.lvl, iso, v: Object.fromEntries(R.map((x) => [x.key, [x.dry, x.wet]])), cyc: Object.fromEntries(R.map((x) => [x.key, x.cyc])) })}>
+        <button className="btn-primary w-full" disabled={same} data-yield-apply onClick={() => onApply(Object.fromEntries(R.map((x) => [x.key, pick(x)])), { irr: cfg.irr, fert: cfg.fert, lvl: cfg.lvl, iso, v: Object.fromEntries(R.map((x) => [x.key, [r1(x.dry * x.perY), r1(x.wet * x.perY)]])), cyc: Object.fromEntries(R.map((x) => [x.key, x.cyc])) })}>
           {same ? t("Rese in uso ✓") : cfg.irr ? t("Usa le rese con irrigazione") : t("Usa le rese senza irrigazione")}</button>
         {skip.length > 0 && <p className="text-[10.5px] text-sage-dark">{t("Senza proposta: {l}.", { l: skip.map((r) => r.label).join(", ") })}</p>}
       </>)}

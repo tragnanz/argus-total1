@@ -20,7 +20,7 @@ const CUM = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 const monthOfDoy = (d: number) => { for (let m = 0; m < 12; m++) if (d < CUM[m] + MD[m]) return m; return 11; };
 
 // Curve colturali FAO-56: durata delle fasi (iniziale, sviluppo, metà stagione, finale) e Kc ini/mid/end; radici in m
-type Curve = { label: string; sow: number; L: [number, number, number, number]; kc: [number, number, number]; root: number };
+export type Curve = { label: string; sow: number; L: [number, number, number, number]; kc: [number, number, number]; root: number };
 export const CLIMATE_CROPS: Record<string, Curve> = {
   mais: { label: "Mais", sow: 4, L: [30, 40, 50, 30], kc: [0.3, 1.2, 0.35], root: 1.0 },
   frumento: { label: "Frumento", sow: 11, L: [30, 140, 40, 30], kc: [0.4, 1.15, 0.3], root: 1.4 },
@@ -124,11 +124,12 @@ export async function fetchZoneClimate(lat: number, lng: number): Promise<ZoneCl
 }
 
 type Props = {
+  cal: (k: string) => { sow: number } | undefined; curve: (k: string) => Curve; info: (k: string) => string;
   lat: number | null; lng: number | null; zoneName?: string; data: ZoneClimate | null; onData: (d: ZoneClimate | null) => void;
   cfg: ClimateCfg; onCfg: (c: ClimateCfg) => void; defaultCrop: string; effPct: number;
 };
 
-export default function ClimatePanel({ lat, lng, zoneName, data, onData, cfg, onCfg, defaultCrop, effPct }: Props) {
+export default function ClimatePanel({ cal, curve, info, lat, lng, zoneName, data, onData, cfg, onCfg, defaultCrop, effPct }: Props) {
   const { t, fmt, lang } = useI18n();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -146,10 +147,10 @@ export default function ClimatePanel({ lat, lng, zoneName, data, onData, cfg, on
   }
 
   const cropK = climateCropOf(cfg.crop || defaultCrop);
-  const C = CLIMATE_CROPS[cropK];
+  const C = curve(cropK);
   const south = (lat ?? 0) < 0;
   const sowDef = C.L.reduce((a, b) => a + b, 0) >= 330 ? C.sow : ((C.sow - 1 + (south ? 6 : 0)) % 12) + 1;
-  const sow = cfg.sow && cfg.sow >= 1 && cfg.sow <= 12 ? cfg.sow : sowDef;
+  const sow = cfg.sow && cfg.sow >= 1 && cfg.sow <= 12 ? cfg.sow : cal(cropK)?.sow ?? sowDef;
 
   const calc = useMemo(() => {
     if (!data) return null;
@@ -295,7 +296,7 @@ export default function ClimatePanel({ lat, lng, zoneName, data, onData, cfg, on
         <div className="grid grid-cols-2 gap-2 mb-2">
           <label className="text-[11px] text-sage-dark">{t("Coltura")}
             <select className="field-input mt-0.5 py-1 text-sm" value={cropK} onChange={(e) => onCfg({ ...cfg, crop: e.target.value, root: undefined })} data-climate-crop>
-              {groupCrops(Object.entries(CLIMATE_CROPS).map(([key, c]) => ({ key, label: c.label }))).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</optgroup>)}
+              {groupCrops(Object.entries(CLIMATE_CROPS).map(([key, c]) => ({ key, label: c.label }))).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)} · {info(c.key)}</option>)}</optgroup>)}
             </select></label>
           <label className="text-[11px] text-sage-dark">{t("Semina o ripresa vegetativa")}
             <select className="field-input mt-0.5 py-1 text-sm" value={sow} onChange={(e) => onCfg({ ...cfg, sow: Number(e.target.value) })} data-climate-sow>
