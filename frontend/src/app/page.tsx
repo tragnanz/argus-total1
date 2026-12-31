@@ -42,7 +42,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.409";
+const REV = "v0.6.410";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -12276,7 +12276,7 @@ export default function Page() {
   // calendario delle colture: ciclo, semina e raccolta proposti dal clima del luogo e corretti a mano
   const calC = siteCenter(), calLat = calC ? Math.round(calC[0] * 2) / 2 : null;
   const cropCal = useMemo(() => {
-    const out: Record<string, CropCalInfo> = {}, lat = calLat ?? 45, cl = siteClimNow?.tmax?.length === 12 && siteClimNow?.eto_month_mm?.length === 12 ? siteClimNow : null;
+    const out: Record<string, CropCalInfo> = {}, lat = calLat ?? 45, cl = siteClimNow && [siteClimNow.tmax, siteClimNow.tmin, siteClimNow.eto_month_mm, siteClimNow.rain_month_mm].every((x) => Array.isArray(x) && x.length === 12 && x.every((v) => Number.isFinite(v))) ? siteClimNow : null;   // i dati salvati da versioni vecchie possono essere incompleti
     const S = cl ? Object.fromEntries(yieldsFor(CROP_LIST.map((c) => c.key).filter((k) => !isPerennial(k) && k !== "ananas" && k !== "canna"), cl, lat, "", { fert: true, two: false, lvl: "avg" }).map((y) => [y.key, y.sow != null && !y.warn ? y.sow + 1 : null])) : {};
     for (const c of CROP_LIST) out[c.key] = calendarOf(c.key, lat, S[c.key] ?? null, calEdit[c.key]);
     return out;
@@ -17510,7 +17510,7 @@ export default function Page() {
               <div className="seg-item" data-active={infraTab === "build"} data-infra-tab="build" onClick={() => { setInfraTab("build"); stopMultiPick(); }}>{t("Edifici")}</div>
             </div>
             {infraTab === "build" && <InfraPanel st={infra} set={setInfra} rows={infraRows} items={infraItems} sel={infraSel} onSel={setInfraSel} onPlace={placeBuilding} onPlaceAll={placeAllBuildings}
-              auto={infraSize.auto} cal={calAnn} info={calInfo} awc={({ sabbioso: 60, franco_sabbioso: 110, franco: 145, franco_limoso: 170, franco_argilloso: 160, argilloso: 150 } as Record<string, number>)[soilKey] ?? 145} at={siteCenter()} lang={lang} climFallback={siteClimateCached} cropName={(k) => t(cropOf(k).label)} cropList={CROP_LIST} t={t} fmt={fmt} tot={infraTot} />}
+              auto={infraSize.auto} cal={calAnn} info={calInfo} awc={({ sabbioso: 60, franco_sabbioso: 110, franco: 145, franco_limoso: 170, franco_argilloso: 160, argilloso: 150 } as Record<string, number>)[soilKey] ?? 145} at={siteCenter()} lang={lang} climFallback={async () => { const d = await siteClimateCached(); return d && [d.tmax, d.tmin, d.eto_month_mm, d.rain_month_mm].every((x) => Array.isArray(x) && x.length === 12) ? d : null; }} cropName={(k) => t(cropOf(k).label)} cropList={CROP_LIST} t={t} fmt={fmt} tot={infraTot} />}
             {/* Livello Strade: linee disegnabili/importabili che i pivot rispettano */}
             <div className="bg-panel rounded-lg p-2" hidden={infraTab !== "roads"}>
               <div className="seg mb-2" data-road-mode>
