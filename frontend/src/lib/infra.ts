@@ -44,11 +44,29 @@ export const CROP_INFRA: Record<string, CropInfra> = {
   banano: C(35, "fresh", 300, 2, 0.2, 0.3, 40, 900),
   mango: C(12, "fresh", 60, 5, 0.06, 0.25, 40, 500),
   ananas: C(60, "fresh", 200, 4, 0.2, 0.4, 30, 1200),
+  // cotone in bioccoli, arachidi in guscio, cacao, caffè, anacardi e datteri: magazzino asciutto; manioca, igname e palma da olio: tettoia
+  cotone: C(2.5, "dry", 40, 0, 0.01, 0.1, 100, 350, undefined, 0.15),
+  arachide: C(2, "grain", 30, 0, 0.01, 0.05, 100, 150, 3.5, 0.28),
+  girasole: C(2.5, "grain", 25, 0, 0.01, 0.01, 120, 250, 2.9, 0.4),
+  barbabietola: C(60, "none", 90, 0, 0.01, 0.01, 100, 500),
+  colza: C(3, "grain", 20, 0, 0.01, 0.01, 120, 400, 1.8, 0.65),
+  patata: C(30, "fresh", 45, 5, 0.04, 0.2, 50, 700),
+  cipolla: C(35, "fresh", 45, 5, 0.06, 0.4, 50, 500),
+  manioca: C(20, "shed", 120, 0, 0.04, 0.1, 60, 300),
+  igname: C(12, "shed", 60, 0, 0.08, 0.3, 60, 300),
+  melograno: C(18, "fresh", 45, 5, 0.08, 0.4, 25, 450),
+  fico: C(8, "fresh", 45, 2, 0.08, 0.5, 30, 350),
+  palma_dattero: C(8, "dry", 60, 0, 0.08, 0.25, 40, 500, undefined, 0.6),
+  anacardio: C(1, "dry", 60, 0, 0.02, 0.1, 60, 250, undefined, 0.5),
+  papaya: C(40, "fresh", 250, 2, 0.15, 0.3, 40, 900),
+  palma_olio: C(15, "shed", 300, 0, 0.08, 0.05, 80, 600),
+  cacao: C(0.7, "dry", 120, 0, 0.15, 0.2, 80, 300, undefined, 0.55),
+  caffe: C(1.2, "dry", 90, 0, 0.12, 0.5, 60, 500, undefined, 0.6),
   altro: C(10, "fresh", 60, 3, 0.08, 0.3, 40, 400),
 };
 export type BKind = "grain" | "hay" | "dry" | "shed" | "pack" | "cold" | "box" | "fert" | "chem" | "mach" | "shop" | "fuel" | "office" | "staff" | "gate" | "extra";
 export const B_LABEL: Record<BKind, string> = {
-  grain: "Magazzino granaglie", hay: "Fienile", dry: "Magazzino frutta secca", shed: "Tettoia di ricevimento", pack: "Centro di lavorazione e confezionamento",
+  grain: "Magazzino granaglie", hay: "Fienile", dry: "Magazzino prodotti secchi", shed: "Tettoia di ricevimento", pack: "Centro di lavorazione e confezionamento",
   cold: "Celle frigorifere", box: "Magazzino imballaggi", fert: "Magazzino concimi", chem: "Deposito fitofarmaci", mach: "Ricovero macchine", shop: "Officina e ricambi",
   fuel: "Deposito gasolio", office: "Uffici", staff: "Spogliatoi e mensa", gate: "Guardiania", extra: "Altro edificio" };
 export const B_COLOR: Record<BKind, string> = {

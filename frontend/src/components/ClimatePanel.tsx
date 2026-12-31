@@ -5,6 +5,7 @@
 import { useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import NumInput from "@/components/NumInput";
+import { groupCrops } from "@/lib/cropGroups";
 
 export type ZoneClimate = {
   lat: number; lng: number; y1: number; y2: number; years: number; fetched: string;
@@ -30,9 +31,18 @@ export const CLIMATE_CROPS: Record<string, Curve> = {
   cereali: { label: "Altri cereali", sow: 10, L: [30, 140, 40, 30], kc: [0.4, 1.15, 0.4], root: 1.2 },
   soia: { label: "Soia", sow: 4, L: [20, 30, 60, 25], kc: [0.4, 1.15, 0.5], root: 1.0 },
   medica: { label: "Erba medica", sow: 4, L: [10, 20, 160, 20], kc: [0.4, 1.15, 1.05], root: 1.5 },
+  cotone: { label: "Cotone", sow: 4, L: [30, 50, 60, 55], kc: [0.35, 1.15, 0.6], root: 1.2 },
+  arachide: { label: "Arachide", sow: 5, L: [25, 35, 45, 25], kc: [0.4, 1.15, 0.6], root: 0.8 },
+  girasole: { label: "Girasole", sow: 4, L: [25, 35, 45, 25], kc: [0.35, 1.1, 0.35], root: 1.2 },
+  barbabietola: { label: "Barbabietola da zucchero", sow: 3, L: [30, 45, 90, 15], kc: [0.35, 1.2, 0.7], root: 1 },
+  colza: { label: "Colza", sow: 10, L: [30, 120, 50, 30], kc: [0.35, 1.1, 0.35], root: 1.2 },
   pomodoro_ind: { label: "Pomodoro da industria", sow: 4, L: [30, 40, 45, 30], kc: [0.6, 1.15, 0.7], root: 1.0 },
   pomodoro_tav: { label: "Pomodoro da tavola", sow: 4, L: [30, 40, 45, 30], kc: [0.6, 1.2, 0.9], root: 1.0 },
-  ortive: { label: "Ortive", sow: 5, L: [30, 40, 45, 30], kc: [0.6, 1.15, 0.8], root: 0.8 },
+  patata: { label: "Patata", sow: 3, L: [25, 30, 45, 30], kc: [0.5, 1.15, 0.75], root: 0.5 },
+  cipolla: { label: "Cipolla", sow: 3, L: [15, 25, 70, 40], kc: [0.7, 1.05, 0.75], root: 0.5 },
+  manioca: { label: "Manioca", sow: 5, L: [20, 40, 90, 60], kc: [0.3, 0.8, 0.3], root: 0.8 },
+  igname: { label: "Igname", sow: 4, L: [30, 60, 90, 60], kc: [0.4, 1.1, 0.6], root: 0.8 },
+  ortive: { label: "Altre ortive", sow: 5, L: [30, 40, 45, 30], kc: [0.6, 1.15, 0.8], root: 0.8 },
   canna: { label: "Canna da zucchero", sow: 3, L: [30, 50, 180, 105], kc: [0.4, 1.25, 0.75], root: 1.2 },
   vite_vino: { label: "Vite da vino (spalliera)", sow: 4, L: [20, 50, 75, 60], kc: [0.3, 0.7, 0.45], root: 1.2 },
   vite_tavola: { label: "Vite da tavola (tendone)", sow: 4, L: [20, 50, 75, 60], kc: [0.3, 0.85, 0.45], root: 1.2 },
@@ -51,6 +61,14 @@ export const CLIMATE_CROPS: Record<string, Curve> = {
   susino: { label: "Susino", sow: 3, L: [20, 70, 120, 60], kc: [0.45, 0.9, 0.65], root: 1.0 },
   actinidia: { label: "Actinidia (kiwi)", sow: 4, L: [20, 70, 120, 60], kc: [0.4, 1.05, 1.05], root: 1.0 },
   agrumi: { label: "Agrumi", sow: 1, L: [60, 90, 120, 95], kc: [0.7, 0.65, 0.7], root: 1.0 },
+  melograno: { label: "Melograno", sow: 4, L: [20, 60, 100, 50], kc: [0.3, 1.05, 0.6], root: 1 },
+  fico: { label: "Fico", sow: 4, L: [20, 60, 100, 50], kc: [0.4, 0.85, 0.6], root: 1.2 },
+  palma_dattero: { label: "Palma da dattero", sow: 1, L: [60, 90, 120, 95], kc: [0.9, 0.95, 0.95], root: 1.8 },
+  anacardio: { label: "Anacardio", sow: 1, L: [60, 90, 120, 95], kc: [0.5, 0.9, 0.7], root: 1.8 },
+  papaya: { label: "Papaya", sow: 1, L: [60, 90, 120, 95], kc: [0.6, 1.05, 0.9], root: 0.7 },
+  palma_olio: { label: "Palma da olio", sow: 1, L: [60, 90, 120, 95], kc: [0.95, 1, 1], root: 1 },
+  cacao: { label: "Cacao", sow: 1, L: [60, 90, 120, 95], kc: [1, 1.05, 1.05], root: 0.9 },
+  caffe: { label: "Caffè", sow: 1, L: [60, 90, 120, 95], kc: [0.9, 0.95, 0.95], root: 1.2 },
   avocado: { label: "Avocado", sow: 1, L: [60, 90, 120, 95], kc: [0.6, 0.85, 0.75], root: 0.9 },
   ananas: { label: "Ananas", sow: 1, L: [30, 60, 245, 30], kc: [0.5, 0.3, 0.3], root: 0.4 },
   mango: { label: "Mango", sow: 1, L: [60, 90, 150, 65], kc: [0.6, 0.85, 0.7], root: 1.5 },
@@ -277,7 +295,7 @@ export default function ClimatePanel({ lat, lng, zoneName, data, onData, cfg, on
         <div className="grid grid-cols-2 gap-2 mb-2">
           <label className="text-[11px] text-sage-dark">{t("Coltura")}
             <select className="field-input mt-0.5 py-1 text-sm" value={cropK} onChange={(e) => onCfg({ ...cfg, crop: e.target.value, root: undefined })} data-climate-crop>
-              {Object.entries(CLIMATE_CROPS).map(([k, c]) => <option key={k} value={k}>{t(c.label)}</option>)}
+              {groupCrops(Object.entries(CLIMATE_CROPS).map(([key, c]) => ({ key, label: c.label }))).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</optgroup>)}
             </select></label>
           <label className="text-[11px] text-sage-dark">{t("Semina o ripresa vegetativa")}
             <select className="field-input mt-0.5 py-1 text-sm" value={sow} onChange={(e) => onCfg({ ...cfg, sow: Number(e.target.value) })} data-climate-sow>

@@ -2,6 +2,7 @@
 // Infrastrutture › Edifici: colture e superfici del progetto → metri quadrati di ogni edificio, da mettere sulla mappa.
 import { Fragment, useState } from "react";
 import NumInput from "@/components/NumInput";
+import { groupCrops } from "@/lib/cropGroups";
 import YieldPanel from "@/components/YieldPanel";
 import { YIELD_DEF, type YieldClim } from "@/lib/yields";
 import { B_COLOR, B_LABEL, CROP_INFRA, dims, kindOf, type Building, type InfraState, type Need } from "@/lib/infra";
@@ -53,7 +54,7 @@ export default function InfraPanel({ at, lang, climFallback, cropName, st, set, 
         <div className="flex items-center gap-2 mt-2">
           <select className="field-input py-1 text-[12px] flex-1 min-w-0" value="" data-infra-addcrop onChange={(e) => { const k = e.target.value; if (k) set((s) => ({ ...s, add: [...new Set([...s.add, k])], crops: { ...s.crops, [k]: { ...s.crops[k], ha: s.crops[k]?.ha ?? 10 } } })); }}>
             <option value="">+ {t("Aggiungi coltura")}</option>
-            {cropList.filter((c) => !rows.some((r) => r.key === c.key)).map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}
+            {groupCrops(cropList.filter((c) => !rows.some((r) => r.key === c.key))).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</optgroup>)}
           </select>
         </div>
         {rows.length > 0 && <button className={"w-full mt-2 flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold border transition-colors " + (openY ? "bg-brand text-white border-brand" : "bg-white text-brand-darker border-brand/50 hover:bg-brand/10")} data-yield-open onClick={() => setOpenY(!openY)}>

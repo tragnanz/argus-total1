@@ -6,6 +6,7 @@ import JSZip from "jszip";
 import type { MapHandle, PivotItem, PivotSel, CircleInfo } from "@/components/MapCanvas";
 import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
+import { groupCrops } from "@/lib/cropGroups";
 import ClimatePanel, { CLIMATE_CROPS, climateCropOf, type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import FieldPhotos from "@/components/FieldPhotos";
 import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, type DamEdit } from "@/components/DamSim";
@@ -38,7 +39,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.406";
+const REV = "v0.6.407";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -84,9 +85,20 @@ const CROP_LIST: { key: string; label: string; kc: number; tree?: boolean }[] = 
   { key: "sorgo", label: "Sorgo", kc: 1.05 },
   { key: "miglio", label: "Miglio", kc: 1 },
   { key: "cereali", label: "Altri cereali", kc: 1.15 },
+  // seminativi FAO-56 (girasole e colza 1,00–1,15)
+  { key: "cotone", label: "Cotone", kc: 1.15 },
+  { key: "arachide", label: "Arachide", kc: 1.15 },
+  { key: "girasole", label: "Girasole", kc: 1.1 },
+  { key: "barbabietola", label: "Barbabietola da zucchero", kc: 1.2 },
+  { key: "colza", label: "Colza", kc: 1.1 },
   { key: "pomodoro_ind", label: "Pomodoro da industria", kc: 1.15 },   // FAO-56: Kc mid 1,15
   { key: "pomodoro_tav", label: "Pomodoro da tavola", kc: 1.2 },       // FAO-56: 1,20 se allevato su sostegni
-  { key: "ortive", label: "Ortive", kc: 1.05 },
+  // patata e cipolla FAO-56; manioca primo anno FAO-56 (0,80; 1,10 il secondo); igname: stima, la FAO non la riporta
+  { key: "patata", label: "Patata", kc: 1.15 },
+  { key: "cipolla", label: "Cipolla", kc: 1.05 },
+  { key: "manioca", label: "Manioca", kc: 0.8 },
+  { key: "igname", label: "Igname", kc: 1.1 },
+  { key: "ortive", label: "Altre ortive", kc: 1.05 },
   { key: "vite_vino", label: "Vite da vino (spalliera)", kc: 0.7, tree: true },
   { key: "vite_tavola", label: "Vite da tavola (tendone)", kc: 0.85, tree: true },
   { key: "olivo", label: "Olivo tradizionale", kc: 0.7, tree: true },
@@ -104,8 +116,18 @@ const CROP_LIST: { key: string; label: string; kc: number; tree?: boolean }[] = 
   { key: "susino", label: "Susino", kc: 0.9, tree: true },
   { key: "actinidia", label: "Actinidia (kiwi)", kc: 1.05, tree: true },   // FAO-56: Kc mid 1,05
   { key: "agrumi", label: "Agrumi", kc: 0.65, tree: true },
+  // palma da dattero FAO-56; melograno da misure su piante adulte a goccia (Noory et al. 2021); fico: stima
+  { key: "melograno", label: "Melograno", kc: 1.05, tree: true },
+  { key: "fico", label: "Fico", kc: 0.85, tree: true },
+  { key: "palma_dattero", label: "Palma da dattero", kc: 0.95, tree: true },
   { key: "avocado", label: "Avocado", kc: 0.85, tree: true },              // FAO-56: Kc mid 0,85 senza inerbimento
   { key: "banano", label: "Banana", kc: 1.1, tree: true },                 // FAO-56: Kc mid 1,10 (primo anno)
+  // palma da olio, cacao e caffè FAO-56; anacardio 0,92 (Embrapa, nano irriguo a goccia); papaya fino a 1,05 (lisimetro, Posse et al. 2008)
+  { key: "anacardio", label: "Anacardio", kc: 0.9, tree: true },
+  { key: "papaya", label: "Papaya", kc: 1.05, tree: true },
+  { key: "palma_olio", label: "Palma da olio", kc: 1, tree: true },
+  { key: "cacao", label: "Cacao", kc: 1.05, tree: true },
+  { key: "caffe", label: "Caffè", kc: 0.95, tree: true },
   // tropicali: mango (letteratura 0,75–0,90 a metà stagione) e ananas (FAO-56: 0,30 con suolo nudo, fino a 0,5 inerbito)
   { key: "mango", label: "Mango", kc: 0.85, tree: true },
   { key: "ananas", label: "Ananas", kc: 0.3, tree: true },
@@ -134,6 +156,14 @@ const TREE: Record<string, TreeSpec> = {
   susino: { row: 4.5, plant: 2.5, lines: 1, emSp: 0.75, emQ: 2 },
   agrumi: { row: 5, plant: 3, lines: 2, emSp: 0.8, emQ: 2 },
   mango: { row: 8, plant: 5, lines: 2, emSp: 1, emQ: 4 },
+  melograno: { row: 5, plant: 3.5, lines: 2, emSp: 0.75, emQ: 2 },
+  fico: { row: 6, plant: 5, lines: 2, emSp: 1, emQ: 2 },
+  palma_dattero: { row: 9, plant: 9, lines: 2, emSp: 1, emQ: 4 },
+  anacardio: { row: 8, plant: 6, lines: 2, emSp: 1, emQ: 4 },
+  papaya: { row: 3, plant: 2, lines: 1, emSp: 0.5, emQ: 2 },
+  palma_olio: { row: 7.8, plant: 9, lines: 2, emSp: 1, emQ: 4 },   // 143 palme/ha
+  cacao: { row: 3, plant: 3, lines: 1, emSp: 0.6, emQ: 2 },
+  caffe: { row: 3, plant: 1, lines: 1, emSp: 0.5, emQ: 2 },
   // actinidia a pergola; avocado a sesto medio; banano ≈ 1.700 piante/ha
   actinidia: { row: 5, plant: 3, lines: 2, emSp: 0.6, emQ: 2 },
   avocado: { row: 6, plant: 5, lines: 2, emSp: 0.75, emQ: 2 },
@@ -147,7 +177,8 @@ type TreeGroup = "vite" | "uvatavola" | "olivo" | "superint" | "guscio" | "frutt
 const TREE_GROUP: Record<string, TreeGroup> = {
   vite_vino: "vite", vite_tavola: "uvatavola", olivo: "olivo", olivo_int: "olivo", olivo_sint: "superint",
   mandorlo: "guscio", nocciolo: "guscio", noce: "guscio", pistacchio: "guscio",
-  melo: "frutta", pero: "frutta", pesco: "frutta", albicocco: "frutta", ciliegio: "frutta", susino: "frutta", agrumi: "frutta", mango: "frutta", ananas: "frutta", actinidia: "frutta", avocado: "frutta", banano: "frutta" };
+  melo: "frutta", pero: "frutta", pesco: "frutta", albicocco: "frutta", ciliegio: "frutta", susino: "frutta", agrumi: "frutta", mango: "frutta", ananas: "frutta", actinidia: "frutta", avocado: "frutta", banano: "frutta",
+  melograno: "frutta", fico: "frutta", palma_dattero: "frutta", anacardio: "frutta", papaya: "frutta", palma_olio: "frutta", cacao: "frutta", caffe: "frutta" };
 type HarvestRule = { L: number; W: number; HL: number };
 const HARVEST: Record<TreeGroup, { def: "man" | "mec"; man: HarvestRule; mec: HarvestRule | null }> = {
   vite: { def: "mec", man: { L: 120, W: 5, HL: 6 }, mec: { L: 300, W: 6, HL: 8 } },
@@ -167,6 +198,7 @@ const POLLIN: Record<string, { txt: string; every: number }> = {
   albicocco: { txt: "Verifica l'autofertilità della varietà: se non è autofertile, un filare di varietà intercompatibile ogni 3–4.", every: 4 },
   pistacchio: { txt: "Pianta dioica: un maschio ogni 8–10 femmine, distribuiti in modo uniforme e meglio sul lato sopravvento.", every: 9 },
   actinidia: { txt: "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.", every: 7 },
+  palma_dattero: { txt: "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.", every: 40 },
   avocado: { txt: "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.", every: 9 },
   nocciolo: { txt: "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.", every: 9 },
   noce: { txt: "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.", every: 9 },
@@ -253,6 +285,7 @@ const SOIL_ROWS: { k: string; label: string; dig: number; cls?: (v: number) => [
 const SEED: Record<string, { base: number; unit: string; dir: 1 | -1 }> = {
   mais: { base: 8.0, unit: "semi/m²", dir: 1 }, cereali: { base: 400, unit: "semi/m²", dir: -1 }, medica: { base: 30, unit: "kg/ha", dir: -1 },
   frumento: { base: 400, unit: "semi/m²", dir: -1 }, orzo: { base: 350, unit: "semi/m²", dir: -1 }, sorgo: { base: 25, unit: "semi/m²", dir: 1 },
+  girasole: { base: 6.5, unit: "semi/m²", dir: 1 },
   soia: { base: 40, unit: "semi/m²", dir: -1 },
 };
 const SOIL_UNIT: Record<string, string> = { "g/kg": " g/kg", ppm: " ppm", "cmol(+)/kg": " cmol/kg", "%": " %", cm: " cm", "": "" };
@@ -4054,7 +4087,9 @@ export default function Page() {
     const kc = effSettings(f).kc;
     const farm = farmCrops.map(cropOf).sort((a, b) => b.kc - a.kc);
     if (!kc || farm.some((c) => Math.abs(kc - c.kc) < 1e-6) || Math.abs(kc - DEFAULT_KC) < 1e-6) return farm;
-    return [CROP_LIST.find((c) => Math.abs(c.kc - kc) < 1e-6) ?? { key: "altro", label: "Altro", kc }];
+    // solo le colture storiche: quelle aggiunte dopo hanno sempre la chiave salvata
+    const OLD = ["canna", "mais", "medica", "soia", "ortive", "vite_vino", "vite_tavola", "mandorlo", "noce", "melo", "agrumi", "ananas"];
+    return [CROP_LIST.find((c) => OLD.includes(c.key) && Math.abs(c.kc - kc) < 1e-6) ?? { key: "altro", label: "Altro", kc }];
   };
   const cropsOf = (fs: Field[]) => {
     const out = [...new Map(fs.flatMap((f) => cropsOfField(f)).map((c) => [c.key, c] as const)).values()];
@@ -11753,7 +11788,7 @@ export default function Page() {
           <div className="grid grid-cols-2 gap-2">
             <label className="text-[11px] text-sage-dark col-span-2">{t("Coltura")}
               <select className="field-input mt-0.5 px-2 py-1.5 text-sm" value={damCfg.crop || cropKey} onChange={(e) => setDamCfg((c) => ({ ...c, crop: e.target.value }))} data-dam-crop>
-                {CROP_LIST.map((c) => <option key={c.key} value={c.key}>{t(c.label)} (Kc {fmt(c.kc, { maximumFractionDigits: 2 })})</option>)}
+                {groupCrops(CROP_LIST).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)} (Kc {fmt(c.kc, { maximumFractionDigits: 2 })})</option>)}</optgroup>)}
               </select></label>
             <label className="text-[11px] text-sage-dark">{t("Ettari da irrigare")}
               <NumInput type="number" min={0} max={100000} step={1} value={damCfg.ha > 0 ? damCfg.ha : Math.round(fHa * 10) / 10} data-dam-ha
@@ -12197,7 +12232,7 @@ export default function Page() {
           <p className="text-[11px] text-sage-dark leading-snug text-justify">{t("Disegna dentro «{f}» un campo per un'altra coltura, per esempio agrumi dove hai tolto dei pivot: diventa un campo a sé con la sua coltura e i suoi filari, e il resto del campo lo tiene come area esclusa così i pivot lo evitano.", { f: active.name })}</p>
           <div className="flex gap-2">
             <select className="field-input py-1.5 text-sm flex-1" value={newCrop} onChange={(e) => setNewCrop(e.target.value)} data-geo-newfield-crop>
-              {CROP_LIST.filter((c) => c.key !== "altro").map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}
+              {groupCrops(CROP_LIST.filter((c) => c.key !== "altro")).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</optgroup>)}
             </select>
             <button className="btn-primary shrink-0" onClick={() => {
               const f = active; const c = cropOf(newCrop);
@@ -12231,7 +12266,8 @@ export default function Page() {
       </div>);
   }
   // Consumo d'acqua della coltura del campo: giorno, settimana e stagione dal clima del sito (ET₀ × Kc − pioggia utile) / efficienza
-  const SEASON_LEN: Record<string, number> = { canna: 12, mais: 5, medica: 8, cereali: 5, frumento: 5, orzo: 5, riso: 5, sorgo: 4, miglio: 4, pomodoro_ind: 5, pomodoro_tav: 5, soia: 4, ortive: 4, nocciolo: 6, noce: 6, melo: 6, mango: 6, ananas: 12, avocado: 12, banano: 12 };
+  const SEASON_LEN: Record<string, number> = { canna: 12, mais: 5, medica: 8, cereali: 5, frumento: 5, orzo: 5, riso: 5, sorgo: 4, miglio: 4, pomodoro_ind: 5, pomodoro_tav: 5, soia: 4, ortive: 4, nocciolo: 6, noce: 6, melo: 6, mango: 6, ananas: 12, avocado: 12, banano: 12,
+    cotone: 6, arachide: 4, girasole: 4, barbabietola: 6, colza: 7, patata: 4, cipolla: 5, manioca: 7, igname: 8, palma_dattero: 12, anacardio: 12, papaya: 12, palma_olio: 12, cacao: 12, caffe: 12 };
   const [cropSeason, setCropSeason] = useState<Record<string, { s: number; n: number }>>({});
   const siteClimMonthly = () => (siteClimNow?.eto_month_mm?.length === 12 ? siteClimNow : null) ?? (fields.map((x) => (x.lay as { climate?: { eto_month_mm?: number[]; rain_month_mm?: number[] } } | null | undefined)?.climate)
     .find((x) => x && x.eto_month_mm?.length === 12 && x.rain_month_mm?.length === 12) as { eto_month_mm: number[]; rain_month_mm: number[]; source?: string } | undefined) ?? null;
@@ -12381,8 +12417,7 @@ export default function Page() {
         <label className="text-[11px] text-sage-dark block">{t("Coltura")}
           <select className="field-input mt-0.5 py-1 text-sm" value={cur} onChange={(e) => pick(e.target.value)} data-field-crop>
             <option value="">{t("Come l'azienda")}</option>
-            <optgroup label={t("Seminativi")}>{CROP_LIST.filter((c) => !c.tree).map((c) => <option key={c.key} value={c.key}>{t(c.label)} · Kc {fmt(c.kc, { maximumFractionDigits: 2 })}</option>)}</optgroup>
-            <optgroup label={t("Vigneti e frutteti")}>{CROP_LIST.filter((c) => c.tree).map((c) => <option key={c.key} value={c.key}>{t(c.label)} · Kc {fmt(c.kc, { maximumFractionDigits: 2 })}</option>)}</optgroup>
+            {groupCrops(CROP_LIST).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)} · Kc {fmt(c.kc, { maximumFractionDigits: 2 })}</option>)}</optgroup>)}
           </select></label>
         {(() => { const ck = cur || cropsOfField(active).reduce((b, x) => (!b || x.kc > cropOf(b).kc ? x.key : b), ""); return ck ? renderWaterUse(active, ck, R && pl ? R.plantedHa : Math.max(0, polyAreaM2(active.geom.coordinates) / 10000 - fieldLakeHa(active))) : null; })()}
         {pl && R ? (<>
@@ -14469,11 +14504,11 @@ export default function Page() {
   function cropChips(sel: string[], onToggle: (k: string) => void, dim = false) {
     return (
       <div className="mt-1.5 space-y-1.5">
-        {[false, true].map((tree) => (
-          <div key={String(tree)}>
-            <p className="text-[10px] uppercase tracking-wide text-sage-dark mb-1">{tree ? t("Vigneti e frutteti (goccia)") : t("Seminativi")}</p>
+        {groupCrops(CROP_LIST).map(([g, L]) => (
+          <div key={g}>
+            <p className="text-[10px] uppercase tracking-wide text-sage-dark mb-1">{g === "Vigneti e frutteti" ? t("Vigneti e frutteti (goccia)") : t(g)}</p>
             <div className="flex flex-wrap gap-1.5">
-              {CROP_LIST.filter((cp) => !!cp.tree === tree).map((cp) => {
+              {L.map((cp) => {
                 const on = sel.includes(cp.key);
                 return <button key={cp.key} type="button" onClick={() => onToggle(cp.key)} aria-pressed={on}
                   title={`Kc ${fmt(cp.kc, { maximumFractionDigits: 2 })}`}
