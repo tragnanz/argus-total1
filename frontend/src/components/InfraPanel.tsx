@@ -2,11 +2,13 @@
 // Infrastrutture › Edifici: colture e superfici del progetto → metri quadrati di ogni edificio, da mettere sulla mappa.
 import { Fragment, useState } from "react";
 import NumInput from "@/components/NumInput";
+import YieldPanel from "@/components/YieldPanel";
+import { YIELD_DEF, type YieldClim } from "@/lib/yields";
 import { B_COLOR, B_LABEL, CROP_INFRA, dims, kindOf, type Building, type InfraState, type Need } from "@/lib/infra";
 
 type Fmt = (n: number, o?: Intl.NumberFormatOptions) => string;
 type T = (k: string, v?: Record<string, string | number>) => string;
-export type InfraRow = { key: string; label: string; ha: number; y: number; days: number; keep: number; auto: number; prod: number };
+export type InfraRow = { key: string; label: string; ha: number; y: number; days: number; keep: number; cyc?: number; auto: number; prod: number };
 export type InfraItem = { id: string; b: Building; need?: Need; w: number; l: number; under: string[] };
 
 export function whyText(n: Need | undefined, t: T, fmt: Fmt): string {
@@ -23,12 +25,12 @@ export function whyText(n: Need | undefined, t: T, fmt: Fmt): string {
   }
 }
 
-export default function InfraPanel({ cropName, st, set, rows, items, sel, onSel, onPlace, onPlaceAll, auto, cropList, t, fmt, tot }: {
-  cropName: (k: string) => string; st: InfraState; set: (f: (s: InfraState) => InfraState) => void; rows: InfraRow[]; items: InfraItem[]; sel: string | null; onSel: (id: string | null) => void;
+export default function InfraPanel({ at, lang, climFallback, cropName, st, set, rows, items, sel, onSel, onPlace, onPlaceAll, auto, cropList, t, fmt, tot }: {
+  at: [number, number] | null; lang: string; climFallback: () => Promise<YieldClim | null>; cropName: (k: string) => string; st: InfraState; set: (f: (s: InfraState) => InfraState) => void; rows: InfraRow[]; items: InfraItem[]; sel: string | null; onSel: (id: string | null) => void;
   onPlace: (id: string) => void; onPlaceAll: () => void; auto: { perm: number; seas: number; tract: number; clerks: number };
   cropList: { key: string; label: string }[]; t: T; fmt: Fmt; tot: { cov: number; yard: number; placed: number };
 }) {
-  const [openP, setOpenP] = useState(false), [openC, setOpenC] = useState<string | null>(null);
+  const [openY, setOpenY] = useState(false), [openP, setOpenP] = useState(false), [openC, setOpenC] = useState<string | null>(null);
   const n0 = (v: number) => fmt(Math.round(v)), n1 = (v: number) => fmt(v, { maximumFractionDigits: 1 });
   const setCrop = (k: string, p: Record<string, number | undefined>) => set((s) => ({ ...s, crops: { ...s.crops, [k]: { ...s.crops[k], ...p } } }));
   const setB = (id: string, p: Partial<Building>) => set((s) => ({ ...s, b: { ...s.b, [id]: { ...s.b[id], ...p } } }));
@@ -54,6 +56,12 @@ export default function InfraPanel({ cropName, st, set, rows, items, sel, onSel,
             {cropList.filter((c) => !rows.some((r) => r.key === c.key)).map((c) => <option key={c.key} value={c.key}>{t(c.label)}</option>)}
           </select>
         </div>
+        {rows.length > 0 && <button className={"w-full mt-2 flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold border transition-colors " + (openY ? "bg-brand text-white border-brand" : "bg-white text-brand-darker border-brand/50 hover:bg-brand/10")} data-yield-open onClick={() => setOpenY(!openY)}>
+          <span className="flex items-center gap-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21V9" /><path d="M12 13c-4 0-6-2-6-6 4 0 6 2 6 6Z" /><path d="M12 10c0-4 2-6 6-6 0 4-2 6-6 6Z" /><path d="M5 21h14" /></svg>{t("Resa per ettaro")}</span>
+          <span className="text-[11px] font-normal">{t("senza e con irrigazione")} {openY ? "▾" : "▸"}</span></button>}
+        {openY && rows.length > 0 && <YieldPanel rows={rows} cfg={{ ...YIELD_DEF, ...st.yc }} set={(p) => set((s) => ({ ...s, yc: { ...YIELD_DEF, ...s.yc, ...p } }))} at={at} fallback={climFallback} lang={lang} t={t} fmt={fmt}
+          onApply={(y, used) => set((s) => ({ ...s, yc: { ...YIELD_DEF, ...s.yc, used }, prm: { ...s.prm, fertPct: used.fert ? s.prm.fertPct || 40 : 0 },
+            crops: Object.fromEntries([...new Set([...Object.keys(s.crops), ...Object.keys(y)])].map((k) => [k, y[k] != null ? { ...s.crops[k], y: y[k], cyc: used.irr && used.cyc[k] > 1 ? used.cyc[k] : undefined } : s.crops[k]])) }))} />}
         <label className="flex items-start gap-2 text-[11px] text-sage-dark mt-2"><input type="checkbox" className="mt-0.5" checked={!!st.all} data-infra-all onChange={(e) => set((s) => ({ ...s, all: e.target.checked }))} />{t("Conta anche i campi senza impianto")}</label>
         <p className="text-[10px] text-sage-dark mt-1 leading-snug">{t("Se un campo ha più colture la superficie è divisa in parti uguali. Ettari e rese si correggono a mano.")}</p>
       </div>
@@ -71,7 +79,7 @@ export default function InfraPanel({ cropName, st, set, rows, items, sel, onSel,
             {num(t("Trattori"), auto.tract, (x) => prm({ tract: x }), "tract", st.prm.tract != null)}
             {num(t("Impiegati in ufficio"), auto.clerks, (x) => prm({ clerks: x }), "clerks", st.prm.clerks != null)}
           </div>
-          <button className="btn-ghost w-full text-[11px]" onClick={() => set((s) => ({ ...s, crops: Object.fromEntries(Object.entries(s.crops).filter(([k]) => s.add.includes(k)).map(([k, v]) => [k, { ha: v.ha }])), prm: { keepPct: 100, bag: s.prm.bag, proc: s.prm.proc, peak: 1.5, fertPct: 40 } }))}>{t("Torna ai valori consigliati")}</button>
+          <button className="btn-ghost w-full text-[11px]" onClick={() => set((s) => ({ ...s, yc: s.yc && { ...s.yc, used: undefined }, crops: Object.fromEntries(Object.entries(s.crops).filter(([k]) => s.add.includes(k)).map(([k, v]) => [k, { ha: v.ha }])), prm: { keepPct: 100, bag: s.prm.bag, proc: s.prm.proc, peak: 1.5, fertPct: 40 } }))}>{t("Torna ai valori consigliati")}</button>
         </div>)}
       </div>
 
@@ -126,7 +134,7 @@ export default function InfraPanel({ cropName, st, set, rows, items, sel, onSel,
     return (<>
       <tr><td className="py-0.5 pr-1"><button className={"text-left text-brand-darker " + (fresh ? "" : "cursor-default")} onClick={() => fresh && setOpenC(openC === r.key ? null : r.key)}>{fresh ? (openC === r.key ? "▾ " : "▸ ") : ""}{r.label}</button></td>
         <td><NumInput type="number" min={0} value={Math.round(r.ha * 10) / 10} onChange={(e) => setCrop(r.key, { ha: val(e) })} className={fld + " w-16" + (own.ha != null ? " font-semibold" : "")} data-infra-ha={r.key} /></td>
-        <td><NumInput type="number" min={0} value={r.y} onChange={(e) => setCrop(r.key, { y: val(e) })} className={fld + " w-12" + (own.y != null ? " font-semibold" : "")} data-infra-y={r.key} /></td>
+        <td><NumInput type="number" min={0} value={r.y} onChange={(e) => setCrop(r.key, { y: val(e), cyc: undefined })} className={fld + " w-12" + (own.y != null ? " font-semibold" : "")} data-infra-y={r.key} /></td>
         <td className="text-right text-brand-darker font-medium">{n0(r.prod)}</td>
         <td className="text-right pl-1">{st.add.includes(r.key) && !r.auto ? <button className="text-danger" title={t("Rimuovi")} onClick={() => set((s) => { const cr = { ...s.crops }; delete cr[r.key]; return { ...s, add: s.add.filter((k) => k !== r.key), crops: cr }; })}>✕</button>
           : own.ha != null && <button className="text-brand-mid" title={t("Torna ai valori consigliati")} onClick={() => setCrop(r.key, { ha: undefined })}>↺</button>}</td></tr>

@@ -38,7 +38,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.403";
+const REV = "v0.6.404";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -8552,6 +8552,13 @@ export default function Page() {
             ch.push({ title: tx("Edifici e centro aziendale"), blocks: [
               { p: tx("Gli edifici sono dimensionati di massima sulle colture, sulle superfici e sulle rese del progetto; le misure vanno verificate con le norme locali e con il progettista delle strutture.") },
               { table: { header: [tx("Coltura"), "ha", "t/ha", tx("t/anno")], rows: [...infraRows.map((r) => [tx(cropOf(r.key).label), n1(r.ha), n1(r.y), n0(r.prod)]), [tx("Totale"), n1(infraRows.reduce((a, r) => a + r.ha, 0)), "", n0(infraRows.reduce((a, r) => a + r.prod, 0))]] } },
+              ...(() => {   // confronto delle rese senza e con irrigazione, se sono state usate le proposte
+                const u = infra.yc?.used, L = u ? infraRows.filter((r) => u.v?.[r.key]) : []; if (!u || !L.length) return [];
+                let nm = u.iso || "—"; if (u.iso) try { nm = new Intl.DisplayNames([lang], { type: "region" }).of(u.iso) ?? u.iso; } catch { /* sigla */ }
+                const s = (i: 0 | 1) => L.reduce((a, r) => a + r.ha * u.v[r.key][i], 0);
+                return [{ p: tx("Rese stimate per il luogo del progetto ({c}), {f}, a partire dalle medie nazionali FAOSTAT, dal clima degli ultimi dieci anni e dal metodo FAO di risposta della resa all'acqua; valori indicativi, per un raccolto l'anno se non è indicato altrimenti.", { c: nm, f: u.fert ? tx("con concimi") : tx("senza concimi") }) },
+                  { table: { header: [tx("Coltura"), "ha", `${tx("Senza irrigazione")} (t/ha)`, `${tx("Con irrigazione")} (t/ha)`, `${tx("Aumento")} (${tx("t/anno")})`], rows: [...L.map((r) => [tx(cropOf(r.key).label), n1(r.ha), n1(u.v[r.key][0]), n1(u.v[r.key][1]) + ((u.cyc?.[r.key] ?? 1) > 1 ? ` · ${tx("2 raccolti")}` : ""), n0(r.ha * (u.v[r.key][1] - u.v[r.key][0]))]), [tx("Totale"), n1(L.reduce((a, r) => a + r.ha, 0)), "", "", n0(s(1) - s(0))]] } }];
+              })(),
               { table: { header: [tx("Edificio"), tx("Colture"), tx("Dimensionamento"), "m × m", "m²"], widths: [27, 21, 28, 13, 11], rows: [...BD.map((x) => [kindOf(x.id) === "extra" && x.b.name ? x.b.name : tx(B_LABEL[kindOf(x.id)]), x.need?.crops.map((k) => tx(cropOf(k).label)).join(", ") ?? "", whyText(x.need, tx, (v) => (v < 10 ? n1(v) : n0(v))), `${n0(x.w)} × ${n0(x.l)}`, n0(x.w * x.l)]), [tx("Totale"), "", "", "", n0(cov)]] } },
               { p: tx("Con piazzali e aree di manovra l'area da riservare è di circa {a} ha.", { a: n1((infraTot.cov + infraTot.yard) / 1e4) }) }] });
           }
@@ -11228,7 +11235,7 @@ export default function Page() {
     return keys.map((key) => {
       const d = CROP_INFRA[key] ?? CROP_INFRA.altro, o = infra.crops[key] ?? {}, auto = infraAuto.get(key) ?? 0;
       const ha = o.ha ?? auto, y = o.y ?? d.y;
-      return { key, label: t(cropOf(key).label), ha, y, days: o.days ?? d.days, keep: o.keep ?? d.keep, auto, prod: ha * y };
+      return { key, label: t(cropOf(key).label), ha, y, days: o.days ?? d.days, keep: o.keep ?? d.keep, cyc: o.cyc, auto, prod: ha * y };
     }).filter((r) => r.ha > 0.05 || infra.add.includes(r.key) || infra.crops[r.key]?.ha != null).sort((a, b) => b.auto - a.auto);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [infraAuto, infra.add, infra.crops, lang]);
@@ -17426,7 +17433,7 @@ export default function Page() {
               <div className="seg-item" data-active={infraTab === "build"} data-infra-tab="build" onClick={() => { setInfraTab("build"); stopMultiPick(); }}>{t("Edifici")}</div>
             </div>
             {infraTab === "build" && <InfraPanel st={infra} set={setInfra} rows={infraRows} items={infraItems} sel={infraSel} onSel={setInfraSel} onPlace={placeBuilding} onPlaceAll={placeAllBuildings}
-              auto={infraSize.auto} cropName={(k) => t(cropOf(k).label)} cropList={CROP_LIST} t={t} fmt={fmt} tot={infraTot} />}
+              auto={infraSize.auto} at={siteCenter()} lang={lang} climFallback={siteClimateCached} cropName={(k) => t(cropOf(k).label)} cropList={CROP_LIST} t={t} fmt={fmt} tot={infraTot} />}
             {/* Livello Strade: linee disegnabili/importabili che i pivot rispettano */}
             <div className="bg-panel rounded-lg p-2" hidden={infraTab !== "roads"}>
               <div className="seg mb-2" data-road-mode>

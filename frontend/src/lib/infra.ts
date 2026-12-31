@@ -4,6 +4,7 @@
 //    con corsie il magazzino d'esempio FAO da 1.000 t di mais è di 578 m² (0,58 m²/t) → coefficiente 1,6 sulla pila
 //  · celle: capacità lorda ~0,25 t/m³ (bins impilati), altezza utile 6 m
 //  · area del centro: ingombro della disposizione con 15 m fra gli edifici; deposito gasolio ad almeno 15 m dagli altri edifici (FAO)
+import type { YieldCfg } from "@/lib/yields";
 export type StoreKind = "grain" | "hay" | "fresh" | "dry" | "shed" | "none";
 export type CropInfra = { y: number; store: StoreKind; days: number; keep: number; sv?: number; dens?: number; perm: number; seas: number; haTr: number; fert: number };
 const C = (y: number, store: StoreKind, days: number, keep: number, perm: number, seas: number, haTr: number, fert: number, sv?: number, dens?: number): CropInfra => ({ y, store, days, keep, perm, seas, haTr, fert, sv, dens });
@@ -46,9 +47,9 @@ export const B_COLOR: Record<BKind, string> = {
 // proc = lavorazione e confezionamento in azienda (di base no: il fresco si raccoglie, si raffredda e si carica)
 export type InfraPrm = { proc?: boolean; keepPct: number; bag: boolean; peak: number; fertPct: number; perm?: number; seas?: number; tract?: number; clerks?: number };
 export const PRM_DEF: InfraPrm = { keepPct: 100, bag: false, peak: 1.5, fertPct: 40 };
-export type CropRow = { key: string; ha: number; y: number; days: number; keep: number };
+export type CropRow = { key: string; ha: number; y: number; days: number; keep: number; cyc?: number };   // cyc: raccolti l'anno (y è la resa di tutto l'anno)
 export type Building = { off?: boolean; w?: number; l?: number; lat?: number; lng?: number; az?: number; name?: string };
-export type InfraState = { all?: boolean; crops: Record<string, Partial<Omit<CropRow, "key">>>; add: string[]; prm: InfraPrm; az: number; b: Record<string, Building> };
+export type InfraState = { yc?: YieldCfg; all?: boolean; crops: Record<string, Partial<Omit<CropRow, "key">>>; add: string[]; prm: InfraPrm; az: number; b: Record<string, Building> };
 export const INFRA_DEF: InfraState = { crops: {}, add: [], prm: PRM_DEF, az: 0, b: {} };
 export const kindOf = (id: string): BKind => (id.startsWith("extra") ? "extra" : (id as BKind));
 
@@ -64,7 +65,7 @@ export function dims(m2: number): { w: number; l: number } {
 }
 
 export function sizeInfra(rows: CropRow[], p: InfraPrm) {
-  const R = rows.filter((r) => r.ha > 0).map((r) => ({ ...r, c: CROP_INFRA[r.key] ?? CROP_INFRA.altro, prod: r.ha * r.y }));
+  const R = rows.filter((r) => r.ha > 0).map((r) => ({ ...r, c: CROP_INFRA[r.key] ?? CROP_INFRA.altro, prod: r.ha * r.y, lot: (r.ha * r.y) / Math.max(1, r.cyc ?? 1) }));   // lot: un raccolto alla volta in magazzino
   const ha = R.reduce((a, r) => a + r.ha, 0), sum = (f: (r: (typeof R)[number]) => number) => R.reduce((a, r) => a + f(r), 0);
   const of = (k: StoreKind) => R.filter((r) => r.c.store === k);
   const keep = Math.max(0, Math.min(100, p.keepPct)) / 100;
@@ -73,13 +74,13 @@ export function sizeInfra(rows: CropRow[], p: InfraPrm) {
   const put = (id: BKind, m2: number, why: Need["why"]) => {
     if (m2 > 0) need.push({ id, m2: rnd(m2), why, crops: BY[id] ? R.filter((r) => BY[id]!.includes(r.c.store) && r.prod > 0 && (id !== "cold" || r.keep > 0)).map((r) => r.key) : [] }); };
   // granaglie: sacchi in pile da 5 m con corsie (×1,6) oppure sfuse in cumulo medio di 3,5 m (×1,2)
-  const gT = of("grain").reduce((a, r) => a + r.prod * keep, 0);
-  put("grain", of("grain").reduce((a, r) => a + r.prod * keep * (p.bag ? ((r.c.sv ?? 1.8) / 5) * 1.6 : 1.2 / ((r.c.dens ?? 0.72) * 3.5)), 0), { k: "store", a: gT });
+  const gT = of("grain").reduce((a, r) => a + r.lot * keep, 0);
+  put("grain", of("grain").reduce((a, r) => a + r.lot * keep * (p.bag ? ((r.c.sv ?? 1.8) / 5) * 1.6 : 1.2 / ((r.c.dens ?? 0.72) * 3.5)), 0), { k: "store", a: gT });
   const hT = of("hay").reduce((a, r) => a + r.prod * keep, 0);            // balloni ~0,18 t/m³ su 5 m, corsie 25%
   put("hay", (hT / (0.18 * 5)) * 1.25, { k: "store", a: hT });
   const dT = of("dry").reduce((a, r) => a + r.prod * keep, 0);            // bins o big-bag su 3,5 m, corsie 50%
   put("dry", of("dry").reduce((a, r) => a + ((r.prod * keep) / ((r.c.dens ?? 0.45) * 3.5)) * 1.5, 0), { k: "store", a: dT });
-  const day = (r: (typeof R)[number]) => (r.prod / Math.max(1, r.days)) * Math.max(1, p.peak);
+  const day = (r: (typeof R)[number]) => (r.lot / Math.max(1, r.days)) * Math.max(1, p.peak);
   const sD = of("shed").reduce((a, r) => a + day(r), 0);
   // con lavorazione: linee, ricevimento e spedizione ~25 m² per t/giorno nel picco; celle 0,25 t/m³ su 6 m
   const fD = of("fresh").reduce((a, r) => a + day(r), 0);
@@ -94,8 +95,8 @@ export function sizeInfra(rows: CropRow[], p: InfraPrm) {
     if (p.proc) put("box", pk * 0.3, { k: "area", a: pk });
   }
   if (ha > 0) {
-    const fT = (sum((r) => r.ha * r.c.fert) / 1000) * (Math.max(0, p.fertPct) / 100);
-    put("fert", Math.max(30, fT / 0.9), { k: "fertil", a: fT });
+    const fT = (sum((r) => r.ha * r.c.fert * (r.cyc ?? 1)) / 1000) * (Math.max(0, p.fertPct) / 100);
+    if (p.fertPct > 0) put("fert", Math.max(30, fT / 0.9), { k: "fertil", a: fT });
     put("chem", Math.max(15, sum((r) => r.ha * (r.c.haTr <= 40 ? 0.12 : 0.05))), { k: "area", a: ha });
     const nT = Math.max(1, Math.round(p.tract ?? Math.ceil(sum((r) => r.ha / r.c.haTr)))), nH = Math.ceil(of("grain").reduce((a, r) => a + r.ha, 0) / 500);
     const mM = nT * 60 + nH * 90;                                         // trattore con i suoi attrezzi 60 m², mietitrebbia 90 m²

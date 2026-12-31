@@ -40,6 +40,12 @@ const open = async () => { await page.goto(URL); await page.waitForTimeout(3000)
 const val = (q) => page.locator(q).inputValue();
 const B2 = (id) => page.locator(`[data-infra-b="${id}"]`);
 const m2 = async (id) => Number((await B2(id).innerText()).replace(/\s+/g, " ").match(/([\d.]+) m²/)[1].replace(/\./g, ""));
+// clima giornaliero finto (Benin centrale: pioggia da aprile a ottobre, un giorno ogni quattro)
+let geo = 0; await page.route("**/nominatim.openstreetmap.org/reverse**", (r) => (geo++ ? r.fulfill({ json: { address: { country_code: "bj" } } }) : r.fulfill({ status: 429, body: "" })));
+await page.route("**/archive-api.open-meteo.com/**", (r) => { const y2 = new Date().getFullYear() - 1, R = [1, 10, 56, 68, 103, 133, 170, 182, 199, 124, 12, 1], E = [5.2, 5.6, 5.6, 5.2, 4.7, 4.1, 3.5, 3.3, 3.7, 4.2, 4.8, 5];
+  const d = { time: [], et0_fao_evapotranspiration: [], precipitation_sum: [], temperature_2m_max: [], temperature_2m_min: [] };
+  for (let q = Date.UTC(y2 - 9, 0, 1), i = 0; q <= Date.UTC(y2, 11, 31); q += 864e5, i++) { const t = new Date(q), m = t.getUTCMonth(); d.time.push(t.toISOString().slice(0, 10)); d.et0_fao_evapotranspiration.push(E[m]); d.precipitation_sum.push(i % 4 ? 0 : (R[m] / 7.6) * (0.7 + 0.06 * (t.getUTCFullYear() - y2 + 9))); d.temperature_2m_max.push(33); d.temperature_2m_min.push(22); }
+  return r.fulfill({ json: { daily: d } }); });
 try {
   await page.goto(URL); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await open();
@@ -55,6 +61,20 @@ try {
   ok((await m2("grain")) > g0 * 1.8, `Raddoppiando la resa cresce il magazzino: ${g0} → ${await m2("grain")} m²`);
   await page.locator('[data-infra-y="mais"]').fill("9"); await page.waitForTimeout(300);
   await page.locator("[data-infra-addcrop]").selectOption("medica"); await page.waitForTimeout(400); ok(await n('[data-infra-b="hay"]') === 1, "Aggiunta l'erba medica: compare il fienile");
+  // resa per ettaro: senza e con irrigazione, concimi, uso nel dimensionamento
+  await page.locator("[data-yield-open]").click(); await page.locator("[data-yield-table]").waitFor({ timeout: 60000 });
+  const Y = async (k) => ({ d: Number((await txt(`[data-yield-row="${k}"] [data-yield-dry]`)).replace(",", ".")), w: Number((await txt(`[data-yield-row="${k}"] [data-yield-wet]`)).replace(",", ".")) });
+  console.log("  " + (await txt("[data-yield-table]")).replace(/\s+/g, " ")); ok(await val("[data-yield-country]") === "BJ", "Paese riconosciuto: Benin");
+  const y1 = await Y("mais"), ya = await Y("agrumi"); ok(y1.w >= y1.d && ya.w > ya.d * 1.2, `Con irrigazione rende di più: mais ${y1.d} → ${y1.w}, agrumi ${ya.d} → ${ya.w} t/ha`);
+  await page.locator('[data-yield-row="mais"]').click(); await page.waitForTimeout(200); console.log("  " + (await txt("[data-yield-detail]")).replace(/\n/g, " | ")); await page.screenshot({ path: path.join(SH, "yield.png") });
+  await page.locator('[data-yield-sw="two"]').click(); await page.waitForTimeout(300); const y0 = await Y("mais"); ok(y1.w > y0.w * 1.9 && y0.w >= y0.d, `Secondo raccolto irriguo: mais ${y0.w} → ${y1.w} t/ha l'anno`);
+  await page.locator('[data-yield-sw="two"]').click(); await page.waitForTimeout(300);
+  await page.locator('[data-yield-sw="fert"]').click(); await page.waitForTimeout(300); const y2 = await Y("mais"); ok(y2.w < y1.w * 0.7, `Senza concimi: mais ${y2.w}`);
+  await page.locator('[data-yield-sw="irr"]').click(); await page.locator("[data-yield-apply]").click(); await page.waitForTimeout(400);
+  ok(Math.abs(Number((await val('[data-infra-y="mais"]')).replace(",", ".")) - y2.d) < 0.06 && await n('[data-infra-b="fert"]') === 0, "Usate le rese senza irrigazione e senza concimi: niente magazzino concimi");
+  await page.locator('[data-yield-sw="fert"]').click(); await page.locator('[data-yield-sw="irr"]').click(); await page.locator('[data-yield-lvl="good"]').click(); await page.waitForTimeout(300); const y3 = await Y("mais"); await page.locator("[data-yield-apply]").click(); await page.waitForTimeout(400); await page.screenshot({ path: path.join(SH, "yield2.png") });
+  ok(y3.w > y1.w && Math.abs(Number((await val('[data-infra-y="mais"]')).replace(",", ".")) - y3.w) < 0.06 && await n('[data-infra-b="fert"]') === 1 && Math.abs((await m2("grain")) - 660 * (y3.w / 2 / 9)) < 30, `Buona tecnica, irrigato e concimato: mais ${y3.d} → ${y3.w}`);
+  await page.locator("[data-yield-open]").click();
   await page.locator("[data-infra-placeall]").click(); await page.waitForTimeout(300);
   await page.mouse.click(1060, 420); await page.waitForTimeout(1200);
   const nb = await n("path.argus-build"); ok(nb === (await n("[data-infra-b]")), `Posizionati tutti con un clic: ${nb}`);
@@ -76,7 +96,7 @@ try {
   const [prj] = await Promise.all([page.waitForEvent("download", { timeout: 240000 }), page.locator('button:has-text("Progetto esecutivo completo")').click()]);
   const zd = path.join(SH, "infra_zip"); fs.rmSync(zd, { recursive: true, force: true }); fs.mkdirSync(zd, { recursive: true }); cp.execFileSync("unzip", ["-q", "-o", await prj.path(), "-d", zd]);
   const zf = fs.readdirSync(zd), tx = cp.execFileSync("pdftotext", ["-layout", path.join(zd, zf.find((f) => f.endsWith(".pdf"))), "-"]).toString();
-  ok(/Edifici e centro aziendale/.test(tx) && /Magazzino granaglie/.test(tx) && /Uffici/.test(tx), "Progetto esecutivo: capitolo degli edifici"); console.log(tx.slice(tx.lastIndexOf("Edifici e centro aziendale")).slice(0, 2600));
+  ok(/Edifici e centro aziendale/.test(tx) && /Magazzino granaglie/.test(tx) && /Uffici/.test(tx) && /Con irrigazione/.test(tx) && /FAOSTAT/.test(tx), "Progetto esecutivo: edifici e confronto delle rese"); console.log(tx.slice(tx.lastIndexOf("Edifici e centro aziendale")).slice(0, 2600));
   const xd = path.join(zd, "x"); cp.execFileSync("unzip", ["-q", "-o", path.join(zd, zf.find((f) => f.endsWith("_computo.xlsx"))), "-d", xd]);
   ok(/Magazzino granaglie/.test(cp.execFileSync("cat", [...fs.readdirSync(path.join(xd, "xl/worksheets")).filter((f) => f.endsWith(".xml")).map((f) => path.join(xd, "xl/worksheets", f)), ...(fs.existsSync(path.join(xd, "xl/sharedStrings.xml")) ? [path.join(xd, "xl/sharedStrings.xml")] : [])]).toString()), "Computo .xlsx: tabella degli edifici");
   ok(!errors.length, `Nessun errore in pagina ${errors.slice(0, 2).join(" | ")}`);
