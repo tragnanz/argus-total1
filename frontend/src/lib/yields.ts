@@ -9,9 +9,9 @@ import { INP, NAT, ZONE } from "@/lib/yieldData";
 
 export type YieldLevel = "avg" | "good";
 export type YieldCfg = { iso?: string; auto?: string; at?: string; irr: boolean; fert: boolean; two: boolean; lvl: YieldLevel; used?: { irr: boolean; fert: boolean; lvl: YieldLevel; iso: string; v: Record<string, [number, number]>; cyc: Record<string, number> } };
-export const YIELD_DEF: YieldCfg = { irr: true, fert: true, two: true, lvl: "avg" };
+export const YIELD_DEF: YieldCfg = { irr: true, fert: true, two: false, lvl: "avg" };
 export type YieldClim = { tmax: number[]; tmin: number[]; eto_month_mm: number[]; rain_month_mm: number[]; days?: { e: number[]; p: number[]; y1: number; y2: number } };
-export type YieldOut = { key: string; dry: number; worst: number | null; wet: number; rainPct: number; defMm: number; sow: number | null; sow2: number | null; cyc: number; nat: number | null; src: "nat" | "zone" | "typ"; sorghum: boolean; warn: "cold" | "warm" | null };
+export type YieldOut = { key: string; dry: number; worst: number | null; wet: number; wet1: number; rainPct: number; defMm: number; sow: number | null; sow2: number | null; cyc: number; nat: number | null; src: "nat" | "zone" | "typ"; sorghum: boolean; warn: "cold" | "warm" | null };
 
 // k: voce FAOSTAT · m: moltiplicatore rispetto alla voce (sesti intensivi, uva da vino/da tavola) · ky · nf: resa senza concimi · t: limiti termici
 // t = [temperatura media minima del mese più freddo, massima del mese più freddo (fabbisogno in freddo)]
@@ -35,6 +35,7 @@ const PRM: Record<string, P> = {
   actinidia: { k: "actinidia", ky: 1.1, nf: 0.65, t: [-8, 12] }, avocado: { k: "avocado", ky: 1, nf: 0.65, t: [9, 99] }, banano: { k: "banano", ky: 1.25, nf: 0.5, t: [15, 99] },
   mango: { k: "mango", ky: 0.9, nf: 0.65, t: [13, 99] }, ananas: { k: "ananas", ky: 0.6, nf: 0.45, t: [14, 99] },
 };
+const DRY = 0.17, IRRIG = new Set(["riso", "pomodoro", "ortive", "cipolla", "agrumi", "actinidia", "palma_dattero", "vite", "mandorlo", "pistacchio"]);
 const TYP: Record<string, [number, number]> = { medica: [13, 18], melograno: [15, 22] };   // non rilevati da FAOSTAT: media e buona tecnica
 const MD = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const MON: number[] = MD.flatMap((n, m) => Array(n).fill(m) as number[]);
@@ -45,18 +46,18 @@ export const yieldCountries = () => Object.keys(NAT);
 type Curve = { sow: number; L: [number, number, number, number]; kc: [number, number, number]; root: number };
 const SORGHUM: Curve = { sow: 5, L: [20, 35, 45, 30], kc: [0.3, 1.05, 0.55], root: 1.2 };   // FAO-56
 // ETa/ETm senza irrigazione: suolo di medio impasto (145 mm/m), stress oltre metà dell'acqua disponibile; due anni di avviamento
-function rainfed(c: Curve, C: YieldClim, sow0: number) {
-  const [a, b, d, e] = c.L, [k1, k2, k3] = c.kc, len = Math.min(365, a + b + d + e), taw = 145 * c.root, raw = taw * 0.5;
+function rainfed(c: Curve, C: YieldClim, sow0: number, awc: number) {
+  const [a, b, d, e] = c.L, [k1, k2, k3] = c.kc, len = Math.min(365, a + b + d + e), taw = awc * c.root * 0.8, raw = taw * 0.5;
   const kc = (j: number) => (j < a ? k1 : j < a + b ? k1 + ((k2 - k1) * (j - a)) / b : j < a + b + d ? k2 : k2 + ((k3 - k2) * (j - a - b - d)) / e);
-  // serie giornaliera vera (10 % della pioggia perso in superficie); senza, tre anni uguali con le medie mensili
+  // serie giornaliera vera (ruscellamento col metodo SCS, CN ≈ 78; 5 % intercettato dalla chioma); senza, tre anni uguali con le medie mensili
   const T = C.days, E = T ? T.e : [], P = T ? T.p : [];
   if (!T) { const em = C.eto_month_mm.map((x, m) => x / MD[m]), pm = C.rain_month_mm.map((x, m) => peff(x) / MD[m]); for (let y = 0; y < 3; y++) for (const m of MON) { E.push(em[m]); P.push(pm[m]); } }
-  const f = T ? 0.9 : 1, out: { r: number; def: number }[] = []; let D = taw * 0.5, sa = 0, sm = 0;
+  const eff = (x: number) => { if (!T || x <= 0) return x; const S = 72, q = x > 0.2 * S ? (x - 0.2 * S) ** 2 / (x + 0.8 * S) : 0; return (x - q) * 0.95; }, out: { r: number; def: number }[] = []; let D = taw * 0.5, sa = 0, sm = 0;
   for (let q = 0; q < E.length; q++) {
     const j = (((q - sow0) % 365) + 365) % 365, on = j < len, et = E[q] * (on ? kc(j) : 0.3);
     if (j === 0) { sa = 0; sm = 0; }
     const ks = D <= raw ? 1 : Math.max(0, (taw - D) / (taw - raw)), ea = et * ks;
-    D = Math.max(0, Math.min(taw, D - P[q] * f + ea));
+    D = Math.max(0, Math.min(taw, D - eff(P[q]) + ea));
     if (on) { sa += ea; sm += et; }
     if (j === len - 1 && q >= len - 1 + (T ? 60 : 365) && sm > 0) out.push({ r: Math.min(1, sa / sm), def: Math.max(0, sm - sa) });   // solo cicli interi, dopo l'avviamento
   }
@@ -65,7 +66,7 @@ function rainfed(c: Curve, C: YieldClim, sow0: number) {
 }
 const CUM = MD.map((_, m) => MD.slice(0, m).reduce((x, y) => x + y, 0));
 
-export function yieldsFor(keys: string[], C: YieldClim, lat: number, iso: string, cfg: { fert: boolean; two: boolean; lvl: YieldLevel }): YieldOut[] {
+export function yieldsFor(keys: string[], C: YieldClim, lat: number, iso: string, cfg: { fert: boolean; two: boolean; lvl: YieldLevel }, awc = 145): YieldOut[] {
   const tm = C.tmax.map((x, i) => (x + C.tmin[i]) / 2), cold = Math.min(...tm), z = Math.abs(lat) < 23.5 ? 1 : 0;
   const [kg, ir] = INP[iso] ?? [null, null], si = Math.min(1, (ir ?? 15) / 100), sf = Math.min(1, (kg ?? 90) / 120);
   return keys.filter(hasYield).map((key) => {
@@ -82,28 +83,32 @@ export function yieldsFor(keys: string[], C: YieldClim, lat: number, iso: string
       let ms = z ? all : all.filter((m) => Math.min((m - usual + 12) % 12, (usual - m + 12) % 12) <= 1);   // fuori dai tropici: il mese abituale, più o meno uno
       if (!ms.length) ms = all;
       if (!ms.length) { ms = [...Array(12).keys()]; if (!winter) warn = p.av && tm.every((x) => x > p.av![1]) ? "warm" : "cold"; else { if (cold > 15) warn = "warm"; else ms = [(9 + (lat < 0 ? 6 : 0)) % 12]; } }
-      for (const m of ms) { const q = rainfed(c, C, CUM[m]); if (q.r > best.r + 0.005) { best = q; sow = m; } }
+      for (const m of ms) { const q = rainfed(c, C, CUM[m], awc); if (q.r > best.r + 0.005) { best = q; sow = m; } }
       // con l'acqua c'è posto per un secondo ciclo? (20 giorni fra l'uno e l'altro)
       if (sow != null && !warn && cold >= 15 && all.includes(sow)) { const s1 = CUM[sow], c2 = all.filter((m) => { const g = (CUM[m] - s1 + 365) % 365; return g >= len + 20 && g + len + 20 <= 365; }); if (c2.length) sow2 = c2[0]; }
     } else {
-      best = rainfed(c, C, CUM[(c.sow - 1 + (lat < 0 && len < 330 ? 6 : 0)) % 12]);
+      best = rainfed(c, C, CUM[(c.sow - 1 + (lat < 0 && len < 330 ? 6 : 0)) % 12], awc);
       if (p.t) warn = cold < p.t[0] ? "cold" : cold > p.t[1] ? "warm" : null;
     }
-    const fY = (r: number) => Math.max(0.05, 1 - p.ky * (1 - r)), fw = C.days && best.all.length ? best.all.reduce((x, y) => x + fY(y), 0) / best.all.length : fY(best.r), cyc = sow2 != null && cfg.two ? 2 : 1, nf = Math.max(0.3, p.nf - (z && p.nf < 0.8 ? 0.05 : 0));
+    // brevi periodi secchi nelle fasi critiche (fioritura): il bilancio stagionale non li vede. Perdita minima DRY·Ky, tarata sul mais in
+    // stagione delle piogge a Parakou, Benin (irrigato +27 %: Yessoufou et al. 2026); si somma in quadratura alla perdita del bilancio
+    const dl = DRY * p.ky, fY = (r: number) => Math.max(0.05, 1 - Math.hypot(p.ky * (1 - r), dl)), fw = C.days && best.all.length ? best.all.reduce((x, y) => x + fY(y), 0) / best.all.length : fY(best.r), cyc = sow2 != null && cfg.two ? 2 : 1, nf = Math.max(0.3, p.nf - (z && p.nf < 0.8 ? 0.1 : 0));
     const k = sorghum ? "cerealiT" : p.k, m = p.m ?? 1;
     let nat: number | null = null, src: YieldOut["src"] = "typ", top = 0;
     if (TYP[k]) { nat = null; top = TYP[k][cfg.lvl === "good" ? 1 : 0]; }
     else {
       const n = NAT[iso]?.[k]; src = n != null ? "nat" : "zone";
       // pomodoro: oltre 100 t/ha la media nazionale è di serra, qui si parla di pieno campo
-      const base = (n != null && k === "pomodoro" ? Math.min(n, 100) : n) ?? ZONE[k][z][0] ?? ZONE[k][1 - z][0] ?? ZONE[k][z][1], good = Math.max(ZONE[k][z][1], base);
+      const base = (n != null && k === "pomodoro" ? Math.min(n, 100) : n) ?? ZONE[k][z][0] ?? ZONE[k][1 - z][0] ?? ZONE[k][z][1];
+      // anche le medie dei Paesi migliori vengono in gran parte da campi asciutti, salvo le colture di norma irrigate: si riportano ad acqua sufficiente
+      const good = Math.max(ZONE[k][z][1] / (1 - dl * (IRRIG.has(k) ? 0.1 : 0.7)), base);
       nat = n ?? null;   // il dato rilevato così com'è, senza il moltiplicatore
       const fwN = Math.max(fw, 0.75), F = (1 - (1 - fwN) * (1 - (n != null ? si : 0.2))) * (nf + (1 - nf) * (n != null ? sf : 0.6));
       const avg = Math.min(base / F, Math.max(good, base * 1.1));
       top = (cfg.lvl === "good" ? Math.max(good, avg) : avg) * m;
     }
     const wet = top * (cfg.fert ? 1 : nf), r = (v: number) => (v >= 20 ? Math.round(v) : Math.round(v * 10) / 10);
-    return { key, wet: r(wet * cyc), cyc, sow2, dry: r(wet * fw), worst: C.days && best.all.length > 3 ? r(wet * fY(best.all[0])) : null, rainPct: Math.round(best.r * 100), defMm: Math.round(best.def / 10) * 10, sow, nat: nat != null ? r(nat) : null, src, sorghum, warn };
+    return { key, wet: r(wet * cyc), wet1: r(wet), cyc, sow2, dry: r(wet * fw), worst: C.days && best.all.length > 3 ? r(wet * fY(best.all[0])) : null, rainPct: Math.round(best.r * 100), defMm: Math.round(best.def / 10) * 10, sow, nat: nat != null ? r(nat) : null, src, sorghum, warn };
   });
 }
 

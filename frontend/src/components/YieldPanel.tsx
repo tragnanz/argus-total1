@@ -6,8 +6,8 @@ import { countryAt, hasYield, yieldClimate, yieldCountries, yieldsFor, type Yiel
 type Fmt = (n: number, o?: Intl.NumberFormatOptions) => string;
 type T = (k: string, v?: Record<string, string | number>) => string;
 
-export default function YieldPanel({ rows, cfg, set, at, fallback, onApply, lang, t, fmt }: {
-  rows: { key: string; label: string; ha: number; y: number }[]; cfg: YieldCfg; set: (p: Partial<YieldCfg>) => void; at: [number, number] | null;
+export default function YieldPanel({ awc, rows, cfg, set, at, fallback, onApply, lang, t, fmt }: {
+  awc: number; rows: { key: string; label: string; ha: number; y: number }[]; cfg: YieldCfg; set: (p: Partial<YieldCfg>) => void; at: [number, number] | null;
   fallback: () => Promise<YieldClim | null>; onApply: (y: Record<string, number>, used: NonNullable<YieldCfg["used"]>) => void; lang: string; t: T; fmt: Fmt;
 }) {
   const [clim, setClim] = useState<YieldClim | null>(null), [busy, setBusy] = useState(false), [open, setOpen] = useState<string | null>(null), [tick, setTick] = useState(0);
@@ -26,7 +26,7 @@ export default function YieldPanel({ rows, cfg, set, at, fallback, onApply, lang
   const names = useMemo(() => { let d: Intl.DisplayNames | null = null; try { d = new Intl.DisplayNames([lang], { type: "region" }); } catch { /* sigla */ }
     const nm = (c: string) => { try { return d?.of(c) ?? c; } catch { return c; } };
     return [...new Set([...yieldCountries(), ...(cfg.auto ? [cfg.auto] : [])])].map((c) => [c, nm(c)] as const).sort((a, b) => a[1].localeCompare(b[1], lang)); }, [lang, cfg.auto]);
-  const Y = useMemo(() => (clim && at ? yieldsFor(rows.map((r) => r.key), clim, at[0], iso, cfg) : []), [clim, spot, iso, cfg.fert, cfg.two, cfg.lvl, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const Y = useMemo(() => (clim && at ? yieldsFor(rows.map((r) => r.key), clim, at[0], iso, cfg, awc) : []), [clim, spot, iso, awc, cfg.fert, cfg.two, cfg.lvl, rows]);   // eslint-disable-line react-hooks/exhaustive-deps
   const v1 = (x: number) => fmt(x, { maximumFractionDigits: x < 20 ? 1 : 0 }), n0 = (x: number) => fmt(Math.round(x));
   const R = Y.map((y) => ({ ...y, row: rows.find((r) => r.key === y.key)! })), skip = rows.filter((r) => !hasYield(r.key));
   const tot = (k: "dry" | "wet") => R.reduce((a, x) => a + x[k] * x.row.ha, 0), pick = (x: { dry: number; wet: number }) => (cfg.irr ? x.wet : x.dry);
@@ -51,14 +51,15 @@ export default function YieldPanel({ rows, cfg, set, at, fallback, onApply, lang
       {!busy && !clim && <p className="text-[11px] text-danger">{t("Dati climatici non disponibili (connessione?).")} <button className="underline" onClick={() => setTick(tick + 1)}>{t("Riprova")}</button></p>}
       {clim && R.length > 0 && (<>
         <table className="w-full text-[11.5px]" data-yield-table>
-          <thead><tr className="text-sage-dark align-bottom"><th className="font-medium text-left">{t("Coltura")}<span className="block text-[10px] font-normal">t/ha</span></th><th className={hd(!cfg.irr)}>{t("Senza irrigazione")}</th><th className={hd(cfg.irr)}>{t("Con irrigazione")}</th><th className="font-medium px-1 text-right">{t("Aumento")}</th></tr></thead>
-          <tbody>{R.map((x) => { const pct = x.dry > 0 ? Math.round((x.wet / x.dry - 1) * 100) : 0, op = open === x.key; return [
+          <thead><tr className="text-sage-dark align-bottom"><th className="font-medium text-left">{t("Coltura")}<span className="block text-[10px] font-normal">t/ha</span></th><th className={hd(!cfg.irr)}>{t("Senza irrigazione")}</th><th className={hd(cfg.irr)}>{t("Con irrigazione")}</th><th className="font-medium px-1 text-right">{t("Aumento")}<span className="block text-[10px] font-normal">{t("per raccolto")}</span></th></tr></thead>
+          <tbody>{R.map((x) => { const up = (w: number) => { const p = x.dry > 0 ? Math.round((w / x.dry - 1) * 100) : 0; return p > 300 ? `×${v1(w / x.dry)}` : `+${p}%`; }, op = open === x.key; return [
             <tr key={x.key} className="border-t border-black/5 cursor-pointer" data-yield-row={x.key} onClick={() => setOpen(op ? null : x.key)}>
               <td className="py-1 text-brand-darker"><span className="text-sage-dark">{op ? "▾" : "▸"}</span> {x.row.label}{x.warn && <span className="text-amber-600" title={x.warn === "cold" ? t("Clima troppo freddo per questa coltura") : t("Inverno troppo caldo per questa coltura")}> ⚠</span>}</td>
-              <td className={td(!cfg.irr)} data-yield-dry>{v1(x.dry)}</td><td className={td(cfg.irr)} ><span data-yield-wet>{v1(x.wet)}</span>{x.cyc > 1 && <span className="block text-[9.5px] font-normal text-sage-dark leading-none">{t("2 raccolti")}</span>}</td>
-              <td className="px-1 text-right tabular-nums whitespace-nowrap text-brand-mid font-medium">{pct > 300 ? `×${v1(x.wet / x.dry)}` : `+${pct}%`}</td></tr>,
+              <td className={td(!cfg.irr)} data-yield-dry>{v1(x.dry)}</td><td className={td(cfg.irr)} ><span data-yield-wet>{v1(x.wet)}</span>{x.cyc > 1 && <span className="block text-[9.5px] font-normal text-sage-dark leading-none whitespace-nowrap">2 × {v1(x.wet1)}</span>}</td>
+              <td className="px-1 text-right tabular-nums whitespace-nowrap text-brand-mid font-medium"><span data-yield-up>{up(x.wet1)}</span>{x.cyc > 1 && <span className="block text-[9.5px] font-normal text-sage-dark leading-none">{t("{p} l'anno", { p: up(x.wet) })}</span>}</td></tr>,
             op && <tr key={x.key + "d"}><td colSpan={4} className="pb-1.5"><div className="bg-panel rounded-lg px-2 py-1.5 text-[11px] text-sage-dark leading-snug space-y-0.5" data-yield-detail>
               <div>{t("La pioggia copre il {p}% del fabbisogno: mancano in media {m} mm.", { p: x.rainPct, m: n0(x.defMm) })}</div>
+              <div>{t("Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).")}</div>
               {x.worst != null && <div>{t("Senza irrigazione, nell'anno più secco: {y} t/ha.", { y: v1(x.worst) })}</div>}
               {x.sow != null && <div>{t("Semina considerata: {m}, il mese più favorevole con la sola pioggia.", { m: mon(x.sow) })}</div>}
               {x.sow2 != null && <div>{t("Con l'irrigazione c'è posto per un secondo ciclo, da {m}.", { m: mon(x.sow2) })}</div>}

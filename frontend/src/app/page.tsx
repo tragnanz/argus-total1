@@ -39,7 +39,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.407";
+const REV = "v0.6.408";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -17488,7 +17488,7 @@ export default function Page() {
               <div className="seg-item" data-active={infraTab === "build"} data-infra-tab="build" onClick={() => { setInfraTab("build"); stopMultiPick(); }}>{t("Edifici")}</div>
             </div>
             {infraTab === "build" && <InfraPanel st={infra} set={setInfra} rows={infraRows} items={infraItems} sel={infraSel} onSel={setInfraSel} onPlace={placeBuilding} onPlaceAll={placeAllBuildings}
-              auto={infraSize.auto} at={siteCenter()} lang={lang} climFallback={siteClimateCached} cropName={(k) => t(cropOf(k).label)} cropList={CROP_LIST} t={t} fmt={fmt} tot={infraTot} />}
+              auto={infraSize.auto} awc={({ sabbioso: 60, franco_sabbioso: 110, franco: 145, franco_limoso: 170, franco_argilloso: 160, argilloso: 150 } as Record<string, number>)[soilKey] ?? 145} at={siteCenter()} lang={lang} climFallback={siteClimateCached} cropName={(k) => t(cropOf(k).label)} cropList={CROP_LIST} t={t} fmt={fmt} tot={infraTot} />}
             {/* Livello Strade: linee disegnabili/importabili che i pivot rispettano */}
             <div className="bg-panel rounded-lg p-2" hidden={infraTab !== "roads"}>
               <div className="seg mb-2" data-road-mode>

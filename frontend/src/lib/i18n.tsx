@@ -3851,6 +3851,9 @@ const EN: Dict = {
   "Colture tropicali": "Tropical crops",
   "Magazzino prodotti secchi": "Dry goods store",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Dioecious plant: hand or mechanical pollination, with 2–3 male palms per 100 females.",
+  "per raccolto": "per harvest",
+  "{p} l'anno": "{p} per year",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Short dry spells at sensitive stages such as flowering also count: effect calibrated on maize studies at Parakou, Benin (+27% with irrigation, for the same cycle).",
 };
 
 const FR: Dict = {
@@ -7664,6 +7667,9 @@ const FR: Dict = {
   "Colture tropicali": "Cultures tropicales",
   "Magazzino prodotti secchi": "Magasin de produits secs",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Plante dioïque : pollinisation manuelle ou mécanique, avec 2–3 palmiers mâles pour 100 femelles.",
+  "per raccolto": "par récolte",
+  "{p} l'anno": "{p} par an",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Les courtes périodes sèches aux stades sensibles, comme la floraison, comptent aussi : effet calé sur des essais de maïs à Parakou, au Bénin (+27 % avec irrigation, à cycle égal).",
 };
 
 const ES: Dict = {
@@ -11477,6 +11483,9 @@ const ES: Dict = {
   "Colture tropicali": "Cultivos tropicales",
   "Magazzino prodotti secchi": "Almacén de productos secos",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Planta dioica: polinización manual o mecánica, con 2–3 palmeras macho por cada 100 hembras.",
+  "per raccolto": "por cosecha",
+  "{p} l'anno": "{p} al año",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "También cuentan los breves periodos secos en fases delicadas, como la floración: efecto calibrado con ensayos de maíz en Parakou, Benín (+27% con riego, a igual ciclo).",
 };
 
 const PT: Dict = {
@@ -15290,6 +15299,9 @@ const PT: Dict = {
   "Colture tropicali": "Culturas tropicais",
   "Magazzino prodotti secchi": "Armazém de produtos secos",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Planta dioica: polinização manual ou mecânica, com 2–3 palmeiras macho por cada 100 fêmeas.",
+  "per raccolto": "por colheita",
+  "{p} l'anno": "{p} por ano",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Contam também os curtos períodos secos em fases sensíveis, como a floração: efeito calibrado com ensaios de milho em Parakou, no Benim (+27% com rega, no mesmo ciclo).",
 };
 
 const RO: Dict = {
@@ -19105,6 +19117,9 @@ const RO: Dict = {
   "Colture tropicali": "Culturi tropicale",
   "Magazzino prodotti secchi": "Depozit de produse uscate",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Plantă dioică: polenizare manuală sau mecanică, cu 2–3 palmieri masculi la 100 femele.",
+  "per raccolto": "pe recoltă",
+  "{p} l'anno": "{p} pe an",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Contează și perioadele secetoase scurte în fazele sensibile, precum înflorirea: efect calibrat pe studii de porumb la Parakou, Benin (+27% cu irigații, la același ciclu).",
 };
 
 const KK: Dict = {
@@ -22920,6 +22935,9 @@ const KK: Dict = {
   "Colture tropicali": "Тропиктік дақылдар",
   "Magazzino prodotti secchi": "Құрғақ өнім қоймасы",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Қос үйлі өсімдік: қолмен немесе механикалық тозаңдандыру, 100 аналыққа 2–3 аталық пальма.",
+  "per raccolto": "бір өнімге",
+  "{p} l'anno": "жылына {p}",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Гүлдеу сияқты сезімтал кезеңдердегі қысқа құрғақшылық та ескеріледі: әсері Бениндегі Паракуда жүгері зерттеулерімен калибрленген (бір циклде суарумен +27%).",
 };
 
 const AR: Dict = {
@@ -26733,6 +26751,9 @@ const AR: Dict = {
   "Colture tropicali": "محاصيل استوائية",
   "Magazzino prodotti secchi": "مخزن المنتجات الجافة",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "نبات ثنائي المسكن: تلقيح يدوي أو آلي، بمعدل 2–3 نخلات ذكور لكل 100 أنثى.",
+  "per raccolto": "لكل حصاد",
+  "{p} l'anno": "{p} في السنة",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "تُحتسب أيضًا فترات الجفاف القصيرة في المراحل الحساسة كالإزهار: أثر معايَر على دراسات للذرة في باراكو، بنين (+27% مع الري لنفس الدورة).",
 };
 
 const ZH: Dict = {
@@ -30548,6 +30569,9 @@ const ZH: Dict = {
   "Colture tropicali": "热带作物",
   "Magazzino prodotti secchi": "干货仓库",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "雌雄异株：人工或机械授粉，每 100 株雌树配 2–3 株雄树。",
+  "per raccolto": "每季",
+  "{p} l'anno": "每年 {p}",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "开花等敏感期的短期干旱也计入：依据贝宁帕拉库玉米研究校准（同一季灌溉增产 27%）。",
 };
 
 const HU: Dict = {
@@ -34363,6 +34387,9 @@ const HU: Dict = {
   "Colture tropicali": "Trópusi növények",
   "Magazzino prodotti secchi": "Szárazáru-raktár",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Kétlaki növény: kézi vagy gépi beporzás, 100 nőivarú pálmára 2–3 hímivarú.",
+  "per raccolto": "betakarításonként",
+  "{p} l'anno": "évente {p}",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Az érzékeny szakaszok, például a virágzás rövid száraz időszakai is számítanak: a hatást a benini Parakouban végzett kukoricavizsgálatokhoz igazítottuk (öntözéssel +27%, azonos ciklusban).",
 };
 
 const ID: Dict = {
@@ -38178,6 +38205,9 @@ const ID: Dict = {
   "Colture tropicali": "Tanaman tropis",
   "Magazzino prodotti secchi": "Gudang produk kering",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Tanaman berumah dua: penyerbukan manual atau mekanis, 2–3 palem jantan per 100 betina.",
+  "per raccolto": "per panen",
+  "{p} l'anno": "{p} per tahun",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Masa kering singkat pada fase peka seperti pembungaan juga dihitung: pengaruh dikalibrasi pada studi jagung di Parakou, Benin (+27% dengan irigasi, siklus yang sama).",
 };
 
 const DE: Dict = {
@@ -41987,6 +42017,9 @@ const DE: Dict = {
   "Colture tropicali": "Tropische Kulturen",
   "Magazzino prodotti secchi": "Lager für Trockenprodukte",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Zweihäusige Pflanze: Hand- oder mechanische Bestäubung, 2–3 männliche Palmen je 100 weibliche.",
+  "per raccolto": "pro Ernte",
+  "{p} l'anno": "{p} pro Jahr",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Auch kurze Trockenphasen in empfindlichen Stadien wie der Blüte zählen: Wirkung kalibriert an Maisstudien in Parakou, Benin (+27 % mit Bewässerung, bei gleichem Zyklus).",
 };
 
 const PL: Dict = {
@@ -45798,6 +45831,9 @@ const PL: Dict = {
   "Colture tropicali": "Uprawy tropikalne",
   "Magazzino prodotti secchi": "Magazyn produktów suchych",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Roślina dwupienna: zapylanie ręczne lub mechaniczne, 2–3 palmy męskie na 100 żeńskich.",
+  "per raccolto": "na zbiór",
+  "{p} l'anno": "{p} rocznie",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Liczą się też krótkie okresy suszy w wrażliwych fazach, jak kwitnienie: efekt skalibrowany na badaniach kukurydzy w Parakou, Benin (+27% z nawadnianiem, w tym samym cyklu).",
 };
 
 const BG: Dict = {
@@ -49609,6 +49645,9 @@ const BG: Dict = {
   "Colture tropicali": "Тропически култури",
   "Magazzino prodotti secchi": "Склад за сухи продукти",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Двудомно растение: ръчно или механично опрашване, с 2–3 мъжки палми на 100 женски.",
+  "per raccolto": "на реколта",
+  "{p} l'anno": "{p} годишно",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Отчитат се и кратките сухи периоди в чувствителни фази като цъфтежа: ефектът е калибриран по проучвания с царевица в Параку, Бенин (+27% с напояване при същия цикъл).",
 };
 
 const RU: Dict = {
@@ -53420,6 +53459,9 @@ const RU: Dict = {
   "Colture tropicali": "Тропические культуры",
   "Magazzino prodotti secchi": "Склад сухой продукции",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Двудомное растение: ручное или механическое опыление, 2–3 мужские пальмы на 100 женских.",
+  "per raccolto": "за урожай",
+  "{p} l'anno": "{p} в год",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Учитываются и короткие засухи в чувствительные фазы, например в цветение: эффект откалиброван по исследованиям кукурузы в Параку, Бенин (+27% с орошением за тот же цикл).",
 };
 
 const AF: Dict = {
@@ -57231,6 +57273,9 @@ const AF: Dict = {
   "Colture tropicali": "Tropiese gewasse",
   "Magazzino prodotti secchi": "Stoor vir droë produkte",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Tweehuisige plant: hand- of meganiese bestuiwing, met 2–3 manlike palms per 100 vroulike.",
+  "per raccolto": "per oes",
+  "{p} l'anno": "{p} per jaar",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Kort droë tye in sensitiewe stadiums soos blom tel ook: effek gekalibreer op mieliestudies by Parakou, Benin (+27% met besproeiing, vir dieselfde siklus).",
 };
 
 const MS: Dict = {
@@ -61042,6 +61087,9 @@ const MS: Dict = {
   "Colture tropicali": "Tanaman tropika",
   "Magazzino prodotti secchi": "Stor produk kering",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Tumbuhan dioesius: pendebungaan tangan atau mekanikal, 2–3 pokok jantan bagi 100 betina.",
+  "per raccolto": "setiap tuaian",
+  "{p} l'anno": "{p} setahun",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Tempoh kering singkat pada peringkat peka seperti pembungaan juga dikira: kesan ditentukur dengan kajian jagung di Parakou, Benin (+27% dengan pengairan, kitaran yang sama).",
 };
 
 const VI: Dict = {
@@ -64853,6 +64901,9 @@ const VI: Dict = {
   "Colture tropicali": "Cây trồng nhiệt đới",
   "Magazzino prodotti secchi": "Kho sản phẩm khô",
   "Pianta dioica: impollinazione a mano o meccanica, con 2–3 palme maschili ogni 100 femmine.": "Cây khác gốc: thụ phấn bằng tay hoặc máy, 2–3 cây đực cho 100 cây cái.",
+  "per raccolto": "mỗi vụ",
+  "{p} l'anno": "{p} mỗi năm",
+  "Contano anche i brevi periodi secchi nelle fasi delicate, come la fioritura: effetto tarato su prove di mais a Parakou, in Benin (+27% con l'irrigazione, a parità di ciclo).": "Các đợt khô hạn ngắn ở giai đoạn nhạy cảm như ra hoa cũng được tính: hiệu chỉnh theo nghiên cứu ngô ở Parakou, Benin (+27% khi có tưới, cùng một vụ).",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

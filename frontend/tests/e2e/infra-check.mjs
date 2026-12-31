@@ -67,13 +67,14 @@ try {
   console.log("  " + (await txt("[data-yield-table]")).replace(/\s+/g, " ")); ok(await val("[data-yield-country]") === "BJ", "Paese riconosciuto: Benin");
   const y1 = await Y("mais"), ya = await Y("agrumi"); ok(y1.w >= y1.d && ya.w > ya.d * 1.2, `Con irrigazione rende di più: mais ${y1.d} → ${y1.w}, agrumi ${ya.d} → ${ya.w} t/ha`);
   await page.locator('[data-yield-row="mais"]').click(); await page.waitForTimeout(200); console.log("  " + (await txt("[data-yield-detail]")).replace(/\n/g, " | ")); await page.screenshot({ path: path.join(SH, "yield.png") });
-  await page.locator('[data-yield-sw="two"]').click(); await page.waitForTimeout(300); const y0 = await Y("mais"); ok(y1.w > y0.w * 1.9 && y0.w >= y0.d, `Secondo raccolto irriguo: mais ${y0.w} → ${y1.w} t/ha l'anno`);
+  ok(y1.w / y1.d > 1.2 && y1.w / y1.d < 1.45, `Un solo raccolto: mais irrigato +${Math.round((y1.w / y1.d - 1) * 100)}% (riferimento Parakou +27%)`);
+  await page.locator('[data-yield-sw="two"]').click(); await page.waitForTimeout(300); const y0 = await Y("mais"); ok(y0.w > y1.w * 1.9 && y0.d === y1.d, `Secondo raccolto irriguo: mais ${y1.w} → ${y0.w} t/ha l'anno · ${(await txt('[data-yield-row="mais"]')).replace(/\s+/g, " ")}`); await page.screenshot({ path: path.join(SH, "yield3.png") });
   await page.locator('[data-yield-sw="two"]').click(); await page.waitForTimeout(300);
   await page.locator('[data-yield-sw="fert"]').click(); await page.waitForTimeout(300); const y2 = await Y("mais"); ok(y2.w < y1.w * 0.7, `Senza concimi: mais ${y2.w}`);
   await page.locator('[data-yield-sw="irr"]').click(); await page.locator("[data-yield-apply]").click(); await page.waitForTimeout(400);
   ok(Math.abs(Number((await val('[data-infra-y="mais"]')).replace(",", ".")) - y2.d) < 0.06 && await n('[data-infra-b="fert"]') === 0, "Usate le rese senza irrigazione e senza concimi: niente magazzino concimi");
   await page.locator('[data-yield-sw="fert"]').click(); await page.locator('[data-yield-sw="irr"]').click(); await page.locator('[data-yield-lvl="good"]').click(); await page.waitForTimeout(300); const y3 = await Y("mais"); await page.locator("[data-yield-apply]").click(); await page.waitForTimeout(400); await page.screenshot({ path: path.join(SH, "yield2.png") });
-  ok(y3.w > y1.w && Math.abs(Number((await val('[data-infra-y="mais"]')).replace(",", ".")) - y3.w) < 0.06 && await n('[data-infra-b="fert"]') === 1 && Math.abs((await m2("grain")) - 660 * (y3.w / 2 / 9)) < 30, `Buona tecnica, irrigato e concimato: mais ${y3.d} → ${y3.w}`);
+  ok(y3.w > y1.w && Math.abs(Number((await val('[data-infra-y="mais"]')).replace(",", ".")) - y3.w) < 0.06 && await n('[data-infra-b="fert"]') === 1 && Math.abs((await m2("grain")) - 660 * (y3.w / 9)) < 30, `Buona tecnica, irrigato e concimato: mais ${y3.d} → ${y3.w}`);
   await page.locator("[data-yield-open]").click();
   await page.locator("[data-infra-placeall]").click(); await page.waitForTimeout(300);
   await page.mouse.click(1060, 420); await page.waitForTimeout(1200);
