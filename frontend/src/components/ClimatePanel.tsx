@@ -29,22 +29,29 @@ export const CLIMATE_CROPS: Record<string, Curve> = {
   canna: { label: "Canna da zucchero", sow: 3, L: [30, 50, 180, 105], kc: [0.4, 1.25, 0.75], root: 1.2 },
   vite_vino: { label: "Vite da vino (spalliera)", sow: 4, L: [20, 50, 75, 60], kc: [0.3, 0.7, 0.45], root: 1.2 },
   vite_tavola: { label: "Vite da tavola (tendone)", sow: 4, L: [20, 50, 75, 60], kc: [0.3, 0.85, 0.45], root: 1.2 },
-  olivo: { label: "Olivo", sow: 3, L: [30, 90, 60, 90], kc: [0.65, 0.7, 0.7], root: 1.2 },
+  olivo: { label: "Olivo tradizionale", sow: 3, L: [30, 90, 60, 90], kc: [0.65, 0.7, 0.7], root: 1.2 },
+  olivo_int: { label: "Olivo intensivo", sow: 3, L: [30, 90, 60, 90], kc: [0.65, 0.7, 0.7], root: 1.2 },
+  olivo_sint: { label: "Olivo superintensivo", sow: 3, L: [30, 90, 60, 90], kc: [0.65, 0.7, 0.7], root: 1.2 },
   mandorlo: { label: "Mandorlo", sow: 3, L: [20, 70, 120, 60], kc: [0.4, 0.9, 0.65], root: 1.0 },
   nocciolo: { label: "Nocciolo", sow: 3, L: [20, 70, 120, 60], kc: [0.4, 0.9, 0.65], root: 1.0 },
   noce: { label: "Noce", sow: 4, L: [20, 10, 130, 30], kc: [0.5, 1.1, 0.65], root: 1.5 },
   pistacchio: { label: "Pistacchio", sow: 3, L: [20, 60, 30, 40], kc: [0.4, 1.1, 0.45], root: 1.2 },
-  pomacee: { label: "Melo, pero, ciliegio", sow: 3, L: [20, 70, 120, 60], kc: [0.45, 0.95, 0.7], root: 1.0 },
-  drupacee: { label: "Pesco, albicocco, susino", sow: 3, L: [20, 70, 120, 60], kc: [0.45, 0.9, 0.65], root: 1.0 },
+  melo: { label: "Melo", sow: 3, L: [20, 70, 120, 60], kc: [0.45, 0.95, 0.7], root: 1.0 },
+  pero: { label: "Pero", sow: 3, L: [20, 70, 120, 60], kc: [0.45, 0.95, 0.7], root: 1.0 },
+  pesco: { label: "Pesco", sow: 3, L: [20, 70, 120, 60], kc: [0.45, 0.9, 0.65], root: 1.0 },
+  albicocco: { label: "Albicocco", sow: 3, L: [20, 70, 120, 60], kc: [0.45, 0.9, 0.65], root: 1.0 },
+  ciliegio: { label: "Ciliegio", sow: 3, L: [20, 70, 120, 60], kc: [0.45, 0.95, 0.7], root: 1.0 },
+  susino: { label: "Susino", sow: 3, L: [20, 70, 120, 60], kc: [0.45, 0.9, 0.65], root: 1.0 },
+  actinidia: { label: "Actinidia (kiwi)", sow: 4, L: [20, 70, 120, 60], kc: [0.4, 1.05, 1.05], root: 1.0 },
   agrumi: { label: "Agrumi", sow: 1, L: [60, 90, 120, 95], kc: [0.7, 0.65, 0.7], root: 1.0 },
+  avocado: { label: "Avocado", sow: 1, L: [60, 90, 120, 95], kc: [0.6, 0.85, 0.75], root: 0.9 },
   ananas: { label: "Ananas", sow: 1, L: [30, 60, 245, 30], kc: [0.5, 0.3, 0.3], root: 0.4 },
   mango: { label: "Mango", sow: 1, L: [60, 90, 150, 65], kc: [0.6, 0.85, 0.7], root: 1.5 },
   banano: { label: "Banano", sow: 1, L: [120, 90, 120, 35], kc: [0.5, 1.1, 1.0], root: 0.6 },
   altro: { label: "Altro", sow: 4, L: [30, 40, 50, 30], kc: [0.5, 1.1, 0.6], root: 0.8 },
 };
-// dalle colture di Argus alla curva più vicina
-export const climateCropOf = (k: string) => CLIMATE_CROPS[k] ? k
-  : /^olivo/.test(k) ? "olivo" : ["melo", "pero", "ciliegio"].includes(k) ? "pomacee" : ["pesco", "albicocco", "susino"].includes(k) ? "drupacee" : "altro";
+// la curva di una coltura di Argus; «pomacee» e «drupacee» sono i vecchi gruppi salvati nei progetti
+export const climateCropOf = (k: string) => CLIMATE_CROPS[k] ? k : k === "pomacee" ? "melo" : k === "drupacee" ? "pesco" : "altro";
 const SOILS: [string, string, number][] = [["sand", "Sabbioso", 70], ["loam", "Medio impasto", 145], ["silt", "Limoso", 155], ["clay", "Argilloso", 135]];
 const peff = (p: number) => (p <= 0 ? 0 : p <= 250 ? p * (125 - 0.2 * p) / 125 : 125 + 0.1 * p);   // USDA-SCS mensile
 
@@ -113,7 +120,7 @@ export default function ClimatePanel({ lat, lng, zoneName, data, onData, cfg, on
     finally { setBusy(false); }
   }
 
-  const cropK = cfg.crop && CLIMATE_CROPS[cfg.crop] ? cfg.crop : climateCropOf(defaultCrop);
+  const cropK = climateCropOf(cfg.crop || defaultCrop);
   const C = CLIMATE_CROPS[cropK];
   const south = (lat ?? 0) < 0;
   const sowDef = C.L.reduce((a, b) => a + b, 0) >= 330 ? C.sow : ((C.sow - 1 + (south ? 6 : 0)) % 12) + 1;

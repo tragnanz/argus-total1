@@ -3816,6 +3816,10 @@ const EN: Dict = {
   "2 raccolti": "2 harvests",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "With irrigation there is room for a second cycle, from {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Country not recognised: choose it from the list to use its average yields.",
+  "Actinidia (kiwi)": "Kiwifruit",
+  "Avocado": "Avocado",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Dioecious plant: one male every 6–8 females, evenly distributed, and 8 or more hives/ha at flowering.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Type A and B flowering: combine varieties of both types, one pollinizer every 8–10 plants, and 2–3 hives/ha.",
 };
 
 const FR: Dict = {
@@ -7594,6 +7598,10 @@ const FR: Dict = {
   "2 raccolti": "2 récoltes",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Avec l'irrigation, un second cycle est possible à partir de {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Pays non reconnu : choisissez-le dans la liste pour utiliser ses rendements moyens.",
+  "Actinidia (kiwi)": "Actinidia (kiwi)",
+  "Avocado": "Avocatier",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Plante dioïque : un mâle pour 6–8 femelles, répartis uniformément, et 8 ruches/ha ou plus à la floraison.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Floraison de type A et B : associer des variétés des deux types, un pollinisateur tous les 8–10 arbres, et 2–3 ruches/ha.",
 };
 
 const ES: Dict = {
@@ -11372,6 +11380,10 @@ const ES: Dict = {
   "2 raccolti": "2 cosechas",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Con riego cabe un segundo ciclo, desde {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "País no reconocido: elígelo en la lista para usar sus rendimientos medios.",
+  "Actinidia (kiwi)": "Actinidia (kiwi)",
+  "Avocado": "Aguacate",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Planta dioica: un macho cada 6–8 hembras, distribuidos de modo uniforme, y 8 o más colmenas/ha en floración.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Floración de tipo A y B: combinar variedades de ambos tipos, un polinizador cada 8–10 plantas, y 2–3 colmenas/ha.",
 };
 
 const PT: Dict = {
@@ -15150,6 +15162,10 @@ const PT: Dict = {
   "2 raccolti": "2 colheitas",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Com rega há lugar para um segundo ciclo, a partir de {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "País não reconhecido: escolha-o na lista para usar os seus rendimentos médios.",
+  "Actinidia (kiwi)": "Actinídia (kiwi)",
+  "Avocado": "Abacateiro",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Planta dioica: um macho por cada 6–8 fêmeas, distribuídos uniformemente, e 8 ou mais colmeias/ha na floração.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Floração de tipo A e B: combinar variedades dos dois tipos, uma polinizadora a cada 8–10 plantas, e 2–3 colmeias/ha.",
 };
 
 const RO: Dict = {
@@ -18930,6 +18946,10 @@ const RO: Dict = {
   "2 raccolti": "2 recolte",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Cu irigații este loc pentru un al doilea ciclu, din {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Țară nerecunoscută: alegeți-o din listă pentru a folosi producțiile ei medii.",
+  "Actinidia (kiwi)": "Actinidia (kiwi)",
+  "Avocado": "Avocado",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Plantă dioică: un mascul la 6–8 femele, distribuiți uniform, și 8 sau mai mulți stupi/ha la înflorire.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Înflorire de tip A și B: combinați soiuri din ambele tipuri, un polenizator la 8–10 plante, și 2–3 stupi/ha.",
 };
 
 const KK: Dict = {
@@ -22710,6 +22730,10 @@ const KK: Dict = {
   "2 raccolti": "2 өнім",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Суару арқылы екінші циклге мүмкіндік бар, басталуы: {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Ел анықталмады: орташа өнімділігін қолдану үшін тізімнен таңдаңыз.",
+  "Actinidia (kiwi)": "Актинидия (киви)",
+  "Avocado": "Авокадо",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Қос үйлі өсімдік: 6–8 аналыққа бір аталық, біркелкі орналасады, гүлдеу кезінде гектарына 8 не одан көп ұя.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "А және В типті гүлдеу: екі типтің сорттарын қатар отырғызу, 8–10 өсімдікке бір тозаңдандырғыш, гектарына 2–3 ұя.",
 };
 
 const AR: Dict = {
@@ -26488,6 +26512,10 @@ const AR: Dict = {
   "2 raccolti": "حصادان",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "مع الري يتسع الوقت لدورة ثانية، ابتداءً من {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "لم يُتعرَّف على البلد: اختره من القائمة لاستخدام متوسط غلاته.",
+  "Actinidia (kiwi)": "كيوي",
+  "Avocado": "أفوكادو",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "نبات ثنائي المسكن: ذكر لكل 6–8 إناث موزعة بانتظام، و8 خلايا نحل أو أكثر للهكتار عند الإزهار.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "إزهار من النوعين A وB: اجمع أصنافًا من النوعين، ملقِّح كل 8–10 أشجار، و2–3 خلايا للهكتار.",
 };
 
 const ZH: Dict = {
@@ -30268,6 +30296,10 @@ const ZH: Dict = {
   "2 raccolti": "两季",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "有灌溉时可安排第二季，自{m}起。",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "未识别国家：请从列表中选择以使用其平均单产。",
+  "Actinidia (kiwi)": "猕猴桃",
+  "Avocado": "鳄梨",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "雌雄异株：每 6–8 株雌株配 1 株雄株，均匀分布，花期每公顷 8 箱以上蜜蜂。",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "A 型与 B 型开花：两类品种搭配，每 8–10 株配 1 株授粉树，每公顷 2–3 箱蜜蜂。",
 };
 
 const HU: Dict = {
@@ -34048,6 +34080,10 @@ const HU: Dict = {
   "2 raccolti": "2 betakarítás",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Öntözéssel belefér egy második ciklus, kezdete: {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Az ország nem ismerhető fel: válassza ki a listából az átlagterméseihez.",
+  "Actinidia (kiwi)": "Kivi",
+  "Avocado": "Avokádó",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Kétlaki növény: 6–8 nőivarúra egy hímivarú, egyenletesen elosztva, virágzáskor legalább 8 méhcsalád/ha.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "A és B típusú virágzás: mindkét típus fajtáit társítani, 8–10 fánként egy porzó, és 2–3 méhcsalád/ha.",
 };
 
 const ID: Dict = {
@@ -37828,6 +37864,10 @@ const ID: Dict = {
   "2 raccolti": "2 panen",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Dengan irigasi ada ruang untuk siklus kedua, mulai {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Negara tidak dikenali: pilih dari daftar untuk memakai hasil rata-ratanya.",
+  "Actinidia (kiwi)": "Kiwi",
+  "Avocado": "Alpukat",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Tanaman berumah dua: satu jantan per 6–8 betina, tersebar merata, dan 8 atau lebih sarang lebah/ha saat berbunga.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Pembungaan tipe A dan B: padukan varietas kedua tipe, satu penyerbuk tiap 8–10 tanaman, dan 2–3 sarang lebah/ha.",
 };
 
 const DE: Dict = {
@@ -41602,6 +41642,10 @@ const DE: Dict = {
   "2 raccolti": "2 Ernten",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Mit Bewässerung ist ein zweiter Zyklus möglich, ab {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Land nicht erkannt: Wählen Sie es aus der Liste, um seine Durchschnittserträge zu verwenden.",
+  "Actinidia (kiwi)": "Kiwi",
+  "Avocado": "Avocado",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Zweihäusige Pflanze: eine männliche je 6–8 weibliche, gleichmäßig verteilt, und mindestens 8 Bienenvölker/ha zur Blüte.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Blühtyp A und B: Sorten beider Typen kombinieren, ein Befruchter je 8–10 Bäume, und 2–3 Bienenvölker/ha.",
 };
 
 const PL: Dict = {
@@ -45378,6 +45422,10 @@ const PL: Dict = {
   "2 raccolti": "2 zbiory",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Z nawadnianiem możliwy jest drugi cykl, początek: {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Nie rozpoznano kraju: wybierz go z listy, aby użyć jego średnich plonów.",
+  "Actinidia (kiwi)": "Kiwi (aktinidia)",
+  "Avocado": "Awokado",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Roślina dwupienna: jedna męska na 6–8 żeńskich, równomiernie rozmieszczone, i co najmniej 8 uli/ha w czasie kwitnienia.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Kwitnienie typu A i B: łączyć odmiany obu typów, jeden zapylacz na 8–10 roślin, i 2–3 ule/ha.",
 };
 
 const BG: Dict = {
@@ -49154,6 +49202,10 @@ const BG: Dict = {
   "2 raccolti": "2 реколти",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "С напояване има място за втори цикъл, начало: {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Държавата не е разпозната: изберете я от списъка, за да се ползват средните ѝ добиви.",
+  "Actinidia (kiwi)": "Киви (актинидия)",
+  "Avocado": "Авокадо",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Двудомно растение: едно мъжко на 6–8 женски, равномерно разпределени, и 8 или повече кошера/ха при цъфтеж.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Цъфтеж тип A и B: съчетайте сортове от двата типа, един опрашител на 8–10 растения, и 2–3 кошера/ха.",
 };
 
 const RU: Dict = {
@@ -52930,6 +52982,10 @@ const RU: Dict = {
   "2 raccolti": "2 урожая",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "С орошением возможен второй цикл, начало: {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Страна не определена: выберите её из списка, чтобы использовать её среднюю урожайность.",
+  "Actinidia (kiwi)": "Киви (актинидия)",
+  "Avocado": "Авокадо",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Двудомное растение: одно мужское на 6–8 женских, равномерно распределённые, и не менее 8 ульев/га в цветение.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Цветение типов A и B: сочетать сорта обоих типов, один опылитель на 8–10 деревьев, и 2–3 улья/га.",
 };
 
 const AF: Dict = {
@@ -56706,6 +56762,10 @@ const AF: Dict = {
   "2 raccolti": "2 oeste",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Met besproeiing is daar plek vir 'n tweede siklus, vanaf {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Land nie herken nie: kies dit uit die lys om sy gemiddelde opbrengste te gebruik.",
+  "Actinidia (kiwi)": "Kiwi",
+  "Avocado": "Avokado",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Tweehuisige plant: een manlike vir elke 6–8 vroulike, eweredig versprei, en 8 of meer korwe/ha tydens blom.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Tipe A- en B-blom: kombineer variëteite van albei tipes, een bestuiwer elke 8–10 plante, en 2–3 korwe/ha.",
 };
 
 const MS: Dict = {
@@ -60482,6 +60542,10 @@ const MS: Dict = {
   "2 raccolti": "2 tuaian",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Dengan pengairan ada ruang untuk kitaran kedua, mulai {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Negara tidak dikenali: pilih daripada senarai untuk menggunakan purata hasilnya.",
+  "Actinidia (kiwi)": "Kiwi",
+  "Avocado": "Avokado",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Tumbuhan dioesius: satu jantan bagi 6–8 betina, tersebar sekata, dan 8 atau lebih sarang lebah/ha semasa berbunga.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Pembungaan jenis A dan B: gabungkan varieti kedua-dua jenis, satu pendebunga setiap 8–10 pokok, dan 2–3 sarang lebah/ha.",
 };
 
 const VI: Dict = {
@@ -64258,6 +64322,10 @@ const VI: Dict = {
   "2 raccolti": "2 vụ",
   "Con l'irrigazione c'è posto per un secondo ciclo, da {m}.": "Có tưới thì đủ thời gian cho vụ thứ hai, từ {m}.",
   "Paese non riconosciuto: sceglilo dall'elenco per usare le sue rese medie.": "Không nhận ra quốc gia: hãy chọn trong danh sách để dùng năng suất trung bình của nước đó.",
+  "Actinidia (kiwi)": "Kiwi",
+  "Avocado": "Bơ",
+  "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.": "Cây khác gốc: một cây đực cho 6–8 cây cái, phân bố đều, và từ 8 đàn ong/ha trở lên khi ra hoa.",
+  "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.": "Ra hoa kiểu A và B: trồng xen giống của cả hai kiểu, một cây thụ phấn cho 8–10 cây, và 2–3 đàn ong/ha.",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

@@ -24,7 +24,9 @@ const PRM: Record<string, P> = {
   mandorlo: { k: "mandorlo", ky: 1, nf: 0.65, t: [-2, 14] }, nocciolo: { k: "nocciolo", ky: 1, nf: 0.65, t: [-5, 10] }, noce: { k: "noce", ky: 1, nf: 0.65, t: [-6, 12] }, pistacchio: { k: "pistacchio", ky: 0.8, nf: 0.65, t: [-6, 11] },
   melo: { k: "melo", ky: 1, nf: 0.65, t: [-10, 12] }, pero: { k: "pero", ky: 1, nf: 0.65, t: [-9, 12] }, pesco: { k: "pesco", ky: 1, nf: 0.65, t: [-6, 14] }, albicocco: { k: "albicocco", ky: 1, nf: 0.65, t: [-7, 13] },
   ciliegio: { k: "ciliegio", ky: 1, nf: 0.65, t: [-9, 11] }, susino: { k: "susino", ky: 1, nf: 0.65, t: [-9, 14] },
-  agrumi: { k: "agrumi", ky: 1.15, nf: 0.6, t: [5, 99] }, mango: { k: "mango", ky: 0.9, nf: 0.65, t: [13, 99] }, ananas: { k: "ananas", ky: 0.6, nf: 0.45, t: [14, 99] },
+  agrumi: { k: "agrumi", ky: 1.15, nf: 0.6, t: [5, 99] },
+  actinidia: { k: "actinidia", ky: 1.1, nf: 0.65, t: [-8, 12] }, avocado: { k: "avocado", ky: 1, nf: 0.65, t: [9, 99] }, banano: { k: "banano", ky: 1.25, nf: 0.5, t: [15, 99] },
+  mango: { k: "mango", ky: 0.9, nf: 0.65, t: [13, 99] }, ananas: { k: "ananas", ky: 0.6, nf: 0.45, t: [14, 99] },
 };
 const MD = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const MON: number[] = MD.flatMap((n, m) => Array(n).fill(m) as number[]);

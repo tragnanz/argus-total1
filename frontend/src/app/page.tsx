@@ -6,7 +6,7 @@ import JSZip from "jszip";
 import type { MapHandle, PivotItem, PivotSel, CircleInfo } from "@/components/MapCanvas";
 import { WATER_COL } from "@/lib/water";
 import NumInput from "@/components/NumInput";
-import ClimatePanel, { type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
+import ClimatePanel, { CLIMATE_CROPS, climateCropOf, type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import FieldPhotos from "@/components/FieldPhotos";
 import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, type DamEdit } from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
@@ -38,7 +38,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.404";
+const REV = "v0.6.405";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -94,7 +94,10 @@ const CROP_LIST: { key: string; label: string; kc: number; tree?: boolean }[] = 
   { key: "albicocco", label: "Albicocco", kc: 0.9, tree: true },
   { key: "ciliegio", label: "Ciliegio", kc: 0.95, tree: true },
   { key: "susino", label: "Susino", kc: 0.9, tree: true },
+  { key: "actinidia", label: "Actinidia (kiwi)", kc: 1.05, tree: true },   // FAO-56: Kc mid 1,05
   { key: "agrumi", label: "Agrumi", kc: 0.65, tree: true },
+  { key: "avocado", label: "Avocado", kc: 0.85, tree: true },              // FAO-56: Kc mid 0,85 senza inerbimento
+  { key: "banano", label: "Banano", kc: 1.1, tree: true },                 // FAO-56: Kc mid 1,10 (primo anno)
   // tropicali: mango (letteratura 0,75–0,90 a metà stagione) e ananas (FAO-56: 0,30 con suolo nudo, fino a 0,5 inerbito)
   { key: "mango", label: "Mango", kc: 0.85, tree: true },
   { key: "ananas", label: "Ananas", kc: 0.3, tree: true },
@@ -123,6 +126,10 @@ const TREE: Record<string, TreeSpec> = {
   susino: { row: 4.5, plant: 2.5, lines: 1, emSp: 0.75, emQ: 2 },
   agrumi: { row: 5, plant: 3, lines: 2, emSp: 0.8, emQ: 2 },
   mango: { row: 8, plant: 5, lines: 2, emSp: 1, emQ: 4 },
+  // actinidia a pergola; avocado a sesto medio; banano ≈ 1.700 piante/ha
+  actinidia: { row: 5, plant: 3, lines: 2, emSp: 0.6, emQ: 2 },
+  avocado: { row: 6, plant: 5, lines: 2, emSp: 0.75, emQ: 2 },
+  banano: { row: 3, plant: 2, lines: 2, emSp: 0.5, emQ: 2 },
   // ananas su prose a doppia fila: prose a 1,5 m, una pianta ogni 0,15 m lungo la prosa (due file a 0,30 m) ≈ 44.000/ha, un'ala per prosa
   ananas: { row: 1.5, plant: 0.15, lines: 1, emSp: 0.3, emQ: 1 },
 };
@@ -132,7 +139,7 @@ type TreeGroup = "vite" | "uvatavola" | "olivo" | "superint" | "guscio" | "frutt
 const TREE_GROUP: Record<string, TreeGroup> = {
   vite_vino: "vite", vite_tavola: "uvatavola", olivo: "olivo", olivo_int: "olivo", olivo_sint: "superint",
   mandorlo: "guscio", nocciolo: "guscio", noce: "guscio", pistacchio: "guscio",
-  melo: "frutta", pero: "frutta", pesco: "frutta", albicocco: "frutta", ciliegio: "frutta", susino: "frutta", agrumi: "frutta", mango: "frutta", ananas: "frutta" };
+  melo: "frutta", pero: "frutta", pesco: "frutta", albicocco: "frutta", ciliegio: "frutta", susino: "frutta", agrumi: "frutta", mango: "frutta", ananas: "frutta", actinidia: "frutta", avocado: "frutta", banano: "frutta" };
 type HarvestRule = { L: number; W: number; HL: number };
 const HARVEST: Record<TreeGroup, { def: "man" | "mec"; man: HarvestRule; mec: HarvestRule | null }> = {
   vite: { def: "mec", man: { L: 120, W: 5, HL: 6 }, mec: { L: 300, W: 6, HL: 8 } },
@@ -151,6 +158,8 @@ const POLLIN: Record<string, { txt: string; every: number }> = {
   susino: { txt: "Verifica l'autofertilità della varietà: se non è autofertile, un filare di varietà intercompatibile ogni 3–4.", every: 4 },
   albicocco: { txt: "Verifica l'autofertilità della varietà: se non è autofertile, un filare di varietà intercompatibile ogni 3–4.", every: 4 },
   pistacchio: { txt: "Pianta dioica: un maschio ogni 8–10 femmine, distribuiti in modo uniforme e meglio sul lato sopravvento.", every: 9 },
+  actinidia: { txt: "Pianta dioica: un maschio ogni 6–8 femmine, distribuiti in modo uniforme, e 8 o più arnie/ha in fioritura.", every: 7 },
+  avocado: { txt: "Fioritura di tipo A e B: affiancare varietà dei due tipi, una pianta impollinatrice ogni 8–10, e 2–3 arnie/ha.", every: 9 },
   nocciolo: { txt: "Due o più varietà impollinatrici a fioritura maschile scalata: una pianta ogni 8–10.", every: 9 },
   noce: { txt: "Una varietà impollinatrice ogni 8–10 piante se la fioritura maschile non coincide con quella femminile.", every: 9 },
   olivo: { txt: "Con varietà autoincompatibili: circa il 10% di piante impollinatrici distribuite nel campo.", every: 10 },
@@ -8281,6 +8290,8 @@ export default function Page() {
         ] });
         // 5 — Metodologia di stima dell'evapotraspirazione
         const KC_STAGE: Record<string, [number, number, number]> = { canna: [0.4, 1.25, 0.75], mais: [0.3, 1.2, 0.6], medica: [0.4, 1.15, 1.1], soia: [0.4, 1.15, 0.5], cereali: [0.3, 1.15, 0.4], ortive: [0.6, 1.05, 0.9], altro: [0.5, 1.1, 0.8] };
+        // vigneti e frutteti: stessi Kc iniziale e finale FAO-56 della pagina Clima, con il Kc di punta della coltura
+        for (const c of CROP_LIST) if (c.tree) { const q = CLIMATE_CROPS[climateCropOf(c.key)].kc; KC_STAGE[c.key] = [q[0], c.kc, q[2]]; }
         ch.push({ title: tx("Metodologia di stima dell'evapotraspirazione"), blocks: [
           { p: tx("Il fabbisogno idrico delle colture è stimato con la metodologia FAO-56, riferimento internazionale per la pianificazione irrigua. L'evapotraspirazione di riferimento (ET₀) esprime la domanda climatica dell'atmosfera ed è calcolata con l'equazione di Penman-Monteith, che integra temperatura, umidità, vento e radiazione solare. L'evapotraspirazione della coltura si ottiene come ETc = ET₀ × Kc, con coefficienti colturali che seguono le fasi di sviluppo: iniziale, di sviluppo, di piena copertura e finale.") },
           ...(eto ? [{ p: tx("I dati meteorologici sono i normali climatici mensili {src} nel punto del sito: temperatura massima e minima a 2 m, umidità relativa, velocità del vento a 2 m, radiazione solare globale e precipitazione. Per ogni mese l'ET₀ è calcolata con l'equazione FAO-56 Penman-Monteith:", { src: srcClim }) },
@@ -12211,7 +12222,7 @@ export default function Page() {
       </div>);
   }
   // Consumo d'acqua della coltura del campo: giorno, settimana e stagione dal clima del sito (ET₀ × Kc − pioggia utile) / efficienza
-  const SEASON_LEN: Record<string, number> = { canna: 12, mais: 5, medica: 8, cereali: 5, soia: 4, ortive: 4, nocciolo: 6, noce: 6, melo: 6, mango: 6, ananas: 12 };
+  const SEASON_LEN: Record<string, number> = { canna: 12, mais: 5, medica: 8, cereali: 5, soia: 4, ortive: 4, nocciolo: 6, noce: 6, melo: 6, mango: 6, ananas: 12, avocado: 12, banano: 12 };
   const [cropSeason, setCropSeason] = useState<Record<string, { s: number; n: number }>>({});
   const siteClimMonthly = () => (siteClimNow?.eto_month_mm?.length === 12 ? siteClimNow : null) ?? (fields.map((x) => (x.lay as { climate?: { eto_month_mm?: number[]; rain_month_mm?: number[] } } | null | undefined)?.climate)
     .find((x) => x && x.eto_month_mm?.length === 12 && x.rain_month_mm?.length === 12) as { eto_month_mm: number[]; rain_month_mm: number[]; source?: string } | undefined) ?? null;
