@@ -214,3 +214,13 @@ suite (Argus Explorer, Argus Vision).
   per Mercurius (tubi, pezzi speciali, quadri, pesi, planimetria), varianti generate con costi
   e indicatori, variante scelta e rinomina, Excel e PDF. Su un database già usato servono
   `ARGUS_EMAIL` e `ARGUS_PASSWORD` di un utente esistente.
+
+## Argus Origin (pagina interna)
+
+Ricerca di grandi terreni da sviluppare: pendenza, distanza e dislivello dai fiumi, impluvi, uso del suolo.
+Si apre dal pulsante «Origin» in alto; il lotto scelto diventa un campo del progetto aperto o di uno nuovo.
+
+- Sorgenti: `frontend/origin/src`. I moduli di idrologia sono quelli di Total (`frontend/src/lib/drenaggio`).
+- Dopo ogni modifica: `npm run build:origin` (pagina) e, per il file unico da doppio clic, `npm run build:origin -- --solo`.
+- Collegamento con Total: `frontend/src/components/OriginPage.tsx`. Prova: `frontend/tests/e2e/origin-check.mjs`.
+- `public/origin/idx.bin`: indice dei fiumi GEOGLOWS ricavato da `backend/analysis/data/geoglows_index.npz`.

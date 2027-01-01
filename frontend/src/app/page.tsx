@@ -46,10 +46,11 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.414";
+const REV = "v0.6.415";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
+const OriginPage = dynamic(() => import("@/components/OriginPage"), { ssr: false });
 
 const INDICES: { id: string; label: string }[] = [
   { id: "ndvi", label: "vegetazione" },
@@ -2763,6 +2764,24 @@ export default function Page() {
   function clearAllFields() {
     setFields([]); setActiveId(null); clearViewOverlays();
     setScenes([]); setDate(""); mapApi.current?.clearAll(); mapApi.current?.clearLayout();
+  }
+  // ---- Argus Origin: il lotto trovato diventa un campo del progetto aperto o di uno nuovo ----
+  const [originOn, setOriginOn] = useState(false);
+  const closeOrigin = useCallback(() => setOriginOn(false), []);
+  async function takeOrigin(lot: { nome: string; ha: number; geo: Polygon; nota: string }, newProject: string | null): Promise<boolean> {
+    try {
+      if (newProject) {
+        if (projectId && !(await saveAll(true))) return false;   // prima si mette al sicuro il progetto aperto
+        const p = await api.createProject({ name: newProject, client_id: clientId, description: lot.nota });
+        await api.createArea({ project_id: p.id, name: lot.nome, geojson: lot.geo, area_ha: lot.ha, kind: "field" });
+        await refreshProjects(clientId); setProjectId(p.id);
+      } else {
+        addField(lot.geo, lot.nome, true);
+      }
+      setTimeout(() => mapApi.current?.fitAll(), newProject ? 1200 : 30);
+      setMsg(t("{name}: portato nel progetto ✓", { name: `${lot.nome} · ${fmt(Math.round(lot.ha))} ha` }));
+      return true;
+    } catch (e) { showErr(e); return false; }
   }
   async function importFile(f?: File) {
     if (!f) return; setMsg("");
@@ -15715,6 +15734,14 @@ export default function Page() {
 
             <button onClick={goHome} className="nav-pill" title={t("Vista iniziale")} aria-label={t("Home")}><IcoHome /></button>
 
+            {me && (
+              <button onClick={() => setOriginOn(true)} data-open-origin className="nav-pill flex items-center gap-1.5 text-[13px] font-semibold"
+                title={t("Argus Origin: cerca grandi terreni da sviluppare")}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="10.5" cy="10.5" r="7" /><path d="m20.5 20.5-5-5M7.5 11.5c1-1 2-1 3 0s2 1 3 0" /></svg>
+                Origin
+              </button>
+            )}
+
             <div className="flex items-center rounded-full bg-white/5 ring-1 ring-white/10">
               <button onClick={undo} disabled={!canUndo} className="nav-pill relative px-2.5 disabled:opacity-60"
                 title={canUndo ? `${t("Annulla l'ultima operazione")} (${isMac ? "⌘Z" : "Ctrl+Z"})` : t("Niente da annullare")} aria-label={t("Annulla")}>
@@ -15948,6 +15975,8 @@ export default function Page() {
           </div>
         </div>
 
+
+        <OriginPage open={originOn} onClose={closeOrigin} projectName={projects.find((p) => p.id === projectId)?.name ?? null} onTake={takeOrigin} />
 
         {elevOn && (
           <div className="absolute top-[4.5rem] left-1/2 -translate-x-1/2 z-[1400] px-3 py-1.5 rounded-xl text-xs text-white shadow-cluster w-[280px] bg-nabu-green">

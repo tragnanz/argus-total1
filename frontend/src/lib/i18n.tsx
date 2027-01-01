@@ -41,6 +41,10 @@ export const LOCALES: Record<Lang, string> = {
 type Dict = Record<string, string>;
 
 const EN: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: find large land to develop",
+  "Aggiungi a «{name}»": "Add to “{name}”",
+  "Crea un nuovo progetto": "Create a new project",
+  "{name}: portato nel progetto ✓": "{name}: added to the project ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Auto: the grid aligns itself with the longest edge of the polygon, which is usually the direction in which the pivots perform best. Manual: you set the direction yourself with the azimuth, useful when the grid has to follow a canal, a road or a cadastral boundary rather than the shape of the field.",
   "Lineari": "Linears",
   "Rotoloni": "Hose reels",
@@ -4028,6 +4032,10 @@ const EN: Dict = {
 };
 
 const FR: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin : chercher de grands terrains à développer",
+  "Aggiungi a «{name}»": "Ajouter à « {name} »",
+  "Crea un nuovo progetto": "Créer un nouveau projet",
+  "{name}: portato nel progetto ✓": "{name} : ajouté au projet ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Auto : la grille s'aligne d'elle-même sur le côté le plus long du polygone, ce qui correspond en général à la direction dans laquelle les pivots sont les plus rentables. Manuel : vous imposez la direction avec l'azimut, ce qui est utile lorsque la grille doit suivre un canal, une route ou une limite cadastrale plutôt que la forme de la parcelle.",
   "Lineari": "Linéaires",
   "Rotoloni": "Enrouleurs",
@@ -8015,6 +8023,10 @@ const FR: Dict = {
 };
 
 const ES: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: buscar grandes terrenos para desarrollar",
+  "Aggiungi a «{name}»": "Añadir a «{name}»",
+  "Crea un nuovo progetto": "Crear un proyecto nuevo",
+  "{name}: portato nel progetto ✓": "{name}: añadido al proyecto ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Auto: la retícula se alinea sola con el lado más largo del polígono, que suele ser la dirección en la que los pivotes rinden más. Manual: la dirección la impones tú con el acimut, algo útil cuando la retícula debe seguir un canal, una carretera o un límite catastral en lugar de la forma de la parcela.",
   "Lineari": "Laterales",
   "Rotoloni": "Enrolladores",
@@ -12002,6 +12014,10 @@ const ES: Dict = {
 };
 
 const PT: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: procurar grandes terrenos para desenvolver",
+  "Aggiungi a «{name}»": "Adicionar a «{name}»",
+  "Crea un nuovo progetto": "Criar um novo projeto",
+  "{name}: portato nel progetto ✓": "{name}: adicionado ao projeto ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Automático: a malha alinha-se sozinha com o lado mais longo do polígono, que normalmente é a direção em que os pivôs rendem mais. Manual: você impõe a direção com o azimute, o que é útil quando a malha precisa seguir um canal, uma estrada ou um limite cadastral em vez da forma do talhão.",
   "Lineari": "Lineares",
   "Rotoloni": "Enroladores",
@@ -15989,6 +16005,10 @@ const PT: Dict = {
 };
 
 const RO: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: caută terenuri mari de dezvoltat",
+  "Aggiungi a «{name}»": "Adaugă la „{name}”",
+  "Crea un nuovo progetto": "Creează un proiect nou",
+  "{name}: portato nel progetto ✓": "{name}: adăugat în proiect ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Auto: rețeaua se aliniază singură la cea mai lungă latură a poligonului, care de regulă este direcția în care pivoții randează cel mai bine. Manual: impui tu direcția cu ajutorul azimutului, util atunci când rețeaua trebuie să urmeze un canal, un drum sau o limită cadastrală în loc de forma parcelei.",
   "Lineari": "Liniare",
   "Rotoloni": "Tamburi",
@@ -19978,6 +19998,10 @@ const RO: Dict = {
 };
 
 const KK: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: игеруге арналған ірі жер телімдерін іздеу",
+  "Aggiungi a «{name}»": "«{name}» жобасына қосу",
+  "Crea un nuovo progetto": "Жаңа жоба құру",
+  "{name}: portato nel progetto ✓": "{name}: жобаға қосылды ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Авто: тор көпбұрыштың ең ұзын қабырғасына өздігінен тураланады, әдетте бұл пивоттар ең тиімді жұмыс істейтін бағыт болып табылады. Қолмен: бағытты азимут арқылы өзіңіз белгілейсіз, бұл тор алқаптың пішінін емес, каналды, жолды немесе кадастрлық шекараны бойлауы қажет болған жағдайда ыңғайлы.",
   "Lineari": "Сызықтық",
   "Rotoloni": "Барабандар",
@@ -23967,6 +23991,10 @@ const KK: Dict = {
 };
 
 const AR: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: البحث عن أراضٍ كبيرة للتطوير",
+  "Aggiungi a «{name}»": "إضافة إلى «{name}»",
+  "Crea un nuovo progetto": "إنشاء مشروع جديد",
+  "{name}: portato nel progetto ✓": "{name}: أُضيف إلى المشروع ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "تلقائي: تتحاذى الشبكة تلقائيًا مع أطول ضلع في المضلع، وهو عادةً الاتجاه الذي تحقق فيه محاور الري المركزية أفضل مردود. يدوي: أنت من يفرض الاتجاه بواسطة السمت، وهو مفيد عندما يتعيّن على الشبكة أن تتبع قناة أو طريقًا أو حدًّا مساحيًا بدلًا من شكل الحقل.",
   "Lineari": "خطية",
   "Rotoloni": "بكرات",
@@ -27954,6 +27982,10 @@ const AR: Dict = {
 };
 
 const ZH: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin：寻找可开发的大面积土地",
+  "Aggiungi a «{name}»": "添加到“{name}”",
+  "Crea un nuovo progetto": "新建项目",
+  "{name}: portato nel progetto ✓": "{name}：已添加到项目 ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "自动：网格会自行对齐多边形最长的那条边，通常这也是圆形喷灌机（中心支轴）效益最高的方向。手动：由您通过方位角指定方向，适用于网格需要沿渠道、道路或地籍边界布置，而不是依照地块形状的情况。",
   "Lineari": "平移机",
   "Rotoloni": "卷盘机",
@@ -31943,6 +31975,10 @@ const ZH: Dict = {
 };
 
 const HU: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: nagy, fejleszthető területek keresése",
+  "Aggiungi a «{name}»": "Hozzáadás ehhez: „{name}”",
+  "Crea un nuovo progetto": "Új projekt létrehozása",
+  "{name}: portato nel progetto ✓": "{name}: hozzáadva a projekthez ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Automatikus: a rács magától a sokszög leghosszabb oldalához igazodik, ami rendszerint az az irány, amelyben a pivotok a legjobb hozamot adják. Kézi: az irányt Ön határozza meg az azimuttal, ami akkor hasznos, ha a rácsnak csatornát, utat vagy kataszteri határt kell követnie a tábla alakja helyett.",
   "Lineari": "Lineárok",
   "Rotoloni": "Dobos gépek",
@@ -35932,6 +35968,10 @@ const HU: Dict = {
 };
 
 const ID: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: cari lahan luas untuk dikembangkan",
+  "Aggiungi a «{name}»": "Tambahkan ke “{name}”",
+  "Crea un nuovo progetto": "Buat proyek baru",
+  "{name}: portato nel progetto ✓": "{name}: ditambahkan ke proyek ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Otomatis: kisi menyejajarkan dirinya sendiri dengan sisi terpanjang poligon, yang umumnya merupakan arah dengan hasil pivot paling optimal. Manual: Anda sendiri yang menentukan arah melalui azimut, berguna ketika kisi harus mengikuti saluran irigasi, jalan, atau batas kadaster alih-alih bentuk lahan.",
   "Lineari": "Linear",
   "Rotoloni": "Gulungan selang",
@@ -39921,6 +39961,10 @@ const ID: Dict = {
 };
 
 const DE: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: große Flächen zur Entwicklung suchen",
+  "Aggiungi a «{name}»": "Zu „{name}“ hinzufügen",
+  "Crea un nuovo progetto": "Neues Projekt erstellen",
+  "{name}: portato nel progetto ✓": "{name}: zum Projekt hinzugefügt ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Automatisch: Das Raster richtet sich selbst an der längsten Kante des Polygons aus, was in der Regel die Richtung mit dem höchsten Pivot-Ertrag ist. Manuell: Sie geben die Richtung über den Azimut vor, was nützlich ist, wenn sich das Raster an einem Kanal, einer Straße oder einer Katastergrenze orientieren soll statt an der Form des Feldes.",
   "Lineari": "Linear",
   "Rotoloni": "Trommelberegner",
@@ -43904,6 +43948,10 @@ const DE: Dict = {
 };
 
 const PL: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: szukaj dużych terenów do zagospodarowania",
+  "Aggiungi a «{name}»": "Dodaj do „{name}”",
+  "Crea un nuovo progetto": "Utwórz nowy projekt",
+  "{name}: portato nel progetto ✓": "{name}: dodano do projektu ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Auto: siatka sama wyrównuje się do najdłuższej krawędzi wielokąta, co zwykle odpowiada kierunkowi, w którym pivoty dają najlepszy efekt. Ręcznie: kierunek narzucasz samodzielnie za pomocą azymutu, co przydaje się, gdy siatka ma podążać za kanałem, drogą lub granicą ewidencyjną (katastralną), a nie za kształtem pola.",
   "Lineari": "Liniowe",
   "Rotoloni": "Zwijadła",
@@ -47889,6 +47937,10 @@ const PL: Dict = {
 };
 
 const BG: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: търсене на големи терени за развитие",
+  "Aggiungi a «{name}»": "Добави към „{name}“",
+  "Crea un nuovo progetto": "Създай нов проект",
+  "{name}: portato nel progetto ✓": "{name}: добавено в проекта ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Авто: мрежата се подравнява сама по най-дългата страна на полигона, което обикновено е посоката, в която пивотите се вписват най-добре. Ръчно: ти задаваш посоката чрез азимута, което е полезно, когато мрежата трябва да следва канал, път или кадастрална граница вместо формата на полето.",
   "Lineari": "Линейни",
   "Rotoloni": "Барабанни",
@@ -51874,6 +51926,10 @@ const BG: Dict = {
 };
 
 const RU: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: поиск крупных участков для освоения",
+  "Aggiungi a «{name}»": "Добавить в «{name}»",
+  "Crea un nuovo progetto": "Создать новый проект",
+  "{name}: portato nel progetto ✓": "{name}: добавлено в проект ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Авто: сетка сама выравнивается по самой длинной стороне многоугольника, а это, как правило, направление, при котором пивоты дают наибольшую отдачу. Вручную: направление задаёте вы сами с помощью азимута, что удобно, когда сетка должна следовать вдоль канала, дороги или кадастровой границы, а не повторять форму поля.",
   "Lineari": "Линейные",
   "Rotoloni": "Барабанные",
@@ -55859,6 +55915,10 @@ const RU: Dict = {
 };
 
 const AF: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: soek groot grond om te ontwikkel",
+  "Aggiungi a «{name}»": "Voeg by “{name}”",
+  "Crea un nuovo progetto": "Skep ’n nuwe projek",
+  "{name}: portato nel progetto ✓": "{name}: by die projek gevoeg ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Outomaties: die rooster belyn homself met die langste sy van die veelhoek, wat gewoonlik die rigting is waarin die spilpunte die beste opbrengs lewer. Handmatig: jy bepaal self die rigting met die asimut, wat handig is wanneer die rooster ’n kanaal, ’n pad of ’n kadastrale grens moet volg eerder as die vorm van die land.",
   "Lineari": "Lineêre",
   "Rotoloni": "Haspels",
@@ -59844,6 +59904,10 @@ const AF: Dict = {
 };
 
 const MS: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: cari tanah luas untuk dibangunkan",
+  "Aggiungi a «{name}»": "Tambah ke “{name}”",
+  "Crea un nuovo progetto": "Cipta projek baharu",
+  "{name}: portato nel progetto ✓": "{name}: ditambah ke projek ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Auto: grid akan menjajarkan dirinya dengan sisi terpanjang poligon, iaitu lazimnya arah yang memberikan hasil pivot terbaik. Manual: anda sendiri menetapkan arah menggunakan azimut, berguna apabila grid perlu mengikut saluran, jalan atau sempadan kadaster dan bukannya bentuk ladang.",
   "Lineari": "Linear",
   "Rotoloni": "Gulungan hos",
@@ -63829,6 +63893,10 @@ const MS: Dict = {
 };
 
 const VI: Dict = {
+  "Argus Origin: cerca grandi terreni da sviluppare": "Argus Origin: tìm khu đất lớn để phát triển",
+  "Aggiungi a «{name}»": "Thêm vào “{name}”",
+  "Crea un nuovo progetto": "Tạo dự án mới",
+  "{name}: portato nel progetto ✓": "{name}: đã thêm vào dự án ✓",
   "Auto: il reticolo si allinea da solo al bordo più lungo del poligono, che di norma è la direzione in cui i pivot rendono di più. Manuale: imponi tu la direzione con l'azimut, utile quando il reticolo deve seguire un canale, una strada o un confine catastale invece della forma del campo.": "Tự động: lưới tự căn theo cạnh dài nhất của đa giác, thường là hướng mà các máy tưới pivot đạt hiệu quả cao nhất. Thủ công: bạn tự ấn định hướng bằng góc phương vị, hữu ích khi lưới cần chạy theo kênh mương, đường giao thông hoặc ranh giới địa chính thay vì theo hình dạng của thửa ruộng.",
   "Lineari": "Tịnh tiến",
   "Rotoloni": "Cuộn ống",

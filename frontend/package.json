@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "node tests/e2e/argus-e2e.mjs"
+    "test:e2e": "node tests/e2e/argus-e2e.mjs",
+    "build:origin": "node origin/build.mjs"
   },
   "dependencies": {
     "@geoman-io/leaflet-geoman-free": "^2.18.3",
@@ -22,11 +23,15 @@
     "react-dom": "18.3.1"
   },
   "devDependencies": {
+    "@mapbox/vector-tile": "^3.0.0",
     "@types/leaflet": "^1.9.12",
     "@types/node": "20.16.11",
     "@types/react": "18.3.11",
     "@types/react-dom": "18.3.0",
     "autoprefixer": "10.4.20",
+    "esbuild": "^0.25.12",
+    "numcodecs": "^0.3.2",
+    "pbf": "^5.2.1",
     "postcss": "8.4.47",
     "tailwindcss": "3.4.14",
     "typescript": "5.6.3"
