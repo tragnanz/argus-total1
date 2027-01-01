@@ -13,6 +13,7 @@ const b64 = (p) => leggi(p).toString("base64"), sic = (s) => s.replaceAll("</scr
 const font = [["Plus Jakarta Sans", 700, "PlusJakartaSans-700"], ["Plus Jakarta Sans", 800, "PlusJakartaSans-800"]]
   .map(([n, w, f]) => `@font-face{font-family:'${n}';font-weight:${w};src:url(data:font/woff2;base64,${b64(join(D, "font", f + ".woff2"))}) format('woff2')}`).join("");
 const leaflet = leggi(join(F, "node_modules/leaflet/dist/leaflet.css"), "utf8").replace(/url\([^)]*\)/g, "none");
+const ver = leggi(join(F, "src/app/page.tsx"), "utf8").match(/const REV = "(v[\d.]+)"/)[1];
 const logo = "data:image/png;base64," + b64(join(F, "public/argusmark.png"));
 const ic = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 const html = `<!DOCTYPE html>
@@ -25,6 +26,9 @@ ${solo ? "" : "<script>if(window.parent===window)location.replace('/')</script>"
 <div class="barra dx"><select id="lingua"></select></div>
 <aside id="criteri" class="pan"></aside><aside id="risultati" class="pan"></aside><aside id="climap" class="pan"></aside><nav id="menu"><button data-tab="criteri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span></span></button><button data-tab="risultati"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="8" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="16" r="1.3"/></svg><span></span></button><button data-tab="clima"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/><path d="M10 20h8a3 3 0 0 0 0-6 4.5 4.5 0 0 0-8.6 1.2A2.5 2.5 0 0 0 10 20z"/></svg><span></span></button></nav>
 <div class="str"><button data-a="livelli">${ic("m12 3 9 5-9 5-9-5zM3 13l9 5 9-5")}</button><button data-a="piu" aria-label="Zoom +">${ic("M12 5v14M5 12h14")}</button><button data-a="meno" aria-label="Zoom −">${ic("M5 12h14")}</button></div>
+<div id="info" role="note" hidden><span></span><small>Argus Origin ${ver} · © ${new Date().getFullYear()} Nabu Srl · P.IVA 02918960358</small></div>
+<section id="assist" role="dialog" hidden><header><b></b><button data-a="assist">${ic("M6 6l12 12M18 6 6 18")}</button></header><div id="dialogo" aria-live="polite"></div><form id="fassist"><textarea rows="3"></textarea><button class="b1"></button></form></section>
+<div id="aiuti"><button data-a="info" aria-expanded="false">${ic("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.6v.6")}</button><button data-a="assist" aria-expanded="false">${ic("M4 5h16v12H9l-5 4zM12 8v6M9 11h6")}</button></div>
 <div id="livelli" class="pan" hidden></div><div id="legenda" hidden></div><div id="avviso" role="status" hidden></div><div id="fase" role="status" hidden><b></b><div><i></i></div></div>
 ${solo ? `<script type="application/octet-stream" id="idx">${b64(join(F, "public/origin/idx.bin"))}</script><script type="application/octet-stream" id="dfalda">${b64(join(F, "public/origin/falda.bin"))}</script><script type="application/json" id="dterre">${leggi(join(F, "public/origin/terre.json"), "utf8")}</script>` : ""}
 <script>const WORKER_SRC=${sic(JSON.stringify(await js("worker.ts")))};</script><script>${sic(await js("ui.ts"))}</script></body></html>`;

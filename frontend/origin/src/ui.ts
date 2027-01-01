@@ -3,6 +3,7 @@ import { t, lang, rtl, locale, migliaia, decimale, LINGUE, setLang } from './i18
 import * as C from './calc'
 import { geoglows } from './geoglows'
 import { serie, fileClima, colture, medie, annoSecco, type Serie } from './clima'
+import { capisci } from './assist'
 import { CRIT, ORD0, ORD1, SALE, COLT, ELEM, TESS, pesi, punteggio, stagione, bisogno } from './criteri'
 declare const WORKER_SRC: string
 const INTERNA = !document.getElementById('idx')   // pagina interna di Argus Total (iframe) o file unico
@@ -57,7 +58,7 @@ const CRED = '<a href="https://www.openstreetmap.org/copyright" target="_blank" 
 const basi: any = { sat: L.tileLayer(ES + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri, Maxar · ' + CRED }), topo: L.tileLayer(ES + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri · ' + CRED }) }
 let sfondo = 'sat'; basi.sat.addTo(map)
 const nomi = L.tileLayer(ES + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, pane: 'overlayPane', opacity: 0.9 }).addTo(map)
-L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map)
+L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map)
 // catasto italiano: WMS in gradi (EPSG:4258), un'immagine per tassello
 const catasto: any = new (L.TileLayer.extend({ getTileUrl(c: any) { const s = 256 * 2 ** c.z, lo = (x: number) => x * 256 / s * 360 - 180, la = (y: number) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y * 256 / s))) * 180 / Math.PI; return `https://wms.cartografia.agenziaentrate.gov.it/inspire/wms/ows01.php?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=CP.CadastralParcel,codice_plla&STYLES=default,default&CRS=EPSG:4258&FORMAT=image/png&TRANSPARENT=true&WIDTH=${c.z < 16 ? 1024 : 512}&HEIGHT=${c.z < 16 ? 1024 : 512}&BBOX=${la(c.y + 1)},${lo(c.x)},${la(c.y)},${lo(c.x + 1)}` } }) as any)('', { minZoom: 15, maxZoom: 19, zIndex: 5, opacity: 0.55, bounds: [[35.3, 6.5], [47.2, 18.7]], attribution: 'Catasto © Agenzia delle Entrate' })
 map.createPane('strato').style.zIndex = '350'
@@ -460,7 +461,7 @@ function motore() {
       libera(); sel = -1; sporco = false; giro++; ris = { ...m, raggio: pRic.raggio }
       for (const k in url) { URL.revokeObjectURL(url[k]); delete url[k] } for (const k in m.im) if (m.im[k]) url[k] = URL.createObjectURL(m.im[k])
       if (strato !== 'no' && !url[strato]) strato = 'no'
-      document.body.classList.add('con'); disegnaRisultati(); metteStrato(); livelli(); risultati(); pannello('risultati'); map.fitBounds([[zonaRic.south, zonaRic.west], [zonaRic.north, zonaRic.east]], pad()); ris.lotti.forEach(scegliFonte); ris.lotti.forEach(valuta); risultati(); portate()
+      document.body.classList.add('con'); disegnaRisultati(); metteStrato(); livelli(); risultati(); pannello('risultati'); map.fitBounds([[zonaRic.south, zonaRic.west], [zonaRic.north, zonaRic.east]], pad()); ris.lotti.forEach(scegliFonte); ris.lotti.forEach(valuta); risultati(); portate(); esitoAssist()
     }
     if (m.t === 'dighe') { $('#fase').hidden = true; if (lottoDg) { const x = lottoDg; lottoDg = null; x.dg = m.siti; x.dgs = m.siti.length ? 0 : -1; if (ris?.lotti[sel] === x) { $('#dighe').innerHTML = invasi(x); disegnaSel() } } }
   }
@@ -555,6 +556,59 @@ async function scaricaClima(x: any) {
   } catch { avviso(t('Dati climatici non arrivati. Riprova.'), 8000) } finally { inClima = false }
 }
 
+// ---------- informazioni e assistente (in basso a destra, come in Ceres)
+type Voce = { io?: string; righe?: () => string; prima?: { P: any; zona: Box | null } }
+const dialogo: Voce[] = []; let attesa = false
+const LIM: any = Object.fromEntries(SCHEMA.flatMap((s) => s[1]).filter((c: any) => c.length === 5).map((c: any) => [c[0], c]))
+function apri(id: string, si = $(id).hidden) { $(id).hidden = !si; document.querySelectorAll(`#aiuti [data-a=${id.slice(1)}]`).forEach((b) => b.setAttribute('aria-expanded', String(si))); if (si && id === '#assist') { scriviDialogo(); $('#fassist textarea').focus({ preventScroll: true }) } }
+function scriviDialogo() {
+  const ult = dialogo.reduce((a, v, i) => (v.prima ? i : a), -1)
+  $('#dialogo').innerHTML = `<p class="lei">${t('Scrivi che terreno cerchi: luogo, coltura, superficie, distanza dall’acqua, pendenza e cosa conta di più. Origin imposta zona e criteri, avvia la ricerca e ti dice cosa ha capito.')}</p>${dialogo.map((v, i) => (v.io ? `<p class="io">${esc(v.io)}</p>` : `<div class="lei">${v.righe!()}${i === ult ? `<button class="testo" data-a="prima">${t('Torna a prima')}</button>` : ''}</div>`)).join('')}`
+  $('#dialogo').scrollTop = dialogo.length ? 1e6 : 0
+}
+const dice = (righe: () => string, prima?: Voce['prima']) => { dialogo.push({ righe, prima }); scriviDialogo() }
+const luoghi = async (q: string) => { const g = async (l: string) => (await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=${l}`)).json()).results || []; return (await g(lang)) as any[] }
+$('#fassist').onsubmit = (e: Event) => { e.preventDefault(); const a = $('#fassist textarea'), s = a.value.trim(); if (s && !inAssist) { a.value = ''; assisti(s) } }
+$('#fassist textarea').onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#fassist').requestSubmit() } }
+let inAssist = false
+async function assisti(s: string) {
+  dialogo.push({ io: s }); scriviDialogo(); inAssist = true
+  try {
+    const c = capisci(s), prima = { P: { ...P, ord: [...P.ord], tess: [...P.tess] }, zona }, no = [...c.no], r: (() => string)[] = [], voce = (k: string, v: () => string) => r.push(() => `<li><span>${t(k)}</span> <b>${v()}</b></li>`)
+    // luogo: se c'e' anche il paese, serve a scegliere fra gli omonimi
+    let grande = false, rete = false, posto: any = null, nomi2: [string, any[]][] = []
+    try { nomi2 = await Promise.all(c.luogo.slice(0, 4).map(async (q) => [q, await luoghi(q)] as [string, any[]])) } catch { rete = true }
+    const paese = nomi2.map(([, x]) => x[0]).find((x) => x && /^PCL/.test(x.feature_code))
+    for (const [q, x] of nomi2) { if (!x.length) { no.push(q); continue } if (x[0] === paese) continue; const v = (paese && x.find((z) => z.country_code === paese.country_code)) || x[0]; if (!posto) posto = v }
+    if (!posto && paese) { grande = true; map.setView([paese.latitude, paese.longitude], 6) }
+    if (posto) {
+      const l = Math.min(390, Math.max(4, c.lato || 60)), dy = l / 2 / 110.57, dx = l / 2 / (111.32 * Math.cos(posto.latitude * Math.PI / 180)), b = L.latLngBounds([[posto.latitude - dy, posto.longitude - dx], [posto.latitude + dy, posto.longitude + dx]])
+      metti(b); map.fitBounds(b, pad()); voce('Zona di ricerca', () => `${esc([posto.name, posto.country].filter(Boolean).join(', '))} · ${nf(l)} × ${nf(l)} km`)
+    }
+    if (c.coltura) { const k = c.coltura; P.coltura = k; P.kc = COLT[k].kc; voce('Coltura di riferimento', () => t(COLT[k].n)) }
+    for (const k in c.val) { const q = LIM[k], v = Math.min(q[4], Math.max(q[3], c.val[k])); P[k] = v; r.push(() => `<li><span>${t(k === 'distAcqua' ? 'Vicinanza all’acqua' : k === 'distImpluvi' ? 'Impluvi e bacini' : q[1]).replace(/\s*[（(].*/, '')}</span> <b>${nf(v, v % 1 ? 1 : 0)} ${q[2]}</b></li>`) }
+    if (P.areaMax < P.areaMin) c.val.areaMin != null ? (P.areaMax = P.areaMin) : (P.areaMin = P.areaMax)
+    if (P.bacinoMax < P.bacinoMin) c.val.bacinoMin != null ? (P.bacinoMax = P.bacinoMin) : (P.bacinoMin = P.bacinoMax)
+    if (P.pendIdeale > P.pendMax) P.pendIdeale = P.pendMax
+    if (c.prio.length) { P.ord = [...c.prio, ...P.ord.filter((k: string) => !c.prio.includes(k))]; voce('Ordine di importanza', () => c.prio.map((k, i) => `${i + 1}. ${nomeC(k)}`).join(' · ')) }
+    const capito = r.length > 0; if (capito) { store.set('argus-origin', P); if (ris) sporco = true; criteri(); risultati() }
+    const zona0 = !!zona || grande, parte = capito && !!zona && !grande
+    dice(() => `${capito ? `<ul>${r.map((f) => f()).join('')}</ul>` : ''}${no.length || (!capito && !grande && !rete) ? `<p>${t('Non ho capito')}: <b>${esc((no.length ? no : [s]).join(', '))}</b></p>` : ''}${grande ? `<p>${t('Luogo troppo grande: scrivi una città o disegna il riquadro.')}</p>` : ''}${rete ? `<p>${t('Connessione assente o servizio dati non raggiungibile. Riprova.')}</p>` : ''}${capito && !zona0 ? `<p>${t('Scegli prima la zona di ricerca.')}</p>` : ''}`, capito ? prima : undefined)
+    if (parte) { if (occupato) { w.terminate(); motore(); lottoDg = null; libera() } attesa = true; trova() }
+  } finally { inAssist = false }
+}
+function esitoAssist() {
+  if (!attesa) return; attesa = false
+  const n = ris.trovati, ha = ris.haTot
+  dice(() => `<p><b>${n ? `${nf(n)} ${t('lotti trovati')} · ${nf(ha)} ha` : t('Nessun lotto risponde a tutti i criteri.')}</b></p>`); if (innerWidth < 860) apri('#assist', false)
+}
+function primaAssist() {
+  const v = [...dialogo].reverse().find((q) => q.prima); if (!v) return
+  if (occupato) { w.terminate(); motore(); lottoDg = null; libera() } attesa = false
+  P = v.prima!.P; zona = v.prima!.zona; store.set('argus-origin', P); store.set('argus-origin-zona', zona); v.prima = undefined; disegnaZona(); if (ris) sporco = true; criteri(); risultati(); if (pag === 'clima') paginaClima()
+  dice(() => `<p>${t('Zona e criteri sono tornati com’erano.')}</p>`)
+}
+
 // ---------- comandi
 /** Menu a destra: una pagina alla volta, un secondo clic la chiude. Su telefono e' la barra in basso e comprende i criteri */
 function pannello(v: string) {
@@ -563,7 +617,7 @@ function pannello(v: string) {
 }
 function premiMenu(v: string) { if (innerWidth < 860) return pannello(vista === v ? '' : v); pannello(pag === v ? '' : v) }
 function esci() { if (disegno) fineDisegno(); $('#livelli').hidden = true; legenda(); $('#luoghi').innerHTML = '' }
-document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const c = disegno || !$('#livelli').hidden || $('#luoghi').innerHTML; esci(); (document.activeElement as any)?.blur?.(); if (!c) { if (sel >= 0) scegli(-1); else if (pag && innerWidth >= 860) pannello('') } })
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const c = disegno || !$('#livelli').hidden || $('#luoghi').innerHTML || !$('#assist').hidden || !$('#info').hidden; apri('#assist', false); apri('#info', false); esci(); (document.activeElement as any)?.blur?.(); if (!c) { if (sel >= 0) scegli(-1); else if (pag && innerWidth >= 860) pannello('') } })
 document.addEventListener('click', (e: any) => {
   if (!e.target.closest('#fcerca')) $('#luoghi').innerHTML = ''
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset
@@ -582,6 +636,9 @@ document.addEventListener('click', (e: any) => {
   switch (d.a) {
     case 'disegna': avviaDisegno(); break
     case 'gps': dove(); break
+    case 'info': apri('#info'); break
+    case 'assist': apri('#assist'); break
+    case 'prima': primaAssist(); break
     case 'vista': metti(map.getBounds()); break
     case 'trova': trova(); break
     case 'stop': w.terminate(); motore(); if (lottoDg) { lottoDg.dg = undefined; lottoDg = null } libera(); break
@@ -602,7 +659,10 @@ document.addEventListener('click', (e: any) => {
 document.addEventListener('change', (e: any) => { if (e.target.dataset?.s) { cambia(e.target.dataset.s, e.target.value); if (e.target.dataset.s === 'coltura') { cambia('kc', COLT[P.coltura].kc); const k = $('[data-n=kc]'); if (k) k.value = scrivi(String(P.kc)) } } if (e.target.name === 'str') { strato = e.target.value; metteStrato() } const m = e.target.dataset?.m; if (m) { mostra[m] = e.target.checked; if (m === 'catasto') e.target.checked ? catasto.addTo(map) : catasto.remove(); else disegnaRisultati() } })
 function tutto() {
   document.documentElement.lang = lang; criteri(); risultati(); livelli(); legenda(); if (pag === 'clima') paginaClima()
-  for (const [k, n] of [['criteri', 'Criteri'], ['risultati', 'Info campi'], ['clima', 'Clima e colture']]) $(`[data-tab=${k}] span`).textContent = t(n); for (const e of ['#fcerca', '#criteri', '#risultati', '#climap', '#menu', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; const q = $('#q'); q.placeholder = t('Cerca un luogo o scrivi lat, lon'); q.setAttribute('aria-label', q.placeholder); $('#vai').textContent = t('Cerca'); const g = $('[data-a=gps]'); g.title = t('Usa la mia posizione (GPS)'); g.setAttribute('aria-label', g.title)
+  for (const [k, n] of [['criteri', 'Criteri'], ['risultati', 'Info campi'], ['clima', 'Clima e colture']]) $(`[data-tab=${k}] span`).textContent = t(n); for (const e of ['#fcerca', '#info', '#assist', '#criteri', '#risultati', '#climap', '#menu', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; const et = (s: string, v: string) => document.querySelectorAll(s).forEach((x: any) => { x.title = v; x.setAttribute('aria-label', v) })
+  et('#aiuti [data-a=info]', t('Informazioni')); et('#aiuti [data-a=assist], #assist', t('Assistente di ricerca')); $('#assist').title = ''; et('#assist header button', t('Chiudi')); $('#assist header b').textContent = t('Assistente di ricerca')
+  $('#info span').textContent = t('I risultati sono stime a scopo di progettazione preliminare e non sostituiscono la verifica di un tecnico qualificato. Dati da confermare sul campo.'); $('#fassist .b1').textContent = t('Trova terreni'); const ta = $('#fassist textarea'); ta.placeholder = t('es. mais vicino a Parakou, almeno 500 ha, fiume entro 3 km, pendenza max 2%, prima acqua e fertilità'); ta.setAttribute('aria-label', t('Assistente di ricerca')); scriviDialogo()
+  const q = $('#q'); q.placeholder = t('Cerca un luogo o scrivi lat, lon'); q.setAttribute('aria-label', q.placeholder); $('#vai').textContent = t('Cerca'); const g = $('[data-a=gps]'); g.title = t('Usa la mia posizione (GPS)'); g.setAttribute('aria-label', g.title)
   const bl = $('#lingua'); bl.setAttribute('aria-label', t('Lingua')); bl.innerHTML = LINGUE.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${n}</option>`).join(''); bl.onchange = () => { setLang(bl.value); tutto(); if (INTERNA) aTotal({ t: 'lingua', lang: bl.value }); else store.set('argus-origin-lingua', bl.value) }
   const bt = $('.tot'); if (bt) bt.textContent = t(CAMPO ? 'Torna a Campo' : 'Torna a Total'); $('[data-a=livelli]').setAttribute('aria-label', t('Strato'))
 }

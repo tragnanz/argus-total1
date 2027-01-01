@@ -17,6 +17,8 @@ await o.locator("[data-a=trova]").click(); await o.locator("body.con").waitFor({
 await pg.waitForTimeout(9000);
 ok(await o.locator(".lista button").count() > 3, "lotti trovati");
 if (SHOT) await pg.screenshot({ path: SHOT + "-1.png" });
+await o.locator("#aiuti [data-a=info]").click(); ok(/v\d+\.\d+\.\d+ .*Nabu Srl/.test(await o.locator("#info").innerText()), "«i» mostra avvertenza e versione"); await o.locator("#aiuti [data-a=info]").click();
+await o.locator("#aiuti [data-a=assist]").click(); await o.locator("#fassist textarea").fill("Zambia, zzqwk"); await o.locator("#fassist .b1").click(); await o.locator("#dialogo .lei").nth(1).waitFor({ timeout: 20000 }); ok((await o.locator("#dialogo").innerText()).includes("zzqwk"), "assistente: dice che cosa non ha capito"); await o.locator("#assist header button").click();
 const prima = await o.locator(".ordn li").first().getAttribute("data-k"); await o.locator(`[data-giu=${prima}]`).click(); await pg.waitForTimeout(400);
 ok((await o.locator(".ordn li").nth(1).getAttribute("data-k")) === prima && (await o.locator("#sporco").isHidden()), "riordinare i criteri aggiorna la classifica senza rilanciare");
 await o.locator(".lista button").nth(0).click(); await pg.waitForTimeout(2500);
