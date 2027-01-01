@@ -138,9 +138,23 @@ def _backfill_creator() -> None:
         pass
 
 
+def _name_owner() -> None:
+    """Nome completo del titolare, mancante dalla registrazione (chiesto da lui, 1/1/2027). Solo se è vuoto."""
+    from sqlalchemy import func, or_, update
+    from .models import User
+    try:
+        with SessionLocal() as db:
+            db.execute(update(User).where(func.lower(User.email) == "a.magnano@nabugroup.it", or_(User.full_name.is_(None), User.full_name == ""))
+                       .values(full_name="Andrea Magnano"))
+            db.commit()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def init_db() -> None:
     from . import models  # noqa: F401  (registra le tabelle)
     Base.metadata.create_all(bind=engine)
     _ensure_columns()
     _backfill_updated()
     _backfill_creator()
+    _name_owner()
