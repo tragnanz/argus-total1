@@ -171,7 +171,7 @@ export type MapHandle = {
   fitBox: (b: [[number, number], [number, number]]) => void;
   // edifici del centro aziendale: clic = seleziona, il pallino al centro si trascina
   setBuildings: (items: { id: string; ring: number[][]; lat: number; lng: number; label: string; color: string; sel?: boolean }[], cbs?: { onMove?: (id: string, lat: number, lng: number) => void; onClick?: (id: string) => void }, groupLabel?: string) => void;
-  setNotes: (notes: { id: number; lat: number; lng: number; title: string; note: string; color: string }[],
+  setNotes: (notes: { id: number; lat: number; lng: number; title: string; note: string; color: string; ring?: number[][]; holes?: number[][][]; ha?: number }[],
     cbs?: { onMove?: (id: number, lat: number, lng: number) => void; onClick?: (id: number) => void }) => void;
   // siti consigliati per dighe: invaso (azzurro), asse della diga (rosso) e impluvi (tratteggio)
   setDams: (sites: { id: number; axis: number[][]; lake: number[][]; label: string; spill?: { line: number[][]; tip: string } }[], streams: number[][][], sel: number | null,
@@ -1008,6 +1008,13 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         g.clearLayers();
         const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
         for (const n of notes) {
+          // commento con una forma (confine rilevato in campo): poligono tratteggiato, il nome al centro
+          if (n.ring) {
+            const pl = L.polygon([n.ring, ...(n.holes ?? [])].map((r) => r.map((c) => [c[1], c[0]] as [number, number])), { color: n.color, weight: 2.5, dashArray: "3 6", fillColor: n.color, fillOpacity: 0.1, className: "argus-comment-shape" });
+            pl.bindTooltip(`<b>${esc(n.title)}</b>${n.ha ? `<br>${n.ha.toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 2 })} ha` : ""}`, { permanent: true, direction: "center", className: "argus-note-label" });
+            if (cbs?.onClick) pl.on("click", (e) => { L.DomEvent.stopPropagation(e); cbs.onClick!(n.id); });
+            g.addLayer(pl); continue;
+          }
           const icon = L.divIcon({ className: "argus-note-icon", iconSize: [22, 30], iconAnchor: [11, 29],
             html: `<div class="argus-note-pin" style="background:${n.color}"><span></span></div>` });
           const m = L.marker([n.lat, n.lng], { icon, draggable: !!cbs?.onMove, keyboard: false, riseOnHover: true });

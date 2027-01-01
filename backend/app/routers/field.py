@@ -5,7 +5,8 @@ Ogni foto e ogni rilievo porta un codice unico (uid) generato sul telefono: un i
 - punto con nota e foto  → settings.map_notes (le note della mappa, con fuid e foto)
 - campione di suolo      → settings.soil_study[…].samples[i].field (osservazioni di campo)
 - area di intervento     → area del progetto, scelta prima di partire per scaricarne la mappa
-- confine col GPS        → nuova area (campo) del progetto; se cade nell'area di intervento, ne diventa un campo
+- confine col GPS        → progetto nato sul telefono: nuova area (campo); se cade nell'area di intervento, ne diventa un campo
+                         → progetto arrivato da Total: livello «Commenti» (map_notes con ring), il disegno originale non cambia
 """
 from __future__ import annotations
 
@@ -199,6 +200,20 @@ def _apply_note(s: dict, r: RecIn, user: User) -> dict:
     return {"note_id": nid}
 
 
+def _apply_comment(s: dict, r: RecIn, user: User) -> dict:
+    """Confine rilevato su un progetto che arriva da Total: non tocca i campi, resta un commento con la sua forma."""
+    ring, holes, ha = _shape(r.data)
+    xs, ys = [c[0] for c in ring], [c[1] for c in ring]
+    lat, lng = sum(ys) / len(ys), sum(xs) / len(xs)
+    if not _inside(lng, lat, ring):                       # forma concava: il segnaposto va su un vertice
+        lng, lat = ring[0]
+    d = {**r.data, "lat": lat, "lng": lng, "title": r.data.get("name") or "Campo rilevato", "color": r.data.get("color") or "#7c3aed"}
+    out = _apply_note(s, RecIn(uid=r.uid, kind="note", data=d), user)
+    rd = lambda q: [[round(c[0], 7), round(c[1], 7)] for c in q]
+    s["map_notes"][-1].update({"ring": rd(ring), "ha": ha, **({"holes": [rd(h) for h in holes]} if holes else {})})
+    return {**out, "area_ha": ha}
+
+
 def _apply_sample(s: dict, r: RecIn, user: User) -> dict:
     d = r.data
     sid, key = _txt(d.get("sample_id"), 40), _txt(d.get("key"), 80)
@@ -268,14 +283,18 @@ def _ring(v) -> list[list[float]]:
     return ring[:5000]
 
 
-def _apply_boundary(db: Session, p: Project, r: RecIn) -> dict:
-    d = r.data
+def _shape(d: dict) -> tuple[list, list, float]:
     ring = _ring(d.get("ring"))
     if len(ring) < 3:
         raise ValueError("confine con meno di 3 punti")
     hs = d.get("holes")
     holes = [h for h in (_ring(x) for x in (hs if isinstance(hs, list) else [])[:200]) if len(h) >= 3]   # isole di un lotto importato
-    ha = round(max(0.0, ring_area_ha(ring) - sum(ring_area_ha(h) for h in holes)), 4)
+    return ring, holes, round(max(0.0, ring_area_ha(ring) - sum(ring_area_ha(h) for h in holes)), 4)
+
+
+def _apply_boundary(db: Session, p: Project, r: RecIn) -> dict:
+    d = r.data
+    ring, holes, ha = _shape(d)
     par = _zone_of(db, p, ring, ha) if r.kind == "boundary" else None
     a = Area(project_id=p.id, parent_area_id=par, name=_txt(d.get("name"), 200) or ("Campo rilevato" if r.kind == "boundary" else "Area di intervento"),
              geojson=json.dumps({"type": "Polygon", "coordinates": [x + [x[0]] for x in (ring, *holes)]}), area_ha=ha, kind="field-child" if par else "field")
@@ -290,6 +309,9 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
     out = []
     changed = False
     new: dict[str, int] = {}
+    # nato sul telefono: i confini sono i suoi campi. Arrivato da Total: vanno nel livello «Commenti»
+    fp = db.scalar(select(FieldProject).where(FieldProject.project_id == project_id).order_by(FieldProject.created_at.desc()).limit(1))
+    born = fp is not None and fp.created_at >= p.created_at      # (SQLite riusa gli id dei progetti eliminati)
     for r in sorted(body.records, key=lambda r: r.kind != "zone"):        # prima l'area, poi i campi che ci stanno dentro
         _uid(r.uid)
         old = db.scalar(select(FieldRecord).where(FieldRecord.uid == r.uid))
@@ -301,6 +323,8 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
                 res = _apply_note(s, r, user); changed = True
             elif r.kind == "sample":
                 res = _apply_sample(s, r, user); changed = True
+            elif r.kind == "boundary" and not born:
+                res = _apply_comment(s, r, user); changed = True
             elif r.kind in ("boundary", "zone"):
                 res = _apply_boundary(db, p, r)
             else:

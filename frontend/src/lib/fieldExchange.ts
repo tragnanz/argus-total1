@@ -5,31 +5,36 @@ import { kml as kmlToGeojson } from "@tmcw/togeojson";
 import JSZip from "jszip";
 import { ringAreaHa, type FieldProject, type FieldRec } from "./fieldstore";
 
-export type Land = { nome: string; geo: Polygon; ha: number; key?: string; dentro?: string; tipo?: "area" | "campo" };
+export type Land = { nome: string; geo: Polygon; ha: number; key?: string; dentro?: string; tipo?: "area" | "campo" | "commento" };
 export type Spot = { lat: number; lng: number; nome: string; nota: string; colore?: string; tipo?: "punto" | "campione"; fuid?: string };
 export type Exchange = { nome: string; lands: Land[]; spots: Spot[] };
 
 export const polyHa = (g: Polygon) => Math.max(0, g.coordinates.reduce((a, r, i) => a + (i ? -1 : 1) * ringAreaHa(r), 0));
-type Note = { lat: number; lng: number; title?: string; note?: string; color?: string; fuid?: string };
+type Note = { lat: number; lng: number; title?: string; note?: string; color?: string; fuid?: string; ring?: number[][]; holes?: number[][][]; ha?: number };
 type Smp = { id: string | number; lat: number; lon: number; field?: Record<string, unknown> };
 const obsText = (o: Record<string, unknown>, t: (k: string) => string) => [o.depth_cm != null && o.depth_cm !== "" ? `${o.depth_cm} cm` : "", o.texture ? t(String(o.texture)) : "", o.moist ? t(String(o.moist)) : "", o.ph != null && o.ph !== "" ? `pH ${o.ph}` : "", o.note].filter(Boolean).join(" · ");
 
 /** Terreni e punti di un progetto, compresi i rilievi ancora sul telefono. */
-export function collect(p: { name: string; areas: Area[]; settings?: Record<string, unknown>; savedAt?: string }, recs: FieldRec[], t: (k: string) => string): Exchange {
+export function collect(p: { name: string; areas: Area[]; settings?: Record<string, unknown>; savedAt?: string; id?: number; was?: number; src?: string }, recs: FieldRec[], t: (k: string) => string): Exchange {
   const lands: Land[] = [], spots: Spot[] = [], st = p.settings ?? {};
   const parents = new Set(p.areas.map((a) => a.parent_area_id).filter((x) => x != null)), zones = new Set(recs.filter((r) => r.kind === "zone").map((r) => Number(r.result?.area_id)));
   for (const a of p.areas) if (a.kind !== "macro" && a.geojson?.coordinates?.[0]?.length > 3)
     lands.push({ nome: a.name, geo: a.geojson, ha: a.area_ha ?? polyHa(a.geojson), key: `a${a.id}`, ...(a.parent_area_id != null ? { dentro: `a${a.parent_area_id}` } : {}), tipo: parents.has(a.id) || zones.has(a.id) ? "area" : "campo" });
-  for (const n of (st.map_notes as Note[] | undefined) ?? []) if (Number.isFinite(n.lat) && Number.isFinite(n.lng)) spots.push({ lat: n.lat, lng: n.lng, nome: n.title || t("Punto"), nota: n.note ?? "", colore: n.color, tipo: "punto", fuid: n.fuid });
+  const closeR = (r: number[][]) => [...r, r[0]];
+  // commenti con una forma: confini rilevati su un progetto arrivato dall'ufficio
+  for (const n of (st.map_notes as Note[] | undefined) ?? []) if (n.ring && n.ring.length >= 3) { const geo: Polygon = { type: "Polygon", coordinates: [n.ring, ...(n.holes ?? [])].map(closeR) };
+    lands.push({ nome: n.title || t("Campo rilevato"), geo, ha: n.ha ?? polyHa(geo), key: n.fuid, tipo: "commento" }); }
+  const own = p.src !== "ceres" && (p.was != null || (p.id ?? 0) < 0);   // nato su questo telefono: i confini sono i suoi campi
+  for (const n of (st.map_notes as Note[] | undefined) ?? []) if (!n.ring && Number.isFinite(n.lat) && Number.isFinite(n.lng)) spots.push({ lat: n.lat, lng: n.lng, nome: n.title || t("Punto"), nota: n.note ?? "", colore: n.color, tipo: "punto", fuid: n.fuid });
   for (const v of Object.values((st.soil_study as Record<string, { samples?: Smp[] }> | undefined) ?? {})) for (const s of v?.samples ?? [])
     if (s.field && Number.isFinite(s.lat) && Number.isFinite(s.lon)) spots.push({ lat: Number(s.field.lat ?? s.lat), lng: Number(s.field.lon ?? s.lon), nome: `${t("Campione")} ${s.id}`, nota: obsText(s.field, t), colore: "#ca8a04", tipo: "campione", fuid: String(s.field.fuid ?? "") || undefined });
-  const haveA = new Set(p.areas.map((a) => a.id)), haveF = new Set(spots.map((s) => s.fuid).filter(Boolean));
+  const haveA = new Set(p.areas.map((a) => a.id)), haveF = new Set([...spots.map((s) => s.fuid), ...lands.map((l) => l.key)].filter(Boolean));
   for (const r of recs) {
     if (r.kind === "zone" || r.kind === "boundary") {
-      if (r.state === "sent" && (haveA.has(Number(r.result?.area_id)) || (r.sentAt && p.savedAt && r.sentAt < p.savedAt))) continue;   // già nel progetto, o tolto in ufficio
+      if (haveF.has(r.uid) || r.state === "sent" && (haveA.has(Number(r.result?.area_id)) || (r.sentAt && p.savedAt && r.sentAt < p.savedAt))) continue;   // già nel progetto, o tolto in ufficio
       const ring = (r.data.ring as number[][] | undefined) ?? []; if (ring.length < 3) continue;
       const geo: Polygon = { type: "Polygon", coordinates: [[...ring, ring[0]], ...((r.data.holes as number[][][] | undefined) ?? []).map((h) => [...h, h[0]])] };
-      lands.push({ nome: String(r.data.name || t(r.kind === "zone" ? "Area di intervento" : "Campo rilevato")), geo, ha: polyHa(geo), key: r.uid, tipo: r.kind === "zone" ? "area" : "campo" });
+      lands.push({ nome: String(r.data.name || t(r.kind === "zone" ? "Area di intervento" : "Campo rilevato")), geo, ha: polyHa(geo), key: r.uid, tipo: r.kind === "zone" ? "area" : own ? "campo" : "commento" });
     } else {
       if (haveF.has(r.uid) || (r.state === "sent" && r.sentAt && p.savedAt && r.sentAt < p.savedAt)) continue;
       const lat = Number(r.data.lat), lng = Number(r.kind === "note" ? r.data.lng : r.data.lon); if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
@@ -88,7 +93,7 @@ export async function readExchange(file: File): Promise<Exchange & { from: "camp
       polys.forEach((rs, i) => {
         const cs = (rs ?? []).map((r) => r.filter(ok).map((c) => [c[0], c[1]])).filter((r) => r.length > 3); if (!cs.length) return;
         const geo: Polygon = { type: "Polygon", coordinates: cs };
-        lands.push({ nome: (polys.length > 1 && nm ? `${nm} ${i + 1}` : nm), geo, ha: polyHa(geo), ...(p.key ? { key: String(p.key) } : {}), ...(p.dentro ? { dentro: String(p.dentro) } : {}), ...(p.tipo === "area" || p.tipo === "campo" ? { tipo: p.tipo } : {}) });
+        lands.push({ nome: (polys.length > 1 && nm ? `${nm} ${i + 1}` : nm), geo, ha: polyHa(geo), ...(p.key ? { key: String(p.key) } : {}), ...(p.dentro ? { dentro: String(p.dentro) } : {}), ...(p.tipo === "area" || p.tipo === "campo" || p.tipo === "commento" ? { tipo: p.tipo } : {}) });
       });
       if (g?.type === "Point" && ok(g.coordinates)) { const d = p.nota ?? p.description ?? ""; spots.push({ lng: g.coordinates[0], lat: g.coordinates[1], nome: nm, nota: String(typeof d === "object" ? (d as { value?: string })?.value ?? "" : d).slice(0, 2000), ...(p.colore ? { colore: String(p.colore) } : {}), ...(p.tipo === "campione" ? { tipo: "campione" as const } : {}), ...(p.fuid ? { fuid: String(p.fuid) } : {}) }); }
     }

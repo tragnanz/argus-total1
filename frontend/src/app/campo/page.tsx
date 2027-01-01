@@ -27,7 +27,7 @@ const NOTE_COLORS = ["#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#2563eb", "#7c
 const TEXTURES = ["Sabbioso", "Franco", "Limoso", "Argilloso", "Sassoso"];
 const MOIST = ["Secco", "Umido", "Bagnato"];
 
-type MapNote = { id: number; lat: number; lng: number; title?: string; note?: string; color?: string; fuid?: string; photos?: string[] };
+type MapNote = { id: number; lat: number; lng: number; title?: string; note?: string; color?: string; fuid?: string; photos?: string[]; ring?: number[][]; holes?: number[][][]; ha?: number };
 type Sample = { key: string; id: string; zone: number; lat: number; lon: number; field?: Record<string, unknown>; lab?: Record<string, unknown> };
 type Fix = { lat: number; lng: number; acc: number; at: number };
 type Sheet = null | "note" | "sample" | "track" | "list" | "done";
@@ -780,6 +780,9 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
     }
     for (const n of (p.settings.map_notes as MapNote[] | undefined) ?? []) {
       if (!Number.isFinite(n.lat) || !Number.isFinite(n.lng)) continue;
+      if (n.ring) { L.polygon([n.ring, ...(n.holes ?? [])].map((q) => q.map((c) => [c[1], c[0]] as [number, number])), { color: n.color || "#7c3aed", weight: 2.5, dashArray: "3 6", fillOpacity: 0.1 })
+        .bindTooltip(n.title || t("Confine"), { direction: "center", className: "campo-lbl" })
+        .bindPopup(`<b>${esc(n.title || t("Confine"))}</b><div style="margin-top:3px">${esc(t("Commenti"))}${n.ha ? ` · ${esc(fmt(n.ha))} ha` : ""}</div>${n.note ? `<div style="white-space:pre-wrap">${esc(n.note)}</div>` : ""}`).addTo(g); continue; }
       L.circleMarker([n.lat, n.lng], { radius: 8, color: "#fff", weight: 2, fillColor: n.color || "#dc2626", fillOpacity: 1 })
         .bindPopup(`<b>${esc(n.title || t("Punto"))}</b>${n.note ? `<div style="margin-top:3px;white-space:pre-wrap">${esc(n.note)}</div>` : ""}`).addTo(g);
     }
@@ -908,10 +911,11 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
     if (!f) { flash(t("In attesa del GPS…")); return; }
     setTrk({ ...tr, pts: [...tr.pts, [f.lng, f.lat]], maxAcc: Math.max(tr.maxAcc, f.acc) });
   }
+  const toComments = p.src === "ceres" || (p.id > 0 && p.was == null);   // progetto arrivato dall'ufficio
   async function saveTrack() {
     const tr = trkRef.current; if (!tr || tr.pts.length < 3) { flash(t("Servono almeno 3 punti")); return; }
     await saveRec("boundary", { name: tName.trim() || t("Campo rilevato"), ring: tr.pts, area_ha: +ringAreaHa(tr.pts).toFixed(4), acc: Math.round(tr.maxAcc) }, []);
-    setTrk(null); setTName(""); stopWake(); setSheet(null); flash(t("Confine salvato sul telefono"));
+    setTrk(null); setTName(""); stopWake(); setSheet(null); flash(toComments ? t("Confine salvato: andrà nel livello Commenti, il progetto originale non cambia") : t("Confine salvato sul telefono"));
   }
 
   const sorted = useMemo(() => {

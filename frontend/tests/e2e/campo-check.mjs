@@ -128,8 +128,9 @@ try {
   }
   const smp = pr.settings.soil_study.a1.samples.find((x) => x.id === "Z1-1");
   ok(smp?.field?.texture === "Franco" && smp.field.ph === 6.4 && smp.field.depth_cm === 30 && smp.field.moist === "Umido", `Campione Z1-1 con le osservazioni di campo: ${JSON.stringify(smp?.field && { t: smp.field.texture, ph: smp.field.ph, cm: smp.field.depth_cm })}`);
-  const ar = (await call(`/projects/${p.id}/areas`, null, tok, "GET")).find((a) => a.name === "Appezzamento rilevato");
-  ok(ar && ar.area_ha > 2 && ar.area_ha < 5, `Confine diventato un campo del progetto: ${ar?.area_ha} ha`);
+  const com = (pr.settings.map_notes || []).find((n) => n.title === "Appezzamento rilevato"), nAr = (await call(`/projects/${p.id}/areas`, null, tok, "GET")).length;
+  ok(com?.ring?.length >= 3 && com.ha > 2 && com.ha < 5 && com.fuid, `Confine nel livello Commenti: ${com?.ha} ha`);
+  ok(!(await call(`/projects/${p.id}/areas`, null, tok, "GET")).some((a) => a.name === "Appezzamento rilevato"), `I campi del progetto originale non cambiano (${nAr})`);
   // un secondo invio non duplica
   await pg.evaluate(async () => (await navigator.serviceWorker.ready).active.postMessage({ type: "sync" })); await pg.waitForTimeout(1500);
   const pr2 = await call(`/projects/${p.id}`, null, tok, "GET");
@@ -147,6 +148,21 @@ try {
   const li = w.locator("[data-geo-note]", { hasText: "Cabina elettrica" });
   if (await li.count()) { await li.locator("button").first().click(); await w.waitForTimeout(1500); }
   ok(await w.locator("[data-geo-note-field] [data-field-photo] img").count() === 1, "Nel programma la nota del campo mostra la foto");
+  // livello «Commenti»: elenco a sinistra, forma sulla mappa, occhio per nasconderlo, confine → campo
+  const lc = w.locator("[data-left-comment]"), shp = w.locator("path.argus-comment-shape");
+  ok(await lc.count() >= 2 && await shp.count() === 1, `Livello Commenti nel programma: ${await lc.count()} elementi, ${await shp.count()} forma sulla mappa`);
+  await w.screenshot({ path: path.join(SH, "campo_commenti.png") });
+  await w.locator("[data-left-comments-eye]").click(); await w.waitForTimeout(400); const off = await shp.count();
+  await w.locator("[data-left-comments-eye]").click(); await w.waitForTimeout(400);
+  ok(off === 0 && await shp.count() === 1, "L'occhio nasconde e mostra i commenti");
+  await lc.filter({ hasText: "Appezzamento rilevato" }).locator("button").first().click(); await w.waitForTimeout(400);
+  await w.locator("body").press("Escape"); await w.waitForTimeout(300);
+  ok(await w.locator("[data-comment-field]").count() === 0, "Esc chiude il commento aperto");
+  await lc.filter({ hasText: "Appezzamento rilevato" }).locator("button").first().click(); await w.waitForTimeout(400);
+  await w.locator("[data-comment-field]").click(); await w.waitForTimeout(1000);
+  ok(await shp.count() === 0 && await lc.filter({ hasText: "Appezzamento rilevato" }).count() === 0, "«Trasforma in campo»: il confine lascia i commenti");
+  let conv = null; for (let i = 0; i < 30 && !conv; i++) { await w.waitForTimeout(1000); conv = (await call(`/projects/${p.id}/areas`, null, tok, "GET")).find((a) => a.name === "Appezzamento rilevato"); }
+  ok(conv && conv.area_ha > 2 && conv.area_ha < 5, `…ed è un campo salvato: ${conv?.area_ha} ha`);
   await w.screenshot({ path: path.join(SH, "campo_programma.png") });
   ok(!errors.length, "Nessun errore JS" + (errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""));
 } catch (e) { console.log("✗ ERRORE", e.message); fail++; }

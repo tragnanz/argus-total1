@@ -53,16 +53,20 @@ def test_field_sync_idempotent_and_merge():
     r2 = c.post(f"/api/projects/{pid}/field/records", json={"records": recs[:4]}, headers=h).json()["results"]
     assert all(x.get("dup") for x in r2)
     s = c.get(f"/api/projects/{pid}", headers=h).json()["settings"]
-    assert len(s["map_notes"]) == 2 and s["map_notes"][0]["photos"] == [ph]
+    # progetto arrivato da Total: il confine è un commento con la sua forma, i campi non cambiano
+    assert len(s["map_notes"]) == 3 and s["map_notes"][0]["photos"] == [ph]
+    bd = s["map_notes"][2]
+    assert bd["title"] == "Bordo" and len(bd["ring"]) == 4 and abs(bd["ha"] - r1[3]["area_ha"]) < 1e-6 and bd["fuid"] == recs[3]["uid"]
+    assert 2.6 < bd["lng"] < 2.6 + d and 9.3 < bd["lat"] < 9.3 + d
     assert s["soil_study"]["a1"]["samples"][0]["field"]["ph"] == 6.4
-    assert len([a for a in c.get(f"/api/projects/{pid}/areas", headers=h).json() if a["name"] == "Bordo"]) == 1
+    assert c.get(f"/api/projects/{pid}/areas", headers=h).json() == []
     # il programma principale salva note e studio vecchi: i dati di campo restano
     c.patch(f"/api/projects/{pid}", json={"settings": st}, headers=h)
     s = c.get(f"/api/projects/{pid}", headers=h).json()["settings"]
-    assert len(s["map_notes"]) == 2 and s["soil_study"]["a1"]["samples"][0]["field"]["texture"] == "franco"
+    assert len(s["map_notes"]) == 3 and s["map_notes"][2]["ring"] == bd["ring"] and s["soil_study"]["a1"]["samples"][0]["field"]["texture"] == "franco"
     # una nota di campo eliminata apposta non torna
     gone = s["map_notes"][0]["fuid"]
-    c.patch(f"/api/projects/{pid}", json={"settings": {"map_notes": [s["map_notes"][1]], "field_removed": [gone]}}, headers=h)
+    c.patch(f"/api/projects/{pid}", json={"settings": {"map_notes": s["map_notes"][1:2], "field_removed": [gone, bd["fuid"]]}}, headers=h)
     s = c.get(f"/api/projects/{pid}", headers=h).json()["settings"]
     assert [n["fuid"] for n in s["map_notes"]] == [s["map_notes"][0]["fuid"]] and s["map_notes"][0]["fuid"] != gone
     # altro utente: niente accesso

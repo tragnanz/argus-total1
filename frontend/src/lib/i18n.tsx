@@ -4140,6 +4140,12 @@ const EN: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Land, points and samples, even offline. Photos are only included in the KML file.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "This project's surveys stay on this phone: export them to a file at the end of the day. Ceres reads the boundaries from the KML file.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Only the drawing comes in: fields, machines, pipes, cables, equipment, drainage and notes. Prices and quote stay in Ceres.",
+  "Trasforma in campo del progetto": "Turn into a project field",
+  "«{n}» è ora un campo dentro «{a}» ✓": "“{n}” is now a field inside “{a}” ✓",
+  "«{n}» è ora un campo del progetto ✓": "“{n}” is now a project field ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Points and boundaries added in the field: they stay on a separate layer and the original project does not change. A boundary can become a field.",
+  "Importati nei commenti: {n} ✓": "Imported into comments: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Boundary saved: it will go to the Comments layer, the original project does not change",
 };
 
 const FR: Dict = {
@@ -8242,6 +8248,12 @@ const FR: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Terrains, points et échantillons, même sans réseau. Les photos sont seulement dans le fichier KML.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Les relevés de ce projet restent sur ce téléphone : exportez-les dans un fichier en fin de journée. Ceres lit les limites depuis le fichier KML.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Seul le dessin arrive : champs, machines, conduites, câbles, équipements, drainage et notes. Prix et devis restent dans Ceres.",
+  "Trasforma in campo del progetto": "Transformer en parcelle du projet",
+  "«{n}» è ora un campo dentro «{a}» ✓": "« {n} » est maintenant une parcelle dans « {a} » ✓",
+  "«{n}» è ora un campo del progetto ✓": "« {n} » est maintenant une parcelle du projet ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Points et contours ajoutés sur le terrain : ils restent sur un calque séparé et le projet d'origine ne change pas. Un contour peut devenir une parcelle.",
+  "Importati nei commenti: {n} ✓": "Importés dans les commentaires : {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Contour enregistré : il ira dans le calque Commentaires, le projet d'origine ne change pas",
 };
 
 const ES: Dict = {
@@ -12344,6 +12356,12 @@ const ES: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Terrenos, puntos y muestras, también sin red. Las fotos solo van en el archivo KML.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Los datos de este proyecto se quedan en este teléfono: expórtalos a un archivo al final del día. Ceres lee los límites del archivo KML.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Llega solo el dibujo: campos, máquinas, tuberías, cables, equipos, drenaje y notas. Precios y presupuesto se quedan en Ceres.",
+  "Trasforma in campo del progetto": "Convertir en campo del proyecto",
+  "«{n}» è ora un campo dentro «{a}» ✓": "«{n}» ahora es un campo dentro de «{a}» ✓",
+  "«{n}» è ora un campo del progetto ✓": "«{n}» ahora es un campo del proyecto ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Puntos y límites añadidos en el terreno: están en una capa separada y el proyecto original no cambia. Un límite puede convertirse en un campo.",
+  "Importati nei commenti: {n} ✓": "Importados en los comentarios: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Límite guardado: irá a la capa Comentarios, el proyecto original no cambia",
 };
 
 const PT: Dict = {
@@ -16446,6 +16464,12 @@ const PT: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Terrenos, pontos e amostras, mesmo sem rede. As fotos só vão no ficheiro KML.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Os levantamentos deste projeto ficam neste telefone: exporte-os para um ficheiro no fim do dia. O Ceres lê os limites do ficheiro KML.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Chega só o desenho: campos, máquinas, tubagens, cabos, equipamentos, drenagem e notas. Preços e orçamento ficam no Ceres.",
+  "Trasforma in campo del progetto": "Transformar em campo do projeto",
+  "«{n}» è ora un campo dentro «{a}» ✓": "«{n}» é agora um campo dentro de «{a}» ✓",
+  "«{n}» è ora un campo del progetto ✓": "«{n}» é agora um campo do projeto ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Pontos e limites adicionados no terreno: ficam numa camada separada e o projeto original não muda. Um limite pode tornar-se um campo.",
+  "Importati nei commenti: {n} ✓": "Importados nos comentários: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Limite guardado: irá para a camada Comentários, o projeto original não muda",
 };
 
 const RO: Dict = {
@@ -20550,6 +20574,12 @@ const RO: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Terenuri, puncte și probe, chiar și fără rețea. Fotografiile intră doar în fișierul KML.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Măsurătorile acestui proiect rămân pe acest telefon: exportați-le într-un fișier la sfârșitul zilei. Ceres citește contururile din fișierul KML.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Ajunge doar desenul: câmpuri, mașini, conducte, cabluri, echipamente, drenaj și note. Prețurile și oferta rămân în Ceres.",
+  "Trasforma in campo del progetto": "Transformă în câmp al proiectului",
+  "«{n}» è ora un campo dentro «{a}» ✓": "„{n}” este acum un câmp în interiorul „{a}” ✓",
+  "«{n}» è ora un campo del progetto ✓": "„{n}” este acum un câmp al proiectului ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Puncte și limite adăugate pe teren: stau pe un strat separat, iar proiectul original nu se schimbă. O limită poate deveni un câmp.",
+  "Importati nei commenti: {n} ✓": "Importate în comentarii: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Limită salvată: va merge în stratul Comentarii, proiectul original nu se schimbă",
 };
 
 const KK: Dict = {
@@ -24654,6 +24684,12 @@ const KK: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Жерлер, нүктелер және сынамалар, желісіз де. Фотолар тек KML файлына кіреді.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Бұл жобаның өлшемдері осы телефонда қалады: күн соңында оларды файлға экспорттаңыз. Ceres шекараларды KML файлынан оқиды.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Тек сызба келеді: алқаптар, машиналар, құбырлар, кабельдер, жабдық, дренаж және ескертпелер. Бағалар мен ұсыныс Ceres-те қалады.",
+  "Trasforma in campo del progetto": "Жобаның танабына айналдыру",
+  "«{n}» è ora un campo dentro «{a}» ✓": "«{n}» енді «{a}» ішіндегі танап ✓",
+  "«{n}» è ora un campo del progetto ✓": "«{n}» енді жобаның танабы ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Далада қосылған нүктелер мен шекаралар: олар бөлек қабатта тұрады, бастапқы жоба өзгермейді. Шекара танапқа айнала алады.",
+  "Importati nei commenti: {n} ✓": "Пікірлерге импортталды: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Шекара сақталды: ол «Пікірлер» қабатына түседі, бастапқы жоба өзгермейді",
 };
 
 const AR: Dict = {
@@ -28756,6 +28792,12 @@ const AR: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "الأراضي والنقاط والعينات، حتى بدون شبكة. الصور تدخل فقط في ملف KML.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "تبقى قياسات هذا المشروع على هذا الهاتف: صدّرها إلى ملف في نهاية اليوم. يقرأ Ceres الحدود من ملف KML.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "يصل الرسم فقط: الحقول والأجهزة والأنابيب والكابلات والمعدات والصرف والملاحظات. تبقى الأسعار والعرض في Ceres.",
+  "Trasforma in campo del progetto": "تحويل إلى حقل في المشروع",
+  "«{n}» è ora un campo dentro «{a}» ✓": "«{n}» أصبح الآن حقلاً داخل «{a}» ✓",
+  "«{n}» è ora un campo del progetto ✓": "«{n}» أصبح الآن حقلاً في المشروع ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "النقاط والحدود المضافة في الميدان: تبقى في طبقة منفصلة ولا يتغير المشروع الأصلي. يمكن أن يصبح الحد حقلاً.",
+  "Importati nei commenti: {n} ✓": "تم الاستيراد إلى التعليقات: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "تم حفظ الحد: سينتقل إلى طبقة التعليقات، والمشروع الأصلي لا يتغير",
 };
 
 const ZH: Dict = {
@@ -32860,6 +32902,12 @@ const ZH: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "土地、点位和样品，离线也可导出。照片仅包含在 KML 文件中。",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "此项目的测量数据保存在这部手机上：请在当天结束时导出到文件。Ceres 从 KML 文件读取边界。",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "仅导入图纸：地块、设备、管道、电缆、器材、排水和备注。价格和报价保留在 Ceres 中。",
+  "Trasforma in campo del progetto": "转为项目地块",
+  "«{n}» è ora un campo dentro «{a}» ✓": "“{n}”现已成为“{a}”内的地块 ✓",
+  "«{n}» è ora un campo del progetto ✓": "“{n}”现已成为项目地块 ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "在现场添加的点和边界：位于单独的图层，原项目不变。边界可以转为地块。",
+  "Importati nei commenti: {n} ✓": "已导入评论：{n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "边界已保存：将进入“评论”图层，原项目不变",
 };
 
 const HU: Dict = {
@@ -36964,6 +37012,12 @@ const HU: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Területek, pontok és minták, hálózat nélkül is. A fotók csak a KML-fájlba kerülnek.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "A projekt felmérései ezen a telefonon maradnak: a nap végén exportálja őket fájlba. A Ceres a KML-fájlból olvassa a határokat.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Csak a rajz érkezik: táblák, gépek, csövek, kábelek, berendezések, drénezés és jegyzetek. Az árak és az ajánlat a Ceresben maradnak.",
+  "Trasforma in campo del progetto": "Átalakítás a projekt táblájává",
+  "«{n}» è ora un campo dentro «{a}» ✓": "„{n}” mostantól tábla ezen belül: „{a}” ✓",
+  "«{n}» è ora un campo del progetto ✓": "„{n}” mostantól a projekt táblája ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "A terepen hozzáadott pontok és határok: külön rétegen vannak, az eredeti projekt nem változik. Egy határból tábla lehet.",
+  "Importati nei commenti: {n} ✓": "Importálva a megjegyzések közé: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Határ mentve: a Megjegyzések rétegre kerül, az eredeti projekt nem változik",
 };
 
 const ID: Dict = {
@@ -41068,6 +41122,12 @@ const ID: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Lahan, titik, dan sampel, walau tanpa jaringan. Foto hanya masuk ke berkas KML.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Data survei proyek ini tetap di ponsel ini: ekspor ke berkas di akhir hari. Ceres membaca batas dari berkas KML.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Hanya gambar yang masuk: lahan, mesin, pipa, kabel, peralatan, drainase, dan catatan. Harga dan penawaran tetap di Ceres.",
+  "Trasforma in campo del progetto": "Ubah menjadi lahan proyek",
+  "«{n}» è ora un campo dentro «{a}» ✓": "“{n}” kini menjadi lahan di dalam “{a}” ✓",
+  "«{n}» è ora un campo del progetto ✓": "“{n}” kini menjadi lahan proyek ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Titik dan batas yang ditambahkan di lapangan: berada di lapisan terpisah dan proyek asli tidak berubah. Sebuah batas dapat menjadi lahan.",
+  "Importati nei commenti: {n} ✓": "Diimpor ke komentar: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Batas tersimpan: akan masuk ke lapisan Komentar, proyek asli tidak berubah",
 };
 
 const DE: Dict = {
@@ -45166,6 +45226,12 @@ const DE: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Flächen, Punkte und Proben, auch ohne Netz. Fotos sind nur in der KML-Datei enthalten.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Die Aufnahmen dieses Projekts bleiben auf diesem Telefon: Exportiere sie am Ende des Tages in eine Datei. Ceres liest die Grenzen aus der KML-Datei.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Nur die Zeichnung kommt an: Felder, Maschinen, Leitungen, Kabel, Ausrüstung, Dränung und Notizen. Preise und Angebot bleiben in Ceres.",
+  "Trasforma in campo del progetto": "In ein Feld des Projekts umwandeln",
+  "«{n}» è ora un campo dentro «{a}» ✓": "„{n}“ ist jetzt ein Feld innerhalb von „{a}“ ✓",
+  "«{n}» è ora un campo del progetto ✓": "„{n}“ ist jetzt ein Feld des Projekts ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Im Gelände hinzugefügte Punkte und Grenzen: Sie liegen auf einer eigenen Ebene, das ursprüngliche Projekt bleibt unverändert. Eine Grenze kann zu einem Feld werden.",
+  "Importati nei commenti: {n} ✓": "In die Kommentare importiert: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Grenze gespeichert: Sie kommt in die Ebene Kommentare, das ursprüngliche Projekt bleibt unverändert",
 };
 
 const PL: Dict = {
@@ -49266,6 +49332,12 @@ const PL: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Tereny, punkty i próbki, także bez sieci. Zdjęcia trafiają tylko do pliku KML.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Pomiary tego projektu zostają w tym telefonie: wyeksportuj je do pliku na koniec dnia. Ceres odczytuje granice z pliku KML.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Trafia tu tylko rysunek: pola, maszyny, rurociągi, kable, urządzenia, drenaż i notatki. Ceny i oferta zostają w Ceres.",
+  "Trasforma in campo del progetto": "Zamień na pole projektu",
+  "«{n}» è ora un campo dentro «{a}» ✓": "„{n}” jest teraz polem wewnątrz „{a}” ✓",
+  "«{n}» è ora un campo del progetto ✓": "„{n}” jest teraz polem projektu ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Punkty i granice dodane w terenie: są na osobnej warstwie, a oryginalny projekt się nie zmienia. Granica może stać się polem.",
+  "Importati nei commenti: {n} ✓": "Zaimportowano do komentarzy: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Granica zapisana: trafi na warstwę Komentarze, oryginalny projekt się nie zmienia",
 };
 
 const BG: Dict = {
@@ -53366,6 +53438,12 @@ const BG: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Терени, точки и проби, и без мрежа. Снимките влизат само във файла KML.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Измерванията на този проект остават в този телефон: експортирайте ги във файл в края на деня. Ceres чете границите от файла KML.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Пристига само чертежът: полета, машини, тръби, кабели, оборудване, дренаж и бележки. Цените и офертата остават в Ceres.",
+  "Trasforma in campo del progetto": "Превърни в поле на проекта",
+  "«{n}» è ora un campo dentro «{a}» ✓": "„{n}“ вече е поле в „{a}“ ✓",
+  "«{n}» è ora un campo del progetto ✓": "„{n}“ вече е поле на проекта ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Точки и граници, добавени на терен: те са в отделен слой и оригиналният проект не се променя. Граница може да стане поле.",
+  "Importati nei commenti: {n} ✓": "Импортирани в коментарите: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Границата е запазена: ще отиде в слоя Коментари, оригиналният проект не се променя",
 };
 
 const RU: Dict = {
@@ -57466,6 +57544,12 @@ const RU: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Участки, точки и пробы, даже без сети. Фотографии попадают только в файл KML.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Съёмка этого проекта остаётся на этом телефоне: экспортируйте её в файл в конце дня. Ceres читает границы из файла KML.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Загружается только чертёж: поля, машины, трубы, кабели, оборудование, дренаж и заметки. Цены и смета остаются в Ceres.",
+  "Trasforma in campo del progetto": "Превратить в поле проекта",
+  "«{n}» è ora un campo dentro «{a}» ✓": "«{n}» теперь поле внутри «{a}» ✓",
+  "«{n}» è ora un campo del progetto ✓": "«{n}» теперь поле проекта ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Точки и границы, добавленные на местности: они на отдельном слое, исходный проект не меняется. Граница может стать полем.",
+  "Importati nei commenti: {n} ✓": "Импортировано в комментарии: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Граница сохранена: она попадёт в слой «Комментарии», исходный проект не меняется",
 };
 
 const AF: Dict = {
@@ -61566,6 +61650,12 @@ const AF: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Grond, punte en monsters, selfs sonder netwerk. Foto's is net in die KML-lêer.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Hierdie projek se opmetings bly op hierdie foon: voer dit aan die einde van die dag na ’n lêer uit. Ceres lees die grense uit die KML-lêer.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Net die tekening kom in: lande, masjiene, pype, kabels, toerusting, dreinering en notas. Pryse en kwotasie bly in Ceres.",
+  "Trasforma in campo del progetto": "Verander in 'n veld van die projek",
+  "«{n}» è ora un campo dentro «{a}» ✓": "“{n}” is nou 'n veld binne “{a}” ✓",
+  "«{n}» è ora un campo del progetto ✓": "“{n}” is nou 'n veld van die projek ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Punte en grense wat in die veld bygevoeg is: hulle bly op 'n aparte laag en die oorspronklike projek verander nie. 'n Grens kan 'n veld word.",
+  "Importati nei commenti: {n} ✓": "Ingevoer in kommentaar: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Grens gestoor: dit gaan na die laag Kommentaar, die oorspronklike projek verander nie",
 };
 
 const MS: Dict = {
@@ -65666,6 +65756,12 @@ const MS: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Tanah, titik dan sampel, walaupun tanpa rangkaian. Foto hanya dimasukkan dalam fail KML.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Ukuran projek ini kekal pada telefon ini: eksport ke fail pada akhir hari. Ceres membaca sempadan daripada fail KML.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Hanya lukisan yang masuk: ladang, mesin, paip, kabel, peralatan, saliran dan nota. Harga dan sebut harga kekal dalam Ceres.",
+  "Trasforma in campo del progetto": "Tukar menjadi ladang projek",
+  "«{n}» è ora un campo dentro «{a}» ✓": "“{n}” kini ladang di dalam “{a}” ✓",
+  "«{n}» è ora un campo del progetto ✓": "“{n}” kini ladang projek ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Titik dan sempadan yang ditambah di lapangan: berada pada lapisan berasingan dan projek asal tidak berubah. Sempadan boleh menjadi ladang.",
+  "Importati nei commenti: {n} ✓": "Diimport ke dalam komen: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Sempadan disimpan: akan masuk ke lapisan Komen, projek asal tidak berubah",
 };
 
 const VI: Dict = {
@@ -69766,6 +69862,12 @@ const VI: Dict = {
   "Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.": "Khu đất, điểm và mẫu, kể cả không có mạng. Ảnh chỉ nằm trong tệp KML.",
   "I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.": "Dữ liệu đo của dự án này nằm trên điện thoại này: hãy xuất ra tệp vào cuối ngày. Ceres đọc ranh giới từ tệp KML.",
   "Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.": "Chỉ bản vẽ được đưa vào: thửa, máy, đường ống, cáp, thiết bị, hệ thống tiêu và ghi chú. Giá và báo giá vẫn ở trong Ceres.",
+  "Trasforma in campo del progetto": "Chuyển thành thửa của dự án",
+  "«{n}» è ora un campo dentro «{a}» ✓": "“{n}” hiện là thửa bên trong “{a}” ✓",
+  "«{n}» è ora un campo del progetto ✓": "“{n}” hiện là thửa của dự án ✓",
+  "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Các điểm và ranh giới thêm tại thực địa: nằm ở lớp riêng và dự án gốc không thay đổi. Một ranh giới có thể trở thành thửa.",
+  "Importati nei commenti: {n} ✓": "Đã nhập vào bình luận: {n} ✓",
+  "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Đã lưu ranh giới: sẽ vào lớp Bình luận, dự án gốc không thay đổi",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
