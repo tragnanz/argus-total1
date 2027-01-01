@@ -23,7 +23,7 @@ ${solo ? "" : "<script>if(window.parent===window)location.replace('/')</script>"
 <aside id="criteri" class="pan"></aside><aside id="risultati" class="pan"></aside>
 <div class="str"><button data-a="livelli">${ic("m12 3 9 5-9 5-9-5zM3 13l9 5 9-5")}</button><button data-a="piu" aria-label="Zoom +">${ic("M12 5v14M5 12h14")}</button><button data-a="meno" aria-label="Zoom −">${ic("M5 12h14")}</button></div>
 <div id="livelli" class="pan" hidden></div><div id="legenda" hidden></div><div id="avviso" role="status" hidden></div><div id="fase" role="status" hidden><b></b><div><i></i></div></div>
-${solo ? `<script type="application/octet-stream" id="idx">${b64(join(F, "public/origin/idx.bin"))}</script>` : ""}
+${solo ? `<script type="application/octet-stream" id="idx">${b64(join(F, "public/origin/idx.bin"))}</script><script type="application/octet-stream" id="dfalda">${b64(join(F, "public/origin/falda.bin"))}</script><script type="application/json" id="dterre">${leggi(join(F, "public/origin/terre.json"), "utf8")}</script>` : ""}
 <script>const WORKER_SRC=${sic(JSON.stringify(await js("worker.ts")))};</script><script>${sic(await js("ui.ts"))}</script></body></html>`;
 const out = solo ? join(D, "Argus-Origin.html") : join(F, "public/origin/index.html");
 scrivi(out, html); console.log(out, Math.round(html.length / 1024) + " KB");

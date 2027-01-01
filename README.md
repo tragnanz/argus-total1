@@ -224,5 +224,8 @@ Si apre dal pulsante «Origin» in alto; il lotto scelto diventa un campo del pr
 - Dopo ogni modifica: `npm run build:origin` (pagina) e, per il file unico da doppio clic, `npm run build:origin -- --solo`.
 - Criteri in ordine di importanza (`criteri.ts`): con n criteri il primo pesa n, l'ultimo 1; chi non ha dati esce dalla media. Riordinare aggiorna subito la classifica, aggiungere o togliere un criterio chiede di rilanciare la ricerca.
 - Suolo e clima (`suolo.ts`): SoilGrids 250 m (mondo), iSDAsoil (Africa: P, K, S, Ca, Mg, Zn, Fe), NASA POWER. Fuori dall'Africa il criterio «Nutrienti e microelementi» non ha dati.
+- Falda, sale, diritti e prezzi (`fonti.ts`): WHYMAP (BGR, tipo di acquifero e ricarica, letta in linea) e profondità media di quattro modelli (Reinecke 2023, CC BY 4.0, 5'); salinità ISRIC/Ivushkin 2016 a 250 m con le soglie FAO-29 per coltura; terre comunitarie LandMark e grandi contratti Land Matrix; prezzi Eurostat `apri_lprc` per regione NUTS 2 (solo UE, l'ultimo anno pubblicato; l'Italia è ferma al 2020). Dove manca la mappa il voto è «n.d.», mai «libera» o «buona».
+- `public/origin/falda.bin` e `terre.json` si rifanno con `origin/dati/prepara.py`; la mappa di Fan et al. non si può usare: è libera solo per ricerca.
+- Catasto italiano: WMS dell'Agenzia delle Entrate (CC BY 4.0), visibile da zoom 15. I nomi dei proprietari non sono in nessuna fonte aperta.
 - Collegamento con Total: `frontend/src/components/OriginPage.tsx`. Prova: `frontend/tests/e2e/origin-check.mjs`.
 - `public/origin/idx.bin`: indice dei fiumi GEOGLOWS ricavato da `backend/analysis/data/geoglows_index.npz`.

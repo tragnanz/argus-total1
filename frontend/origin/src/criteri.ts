@@ -4,10 +4,15 @@ import { MDAYS } from './calc'
 export const CRIT: [string, string][] = [
   ['pend', 'Terreno pianeggiante'], ['fiumi', 'Acqua da fiumi, canali e laghi'], ['impl', 'Acqua da impluvi'], ['quant', 'Quantità d’acqua sufficiente'], ['fert', 'Fertilità del suolo'],
   ['tipo', 'Tipo di suolo'], ['micro', 'Nutrienti e microelementi'], ['clima', 'Clima adatto alla coltura'], ['piene', 'Sicurezza dalle piene'], ['forma', 'Superficie e forma'],
+  ['falda', 'Acqua di falda'], ['sale', 'Suolo senza sale'], ['prop', 'Terra libera da diritti noti'], ['prezzo', 'Prezzo della terra'],
   ['strade', 'Strade e centri vicini'], ['prep', 'Facilità di messa a coltura'], ['sole', 'Sole per il pompaggio'],
 ]
-export const ORD0 = ['pend', 'fiumi', 'quant', 'fert', 'clima', 'piene', 'impl', 'tipo', 'micro', 'forma', 'strade']
-export const DI_LOTTO = ['quant', 'forma']
+export const ORD1 = ['pend', 'fiumi', 'quant', 'fert', 'clima', 'piene', 'impl', 'tipo', 'micro', 'forma', 'strade']   // ordine di partenza fino alla v0.6.421
+export const ORD0 = ['pend', 'fiumi', 'quant', 'fert', 'clima', 'falda', 'piene', 'sale', 'impl', 'prop', 'tipo', 'micro', 'prezzo', 'forma', 'strade']
+export const DI_LOTTO = ['quant', 'forma', 'prezzo']
+/** Tolleranza al sale: conducibilita' (ECe, dS/m) fino a cui la resa e' piena e perdita % per ogni dS/m oltre — FAO-29 (Maas e Hoffman); ananas e generica indicativi */
+export const SALE: Record<string, [number, number]> = { gen: [2.5, 9], mais: [1.7, 12], grano: [6, 7.1], soia: [5, 20], riso: [3, 12], cotone: [7.7, 5.2], canna: [1.7, 5.9], medica: [2, 7.3], bieto: [7, 5.9], patata: [1.7, 12], pomo: [2.5, 9.9], ananas: [2, 12], agrumi: [1.7, 16], vite: [1.5, 9.6], olivo: [2.7, 10], guscio: [1.5, 19] }
+export const resaSale = (ec: number, col: string) => { const [a, b] = SALE[col] || SALE.gen; return Math.max(0, Math.min(1, 1 - Math.max(0, ec - a) * b / 100)) }
 /** Peso per posizione: con n criteri il primo vale n, l'ultimo 1 (somma 1) */
 export const pesi = (ord: string[]) => { const n = ord.length, s = n * (n + 1) / 2; return Object.fromEntries(ord.map((k, i) => [k, (n - i) / s])) as Record<string, number> }
 /** Media pesata dei soli criteri che hanno un dato */

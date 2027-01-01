@@ -76,3 +76,4 @@ em{font-style:normal;font-size:12px;border-radius:6px;padding:2px 6px;margin-inl
 @media(max-width:859px){.ordn button{width:30px;height:36px}.ordn .man{padding:9px 2px}}
 .min{display:inline-block}
 .num input{flex:1 1 0;width:0}.ordn .nm{overflow-wrap:anywhere}
+.kv .va{display:block;white-space:normal;max-width:150px;overflow-wrap:anywhere}.kv dt{overflow-wrap:break-word;hyphens:auto}.kv dt a{color:#2f7d45}

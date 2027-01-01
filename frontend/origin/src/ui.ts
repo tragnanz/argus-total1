@@ -2,7 +2,7 @@ import L from 'leaflet'
 import { t, lang, rtl, locale, migliaia, decimale, LINGUE, setLang } from './i18n'
 import * as C from './calc'
 import { geoglows } from './geoglows'
-import { CRIT, ORD0, COLT, ELEM, TESS, pesi, punteggio, stagione, bisogno } from './criteri'
+import { CRIT, ORD0, ORD1, COLT, ELEM, TESS, pesi, punteggio, stagione, bisogno } from './criteri'
 declare const WORKER_SRC: string
 const INTERNA = !document.getElementById('idx')   // pagina interna di Argus Total (iframe) o file unico
 const CAMPO = new URLSearchParams(location.search).get('host') === 'campo'   // aperta dal telefono, in Argus Campo
@@ -21,11 +21,13 @@ const DEF: any = {
   impluvi: 'pref', bacinoMin: 10, bacinoMax: 500, distImpluvi: 3, hDiga: 10, raggioInvasi: 3,
   colture: true, pascoli: true, nudo: true, boschi: false, noProtette: true, noUmide: true, noAbitati: true,
   ord: ORD0, coltura: 'gen', fabb: 0, fertMin: 0, tess: [false, true, true, false],
+  faldaMax: 0, saleMax: 0, noComun: false, prezzoMax: 40000, prezzoNoto: 0,
   raggio: 400, franco: 20, kc: 1.15, eff: 85, idoneita: 50, quanti: 40, dettaglio: 2048,
 }
 let P: any = { ...DEF, ...(store.get('argus-origin') || {}) }
 P.ord = (Array.isArray(P.ord) ? P.ord : ORD0).filter((k: string, i: number, a: string[]) => CRIT.some((c) => c[0] === k) && a.indexOf(k) === i); if (!P.ord.length) P.ord = [...ORD0]
 for (const [k, c] of [['acqua', 'fiumi'], ['impluvi', 'impl']]) if (P[k] === 'no') { P[k] = 'pref'; P.ord = P.ord.filter((q: string) => q !== c) }   // criteri salvati prima dell'ordine di importanza
+if (P.ord.join() === ORD1.join()) P.ord = [...ORD0]   // chi non aveva toccato l'ordine riceve anche i criteri nuovi
 if (!COLT[P.coltura]) P.coltura = 'gen'
 type Box = { west: number; south: number; east: number; north: number }
 let zona: Box | null = null, ris: any = null, sel = -1, ordina = 'score', occupato = false, strato = 'no', opac = 0.6, vista = 'criteri', sporco = false
@@ -37,6 +39,8 @@ const SCHEMA: any[] = [
   ['Vicinanza all’acqua', [['acqua', 'seg', [['si', 'Obbligatoria'], ['pref', 'Preferita']]], ['distAcqua', 'Distanza massima', 'km', 0.1, 100], ['alzMax', 'Dislivello massimo sull’acqua', 'm', 6, 1000], ['magraMin', 'Portata di magra minima', 'm³/s', 0, 1e5], ['francoFiume', 'Quota minima sul fiume', 'm', 0, 100], ['rispetto', 'Rispetto dalle sponde', 'm', 0, 5000], ['lagoMin', 'Lago o invaso minimo', 'ha', 1, 1e6], ['chk', [['fiumi', 'Fiumi'], ['canali', 'Canali'], ['torrenti', 'Torrenti'], ['laghi', 'Laghi e invasi'], ['noStagionali', 'Escludi corsi stagionali']]]]],
   ['Impluvi e bacini', [['impluvi', 'seg', [['si', 'Obbligatori'], ['pref', 'Preferiti']]], ['bacinoMin', 'Bacino minimo', 'km²', 0.2, 1e5], ['bacinoMax', 'Bacino massimo', 'km²', 1, 1e6], ['distImpluvi', 'Distanza massima', 'km', 0.1, 50], ['hDiga', 'Altezza massima diga', 'm', 2, 30], ['raggioInvasi', 'Raggio di ricerca invasi', 'km', 0.5, 10]]],
   ['Suolo e coltura', [['coltura', 'sel', Object.entries(COLT).map(([k, c]) => [k, c.n]), 'Coltura di riferimento'], ['lbl', 'Tessitura preferita'], ['tes'], ['fertMin', 'Fertilità minima', '/100', 0, 90]]],
+  ['Falda e salinità', [['faldaMax', 'Profondità massima della falda (0 = nessun limite)', 'm', 0, 1000], ['saleMax', 'Salinità massima (0 = nessun limite)', 'dS/m', 0, 30]]],
+  ['Proprietà e prezzo', [['chk', [['noComun', 'Escludi terre comunitarie riconosciute']]], ['prezzoMax', 'Prezzo massimo accettabile', '€/ha', 100, 1e6], ['prezzoNoto', 'Prezzo noto della zona (0 = statistiche)', '€/ha', 0, 1e6]]],
   ['Uso del suolo ammesso', [['chk', [['colture', 'Colture'], ['pascoli', 'Pascoli e savana'], ['nudo', 'Suolo nudo'], ['boschi', 'Boschi']]], ['lbl', 'Escludi'], ['chk', [['noProtette', 'Aree protette'], ['noUmide', 'Zone umide'], ['noAbitati', 'Abitati']]]]],
   ['Irrigazione', [['fabb', 'Fabbisogno imposto (0 = calcolato)', 'm³/ha', 0, 40000], ['raggio', 'Raggio pivot', 'm', 50, 1200], ['franco', 'Franco fra pivot', 'm', 0, 500], ['kc', 'Kc coltura', '', 0.2, 1.5], ['eff', 'Efficienza impianto', '%', 30, 100]], 1],
   ['Calcolo', [['idoneita', 'Idoneità minima', '', 0, 95], ['quanti', 'Lotti in elenco', '', 1, 300], ['dettaglio', 'seg', [[1024, 'Rapido'], [2048, 'Fine']]]], 1],
@@ -52,6 +56,8 @@ const basi: any = { sat: L.tileLayer(ES + 'World_Imagery/MapServer/tile/{z}/{y}/
 let sfondo = 'sat'; basi.sat.addTo(map)
 const nomi = L.tileLayer(ES + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, pane: 'overlayPane', opacity: 0.9 }).addTo(map)
 L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map)
+// catasto italiano: WMS in gradi (EPSG:4258), un'immagine per tassello
+const catasto: any = new (L.TileLayer.extend({ getTileUrl(c: any) { const s = 256 * 2 ** c.z, lo = (x: number) => x * 256 / s * 360 - 180, la = (y: number) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y * 256 / s))) * 180 / Math.PI; return `https://wms.cartografia.agenziaentrate.gov.it/inspire/wms/ows01.php?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=CP.CadastralParcel,codice_plla&STYLES=default,default&CRS=EPSG:4258&FORMAT=image/png&TRANSPARENT=true&WIDTH=${c.z < 16 ? 1024 : 512}&HEIGHT=${c.z < 16 ? 1024 : 512}&BBOX=${la(c.y + 1)},${lo(c.x)},${la(c.y)},${lo(c.x + 1)}` } }) as any)('', { minZoom: 15, maxZoom: 19, zIndex: 5, opacity: 0.55, bounds: [[35.3, 6.5], [47.2, 18.7]], attribution: 'Catasto © Agenzia delle Entrate' })
 map.createPane('strato').style.zIndex = '350'
 const gZona = L.layerGroup().addTo(map), gCorsi = L.layerGroup().addTo(map), gImp = L.layerGroup().addTo(map), gLotti = L.layerGroup().addTo(map), gPiv = L.layerGroup().addTo(map), gDighe = L.layerGroup().addTo(map), gPunti = L.layerGroup().addTo(map)
 let ovl: L.ImageOverlay | null = null; const url: any = {}
@@ -126,7 +132,7 @@ document.addEventListener('input', (e: any) => {
 })
 document.addEventListener('focusout', (e: any) => { const k = e.target.dataset?.n; if (k) { e.target.value = scrivi(String(P[k])); e.target.classList.remove('err') } })
 document.addEventListener('focusin', (e: any) => { if (e.target.dataset?.n) { const v = e.target.value; setTimeout(() => { if (e.target.value === v) e.target.select() }, 0) } })
-function cambia(k: string, v: any) { if (P[k] === v) return; P[k] = v; store.set('argus-origin', P); if (k === 'magraMin' && ris) ris.lotti.forEach(scegliFonte); if (ris && ['kc', 'eff', 'fabb', 'magraMin'].includes(k)) riclassifica(); if (ris && !['kc', 'eff', 'hDiga', 'raggioInvasi', 'magraMin', 'fabb'].includes(k)) { sporco = true; const s = $('#sporco'); if (s) s.hidden = false } }
+function cambia(k: string, v: any) { if (P[k] === v) return; P[k] = v; store.set('argus-origin', P); if (k === 'magraMin' && ris) ris.lotti.forEach(scegliFonte); if (ris && ['kc', 'eff', 'fabb', 'magraMin', 'prezzoMax', 'prezzoNoto'].includes(k)) riclassifica(); if (ris && !['kc', 'eff', 'hDiga', 'raggioInvasi', 'magraMin', 'fabb', 'prezzoMax', 'prezzoNoto'].includes(k)) { sporco = true; const s = $('#sporco'); if (s) s.hidden = false } }
 
 // ---------- pannelli
 const frec = '<svg viewBox="0 0 24 24" class="fr"><path d="m6 9 6 6 6-6"/></svg>'
@@ -192,17 +198,21 @@ function valuta(x: any) {
     if (b.anno < 1) v.push(1)
     if (x.fiume?.fl && b.quota != null) v.push(Math.max(0, Math.min(1, 1 - Math.log10(Math.max(10, b.quota) / 10))))   // 10% della magra = pieno, 100% = zero
     if (b.copre != null) v.push(Math.min(1, b.copre) * 0.8)   // serve un invaso: mai voto pieno
+    if (b.coFal != null && P.ord.includes('falda')) v.push(Math.min(1, b.coFal) * 0.7)   // la ricarica sotto il lotto basta in parte: servono pozzi e prove
     if (v.length) q = Math.max(...v)
   }
+  const pz = prezzo(x); x.voto.prezzo = pz ? Math.max(0, Math.min(1, (P.prezzoMax - pz.v) / (0.8 * P.prezzoMax))) : null   // pieno fino a un quinto del massimo
   x.voto.quant = q; x.score = punteggio(x.voto, pesi(P.ord))
 }
+/** Prezzo per il lotto: quello scritto dall'utente, o la media della regione pesata fra seminativi e prati */
+function prezzo(x: any): { v: number; noto?: boolean } | null { if (P.prezzoNoto > 0) return { v: P.prezzoNoto, noto: true }; const q = x.ter; return q?.sem ? { v: q.sem * (1 - q.pa) + (q.pra ?? q.sem) * q.pa } : null }
 const USO: any = { 1: ['Acqua', '#1A5BAB'], 2: ['Boschi', '#358221'], 4: ['Vegetazione allagata', '#87D19E'], 5: ['Colture', '#FFDB5C'], 7: ['Costruito', '#ED022A'], 8: ['Suolo nudo', '#CFC9C0'], 9: ['Neve e ghiaccio', '#DCEBF5'], 11: ['Pascoli e savana', '#EFCFA8'] }
 const CLS: any = { river: 'fiume', canal: 'canale', stream: 'torrente', drain: 'canale', ditch: 'canale', lake: 'lago o invaso' }
 const colP = (s: number) => (s >= 80 ? '#1a9850' : s >= 60 ? '#5aa957' : s >= 40 ? '#d9a514' : '#d73027')
 const nomeF = (f: any) => (f.nome ? esc(f.nome) : `${t(CLS[f.cls])} ${t('senza nome')}`) + (f.stag ? ` (${t('stagionale')})` : '')
 const ordinati = () => { const a = ris.lotti.map((x: any, i: number) => ({ x, i })); const f: any = { score: (x: any) => -x.score, ha: (x: any) => -x.ha, acqua: (x: any) => x.fiume?.dist ?? 1e9, bacino: (x: any) => -(x.impluvio?.km2 ?? 0), pend: (x: any) => x.pend, magra: (x: any) => -(x.fiume?.fl?.min ?? -1) }; return a.sort((p: any, q: any) => (+!!p.x.secca - +!!q.x.secca) || f[ordina](p.x) - f[ordina](q.x)) }
 const port = (q: number) => nf(q, q < 10 ? 2 : 0) + ' m³/s'
-const MOT = ['pendenza oltre il massimo', 'uso del suolo o aree escluse', 'acqua troppo lontana', 'dislivello o rispetto dal fiume', 'nessun impluvio vicino', 'fertilità sotto il minimo']
+const MOT = ['pendenza oltre il massimo', 'uso del suolo o aree escluse', 'acqua troppo lontana', 'dislivello o rispetto dal fiume', 'nessun impluvio vicino', 'fertilità sotto il minimo', 'suolo troppo salato', 'falda troppo profonda o salata', 'terre comunitarie escluse']
 function risultati() {
   const e = $('#risultati'); if (!ris) { e.innerHTML = ''; return }
   if (sel >= 0) return scheda()
@@ -210,10 +220,14 @@ function risultati() {
   if (!ris.annoUso) note.push(t('Uso del suolo non disponibile: boschi e colture non sono stati filtrati.'))
   if (!ris.haSuolo && P.ord.some((k: string) => k === 'fert' || k === 'tipo')) note.push(t('Dati del suolo non arrivati: fertilità e tipo di suolo non entrano nel punteggio.'))
   if (!ris.haElem && P.ord.includes('micro')) note.push(t('Mappe dei microelementi disponibili solo per l’Africa: qui il criterio non entra nel punteggio.'))
+  if (!ris.haFalda && P.ord.includes('falda')) note.push(t('Dati della falda non arrivati: il criterio non entra nel punteggio.'))
+  if (!ris.haSale && P.ord.includes('sale')) note.push(t('Mappa della salinità non arrivata: il criterio non entra nel punteggio.'))
+  if (P.ord.includes('prop') && !ris.lotti.some((x: any) => x.voto.prop != null)) note.push(t('Nessuna mappa dei diritti sulla terra in questa zona: il criterio non entra nel punteggio.'))
+  if (!ris.haPrezzi && !P.prezzoNoto && P.ord.includes('prezzo')) note.push(t('Prezzi della terra disponibili solo per l’Unione Europea: altrove scrivi il prezzo che conosci in Proprietà e prezzo.'))
   if (ris.nuovo) note.push(t('Classifica aggiornata al nuovo ordine. Rilancia la ricerca per ridisegnare anche i lotti.'))
   if (ris.perse) note.push(t('Parte della cartografia non è arrivata: alcuni fiumi o abitati possono mancare.'))
   if (ris.zoomCarta < 13 && (P.ord.includes('fiumi') || P.ord.includes('quant')) && (P.torrenti || (P.canali && ris.zoomCarta < 12))) note.push(t('Con questa zona ampia i torrenti e i canali minori non sono visibili. Riduci la zona per includerli.'))
-  const per = ris.perso, mot = [['pend', 'pendenza oltre il massimo'], ['uso', 'uso del suolo o aree escluse'], ['acqua', 'acqua troppo lontana'], ['alz', 'dislivello o rispetto dal fiume'], ['impl', 'nessun impluvio vicino'], ['fert', 'fertilità sotto il minimo']].map(([k, l]) => [l, per[k] / Math.max(1, per.tot) * 100] as [string, number]).filter((x) => x[1] >= 1).sort((a, b) => b[1] - a[1])
+  const per = ris.perso, mot = [['pend', 'pendenza oltre il massimo'], ['uso', 'uso del suolo o aree escluse'], ['acqua', 'acqua troppo lontana'], ['alz', 'dislivello o rispetto dal fiume'], ['impl', 'nessun impluvio vicino'], ['fert', 'fertilità sotto il minimo'], ['sale', 'suolo troppo salato'], ['falda', 'falda troppo profonda o salata'], ['prop', 'terre comunitarie escluse']].map(([k, l]) => [l, per[k] / Math.max(1, per.tot) * 100] as [string, number]).filter((x) => x[1] >= 1).sort((a, b) => b[1] - a[1])
   e.innerHTML = `<div class="corpo"><header class="testa"><div><h2>${nf(ris.trovati)} ${t(ris.campi ? 'terreni valutati' : 'lotti trovati')}</h2><p class="nota">${n ? `${nf(ris.haTot)} ha${ris.trovati > n ? ` · ${t('mostrati i primi')} ${nf(n)}` : ''} · ` : ''}${t('cella di calcolo')} ${nf(ris.cell)} m</p></div></header>
   <p id="portate" class="nota" hidden></p><p id="sporco" class="avv" ${sporco ? '' : 'hidden'}>${t('I criteri sono cambiati: rilancia la ricerca.')}</p>${note.map((x) => `<p class="avv">${x}</p>`).join('')}
   ${n ? `<div class="ord"><label>${t('Ordina per')} <select id="ord">${[['score', 'Punteggio'], ['ha', 'Superficie'], ['acqua', 'Distanza acqua'], ['bacino', 'Bacino'], ['magra', 'Portata di magra'], ['pend', 'Pendenza']].map(([v, l]) => `<option value="${v}" ${v === ordina ? 'selected' : ''}>${t(l)}</option>`).join('')}</select></label>${esporta('Tutti')}</div>
@@ -234,12 +248,29 @@ function scheda() {
   ${(x.fuori || []).some((v: number) => v >= 1) ? `<h3>${t('Fuori dai criteri')}</h3>${MOT.map((l, i) => [l, x.fuori[i]] as [string, number]).filter((q) => q[1] >= 1).sort((a, b) => b[1] - a[1]).map(([l, v]) => `<div class="bar"><span>${t(l)}</span><b>${nf(v)}%</b><i style="width:${v}%"></i></div>`).join('')}` : ''}
   ${f ? `<h3>${t('Fonte d’acqua')}</h3><dl>${riga(nomeF(f), mt(f.dist))}${riga(t('Dislivello mediano'), nf(f.alz ?? f.alzMed) + ' m')}${f.alzMax != null ? riga(t('Terreno a meno di 2 m sull’acqua'), nf(f.basso) + '%' + (f.basso > 50 ? ` <em class="me">${t('possibile area alluvionale')}</em>` : '')) : ''}</dl><div id="altre">${altre(x)}</div>` : ''}
   <h3>${t('Clima e acqua disponibile')}</h3><div id="clima">${clima(x)}</div>
+  <h3>${t('Acqua di falda')}</h3>${falda(x)}
   ${x.impluvio ? `<h3>${t('Impluvio più grande')}</h3><dl>${riga(t('Bacino'), (x.impluvio.tronco ? t('almeno') + ' ' : '') + nf(x.impluvio.km2, 1) + ' km²')}${riga(t('Distanza'), mt(x.impluvio.dist))}</dl>` : ''}
   <div id="dighe">${invasi(x)}</div>
   ${u.length ? `<h3>${t('Uso del suolo')} ${ris.annoUso}</h3><div class="uso">${u.map(([k, v]) => `<i style="width:${v}%;background:${USO[k]?.[1] || '#ccc'}"></i>`).join('')}</div><p class="leg">${u.map(([k, v]) => `<span><i style="background:${USO[k]?.[1] || '#ccc'}"></i>${t(USO[k]?.[0] || '—')} ${nf(v)}%</span>`).join('')}</p>` : ''}
   <h3>${t('Suolo')}</h3><div id="suolo">${suolo(x)}</div>
+  <h3>${t('Proprietà e prezzo')}</h3>${terra(x)}
   ${x.strada != null || x.centro ? `<h3>${t('Strade e centri vicini')}</h3><dl>${x.strada != null ? riga(t('Strada principale'), mt(x.strada)) : ''}${x.centro ? riga(esc(x.centro.nome) || t('Centro più vicino'), mt(x.centro.dist)) : ''}</dl>` : ''}
   <div class="ord">${esporta('')}</div></div>`
+}
+const ACQT = ['bacino sotterraneo principale', 'struttura complessa', 'acquifero locale e superficiale'], ACQR = ['> 300', '100–300', '20–100', '2–20', '< 2', '> 300', '100–300', '20–100', '< 20', '> 100', '< 100']
+function falda(x: any) {
+  const f = x.fal; if (!f || (f.d == null && f.c == null)) return `<p class="nota">${t('Dato non disponibile')}</p>`
+  const b = x.cl ? bilancio(x) : null, pr = (v: number) => (v < 1 ? '< 1' : nf(v < 10 ? Math.round(v) : v < 50 ? Math.round(v / 5) * 5 : Math.round(v / 10) * 10)) + ' m'
+  return `<dl>${f.d == null ? '' : riga(t('Profondità stimata'), pr(f.d)) + riga(t('Differenza fra i modelli'), pr(f.s))}${f.c == null ? '' : riga(t('Acquifero'), `<span class="va">${t(ACQT[f.c < 5 ? 0 : f.c < 9 ? 1 : 2])}</span>`) + riga(t('Ricarica naturale'), ACQR[f.c] + ' mm')}${b?.fal == null ? '' : riga(t('Ricarica annua sotto il lotto'), nf(b.fal / 1e6, 1) + ' Mm³')}</dl>${f.sal > 5 ? `<p class="nota"><em class="no sx">${t('falda salata (oltre 5 g/l)')}</em></p>` : ''}<p class="nota">${t('Stima a maglia di circa 9 km, senza i prelievi dei pozzi esistenti: servono un pozzo di prova e l’autorizzazione.')}</p>`
+}
+const USOC = ['agricoltura', 'allevamento', 'foreste', 'miniere ed estrazione', 'energia', 'altro uso']
+function terra(x: any) {
+  const q = x.ter, pz = prezzo(x), p = x.pro
+  const dir = (p?.dir || []).filter((d: any) => d.pct >= 1), con = p?.con || []
+  return `${pz ? `<dl>${riga(t(pz.noto ? 'Prezzo indicato da te' : 'Prezzo medio dei terreni'), nf(Math.round(pz.v / 10) * 10) + ' €/ha')}${riga(t('Valore indicativo del lotto'), nf(pz.v * x.ha / 1e6, 1) + ' M€')}${q?.sem && !pz.noto ? riga(t('Seminativo'), nf(q.sem) + ' €/ha') + (q.irr ? riga(t('Seminativo irrigabile'), nf(q.irr) + ' €/ha') : '') + (q.pra ? riga(t('Prato permanente'), nf(q.pra) + ' €/ha') : '') : ''}</dl>${q?.sem && !pz.noto ? `<p class="nota">${esc(q.nome)}, ${q.anno}${q.media ? ` (${t('media di un’area più ampia')})` : ''}. Eurostat.</p>` : ''}` : `<p class="nota">${t('Prezzi della terra disponibili solo per l’Unione Europea: altrove scrivi il prezzo che conosci in Proprietà e prezzo.')}</p>`}
+  ${dir.length ? `<dl>${dir.map((d: any) => riga(`<bdi>${esc([d.nome, d.cat].filter(Boolean).join(' · ')) || t('Terra comunitaria')}</bdi> <em class="${d.ric ? 'no' : 'me'} il">${t(d.ric ? 'riconosciuta' : 'stimata')}</em>`, nf(d.pct) + '%')).join('')}</dl><p class="nota">${t('Terra comunitaria o consuetudinaria: serve l’accordo delle comunità che la usano.')} LandMark.</p>` : `<p class="nota">${t(p?.noto ? 'Nessuna terra comunitaria mappata dentro il lotto.' : 'Nessuna mappa dei diritti sulla terra in questa zona: il criterio non entra nel punteggio.')}</p>`}
+  ${con.length ? `<p class="lbl">${t('Grandi contratti vicini')}</p><dl>${con.map((c: any) => riga(`<a href="https://landmatrix.org/deal/${c.id}/" target="_blank" rel="noopener">${nf(c.ha)} ha</a> · ${t(USOC[c.uso])}${c.anno ? ` · ${c.anno}` : ''}${c.fatto ? '' : ` · ${t('in trattativa')}`}`, (c.esatto ? '' : '~ ') + nf(c.km, c.km < 10 ? 1 : 0) + ' km')).join('')}</dl><p class="nota">Land Matrix. ${t('Con ~ la posizione è approssimata.')}</p>` : ''}
+  <p class="nota">${t('Il nome del proprietario non è in nessuna mappa aperta: va chiesto al catasto o al registro fondiario del posto.')}</p>`
 }
 const altre = (x: any) => { const o = (x.fonti || []).filter((q: any) => q !== x.fiume); return o.length ? `<p class="nota">${t('Altre fonti vicine')}: ${o.map((q: any) => `${nomeF(q)} ${mt(q.dist)}${q.fl ? ` (${t('magra')} ${port(q.fl.min)})` : ''}`).join(', ')}</p>` : '' }
 const att = () => `<p class="nota att">${t('Calcolo in corso')}…</p>`
@@ -259,12 +290,14 @@ function bilancio(x: any) {
   const s = (a: number[]) => a.reduce((p, c) => p + c, 0), anno = s(n), vol = anno * 10 * ha
   // deflusso annuo dell'impluvio piu' grande (curve number, come le dighe); se ne conta il 60% invasabile
   const cn = x.su ? (x.su.sand > 65 ? 55 : x.su.clay > 38 ? 82 : 73) : 73, defl = x.impluvio ? s(x.cl.rain.map((r: number) => C.deflussoMese(r, cn))) * x.impluvio.km2 * 1000 : null
-  return { pioggia: s(x.cl.rain), et: s(x.cl.eto), anno, vol, defl, copre: defl != null && vol > 0 ? defl * 0.6 / vol : null, punta, mp: q.indexOf(punta), mc, quota: quota as number | null }
+  const fal = x.fal?.mm != null && !(x.fal.sal > 50) ? x.fal.mm * 10 * x.ha : null   // ricarica naturale sull'intera superficie; se ne conta il 60% prelevabile
+  return { fal, coFal: fal != null && vol > 0 ? fal * 0.6 / vol : null, pioggia: s(x.cl.rain), et: s(x.cl.eto), anno, vol, defl, copre: defl != null && vol > 0 ? defl * 0.6 / vol : null, punta, mp: q.indexOf(punta), mc, quota: quota as number | null }
 }
 function suolo(x: any) {
   const s = x.su; if (!s) return `<p class="nota">${t('Dato non disponibile')}</p>`
   const v = (k: string, l: string, u: string, d = 0) => (s[k] == null ? '' : riga(t(l), nf(s[k], d) + u)), el = s.el && ELEM.filter(([k]) => s.el[k] != null)
   return `<dl>${s.fert == null ? '' : riga(t('Fertilità'), nf(s.fert) + ' / 100')}${riga(t('Tipo di suolo'), t(TESS[s.tess]) + (s.wrb ? ` · ${s.wrb}` : ''))}${riga(`${t('Argilla')} / ${t('Sabbia')}`, `${nf(s.clay)} / ${nf(s.sand)} %`)}${s.ph == null ? '' : riga('<span class="min">pH</span>', nf(s.ph, 1))}${v('soc', 'Carbonio organico', ' g/kg', 1)}${v('n', 'Azoto', ' g/kg', 2)}${v('cec', 'Capacità di scambio', ' cmol/kg', 1)}${v('taw', 'Acqua trattenuta', ' mm/m')}${v('st', 'Scheletro', ' %')}</dl>
+  ${x.sal?.ec == null ? '' : `<h3>${t('Salinità del suolo')}</h3><dl>${riga(t('Conducibilità stimata'), (x.sal.ec < 2 ? '< 2' : nf(x.sal.ec, 1)) + ' dS/m')}${x.sal.alto >= 1 ? riga(t('Lotto oltre 4 dS/m'), nf(x.sal.alto) + '%') : ''}${riga(`${t('Resa possibile')} (${t(COLT[P.coltura].n)})`, `${nf(x.sal.resa * 100)}%`)}</dl>${s.wrb === 'Solonchaks' || s.wrb === 'Solonetz' || s.ph > 8.5 ? `<p class="nota"><em class="me sx">${t('possibile suolo salino o sodico: analisi necessaria')}</em></p>` : ''}`}
   <h3>${t('Nutrienti e microelementi')}</h3>${el?.length ? `<dl>${el.map(([k, , n, so]) => riga(`${t(n)} (${k})`, `${nf(s.el[k], s.el[k] < 20 ? 1 : 0)} mg/kg <em class="${s.el[k] >= so ? 'ok' : s.el[k] >= so / 2 ? 'me' : 'no'} il">${t(s.el[k] >= so ? 'sufficiente' : s.el[k] >= so / 2 ? 'scarso' : 'carente')}</em>`)).join('')}</dl>` : `<p class="nota">${t('Mappe dei microelementi disponibili solo per l’Africa: qui il criterio non entra nel punteggio.')}</p>`}
   <p class="nota">${t('Suolo stimato da mappe mondiali a 250 m: prima di decidere servono analisi di laboratorio.')}</p>`
 }
@@ -313,7 +346,7 @@ function scegliFonte(x: any) {
   if (x.lago === undefined) { x.lago = x.fiume?.cls === 'lake' ? x.fiume : null; x.basso = x.fiume ? { basso: x.fiume.basso, alzMax: x.fiume.alzMax } : {} }
   if (!F.length) return
   const b = F.find((q: any) => q.fl && q.fl.min >= lim) || F.find(ok)
-  if (b) { x.fiume = Object.assign(b, x.basso); x.secca = false } else { x.fiume = x.lago || Object.assign(F[0], x.basso); x.secca = !x.lago && !(x.cl && (bilancio(x).copre ?? 0) >= 1) }   // se l'impluvio copre il fabbisogno il fiume secco non penalizza
+  if (b) { x.fiume = Object.assign(b, x.basso); x.secca = false } else { x.fiume = x.lago || Object.assign(F[0], x.basso); x.secca = !x.lago && !(x.cl && Math.max(bilancio(x).copre ?? 0, P.ord.includes('falda') ? bilancio(x).coFal ?? 0 : 0) >= 1) }   // se l'impluvio copre il fabbisogno il fiume secco non penalizza
 }
 let giro = 0
 /** Stesso tratto attribuito a due corsi: resta a quello molto piu' lungo, il ruscello accanto resta senza portata */
@@ -375,22 +408,29 @@ function scegli(i: number, volo = true) {
 }
 function metteStrato() { ovl?.remove(); ovl = null; if (ris && strato !== 'no' && url[strato]) ovl = L.imageOverlay(url[strato], ris.bounds, { opacity: opac, pane: 'strato', interactive: false }).addTo(map); legenda() }
 function legenda() {
-  const e = $('#legenda'), v: any = { idoneita: [['ottimale', '#1a9850'], ['idoneo', '#66bd63'], ['marginale', '#fee08b'], ['non idoneo', '#d73027']], fertilita: [['alta', '#1a9850'], ['buona', '#66bd63'], ['media', '#fee08b'], ['bassa', '#d73027']], uso: Object.values(USO).map((q: any) => [q[0], q[1]]) }[strato]
+  const e = $('#legenda'), v: any = { idoneita: [['ottimale', '#1a9850'], ['idoneo', '#66bd63'], ['marginale', '#fee08b'], ['non idoneo', '#d73027']], fertilita: [['alta', '#1a9850'], ['buona', '#66bd63'], ['media', '#fee08b'], ['bassa', '#d73027']], falda: [['favorevole', '#1a9850'], ['buona', '#66bd63'], ['media', '#fee08b'], ['scarsa o salata', '#d73027']], sale: [['< 2 dS/m', '#1a9850'], ['2–4', '#d9ef8b'], ['4–8', '#fee08b'], ['8–16', '#f46d43'], ['> 16', '#a50026']], diritti: [['comunitaria riconosciuta', '#b140c8'], ['comunitaria stimata', '#deb7e8'], ['grande contratto', '#e66101']], uso: Object.values(USO).map((q: any) => [q[0], q[1]]) }[strato]
   e.hidden = !ovl || !v || !$('#livelli').hidden; if (v) e.innerHTML = v.map(([a, b]: any) => `<span><i style="background:${b}"></i>${t(a)}</span>`).join('')
 }
 function livelli() {
   const has = (k: string) => k === 'no' || (ris && url[k])
   $('#livelli').innerHTML = `<h3>${t('Sfondo')}</h3><div class="seg"><button data-base="sat" aria-pressed="${sfondo === 'sat'}">${t('Satellite')}</button><button data-base="topo" aria-pressed="${sfondo === 'topo'}">${t('Topografica')}</button></div>
-  <h3>${t('Strato')}</h3><div class="rad">${[['no', 'Nessuno'], ['idoneita', 'Idoneità'], ['pendenze', 'Pendenze'], ['fertilita', 'Fertilità'], ['uso', 'Uso del suolo']].map(([v, l]) => `<label class="${has(v) ? '' : 'off'}"><input type="radio" name="str" value="${v}" ${strato === v ? 'checked' : ''} ${has(v) ? '' : 'disabled'}><span>${t(l)}</span></label>`).join('')}</div>
+  <h3>${t('Strato')}</h3><div class="rad">${[['no', 'Nessuno'], ['idoneita', 'Idoneità'], ['pendenze', 'Pendenze'], ['fertilita', 'Fertilità'], ['falda', 'Acqua di falda'], ['sale', 'Salinità del suolo'], ['diritti', 'Diritti sulla terra'], ['uso', 'Uso del suolo']].map(([v, l]) => `<label class="${has(v) ? '' : 'off'}"><input type="radio" name="str" value="${v}" ${strato === v ? 'checked' : ''} ${has(v) ? '' : 'disabled'}><span>${t(l)}</span></label>`).join('')}</div>
   <label class="op">${t('Opacità')}<input id="opac" type="range" min="10" max="100" value="${opac * 100}"></label>
-  <div class="chk">${[['corsi', 'Corsi d’acqua'], ['impluvi', 'Impluvi'], ['pivot', 'Pivot']].map(([k, l]) => `<label><input type="checkbox" data-m="${k}" ${mostra[k] ? 'checked' : ''}><span>${t(l)}</span></label>`).join('')}</div>
-  <h3>${t('Fonti dei dati')}</h3><p class="nota">AWS Terrain Tiles (Copernicus EU-DEM, SRTM) · Sentinel-2 Land Cover, Impact Observatory / Esri · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OSM</a> / OpenMapTiles · NASA POWER · GEOGLOWS v2 · GloFAS v4 (Open-Meteo) · SoilGrids (ISRIC) · iSDAsoil</p>`
+  <div class="chk">${[['corsi', 'Corsi d’acqua'], ['impluvi', 'Impluvi'], ['pivot', 'Pivot'], ['catasto', 'Catasto (Italia, da vicino)']].map(([k, l]) => `<label><input type="checkbox" data-m="${k}" ${mostra[k] ? 'checked' : ''}><span>${t(l)}</span></label>`).join('')}</div>
+  <h3>${t('Fonti dei dati')}</h3><p class="nota">AWS Terrain Tiles (Copernicus EU-DEM, SRTM) · Sentinel-2 Land Cover, Impact Observatory / Esri · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OSM</a> / OpenMapTiles · NASA POWER · GEOGLOWS v2 · GloFAS v4 (Open-Meteo) · SoilGrids (ISRIC) · iSDAsoil · WHYMAP © BGR Hannover & UNESCO Paris · Reinecke 2023 (CC BY 4.0) · Global Soil Salinity Map, ISRIC / Ivushkin · LandMark / Global Forest Watch · Land Matrix (CC BY 4.0) · Eurostat · © EuroGeographics · Agenzia delle Entrate (CC BY 4.0)</p>`
 }
 
 // ---------- motore
 let w: Worker, zonaRic: Box, pRic: any, lottoDg: any = null
+/** File preparati (falda e grandi contratti): incorporati nel file unico, accanto alla pagina in Argus Total */
+const preparati = (async () => {
+  const el = (k: string) => document.getElementById(k)?.textContent?.trim(), pr = <A>(f: () => Promise<A>) => f().catch(() => null)
+  const [falda, terre] = await Promise.all([pr(async () => { const s = el('dfalda'); if (s) return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); const r = await fetch('/origin/falda.bin'); if (!r.ok) throw 0; return new Uint8Array(await r.arrayBuffer()) }), pr(async () => { const s = el('dterre'); if (s) return JSON.parse(s); const r = await fetch('/origin/terre.json'); if (!r.ok) throw 0; return r.json() })])
+  return { falda, terre }
+})()
 function motore() {
-  w = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })))
+  const io = w = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })))
+  preparati.then((d) => io.postMessage({ t: 'dati', d }))
   w.onerror = () => { libera(); avviso(t('Calcolo non riuscito'), 8000) }
   w.onmessage = (e) => {
     const m = e.data
@@ -426,7 +466,7 @@ function cercaDighe() {
 function scarica(nome: string, testo: string, tipo: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([testo], { type: tipo })); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
 function esportaFile(f: string, solo: boolean) {
   const L0 = (solo ? [sel] : ordinati().map((o: any) => o.i)).map((i: number) => ({ i, x: ris.lotti[i] })), nome = `argus-origin${solo ? '-lotto-' + (sel + 1) : ''}`
-  const pr = ({ i, x }: any) => { const b = x.cl ? bilancio(x) : null; return { name: nomeP(i), ettari: +x.ha.toFixed(1), punteggio: +x.score.toFixed(1), pendenza_pct: +x.pend.toFixed(2), quota_min_m: Math.round(x.zMin), quota_max_m: Math.round(x.zMax), fonte: x.fiume ? x.fiume.nome || t(CLS[x.fiume.cls]) : '', fonte_dist_m: x.fiume?.dist ?? '', dislivello_med_m: x.fiume ? Math.round(x.fiume.alz ?? x.fiume.alzMed) : '', bacino_km2: x.impluvio ? +x.impluvio.km2.toFixed(1) : '', bacino_dist_m: x.impluvio?.dist ?? '', pivot: x.pivot.length, pivot_ha: Math.round(x.pivotHa), portata_media_m3s: x.fiume?.fl ? +x.fiume.fl.media.toFixed(2) : '', portata_magra_m3s: x.fiume?.fl ? +x.fiume.fl.min.toFixed(2) : '', portata_punta_m3s: b ? +b.punta.toFixed(3) : '', prelievo_su_magra_pct: b?.quota != null ? Math.round(b.quota) : '', fabbisogno_m3_ha: b ? Math.round(b.anno * 10) : '', fertilita: x.su?.fert != null ? Math.round(x.su.fert) : '', tessitura: x.su ? t(TESS[x.su.tess]) : '', suolo_wrb: x.su?.wrb || '', ph: x.su?.ph != null ? +x.su.ph.toFixed(1) : '', ...Object.fromEntries(ELEM.map(([k]) => [`${k}_mg_kg`, x.su?.el?.[k] != null ? +x.su.el[k].toFixed(1) : ''])), ...Object.fromEntries(P.ord.map((k: string) => [`voto_${k}`, x.voto[k] == null || x.voto[k] !== x.voto[k] ? '' : Math.round(x.voto[k] * 100)])), lat: +x.lat.toFixed(6), lon: +x.lon.toFixed(6) } as any }
+  const pr = ({ i, x }: any) => { const b = x.cl ? bilancio(x) : null; return { name: nomeP(i), ettari: +x.ha.toFixed(1), punteggio: +x.score.toFixed(1), pendenza_pct: +x.pend.toFixed(2), quota_min_m: Math.round(x.zMin), quota_max_m: Math.round(x.zMax), fonte: x.fiume ? x.fiume.nome || t(CLS[x.fiume.cls]) : '', fonte_dist_m: x.fiume?.dist ?? '', dislivello_med_m: x.fiume ? Math.round(x.fiume.alz ?? x.fiume.alzMed) : '', bacino_km2: x.impluvio ? +x.impluvio.km2.toFixed(1) : '', bacino_dist_m: x.impluvio?.dist ?? '', pivot: x.pivot.length, pivot_ha: Math.round(x.pivotHa), portata_media_m3s: x.fiume?.fl ? +x.fiume.fl.media.toFixed(2) : '', portata_magra_m3s: x.fiume?.fl ? +x.fiume.fl.min.toFixed(2) : '', portata_punta_m3s: b ? +b.punta.toFixed(3) : '', prelievo_su_magra_pct: b?.quota != null ? Math.round(b.quota) : '', fabbisogno_m3_ha: b ? Math.round(b.anno * 10) : '', fertilita: x.su?.fert != null ? Math.round(x.su.fert) : '', tessitura: x.su ? t(TESS[x.su.tess]) : '', suolo_wrb: x.su?.wrb || '', ph: x.su?.ph != null ? +x.su.ph.toFixed(1) : '', ...Object.fromEntries(ELEM.map(([k]) => [`${k}_mg_kg`, x.su?.el?.[k] != null ? +x.su.el[k].toFixed(1) : ''])), falda_prof_m: x.fal?.d != null ? Math.round(x.fal.d) : '', falda_ricarica_mm: x.fal?.c != null ? ACQR[x.fal.c] : '', falda_salata_pct: x.fal ? Math.round(x.fal.sal) : '', salinita_dS_m: x.sal?.ec != null ? +x.sal.ec.toFixed(1) : '', prezzo_eur_ha: prezzo(x) ? Math.round(prezzo(x)!.v) : '', terra_comunitaria_pct: x.pro && (x.pro.noto || x.pro.dir.length) ? Math.round(x.pro.dir.reduce((a: number, d: any) => a + d.pct, 0)) : '', contratto_vicino_km: x.pro?.con[0] ? +x.pro.con[0].km.toFixed(1) : '', ...Object.fromEntries(P.ord.map((k: string) => [`voto_${k}`, x.voto[k] == null || x.voto[k] !== x.voto[k] ? '' : Math.round(x.voto[k] * 100)])), lat: +x.lat.toFixed(6), lon: +x.lon.toFixed(6) } as any }
   if (f === 'GeoJSON') scarica(nome + '.geojson', JSON.stringify({ type: 'FeatureCollection', features: L0.map((o: any) => ({ type: 'Feature', properties: pr(o), geometry: o.x.geo })) }), 'application/geo+json')
   if (f === 'CSV') { const R = L0.map(pr), k = Object.keys(R[0]), sep = ';', v = (z: any) => (typeof z === 'number' ? String(z).replace('.', ',') : `"${String(z).replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`); scarica(nome + '.csv', '\ufeff' + [k.join(sep), ...R.map((r: any) => k.map((q) => v(r[q])).join(sep))].join('\r\n'), 'text/csv') }
   if (f === 'KML') { const an = (r: any) => `<LinearRing><coordinates>${r.map((q: any) => q.join(',')).join(' ')}</coordinates></LinearRing>`; scarica(nome + '.kml', `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Argus Origin</name><Style id="l"><LineStyle><color>ff8ad946</color><width>2</width></LineStyle><PolyStyle><color>5046d98a</color></PolyStyle></Style>${L0.map((o: any) => { const p = pr(o); return `<Placemark><name>${esc(p.name)}</name><styleUrl>#l</styleUrl><description>${esc(Object.entries(p).slice(1).map(([a, b]) => `${a}: ${b}`).join('\n'))}</description><Polygon>${o.x.geo.coordinates.map((r: any, i: number) => (i ? `<innerBoundaryIs>${an(r)}</innerBoundaryIs>` : `<outerBoundaryIs>${an(r)}</outerBoundaryIs>`)).join('')}</Polygon></Placemark>` }).join('')}</Document></kml>`, 'application/vnd.google-earth.kml+xml') }
@@ -471,7 +511,7 @@ document.addEventListener('click', (e: any) => {
     case 'meno': map.zoomOut(); break
   }
 })
-document.addEventListener('change', (e: any) => { if (e.target.dataset?.s) { cambia(e.target.dataset.s, e.target.value); if (e.target.dataset.s === 'coltura') { cambia('kc', COLT[P.coltura].kc); const k = $('[data-n=kc]'); if (k) k.value = scrivi(String(P.kc)) } } if (e.target.name === 'str') { strato = e.target.value; metteStrato() } const m = e.target.dataset?.m; if (m) { mostra[m] = e.target.checked; disegnaRisultati() } })
+document.addEventListener('change', (e: any) => { if (e.target.dataset?.s) { cambia(e.target.dataset.s, e.target.value); if (e.target.dataset.s === 'coltura') { cambia('kc', COLT[P.coltura].kc); const k = $('[data-n=kc]'); if (k) k.value = scrivi(String(P.kc)) } } if (e.target.name === 'str') { strato = e.target.value; metteStrato() } const m = e.target.dataset?.m; if (m) { mostra[m] = e.target.checked; if (m === 'catasto') e.target.checked ? catasto.addTo(map) : catasto.remove(); else disegnaRisultati() } })
 function tutto() {
   document.documentElement.lang = lang; criteri(); risultati(); livelli(); legenda()
   $('[data-tab=criteri]').textContent = t('Criteri'); $('[data-tab=risultati]').textContent = t('Risultati'); for (const e of ['#criteri', '#risultati', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; const bl = $('#lingua'); if (bl) { bl.innerHTML = LINGUE.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${n}</option>`).join(''); bl.onchange = () => { setLang(bl.value); store.set('argus-origin-lingua', bl.value); tutto() } } const bt = $('.tot'); if (bt) bt.textContent = t(CAMPO ? 'Torna a Campo' : 'Torna a Total'); $('[data-a=livelli]').setAttribute('aria-label', t('Strato'))

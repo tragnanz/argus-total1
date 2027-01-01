@@ -7,7 +7,8 @@ import { VectorTile } from '@mapbox/vector-tile'
 import { PbfReader } from 'pbf'
 import * as C from './calc'
 import { terra, climaIn, lettore, votiSuolo, taw } from './suolo'
-import { pesi, punteggio, stagione, tessitura, ELEM, WRB, DI_LOTTO } from './criteri'
+import { pesi, punteggio, stagione, tessitura, resaSale, ELEM, WRB, DI_LOTTO } from './criteri'
+import { fonti, votoFalda, ACQ, EC, type Dati } from './fonti'
 const W: any = self
 // i moduli di Argus Total creano i canvas dal documento: nel worker si usa OffscreenCanvas
 W.document = { createElement: () => new OffscreenCanvas(256, 256) }
@@ -128,6 +129,10 @@ function immagine(g: Griglia, col: (k: number) => [number, number, number, numbe
   return (c.canvas as OffscreenCanvas).convertToBlob({ type: 'image/png' })
 }
 
+// file preparati (falda, grandi contratti): li manda l'interfaccia all'avvio; senza, i criteri restano senza dato
+let arrivati: (d: Dati) => void = () => {}
+const datiP = new Promise<Dati>((r) => { arrivati = r })
+const dati0 = () => Promise.race([datiP, new Promise<Dati>((r) => setTimeout(() => r({ falda: null, terre: null }), 30000))])
 let base: any = null     // strati scaricati: cambiando i criteri non si riscarica nulla
 
 async function strati(b: Limiti, dett: number, margKm: number, maxT: number) {
@@ -140,7 +145,7 @@ async function strati(b: Limiti, dett: number, margKm: number, maxT: number) {
   const g = await caricaDEM(e, { maxLato: dett, zoomMax: 12, onAvanzamento: (a, n) => fase('Quote del terreno', 0.02 + 0.28 * a / Math.max(1, n)) })
   for (let i = 0; i < g.z.length; i++) if (g.z[i] < -500) g.z[i] = NaN
   fase('Fiumi, abitati e aree protette', 0.3)
-  const [car, us, te] = await Promise.all([cartografia(g, maxT, (f) => fase('Fiumi, abitati e aree protette', 0.3 + 0.25 * f)), usoSuolo(g), terra({ west: g.west, east: g.east, south: g.south, north: g.north })])
+  const [car, us, te, fo] = await Promise.all([cartografia(g, maxT, (f) => fase('Fiumi, abitati e aree protette', 0.3 + 0.25 * f)), usoSuolo(g), terra({ west: g.west, east: g.east, south: g.south, north: g.north }), dati0().then((d) => fonti(g, d))])
   fase('Pendenze', 0.58)
   const { nx, ny } = g, pend = C.pendenza(g.z, nx, ny, g.cell, 100)
   fase('Impluvi e bacini', 0.64)
@@ -151,7 +156,7 @@ async function strati(b: Limiti, dett: number, margKm: number, maxT: number) {
     if (r < 2 || c < 2 || r > ny - 3 || c > nx - 3) tronco[k] = 1
     const n = idro.ricevente[k]; if (n >= 0 && tronco[k]) tronco[n] = 1
   }
-  return (base = { chiave, g, car, us, te, pend, zs, idro, tronco, b })
+  return (base = { chiave, g, car, us, te, fo, pend, zs, idro, tronco, b })
 }
 
 async function cerca(b: Limiti, p: any) {
@@ -193,6 +198,15 @@ async function cerca(b: Limiti, p: any) {
   const qSg = sg ? lettore(sg.clay, lonDi, latDi, nx, ny) : null, vs = sg ? votiSuolo(sg, p.coltura, p.tess) : null
   const qEl: [string, (k: number) => number, Float32Array, number][] = te.el ? ELEM.filter(([k]) => te.el![k]).map(([k, , , so]) => [k, lettore(te.el![k], lonDi, latDi, nx, ny), te.el![k].v, so]) : []
   const vMicro = (k: number) => { let a = 0, n = 0; for (const [, q, v, so] of qEl) { const x = v[q(k)]; if (x === x) { a += clip(x / so); n++ } } return n ? a / n : NaN }
+  // falda, salinita', diritti sulla terra
+  const { fa, sa, di: dr, pr } = B.fo, rd = (s: any) => { if (!s) return () => NaN; const q = lettore(s, lonDi, latDi, nx, ny); return (k: number) => s.v[q(k)] as number }
+  const fD = rd(fa?.d), fS = rd(fa?.s), fC = rd(fa?.c), fN = rd(fa?.sal), sC = rd(sa), vFalda = (k: number) => votoFalda(fD(k), fC(k), fN(k))
+  const sodio = (k: number) => { if (!sg || !qSg) return 1; const q = qSg(k), w = sg.wrb ? WRB[sg.wrb.v[q]] : '', ph = sg.ph?.v[q] ?? NaN; return (w === 'Solonchaks' ? 0.3 : w === 'Solonetz' ? 0.4 : 1) * (ph > 8.5 ? 1 - 0.6 * clip(ph - 8.5) : 1) }
+  const vSale = (k: number) => { const c = sC(k); return c === c ? resaSale(EC[c], p.coltura) * sodio(k) : NaN }
+  // contratti con posizione precisa: cerchio con la superficie del contratto attorno al punto
+  const occ = new Uint8Array(dr ? N : 0)
+  if (dr) for (const q of dr.contratti) if (q[6]) { const o = cellaDi(g, q[1], q[2]), R = Math.min(25000, Math.sqrt(q[3] * 1e4 / Math.PI)) / cell; for (let r = Math.max(0, Math.ceil(o.fy - R)); r <= Math.min(ny - 1, o.fy + R); r++) for (let c = Math.max(0, Math.ceil(o.fx - R)); c <= Math.min(nx - 1, o.fx + R); c++) if ((r - o.fy) ** 2 + (c - o.fx) ** 2 <= R * R) occ[r * nx + c] = 1 }
+  const ricon = (k: number) => !!dr && dr.id[k] > 0 && dr.el[dr.id[k] - 1].ric, vProp = (k: number) => (!dr ? NaN : occ[k] || dr.id[k] ? Math.min(dr.id[k] ? (ricon(k) ? 0.1 : 0.5) : 1, occ[k] ? 0.2 : 1) : dr.coperto(latDi((k / nx) | 0), lonDi(k % nx)) ? 1 : NaN)   // paese senza mappe: nessun dato, non «libera»
   // clima a blocchi di 8 celle: cambia piano, e la quota corregge la temperatura
   const BL = 8, bx = Math.ceil(nx / BL), by = Math.ceil(ny / BL), vCl = new Float32Array(bx * by).fill(NaN), vSo = new Float32Array(bx * by).fill(NaN)
   if (te.cl && (attivo('clima') || attivo('sole'))) for (let r = 0; r < by; r++) for (let c = 0; c < bx; c++) { const rr = Math.min(ny - 1, r * BL + 4), cc = Math.min(nx - 1, c * BL + 4), z = g.z[rr * nx + cc]; if (z !== z) continue; const q = climaIn(te.cl, latDi(rr), lonDi(cc), z); vCl[r * bx + c] = stagione(q.T, q.tmin, p.coltura).s; vSo[r * bx + c] = clip((q.rs.reduce((a, v) => a + v, 0) / 12 - 10) / 11) }
@@ -209,14 +223,14 @@ async function cerca(b: Limiti, p: any) {
       fiumi: l === l ? 0.6 * clip(1 - da / (p.distAcqua * 1000)) + 0.4 * clip((p.alzMax - l) / Math.max(1, p.alzMax - 5)) : 0,
       impl: di < 1e8 ? clip(1 - di / (p.distImpluvi * 1000)) * (0.5 + 0.5 * clip((Math.log(acc[dI.idx[k]] * km2) - lgMin) / (lgMax - lgMin))) : 0,
       fert: vs ? vs.fert[q] : NaN, tipo: vs ? vs.tipo[q] : NaN, micro: attivo('micro') ? vMicro(k) : NaN, clima: vCl[blo(k)], sole: vSo[blo(k)],
-      piene: l !== l ? 1 : l < 2 && da < 3000 ? 0.1 : l < 5 && da < 1500 ? 0.6 : 1, strade: vStr(k), prep: lc ? PREP[lc[k]] ?? NaN : NaN,
+      piene: l !== l ? 1 : l < 2 && da < 3000 ? 0.1 : l < 5 && da < 1500 ? 0.6 : 1, strade: vStr(k), falda: vFalda(k), sale: vSale(k), prop: vProp(k), prep: lc ? PREP[lc[k]] ?? NaN : NaN,
     }
   }
   const score = new Float32Array(N), alz = new Float32Array(N).fill(NaN), m = new Uint8Array(N)
   const c0 = cellaDi(g, b.north, b.west), c1 = cellaDi(g, b.south, b.east)
   const rA = Math.max(0, Math.round(c0.fy)), rB = Math.min(ny - 1, Math.round(c1.fy)), cA = Math.max(0, Math.round(c0.fx)), cB = Math.min(nx - 1, Math.round(c1.fx))
-  const mot = new Uint8Array(N)   // criterio che scarta la cella: 1 pendenza, 2 uso, 3 acqua lontana, 4 dislivello, 5 impluvi, 6 fertilita'
-  const perso = { pend: 0, uso: 0, acqua: 0, alz: 0, impl: 0, fert: 0, tot: 0 }
+  const mot = new Uint8Array(N)   // criterio che scarta la cella: 1 pendenza, 2 uso, 3 acqua lontana, 4 dislivello, 5 impluvi, 6 fertilita', 7 sale, 8 falda, 9 diritti
+  const perso = { pend: 0, uso: 0, acqua: 0, alz: 0, impl: 0, fert: 0, sale: 0, falda: 0, prop: 0, tot: 0 }
   const lgMin = Math.log(Math.max(0.1, minC)), lgMax = Math.log(Math.max(minC * 10, 1))
   for (let r = rA; r <= rB; r++) for (let c = cA; c <= cB; c++) {
     const k = r * nx + c
@@ -230,6 +244,9 @@ async function cerca(b: Limiti, p: any) {
     else if (p.acqua === 'si' && !(da <= p.distAcqua * 1000)) { perso.acqua++; mot[k] = 3 }
     else if (p.acqua !== 'no' && ((p.acqua === 'si' && l > p.alzMax) || (p.francoFiume > 0 && l < p.francoFiume && da < 3000) || da < p.rispetto)) { perso.alz++; mot[k] = 4 }
     else if (p.fertMin > 0 && vs && vs.fert[qSg!(k)] * 100 < p.fertMin) { perso.fert++; mot[k] = 6 }
+    else if (p.saleMax > 0 && EC[sC(k)] > p.saleMax) { perso.sale++; mot[k] = 7 }
+    else if (p.faldaMax > 0 && fa && !(fD(k) <= p.faldaMax && !fN(k))) { perso.falda++; mot[k] = 8 }
+    else if (p.noComun && ricon(k)) { perso.prop++; mot[k] = 9 }
     else if (p.impluvi === 'si' && !(di <= p.distImpluvi * 1000)) { perso.impl++; mot[k] = 5 }
     else { q = punteggio(voti(k), wc) / 100; if (q * 100 >= p.idoneita) m[k] = 1 }
     score[k] = q * 100
@@ -287,22 +304,31 @@ async function cerca(b: Limiti, p: any) {
     const F = dati[i], area = F ? F.ha : n * ha, sup = clip(Math.log(area / p.areaMin) / Math.log(Math.max(2, p.areaMax / p.areaMin))), comp2 = clip(piv.ha / area / 0.7)
     const pas = Math.max(1, Math.floor(n / 1500)), som: Record<string, [number, number]> = {}
     for (let j = 0; j < n; j += pas) { const v = voti(cs[j]); for (const k in v) if (v[k] === v[k]) { const o = (som[k] ||= [0, 0]); o[0] += v[k]; o[1]++ } }
-    const voto: Record<string, number | null> = Object.fromEntries(Object.entries(som).map(([k, [a, b]]) => [k, a / b])); voto.forma = 0.5 * sup + 0.5 * comp2
+    const voto: Record<string, number | null> = Object.fromEntries(Object.entries(som).map(([k, [a, b]]) => [k, a / b])); if ((som.prop?.[1] || 0) < Math.ceil(n / pas) / 2) voto.prop = null   // quasi tutto il lotto in un paese senza mappe dei diritti
+    voto.forma = 0.5 * sup + 0.5 * comp2
     // medie del suolo e degli elementi sul lotto, clima al centro
     const med = (v: Float32Array | undefined, q: (k: number) => number) => { if (!v) return null; let a = 0, b = 0; for (let j = 0; j < n; j += pas) { const x = v[q(cs[j])]; if (x === x) { a += x; b++ } } return b ? a / b : null }
     let su: any = null
     if (sg && qSg) { const m = (k: string) => med(sg[k]?.v, qSg), clay = m('clay'), sand = m('sand'); if (clay != null && sand != null) { const h: Record<number, number> = {}; if (sg.wrb) for (let j = 0; j < n; j += pas) { const x = sg.wrb.v[qSg(cs[j])]; if (x === x) h[x] = (h[x] || 0) + 1 } const wr = Object.entries(h).sort((a, b) => b[1] - a[1])[0]; su = { clay, sand, ph: m('ph'), st: m('st'), soc: m('soc'), n: m('n'), cec: m('cec'), taw: taw(clay, sand), tess: tessitura(clay, sand), wrb: wr ? WRB[+wr[0]] : '', fert: voto.fert == null ? null : voto.fert * 100, el: qEl.length ? Object.fromEntries(qEl.map(([k, q, v]) => [k, med(v, q)])) : null } } }
+    const mf = (f: (k: number) => number) => { let a = 0, b = 0; for (let j = 0; j < n; j += pas) { const x = f(cs[j]); if (x === x) { a += x; b++ } } return b ? a / b : null }
+    const piu = (f: (k: number) => number) => { const h = new Map<number, number>(); let t = 0; for (let j = 0; j < n; j += pas) { const x = f(cs[j]); t++; if (x === x) h.set(x, (h.get(x) || 0) + 1) } return [...h].sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v / t * 100]) }
+    const cq = piu(fC)[0]?.[0], fal = fa ? { d: mf(fD), s: mf(fS), c: cq ?? null, mm: cq == null ? null : ACQ[cq][2], sal: (mf(fN) ?? 0) * 100 } : null
+    const sal = sa ? { ec: mf((k) => EC[sC(k)] ?? NaN), alto: piu(sC).filter((q) => q[0] >= 2).reduce((a, q) => a + q[1], 0), resa: mf((k) => resaSale(EC[sC(k)] ?? NaN, p.coltura)) } : null
+    let pro: any = null, ter: any = null
+    if (dr) { const m = new Map<string, any>(); for (const [k, v] of piu((k) => dr.id[k] || NaN)) { const e = dr.el[k - 1], c = e.nome + '|' + e.cat, o = m.get(c); o ? (o.pct += v) : m.set(c, { ...e, pct: v }) } pro = { dir: [...m.values()].sort((a, b) => b.pct - a.pct).slice(0, 4), con: [], noto: voto.prop != null } }
+    if (pr) { const q = piu((k) => pr.id[k] || NaN)[0]; if (q) { const pa = (u[11] || 0) / Math.max(1, (u[11] || 0) + (u[5] || 0)); ter = { ...pr.R[q[0] - 1], pa } } }
     // il centro indicato e' la cella piu' interna, non il baricentro (che puo' cadere fuori)
     const [cla, clo] = latlngDi(g, piv.ck % nx, (piv.ck / nx) | 0)
     const zc = zv[n >> 1], cm = te.cl ? climaIn(te.cl, cla, clo, zc) : null, cl = cm ? { rain: cm.rain, eto: cm.eto, T: cm.T, tmin: cm.tmin, rs: cm.rs } : undefined
+    if (pro) pro.con = dr!.contratti.map((q: number[]) => ({ id: q[0], ha: q[3], anno: q[4], fatto: q[5], esatto: q[6], uso: q[7], km: Math.hypot((q[1] - cla) * 110.57, (q[2] - clo) * 111.32 * Math.cos(cla * Math.PI / 180)) })).filter((q: any) => q.km < 40).sort((a: any, b: any) => a.km - b.km).filter((q: any, i: number, a: any[]) => a.findIndex((z) => z.id === q.id) === i).slice(0, 4)
     let sd = Infinity; if (dS) for (const k of cs) if (dS[k] < sd) sd = dS[k]
     const ce = dC && dC.idx[piv.ck] >= 0 ? { nome: cen.get(dC.idx[piv.ck]) || '', dist: Math.round(dC.d[piv.ck] * cell) } : null
     out.push({
-      cs, voto, su, cl, strada: sd < 1e8 ? Math.round(sd < 1.5 ? 0 : sd * cell) : null, centro: ce, ha: area, score: punteggio(voto, w), terreno: s / n, pend: q / n, piano: pg / n * 100, zMin: zm, zMax: zM, zMed: zv[n >> 1],
+      cs, voto, su, cl, fal, sal, pro, ter, strada: sd < 1e8 ? Math.round(sd < 1.5 ? 0 : sd * cell) : null, centro: ce, ha: area, score: punteggio(voto, w), terreno: s / n, pend: q / n, piano: pg / n * 100, zMin: zm, zMax: zM, zMed: zv[n >> 1],
       uso: Object.fromEntries(Object.entries(u).map(([a, v]) => [a, v / n * 100])), fiume,
       impluvio: I.k >= 0 ? { km2: I.a * km2, dist: Math.round(I.d < 1.5 ? 0 : I.d * cell), lat: ila, lon: ilo, tronco: !!B.tronco[I.k] } : null,
       pivot: piv.c.map(([x, y]) => llv(g, x, y)), pivotHa: piv.ha, lat: cla, lon: clo,
-      ...(F ? { nome: F.nome, fuori: [1, 2, 3, 4, 5, 6].map((v) => cs.reduce((a, k) => a + (mot[k] === v ? 1 : 0), 0) / n * 100) } : {}),
+      ...(F ? { nome: F.nome, fuori: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((v) => cs.reduce((a, k) => a + (mot[k] === v ? 1 : 0), 0) / n * 100) } : {}),
       geo: F ? F.geo : { type: 'Polygon', coordinates: C.contorni(cs, nx, 0.9, Math.max(4, 10 / ha)).map((r) => r.map(([x, y]) => llv(g, x, y))) },
     })
   })
@@ -343,10 +369,13 @@ async function cerca(b: Limiti, p: any) {
     idoneita: await immagine(g, (k) => { if (!dentro(k) || g.z[k] !== g.z[k]) return null; const c = CL.find((q) => score[k] < q[0])![1]; return [c[0], c[1], c[2], 190] }),
     pendenze: await immagine(g, (k) => { if (!dentro(k) || B.pend[k] !== B.pend[k]) return null; const c = colorePendenza(B.pend[k]) as any; return [c[0], c[1], c[2], 190] }),
     fertilita: vs && qSg ? await immagine(g, (k) => { const v = dentro(k) ? vs.fert[qSg(k)] * 100 : NaN; if (v !== v) return null; const c = CL.find((q) => v * 1.25 < q[0])?.[1] || CL[3][1]; return [c[0], c[1], c[2], 190] }) : null,
+    falda: fa ? await immagine(g, (k) => { const v = dentro(k) ? vFalda(k) * 100 : NaN; if (v !== v) return null; const c = (CL.find((q) => v * 1.1 < q[0]) || CL[3])[1]; return [c[0], c[1], c[2], 190] }) : null,
+    sale: sa ? await immagine(g, (k) => { const v = dentro(k) && !M.acqua[k] ? sC(k) : NaN; if (v !== v) return null; const c = [[26, 152, 80], [217, 239, 139], [254, 224, 139], [244, 109, 67], [165, 0, 38]][v]; return [c[0], c[1], c[2], 190] }) : null,
+    diritti: dr ? await immagine(g, (k) => (!dentro(k) ? null : ricon(k) ? [177, 64, 200, 190] : occ[k] ? [230, 97, 1, 190] : dr.id[k] ? [222, 183, 232, 170] : null)) : null,
     uso: lc ? await immagine(g, (k) => { const q = dentro(k) && LC.find((x) => x[0] === lc[k]); return q ? [q[1], q[2], q[3], 190] : null }) : null,
   }
   post({
-    t: 'fine', campi: !!p.campi, lotti: out, trovati, haTot, linee, impluvi: ril, im, bounds: [[g.south, g.west], [g.north, g.east]], cell, ms: Math.round(performance.now() - t0), perso, haSuolo: !!sg, haElem: !!te.el, haClima: !!te.cl,
+    t: 'fine', campi: !!p.campi, lotti: out, trovati, haTot, linee, impluvi: ril, im, bounds: [[g.south, g.west], [g.north, g.east]], cell, ms: Math.round(performance.now() - t0), perso, haSuolo: !!sg, haElem: !!te.el, haClima: !!te.cl, haFalda: !!fa, haSale: !!sa, haProp: !!dr, haPrezzi: !!pr,
     zoomCarta: B.car.z, perse: B.car.perse, tasselli: B.car.tot, annoUso: B.us?.anno || null, buchi: Array.from({ length: 1 }, () => { let n = 0; for (let k = 0; k < N; k++) if (g.z[k] !== g.z[k]) n++; return n / N })[0],
   })
 }
@@ -485,5 +514,6 @@ async function dighe(geo: any, p: any) {
 let coda = Promise.resolve()
 W.onmessage = (e: MessageEvent) => {
   const m = e.data
+  if (m.t === 'dati') return arrivati(m.d)   // fuori dalla coda: la ricerca li aspetta
   coda = coda.then(async () => { try { if (m.t === 'cerca') await cerca(m.b, m.p); else if (m.t === 'dighe') await dighe(m.geo, m.p) } catch (x: any) { post({ t: 'errore', op: m.t, msg: String(x?.message || x) }) } })
 }
