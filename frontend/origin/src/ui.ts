@@ -7,6 +7,7 @@ import { CRIT, ORD0, ORD1, SALE, COLT, ELEM, TESS, pesi, punteggio, stagione, bi
 declare const WORKER_SRC: string
 const INTERNA = !document.getElementById('idx')   // pagina interna di Argus Total (iframe) o file unico
 const CAMPO = new URLSearchParams(location.search).get('host') === 'campo'   // aperta dal telefono, in Argus Campo
+if (CAMPO) document.body.classList.add('campo')
 const aTotal = (m: any) => window.parent.postMessage({ app: 'argus-origin', ...m }, location.origin)
 const $ = <T extends HTMLElement = any>(s: string, r: ParentNode = document) => r.querySelector(s) as T
 const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c])
@@ -417,7 +418,7 @@ function disegnaSel() {
     L.marker([d.lat, d.lon], { icon: L.divIcon({ className: 'dl', html: String.fromCharCode(65 + i), iconSize: [22, 22] }), interactive: false }).addTo(gDighe)
   })
 }
-const pad = () => (innerWidth < 860 ? { paddingTopLeft: [20, 70] as any, paddingBottomRight: [20, innerHeight * 0.55] as any } : { paddingTopLeft: [370, 80] as any, paddingBottomRight: [pag ? 460 : 120, 40] as any })
+const pad = () => (innerWidth < 860 ? { paddingTopLeft: [20, 70] as any, paddingBottomRight: [20, innerHeight * 0.55] as any } : { paddingTopLeft: [360, 70] as any, paddingBottomRight: [pag ? 430 : 100, 40] as any })
 function scegli(i: number, volo = true) {
   sel = i; ambito = i >= 0 ? 'lotto' : 'zona'; polLotti.forEach((p, j) => p.setStyle(stile(j))); disegnaSel(); risultati(); $('#risultati .corpo')?.scrollTo(0, 0)
   if (i >= 0) { if (volo) map.fitBounds(polLotti[i].getBounds().pad(0.35), { ...pad(), maxZoom: 14 }); pannello(pag === 'clima' && (innerWidth >= 860 || vista === 'clima') ? 'clima' : 'risultati'); arricchisci(ris.lotti[i]) } else if (pag === 'clima') paginaClima()
@@ -518,7 +519,7 @@ async function paginaClima() {
 const mese = (k: number, m: 'long' | 'narrow') => new Date(2023, k, 1).toLocaleDateString(loc(), { month: m })
 /** Grafico a 12 mesi (o piu' voci): barre e linee sulla stessa scala */
 function grafico(nomi: string[], barre: number[] | null, linee: [number[], string][], u: string, nota: (i: number) => string, opz: { alto?: number; zero?: boolean; passo?: number; soglia?: number } = {}) {
-  const W = 290, H = opz.alto || 110, x0 = 30, tutti = [...(barre || []), ...linee.flatMap((l) => l[0])], mx0 = Math.max(...tutti, 1), mn0 = opz.zero === false ? Math.min(0, ...tutti) : 0
+  const W = innerWidth < 860 ? 330 : 408, H = opz.alto || 110, x0 = 30, tutti = [...(barre || []), ...linee.flatMap((l) => l[0])], mx0 = Math.max(...tutti, 1), mn0 = opz.zero === false ? Math.min(0, ...tutti) : 0
   const gr = (mx0 - mn0) / 3, e = 10 ** Math.floor(Math.log10(gr)), st = [1, 2, 5, 10].map((v) => v * e).find((v) => v >= gr)!, mx = Math.ceil(mx0 / st) * st, mn = Math.floor(mn0 / st) * st, Y = (v: number) => H - (v - mn) / (mx - mn) * H, n = nomi.length, pw = (W - x0) / n, X = (i: number) => x0 + pw * (i + 0.5)
   let tacche = ''; for (let v = mn; v <= mx + st / 9; v += st) tacche += `<line class="gl" x1="${x0}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${x0 - 5}" y="${Y(v) + 4}" text-anchor="end">${nf(v)}</text>`
   return `<svg class="graf" dir="ltr" viewBox="0 -8 ${W} ${H + 28}" role="img" aria-label="${nomi.map((_, i) => nota(i)).join('; ')} ${u}">${tacche}${(barre || []).map((v, i) => `<rect x="${X(i) - pw * 0.34}" width="${pw * 0.68}" y="${Y(Math.max(0, v))}" height="${Math.max(0, Y(0) - Y(v))}" rx="${Math.min(2, pw / 5)}" fill="${opz.soglia != null && v < opz.soglia ? '#e0a33b' : '#3b8fe0'}"/>`).join('')}${linee.map(([a, c]) => `<polyline points="${a.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"/>`).join('')}${nomi.map((s, i) => `${i % (opz.passo || 1) ? '' : `<text x="${X(i)}" y="${H + 15}" text-anchor="middle">${s}</text>`}<rect x="${x0 + pw * i}" y="-8" width="${pw}" height="${H + 28}" fill="transparent"><title>${nota(i)}</title></rect>`).join('')}</svg>`

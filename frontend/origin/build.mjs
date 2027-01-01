@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 const D = dirname(fileURLToPath(import.meta.url)), F = join(D, ".."), solo = process.argv.includes("--solo");
 const js = async (f) => (await build({ entryPoints: [join(D, "src", f)], bundle: true, minify: true, format: "iife", write: false, logLevel: "warning" })).outputFiles[0].text;
 const b64 = (p) => leggi(p).toString("base64"), sic = (s) => s.replaceAll("</script", "<\\/script");
-const font = [["Inter", 400, "Inter-Regular"], ["Inter", 600, "Inter-SemiBold"], ["Inter", 700, "Inter-Bold"], ["Plus Jakarta Sans", 800, "PlusJakartaSans-800"]]
+// Come in Total: Inter si dichiara ma non si incorpora (se non è installato vale il carattere di sistema); Plus Jakarta Sans solo nella barra.
+const font = [["Plus Jakarta Sans", 700, "PlusJakartaSans-700"], ["Plus Jakarta Sans", 800, "PlusJakartaSans-800"]]
   .map(([n, w, f]) => `@font-face{font-family:'${n}';font-weight:${w};src:url(data:font/woff2;base64,${b64(join(D, "font", f + ".woff2"))}) format('woff2')}`).join("");
 const leaflet = leggi(join(F, "node_modules/leaflet/dist/leaflet.css"), "utf8").replace(/url\([^)]*\)/g, "none");
 const logo = "data:image/png;base64," + b64(join(F, "public/argusmark.png"));
