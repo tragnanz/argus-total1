@@ -4,6 +4,7 @@
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8000") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -33,8 +34,8 @@ const open = async (page) => {
   page.on("pageerror", (e) => errors.push(e.message)); page.on("dialog", (d) => d.accept());
   await page.goto(URL); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3000);
-  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
-  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(3000);
+  await pick(page, CN); await page.waitForTimeout(1200);
+  await pick(page, PN); await page.waitForTimeout(3000);
 };
 // un cambio qualsiasi che fa partire il salvataggio: colore del campo attivo
 const change = async (page, i) => {

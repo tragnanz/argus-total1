@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import path from "node:path";
 import cp from "node:child_process";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8000") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -40,8 +41,8 @@ const page = await (await browser.newContext({ viewport: { width: 1900, height: 
 const errors = []; page.on("pageerror", (e) => errors.push(e.message)); page.on("dialog", (d) => d.accept());
 const n = (q) => page.locator(q).count(), esc = async () => { await page.keyboard.press("Escape"); await page.waitForTimeout(500); };
 const open = async (pn) => { await page.goto(URL); await page.waitForTimeout(3000);
-  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
-  await page.locator(`select:has(option:text-is("${pn}"))`).selectOption({ label: pn }); await page.waitForTimeout(4500); };
+  await pick(page, CN); await page.waitForTimeout(1200);
+  await pick(page, pn); await page.waitForTimeout(4500); };
 const get = async (k, sel, re, pages) => {
   const b = page.locator(sel).first(); if (!(await b.count())) { await page.screenshot({ path: path.join(SH, `elem_${k}_ko.png`) }); return ok(false, `${k}: pulsante della tavola assente`); }
   await page.screenshot({ path: path.join(SH, `elem_${k}.png`) });

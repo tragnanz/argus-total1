@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8000") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -29,8 +30,8 @@ const num = (s) => Number(String(s).replace(/\./g, "").replace(",", ".").replace
 try {
   await page.goto(URL); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3500);
-  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
-  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(3000);
+  await pick(page, CN); await page.waitForTimeout(1200);
+  await pick(page, PN); await page.waitForTimeout(3000);
   await page.locator("span,div,button", { hasText: /^Vigna 1$/ }).filter({ hasNot: page.locator(".leaflet-tooltip") }).locator("visible=true").first().click().catch(() => {}); await page.waitForTimeout(800);
   // 1 · progettazione del campo (pagina Campi): coltura e sesto, filari e piante
   await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(800);
@@ -113,8 +114,8 @@ try {
   // 3b · il piano del campo resta dopo il ricaricamento del progetto
   await page.waitForTimeout(2500);
   await page.reload(); await page.waitForTimeout(4000);
-  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }).catch(() => {}); await page.waitForTimeout(1000);
-  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }).catch(() => {}); await page.waitForTimeout(3500);
+  await pick(page, CN).catch(() => {}); await page.waitForTimeout(1000);
+  await pick(page, PN).catch(() => {}); await page.waitForTimeout(3500);
   await page.locator("span,div,button", { hasText: /^Vigna 1$/ }).filter({ hasNot: page.locator(".leaflet-tooltip") }).locator("visible=true").first().click().catch(() => {}); await page.waitForTimeout(800);
   if (!(await page.locator("[data-field-crop]").isVisible().catch(() => false))) { await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(800); }
   const box3 = await page.locator("[data-plan-box]").innerText().catch(() => "");

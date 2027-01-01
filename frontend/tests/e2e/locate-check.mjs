@@ -3,6 +3,7 @@
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8000") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -42,8 +43,8 @@ try {
   const page = await ctx.newPage(); const errors = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(URL); await page.waitForLoadState("networkidle").catch(() => {}); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3500);
-  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
-  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(3000);
+  await pick(page, CN); await page.waitForTimeout(1200);
+  await pick(page, PN); await page.waitForTimeout(3000);
   await check(page, "Programma", 'button[title="Usa la mia posizione (GPS)"]');
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, geolocation: ME, permissions: ["geolocation"] });
   const v = await ctx2.newPage(); v.on("pageerror", (e) => errors.push(e.message));

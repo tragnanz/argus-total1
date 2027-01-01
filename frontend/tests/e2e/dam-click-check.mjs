@@ -3,6 +3,7 @@
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8000") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -37,8 +38,8 @@ const onlyDam = async (n, m) => ok((await verts()) === 0 && (await page.locator(
 try {
   await page.goto(URL); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3000);
-  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
-  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(3500);
+  await pick(page, CN); await page.waitForTimeout(1200);
+  await pick(page, PN); await page.waitForTimeout(3500);
   await row().click(); await page.waitForTimeout(600); ok((await verts()) >= 4, "Campo selezionato");
   await mid(BODY, 0.25); await onlyDam(0, "Clic sul corpo della diga: selezionata la diga, campo lasciato");
   await page.screenshot({ path: path.join(SH, "dam_click.png") });

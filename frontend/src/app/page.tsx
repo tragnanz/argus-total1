@@ -16,6 +16,7 @@ import { calendarOf, calShort, curveOf, cycleText, isPerennial, monName, type Ca
 import { yieldsFor } from "@/lib/yields";
 import ClimatePanel, { CLIMATE_CROPS, climateCropOf, type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import FieldPhotos from "@/components/FieldPhotos";
+import { FileMenu, FileDialog, noteRecent, type FileDlg } from "@/components/FileMenu";
 import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, spillW, type DamEdit } from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import InfraPanel, { whyText, type InfraItem, type InfraRow } from "@/components/InfraPanel";
@@ -48,7 +49,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.433";
+const REV = "v0.6.434";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -2380,32 +2381,50 @@ export default function Page() {
 
   // ---- clienti / progetti ----
   // rinomina in linea: la tendina diventa una casella di testo (Invio salva, Esc annulla)
-  const [renaming, setRenaming] = useState<{ kind: "client" | "project"; value: string } | null>(null);
-  useEffect(() => { setRenaming(null); }, [clientId, projectId]);
-  async function saveRename() {
-    const r = renaming; if (!r) return;
-    const name = r.value.trim();
-    if (!name) { setRenaming(null); return; }
+  // ---- menu File: apri, nuovo, rinomina, chiudi
+  const [fileDlg, setFileDlg] = useState<FileDlg>(null), [allProjects, setAllProjects] = useState<api.Project[] | null>(null);
+  const pullProjects = () => { api.listProjects().then(setAllProjects).catch(showErr); refreshClients(); };
+  const openFileDlg = (d: FileDlg) => { pullProjects(); setFileDlg(d); };
+  useEffect(() => { if (projectId != null) noteRecent(projectId); }, [projectId]);
+  async function openFrom(p: api.Project) {
+    setFileDlg(null); if (p.id === projectId || !(await leaveProject())) return;
+    if (p.client_id === clientId) { void refreshProjects(clientId).then(() => setProjectId(p.id)); return; }
+    lastOpen.current = { c: p.client_id, p: p.id }; setProjectId(null); setClientId(p.client_id);   // il progetto si apre appena arriva l'elenco del cliente
+  }
+  async function createFrom(v: { name: string; crop?: string; client_id: number | null; client_name?: string }) {
     try {
-      if (r.kind === "client" && clientId != null) { await api.updateClient(clientId, { name }); await refreshClients(); }
-      if (r.kind === "project" && projectId != null) { await api.updateProject(projectId, { name }); await refreshProjects(clientId); }
-      setRenaming(null);
-      setMsg(r.kind === "client" ? t("Cliente rinominato in «{name}».", { name }) : t("Progetto rinominato in «{name}».", { name }));
+      const same = v.client_name ? clients.find((c) => c.name.trim().toLowerCase() === v.client_name!.toLowerCase()) : undefined;
+      const cid = v.client_name ? (same ?? await api.createClient(v.client_name)).id : v.client_id;
+      const p = await api.createProject({ name: v.name, client_id: cid, crop: v.crop });
+      await refreshClients(); openFrom(p);
     } catch (e) { showErr(e); }
   }
-  async function newClient() {
-    const name = prompt(t("Nome cliente")); if (!name) return;
-    try { const c = await api.createClient(name); await refreshClients(); setClientId(c.id); }
-    catch (e) { showErr(e); }
-  }
-  async function newProject() {
-    const name = prompt(t("Nome progetto")); if (!name) return;
-    const crop = prompt(t("Coltura (opzionale)")) || undefined;
+  async function renameFrom(w: "client" | "project", id: number, name: string) {
     try {
-      const p = await api.createProject({ name, client_id: clientId, crop });
-      await refreshProjects(clientId); setProjectId(p.id);
+      if (w === "client") { await api.updateClient(id, { name }); await refreshClients(); } else { await api.updateProject(id, { name }); await refreshProjects(clientId); }
+      setFileDlg(null); setMsg(w === "client" ? t("Cliente rinominato in «{name}».", { name }) : t("Progetto rinominato in «{name}».", { name }));
     } catch (e) { showErr(e); }
   }
+  async function saveNow() { if (projectId == null || manualSaving) return; setManualSaving(true); try { if (await saveAll(false)) setMsg(t("Progetto salvato ✓")); } finally { setManualSaving(false); } }
+  // prima di lasciare il progetto: le ultime modifiche non ancora partite si salvano
+  const flushSettings = useRef<(() => Promise<void>) | null>(null);
+  async function leaveProject(): Promise<boolean> {
+    if (projectId == null || projLoaded.current !== projectId) return true;
+    let ok = true;
+    try { await flushSettings.current?.(); } catch { ok = false; }
+    if (!suppressAutosaveRef.current && latestSigRef.current !== lastSavedSigRef.current) ok = (await saveAll(true)) && ok;
+    return ok || confirm(t("Il salvataggio non è riuscito. Uscire lo stesso dal progetto?"));
+  }
+  async function closeProject() {
+    if (projectId == null || !(await leaveProject())) return;
+    try { localStorage.setItem("argus.lastOpen", JSON.stringify({ c: clientId, p: null })); } catch { /* */ }
+    location.reload();   // si riparte puliti: mappa, schede e cronologia
+  }
+  const fileKeys = useRef({ saveNow, openFileDlg }); fileKeys.current = { saveNow, openFileDlg };
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || !api.getToken()) return; const c = e.key.toLowerCase(); if (c === "s") { e.preventDefault(); void fileKeys.current.saveNow(); } else if (c === "o") { e.preventDefault(); fileKeys.current.openFileDlg({ k: "open" }); } };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, []);
 
   // Svuota la mappa dopo l'eliminazione del progetto aperto, con l'autosave
   // fermo: non deve riscrivere su un progetto che non esiste più.
@@ -2415,14 +2434,13 @@ export default function Page() {
     setCanals([]); setRoads([]); setWatercourses([]); wcRef.current = []; mapApi.current?.clearWater(); mapApi.current?.cancelWater(); setWaterPreview(false); setWaterSurface([]); setWaterMeta(null); setGuided(null); setPivots([]); setPivotLines([]); setHiddenPivotFields(new Set()); setHiddenPipeFields(new Set());
     setVariants([]);
   }
-  async function deleteCurrentClient() {
-    const c = clients.find((x) => x.id === clientId); if (!c) return;
-    if (!confirm(t("Eliminare il cliente «{name}» e tutti i suoi progetti ({n})? L'operazione non si può annullare.", { name: c.name, n: projects.length }))) return;
+  async function deleteClientById(id: number) {
+    const c = clients.find((x) => x.id === id); if (!c) return;
+    if (!confirm(t("Eliminare il cliente «{name}» e tutti i suoi progetti ({n})? L'operazione non si può annullare.", { name: c.name, n: (allProjects ?? []).filter((p) => p.client_id === id).length }))) return;
     try {
       await api.deleteClient(c.id);
-      if (projectId) resetProjectView();
-      setClientId(null); await refreshClients();
-      setMsg(t("Cliente «{name}» eliminato.", { name: c.name }));
+      if (id === clientId) { if (projectId) resetProjectView(); setClientId(null); }
+      pullProjects(); setMsg(t("Cliente «{name}» eliminato.", { name: c.name }));
     } catch (e) { showErr(e); }
   }
   async function deleteCurrentProject() {
@@ -13471,8 +13489,11 @@ export default function Page() {
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
     const pid = projectId;
+    const put = () => api.updateProject(pid, { settings: payload } as Partial<api.Project>);
+    flushSettings.current = async () => { flushSettings.current = null; window.clearTimeout(h); const pr = await put(); setProjects((ps) => ps.map((p) => (p.id === pid ? { ...p, settings: pr.settings } : p))); };   // si cambia progetto prima del tempo
     const h = window.setTimeout(() => {
-      api.updateProject(pid, { settings: payload } as Partial<api.Project>)
+      flushSettings.current = null;
+      put()
         .then((pr) => { projSaved.current = js; setProjects((ps) => ps.map((p) => (p.id === pid ? { ...p, settings: pr.settings } : p))); })
         // riprova alla prossima modifica; se il server rifiuta perché troppo grande lo si dice (altrimenti riaprendo tornano i dati vecchi)
         .catch((e) => { if ((e as { status?: number })?.status === 413) setMsg(t("Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.")); });
@@ -14981,7 +15002,7 @@ export default function Page() {
     const st = projSettings(), exported = Number((st as { ceres_rev?: number }).ceres_rev ?? 0) > 0;
     const etOk = siteEt0Peak == null || Math.abs(siteEt0Peak - et0Peak) < 0.15;
     return [
-      { k: "client", ok: clientId != null, label: t("Cliente"), hint: t("Scegli o crea il cliente nel pannello Progetto") },
+      { k: "client", ok: clientId != null, label: t("Cliente"), hint: t("Crea o apri un progetto dal menu File") },
       { k: "fields", ok: fields.length > 0, label: t("Campi"), hint: t("Disegna o importa i campi"), tab: "analisi" },
       { k: "source", ok: !!srcPt, label: t("Fonte d'acqua"), hint: t("Indica la presa: fiume, canale, pozzo o invaso"), tab: "fonte" },
       { k: "pivots", ok: pivots.length > 0 || Object.keys(sysDesigns).length > 0, label: t("Macchine di irrigazione"), hint: t("Posa i pivot sul campo"), tab: "impianti" },
@@ -14998,7 +15019,7 @@ export default function Page() {
     if (projectId == null) return null;
     const S2 = progSteps, done = S2.filter((x) => x.ok).length, next = S2.find((x) => !x.ok && !x.warn) ?? S2.find((x) => !x.ok);
     const pct = Math.round((done / S2.length) * 100);
-    const act = (x: PStep) => { if (x.k === "et0" && siteEt0Peak != null) { setEt0Peak(Math.round(siteEt0Peak * 10) / 10); return; } if (x.tab) goTab(x.tab); else setLeftMin(false); };
+    const act = (x: PStep) => { if (x.k === "et0" && siteEt0Peak != null) { setEt0Peak(Math.round(siteEt0Peak * 10) / 10); return; } if (x.tab) goTab(x.tab); else if (x.k === "client") openFileDlg({ k: "open" }); else setLeftMin(false); };
     return (
       <div className="pointer-events-auto w-full widget px-3 py-2 shrink-0" data-testid="project-progress">
         <button type="button" className="w-full flex items-center gap-2 text-left" onClick={() => setProgOpen((o) => !o)} aria-expanded={progOpen}
@@ -15916,6 +15937,9 @@ export default function Page() {
         </div>
       )}
 
+      {fileDlg && <FileDialog key={fileDlg.k + ("id" in fileDlg ? fileDlg.id : "")} t={t} lang={lang} dlg={fileDlg} all={allProjects} clients={clients} current={projectId} currentClient={clientId} onDlg={setFileDlg} onOpen={openFrom} onCreate={createFrom} onRename={renameFrom} onDeleteClient={deleteClientById} />}
+            <input ref={fileRef} type="file" accept=".geojson,.json,.kml,.kmz" className="hidden"
+              onChange={(e) => { importFile(e.target.files?.[0] ?? undefined); if (e.target) e.target.value = ""; }} />
       <div className="overlay-layer">
         {/* Header "famiglia Argus": cluster flottanti sopra la mappa, non una
             barra piena. Il contenitore lascia passare i click alla mappa negli
@@ -15940,7 +15964,9 @@ export default function Page() {
 
             <span className="w-px h-7 bg-white/10" />
 
-            <button onClick={goHome} className="nav-pill" title={t("Vista iniziale")} aria-label={t("Home")}><IcoHome /></button>
+            {me && <FileMenu t={t} hasProject={projectId != null} saving={manualSaving} all={allProjects ?? []} clients={clients} current={projectId} onPull={pullProjects} onDlg={openFileDlg} onOpen={openFrom} onSave={saveNow}
+              onImport={() => fileRef.current?.click()} onExport={() => goTab("export")} onClose={closeProject} onDelete={() => deleteCurrentProject()}
+              onRename={(w) => { const o = w === "client" ? clients.find((c) => c.id === clientId) : projects.find((p) => p.id === projectId); if (o) setFileDlg({ k: "rename", what: w, id: o.id, name: o.name }); }} />}
 
             {me && (
               <button onClick={() => setOriginOn(true)} data-open-origin className="nav-pill flex items-center gap-1.5 text-[13px] font-semibold"
@@ -16216,17 +16242,19 @@ export default function Page() {
         {leftMin ? (
           <button onClick={() => setLeftMin(false)} title={t("Espandi il pannello Progetto")}
             className="pointer-events-auto self-start widget px-3 py-2 flex items-center gap-2 text-sm text-brand-darker hover:bg-black/5">
-            <IcoExpand /> {t("Progetto")}
+            <IcoExpand /> <span className="max-w-[18rem] truncate">{projects.find((p) => p.id === projectId)?.name ?? t("Progetto")}</span>
           </button>
         ) : (
         <div className="pointer-events-auto w-full max-h-[calc(52vh/var(--ui-scale))] shrink-0 widget flex flex-col overflow-hidden">
           <div className="flex items-center justify-between px-3 pt-2 shrink-0">
-            <span className="text-[11px] font-semibold text-sage-dark uppercase tracking-wide">{t("Progetto")}</span>
-            <span className="flex items-center gap-1.5">
+            <button type="button" className="min-w-0 flex-1 text-left leading-tight mr-2 rounded-md hover:bg-black/5 px-1 -ml-1" onClick={() => openFileDlg({ k: "open" })} title={`${t("Apri")}…`} data-project-title>
+              <span className="block truncate font-brand text-[15px] font-bold text-brand-darker">{projects.find((p) => p.id === projectId)?.name ?? t("Progetto")}</span>
+              {projectId != null && <span className="block truncate text-[11px] text-sage-dark">{clients.find((c) => c.id === clientId)?.name ?? t("Senza cliente")}</span>}</button>
+            <span className="flex shrink-0 items-center gap-1.5">
               {projectId && (
                 <button className="btn-primary text-xs px-3 py-1 disabled:opacity-50" disabled={manualSaving} data-save-now
                   title={t("Salva adesso il progetto")}
-                  onClick={async () => { setManualSaving(true); try { if (await saveAll(false)) setMsg(t("Progetto salvato ✓")); } finally { setManualSaving(false); } }}>
+                  onClick={saveNow}>
                   💾 {manualSaving ? t("Salvo…") : t("Salva")}</button>
               )}
               <button onClick={() => setLeftMin(true)} title={t("Riduci a icona")}
@@ -16234,60 +16262,11 @@ export default function Page() {
             </span>
           </div>
           <div className="overflow-auto scroll-soft p-4 pt-2 space-y-4">
-          <section>
-            <h3 className="text-sm font-semibold text-brand-darker mb-1">{t("Cliente")}</h3>
-            <div className="flex gap-2">
-              {renaming?.kind === "client" ? (
-                <>
-                  <input autoFocus className="field-input" value={renaming.value} data-rename-input="client"
-                    onChange={(e) => setRenaming({ kind: "client", value: e.target.value })}
-                    onKeyDown={(e) => { if (e.key === "Enter") saveRename(); if (e.key === "Escape") setRenaming(null); }} />
-                  <button className="btn-primary shrink-0 px-2.5" onClick={saveRename} data-rename-save="client" title={t("Salva")} aria-label={t("Salva")}>✓</button>
-                  <button className="btn-ghost shrink-0 px-2.5" onClick={() => setRenaming(null)} title={t("Annulla")} aria-label={t("Annulla")}>✕</button>
-                </>
-              ) : (<>
-              <select className="field-input" value={clientId ?? ""}
-                onChange={(e) => setClientId(e.target.value ? Number(e.target.value) : null)}>
-                <option value="">{t("Seleziona o crea")}</option>
-                {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <button className="btn-primary shrink-0" onClick={newClient}>+</button>
-              <button className="btn-ghost shrink-0 px-2 disabled:opacity-40 disabled:cursor-not-allowed" disabled={clientId == null} data-rename="client"
-                onClick={() => setRenaming({ kind: "client", value: clients.find((c) => c.id === clientId)?.name ?? "" })}
-                title={t("Rinomina")} aria-label={t("Rinomina")}><IcoPencil /></button>
-              <button className="btn-ghost shrink-0 text-danger px-2 disabled:opacity-40 disabled:cursor-not-allowed" disabled={clientId == null} onClick={deleteCurrentClient}
-                title={t("Elimina cliente")} aria-label={t("Elimina cliente")}><IcoTrash /></button>
-              </>)}
-            </div>
-          </section>
-
-          <section>
-            <h3 className="text-sm font-semibold text-brand-darker mb-1">{t("Progetto")}</h3>
-            <div className="flex gap-2">
-              {renaming?.kind === "project" ? (
-                <>
-                  <input autoFocus className="field-input" value={renaming.value} data-rename-input="project"
-                    onChange={(e) => setRenaming({ kind: "project", value: e.target.value })}
-                    onKeyDown={(e) => { if (e.key === "Enter") saveRename(); if (e.key === "Escape") setRenaming(null); }} />
-                  <button className="btn-primary shrink-0 px-2.5" onClick={saveRename} data-rename-save="project" title={t("Salva")} aria-label={t("Salva")}>✓</button>
-                  <button className="btn-ghost shrink-0 px-2.5" onClick={() => setRenaming(null)} title={t("Annulla")} aria-label={t("Annulla")}>✕</button>
-                </>
-              ) : (<>
-              <select className="field-input" value={projectId ?? ""}
-                onChange={(e) => setProjectId(e.target.value ? Number(e.target.value) : null)}>
-                <option value="">{t("Seleziona o crea")}</option>
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-              <button className="btn-primary shrink-0" onClick={newProject}>+</button>
-              <button className="btn-ghost shrink-0 px-2 disabled:opacity-40 disabled:cursor-not-allowed" disabled={projectId == null} data-rename="project"
-                onClick={() => setRenaming({ kind: "project", value: projects.find((p) => p.id === projectId)?.name ?? "" })}
-                title={t("Rinomina")} aria-label={t("Rinomina")}><IcoPencil /></button>
-              <button className="btn-ghost shrink-0 text-danger px-2 disabled:opacity-40 disabled:cursor-not-allowed" disabled={projectId == null} onClick={deleteCurrentProject}
-                title={t("Elimina progetto")} aria-label={t("Elimina progetto")}><IcoTrash /></button>
-              </>)}
-            </div>
-          </section>
-
+          {projectId == null && (
+            <div className="space-y-2 py-1" data-no-project>
+              <p className="text-[12px] text-sage-dark">{t("Nessun progetto aperto")}</p>
+              <div className="flex gap-2"><button className="btn-primary flex-1" onClick={() => openFileDlg({ k: "open" })}>{t("Apri")}…</button><button className="btn-ghost flex-1" onClick={() => openFileDlg({ k: "new" })}>{t("Nuovo progetto")}…</button></div>
+            </div>)}
           <section>
             <div className="flex items-center justify-between mb-1">
               <h3 className="text-sm font-semibold text-brand-darker">{t("Campi")}</h3>
@@ -16298,8 +16277,6 @@ export default function Page() {
               <button className="btn-ghost flex-1 basis-0" onClick={() => fileRef.current?.click()}>{t("Importa")}</button>
               <button className="btn-ghost flex-1 basis-0" onClick={clearAllFields}>{t("Svuota campi")}</button>
             </div>
-            <input ref={fileRef} type="file" accept=".geojson,.json,.kml,.kmz" className="hidden"
-              onChange={(e) => { importFile(e.target.files?.[0] ?? undefined); if (e.target) e.target.value = ""; }} />
 
             {hasFields && (<>
                 <ul className="space-y-1 mt-2">

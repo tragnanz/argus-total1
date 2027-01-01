@@ -5,6 +5,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 import cp from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8011") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -36,8 +37,8 @@ const download = async (click) => { const [d] = await Promise.all([page.waitForE
 try {
   await page.goto(URL); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3500);
-  await page.locator('select:has(option:text-is("Shendi (copia)"))').selectOption({ label: "Shendi (copia)" }); await page.waitForTimeout(1200);
-  await page.locator('select:has(option:text-is("Shendi Sudan (copia)"))').selectOption({ label: "Shendi Sudan (copia)" }); await page.waitForTimeout(6000);
+  await pick(page, "Shendi (copia)"); await page.waitForTimeout(1200);
+  await pick(page, "Shendi Sudan (copia)"); await page.waitForTimeout(6000);
   await page.locator('button[title="Fonte d\'acqua"]').first().click(); await page.waitForTimeout(1500);
   const t0 = Date.now();
   await page.locator("[data-river-table]").first().waitFor({ timeout: 120000 });

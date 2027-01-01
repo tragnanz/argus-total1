@@ -4,6 +4,7 @@
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8000") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -140,8 +141,8 @@ try {
   const w = await dk.newPage(); w.on("pageerror", (e) => errors.push(e.message));
   await w.goto(URL); await w.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await w.goto(URL); await w.waitForTimeout(3000);
-  await w.locator(`select:has(option:text-is("Cli ${RUN}"))`).selectOption({ label: `Cli ${RUN}` }); await w.waitForTimeout(1000);
-  await w.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await w.waitForTimeout(2500);
+  await pick(w, `Cli ${RUN}`); await w.waitForTimeout(1000);
+  await pick(w, PN); await w.waitForTimeout(2500);
   ok(await w.locator("[data-open-campo]").count() === 1, "Pulsante per l'app da campo nel programma");
   await w.locator('button[title="Commenti"]').last().click(); await w.waitForTimeout(800);
   ok(await w.locator("[data-geo-comments]").isVisible() && await w.locator("[data-geo-comments] [data-geo-note]").count() === 2 && (await w.locator("[data-comments-badge]").innerText()) === "2", "Voce «Commenti» nel menu a destra con l'elenco e il numero");

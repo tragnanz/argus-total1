@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8000") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -19,8 +20,8 @@ const errs = []; pg.on("pageerror", (e) => errs.push(e.message));
 try {
   await pg.goto(URL); await pg.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await pg.goto(URL); await pg.waitForTimeout(3500);
-  await pg.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await pg.waitForTimeout(1000);
-  await pg.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await pg.waitForTimeout(3000);
+  await pick(pg, CN); await pg.waitForTimeout(1000);
+  await pick(pg, PN); await pg.waitForTimeout(3000);
   if (!(await pg.locator("[data-soil-read]").isVisible().catch(() => false))) { await pg.locator('button[title="Analisi"]').first().click(); await pg.waitForTimeout(800); }
   await pg.locator("[data-soil-read]").click();
   await pg.locator("[data-soil-result]").waitFor({ timeout: 90000 }).catch(() => {});
@@ -78,8 +79,8 @@ try {
   // persistenza: dopo il ricaricamento zone, punti e analisi ci sono senza ricalcolare
   await pg.waitForTimeout(2500);
   await pg.reload(); await pg.waitForTimeout(3500);
-  await pg.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await pg.waitForTimeout(1000);
-  await pg.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await pg.waitForTimeout(3000);
+  await pick(pg, CN); await pg.waitForTimeout(1000);
+  await pick(pg, PN); await pg.waitForTimeout(3000);
   if (!(await pg.locator("[data-zones-calc]").isVisible().catch(() => false))) { await pg.locator('button[title="Analisi"]').first().click(); await pg.waitForTimeout(800); }
   await pg.locator("[data-zones-result]").waitFor({ timeout: 8000 }).catch(() => {});
   ok(await pg.locator("[data-zone-row]").count() === 3, "Zone ritrovate dopo il ricaricamento");

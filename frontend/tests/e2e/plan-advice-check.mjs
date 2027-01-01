@@ -4,6 +4,7 @@
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8000") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -33,8 +34,8 @@ const adv = (k) => page.locator(`[data-advice="${k}"]`).innerText().catch(() => 
 try {
   await page.goto(URL); await page.waitForLoadState("networkidle").catch(() => {}); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3500);
-  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
-  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(3000);
+  await pick(page, CN); await page.waitForTimeout(1200);
+  await pick(page, PN); await page.waitForTimeout(3000);
   await page.locator("span,div,button", { hasText: /^Vigna lunga$/ }).filter({ hasNot: page.locator(".leaflet-tooltip") }).locator("visible=true").first().click().catch(() => {}); await page.waitForTimeout(800);
   await page.locator('button[title="Campi"]').first().click(); await page.waitForTimeout(800);
   await page.locator("[data-field-crop]").selectOption("vite_vino"); await page.waitForTimeout(2500);

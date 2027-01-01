@@ -5,6 +5,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 import cp from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8011") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -38,8 +39,8 @@ const num = (s) => Number(String(s).replace(/[^\d,]/g, "").replace(",", "."));
 try {
   await page.goto(URL); await page.waitForLoadState("networkidle").catch(() => {}); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3500);
-  await page.locator(`select:has(option:text-is("Vasca ${RUN}"))`).last().selectOption({ label: `Vasca ${RUN}` }); await page.waitForTimeout(1200);
-  await page.locator(`select:has(option:text-is("Vasca stagionale ${RUN}"))`).last().selectOption({ label: `Vasca stagionale ${RUN}` }); await page.waitForTimeout(6000);
+  await pick(page, `Vasca ${RUN}`); await page.waitForTimeout(1200);
+  await pick(page, `Vasca stagionale ${RUN}`); await page.waitForTimeout(6000);
   await page.locator('button[title="Fonte d\'acqua"]').first().click(); await page.waitForTimeout(1500);
   await page.locator("[data-res-mode]").waitFor({ timeout: 120000 });
   const before = await page.locator("[data-dist]").locator("..").innerText().catch(() => "");

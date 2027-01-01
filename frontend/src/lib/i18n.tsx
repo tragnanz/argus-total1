@@ -41,6 +41,16 @@ export const LOCALES: Record<Lang, string> = {
 type Dict = Record<string, string>;
 
 const EN: Dict = {
+  "Recenti": "Recent",
+  "Rinomina progetto": "Rename project",
+  "Rinomina cliente": "Rename client",
+  "Chiudi progetto": "Close project",
+  "Tutti i clienti": "All clients",
+  "Senza cliente": "No client",
+  "Nessun progetto aperto": "No project open",
+  "Apri un progetto": "Open a project",
+  "Crea o apri un progetto dal menu File": "Create or open a project from the File menu",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Saving failed. Leave the project anyway?",
   "Rettangolo": "Rectangle",
   "Quadrato": "Square",
   "Mano libera": "Freehand",
@@ -4191,6 +4201,16 @@ const EN: Dict = {
 };
 
 const FR: Dict = {
+  "Recenti": "Récents",
+  "Rinomina progetto": "Renommer le projet",
+  "Rinomina cliente": "Renommer le client",
+  "Chiudi progetto": "Fermer le projet",
+  "Tutti i clienti": "Tous les clients",
+  "Senza cliente": "Sans client",
+  "Nessun progetto aperto": "Aucun projet ouvert",
+  "Apri un progetto": "Ouvrir un projet",
+  "Crea o apri un progetto dal menu File": "Créez ou ouvrez un projet depuis le menu Fichier",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "L'enregistrement a échoué. Quitter quand même le projet ?",
   "Rettangolo": "Rectangle",
   "Quadrato": "Carré",
   "Mano libera": "Main levée",
@@ -8341,6 +8361,16 @@ const FR: Dict = {
 };
 
 const ES: Dict = {
+  "Recenti": "Recientes",
+  "Rinomina progetto": "Cambiar nombre del proyecto",
+  "Rinomina cliente": "Cambiar nombre del cliente",
+  "Chiudi progetto": "Cerrar proyecto",
+  "Tutti i clienti": "Todos los clientes",
+  "Senza cliente": "Sin cliente",
+  "Nessun progetto aperto": "Ningún proyecto abierto",
+  "Apri un progetto": "Abrir un proyecto",
+  "Crea o apri un progetto dal menu File": "Crea o abre un proyecto desde el menú Archivo",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "No se pudo guardar. ¿Salir igualmente del proyecto?",
   "Rettangolo": "Rectángulo",
   "Quadrato": "Cuadrado",
   "Mano libera": "Mano alzada",
@@ -12491,6 +12521,16 @@ const ES: Dict = {
 };
 
 const PT: Dict = {
+  "Recenti": "Recentes",
+  "Rinomina progetto": "Mudar o nome do projeto",
+  "Rinomina cliente": "Mudar o nome do cliente",
+  "Chiudi progetto": "Fechar projeto",
+  "Tutti i clienti": "Todos os clientes",
+  "Senza cliente": "Sem cliente",
+  "Nessun progetto aperto": "Nenhum projeto aberto",
+  "Apri un progetto": "Abrir um projeto",
+  "Crea o apri un progetto dal menu File": "Crie ou abra um projeto no menu Ficheiro",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Não foi possível guardar. Sair mesmo assim do projeto?",
   "Rettangolo": "Retângulo",
   "Quadrato": "Quadrado",
   "Mano libera": "Mão livre",
@@ -16641,6 +16681,16 @@ const PT: Dict = {
 };
 
 const RO: Dict = {
+  "Recenti": "Recente",
+  "Rinomina progetto": "Redenumește proiectul",
+  "Rinomina cliente": "Redenumește clientul",
+  "Chiudi progetto": "Închide proiectul",
+  "Tutti i clienti": "Toți clienții",
+  "Senza cliente": "Fără client",
+  "Nessun progetto aperto": "Niciun proiect deschis",
+  "Apri un progetto": "Deschide un proiect",
+  "Crea o apri un progetto dal menu File": "Creați sau deschideți un proiect din meniul Fișier",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Salvarea nu a reușit. Ieșiți totuși din proiect?",
   "Rettangolo": "Dreptunghi",
   "Quadrato": "Pătrat",
   "Mano libera": "Mână liberă",
@@ -20793,6 +20843,16 @@ const RO: Dict = {
 };
 
 const KK: Dict = {
+  "Recenti": "Соңғылары",
+  "Rinomina progetto": "Жобаның атын өзгерту",
+  "Rinomina cliente": "Клиенттің атын өзгерту",
+  "Chiudi progetto": "Жобаны жабу",
+  "Tutti i clienti": "Барлық клиенттер",
+  "Senza cliente": "Клиентсіз",
+  "Nessun progetto aperto": "Ашық жоба жоқ",
+  "Apri un progetto": "Жоба ашу",
+  "Crea o apri un progetto dal menu File": "«Файл» мәзірінен жоба жасаңыз немесе ашыңыз",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Сақталмады. Жобадан бәрібір шығасыз ба?",
   "Rettangolo": "Тіктөртбұрыш",
   "Quadrato": "Шаршы",
   "Mano libera": "Қолмен сызу",
@@ -24945,6 +25005,16 @@ const KK: Dict = {
 };
 
 const AR: Dict = {
+  "Recenti": "الأخيرة",
+  "Rinomina progetto": "إعادة تسمية المشروع",
+  "Rinomina cliente": "إعادة تسمية العميل",
+  "Chiudi progetto": "إغلاق المشروع",
+  "Tutti i clienti": "كل العملاء",
+  "Senza cliente": "بدون عميل",
+  "Nessun progetto aperto": "لا يوجد مشروع مفتوح",
+  "Apri un progetto": "فتح مشروع",
+  "Crea o apri un progetto dal menu File": "أنشئ مشروعًا أو افتحه من قائمة ملف",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "تعذّر الحفظ. هل تريد الخروج من المشروع على أي حال؟",
   "Rettangolo": "مستطيل",
   "Quadrato": "مربع",
   "Mano libera": "رسم حر",
@@ -29095,6 +29165,16 @@ const AR: Dict = {
 };
 
 const ZH: Dict = {
+  "Recenti": "最近使用",
+  "Rinomina progetto": "重命名项目",
+  "Rinomina cliente": "重命名客户",
+  "Chiudi progetto": "关闭项目",
+  "Tutti i clienti": "所有客户",
+  "Senza cliente": "无客户",
+  "Nessun progetto aperto": "没有打开的项目",
+  "Apri un progetto": "打开项目",
+  "Crea o apri un progetto dal menu File": "从“文件”菜单新建或打开项目",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "保存失败。仍要离开该项目吗？",
   "Rettangolo": "矩形",
   "Quadrato": "正方形",
   "Mano libera": "手绘",
@@ -33247,6 +33327,16 @@ const ZH: Dict = {
 };
 
 const HU: Dict = {
+  "Recenti": "Legutóbbiak",
+  "Rinomina progetto": "Projekt átnevezése",
+  "Rinomina cliente": "Ügyfél átnevezése",
+  "Chiudi progetto": "Projekt bezárása",
+  "Tutti i clienti": "Minden ügyfél",
+  "Senza cliente": "Ügyfél nélkül",
+  "Nessun progetto aperto": "Nincs megnyitott projekt",
+  "Apri un progetto": "Projekt megnyitása",
+  "Crea o apri un progetto dal menu File": "Hozzon létre vagy nyisson meg egy projektet a Fájl menüből",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "A mentés nem sikerült. Mégis kilép a projektből?",
   "Rettangolo": "Téglalap",
   "Quadrato": "Négyzet",
   "Mano libera": "Szabadkézi",
@@ -37399,6 +37489,16 @@ const HU: Dict = {
 };
 
 const ID: Dict = {
+  "Recenti": "Terbaru",
+  "Rinomina progetto": "Ganti nama proyek",
+  "Rinomina cliente": "Ganti nama klien",
+  "Chiudi progetto": "Tutup proyek",
+  "Tutti i clienti": "Semua klien",
+  "Senza cliente": "Tanpa klien",
+  "Nessun progetto aperto": "Tidak ada proyek yang terbuka",
+  "Apri un progetto": "Buka proyek",
+  "Crea o apri un progetto dal menu File": "Buat atau buka proyek dari menu File",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Penyimpanan gagal. Tetap keluar dari proyek?",
   "Rettangolo": "Persegi panjang",
   "Quadrato": "Persegi",
   "Mano libera": "Gambar bebas",
@@ -41551,6 +41651,16 @@ const ID: Dict = {
 };
 
 const DE: Dict = {
+  "Recenti": "Zuletzt verwendet",
+  "Rinomina progetto": "Projekt umbenennen",
+  "Rinomina cliente": "Kunden umbenennen",
+  "Chiudi progetto": "Projekt schließen",
+  "Tutti i clienti": "Alle Kunden",
+  "Senza cliente": "Ohne Kunde",
+  "Nessun progetto aperto": "Kein Projekt geöffnet",
+  "Apri un progetto": "Projekt öffnen",
+  "Crea o apri un progetto dal menu File": "Projekt über das Menü Datei anlegen oder öffnen",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Speichern fehlgeschlagen. Projekt trotzdem verlassen?",
   "Rettangolo": "Rechteck",
   "Quadrato": "Quadrat",
   "Mano libera": "Freihand",
@@ -45697,6 +45807,16 @@ const DE: Dict = {
 };
 
 const PL: Dict = {
+  "Recenti": "Ostatnie",
+  "Rinomina progetto": "Zmień nazwę projektu",
+  "Rinomina cliente": "Zmień nazwę klienta",
+  "Chiudi progetto": "Zamknij projekt",
+  "Tutti i clienti": "Wszyscy klienci",
+  "Senza cliente": "Bez klienta",
+  "Nessun progetto aperto": "Brak otwartego projektu",
+  "Apri un progetto": "Otwórz projekt",
+  "Crea o apri un progetto dal menu File": "Utwórz lub otwórz projekt z menu Plik",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Zapis się nie powiódł. Mimo to opuścić projekt?",
   "Rettangolo": "Prostokąt",
   "Quadrato": "Kwadrat",
   "Mano libera": "Odręcznie",
@@ -49845,6 +49965,16 @@ const PL: Dict = {
 };
 
 const BG: Dict = {
+  "Recenti": "Последни",
+  "Rinomina progetto": "Преименувай проекта",
+  "Rinomina cliente": "Преименувай клиента",
+  "Chiudi progetto": "Затвори проекта",
+  "Tutti i clienti": "Всички клиенти",
+  "Senza cliente": "Без клиент",
+  "Nessun progetto aperto": "Няма отворен проект",
+  "Apri un progetto": "Отвори проект",
+  "Crea o apri un progetto dal menu File": "Създайте или отворете проект от менюто Файл",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Записването не успя. Да излезете ли все пак от проекта?",
   "Rettangolo": "Правоъгълник",
   "Quadrato": "Квадрат",
   "Mano libera": "Свободна ръка",
@@ -53993,6 +54123,16 @@ const BG: Dict = {
 };
 
 const RU: Dict = {
+  "Recenti": "Недавние",
+  "Rinomina progetto": "Переименовать проект",
+  "Rinomina cliente": "Переименовать клиента",
+  "Chiudi progetto": "Закрыть проект",
+  "Tutti i clienti": "Все клиенты",
+  "Senza cliente": "Без клиента",
+  "Nessun progetto aperto": "Нет открытого проекта",
+  "Apri un progetto": "Открыть проект",
+  "Crea o apri un progetto dal menu File": "Создайте или откройте проект в меню «Файл»",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Не удалось сохранить. Всё равно выйти из проекта?",
   "Rettangolo": "Прямоугольник",
   "Quadrato": "Квадрат",
   "Mano libera": "От руки",
@@ -58141,6 +58281,16 @@ const RU: Dict = {
 };
 
 const AF: Dict = {
+  "Recenti": "Onlangs",
+  "Rinomina progetto": "Hernoem projek",
+  "Rinomina cliente": "Hernoem kliënt",
+  "Chiudi progetto": "Maak projek toe",
+  "Tutti i clienti": "Alle kliënte",
+  "Senza cliente": "Geen kliënt",
+  "Nessun progetto aperto": "Geen projek oop nie",
+  "Apri un progetto": "Maak 'n projek oop",
+  "Crea o apri un progetto dal menu File": "Skep of open 'n projek in die Lêer-kieslys",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Kon nie stoor nie. Verlaat die projek nogtans?",
   "Rettangolo": "Reghoek",
   "Quadrato": "Vierkant",
   "Mano libera": "Vryhand",
@@ -62289,6 +62439,16 @@ const AF: Dict = {
 };
 
 const MS: Dict = {
+  "Recenti": "Terkini",
+  "Rinomina progetto": "Namakan semula projek",
+  "Rinomina cliente": "Namakan semula pelanggan",
+  "Chiudi progetto": "Tutup projek",
+  "Tutti i clienti": "Semua pelanggan",
+  "Senza cliente": "Tiada pelanggan",
+  "Nessun progetto aperto": "Tiada projek dibuka",
+  "Apri un progetto": "Buka projek",
+  "Crea o apri un progetto dal menu File": "Cipta atau buka projek daripada menu Fail",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Simpanan gagal. Tetap keluar daripada projek?",
   "Rettangolo": "Segi empat tepat",
   "Quadrato": "Segi empat sama",
   "Mano libera": "Lukisan bebas",
@@ -66437,6 +66597,16 @@ const MS: Dict = {
 };
 
 const VI: Dict = {
+  "Recenti": "Gần đây",
+  "Rinomina progetto": "Đổi tên dự án",
+  "Rinomina cliente": "Đổi tên khách hàng",
+  "Chiudi progetto": "Đóng dự án",
+  "Tutti i clienti": "Tất cả khách hàng",
+  "Senza cliente": "Không có khách hàng",
+  "Nessun progetto aperto": "Chưa mở dự án nào",
+  "Apri un progetto": "Mở dự án",
+  "Crea o apri un progetto dal menu File": "Tạo hoặc mở dự án từ menu Tệp",
+  "Il salvataggio non è riuscito. Uscire lo stesso dal progetto?": "Lưu không thành công. Vẫn rời khỏi dự án?",
   "Rettangolo": "Hình chữ nhật",
   "Quadrato": "Hình vuông",
   "Mano libera": "Vẽ tự do",

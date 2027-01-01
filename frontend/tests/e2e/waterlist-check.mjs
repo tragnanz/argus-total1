@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8011") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -28,8 +29,8 @@ const rows = () => page.locator('[data-water-list="free"] [data-wl-row]').count(
 try {
   await page.goto(URL); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3500);
-  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
-  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(4000);
+  await pick(page, CN); await page.waitForTimeout(1200);
+  await pick(page, PN); await page.waitForTimeout(4000);
   await page.locator('li:has-text("Area 1") button').filter({ hasText: "Area 1" }).first().click().catch(() => {});
   // regola «Evita» per i canali PRIMA dell'importazione: i corsi importati dopo la devono seguire
   await page.locator('button[title="Impianti"]').first().click(); await page.waitForTimeout(600);

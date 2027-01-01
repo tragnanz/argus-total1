@@ -6,6 +6,7 @@ const { chromium } = require("playwright");
 const JSZip = require("jszip");
 import fs from "node:fs";
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8011") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -34,8 +35,8 @@ const download = async (click) => { const [d] = await Promise.all([page.waitForE
 try {
   await page.goto(URL); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3500);
-  await page.locator('select:has(option:text-is("Chivasso"))').selectOption({ label: "Chivasso" }); await page.waitForTimeout(1200);
-  await page.locator('select:has(option:text-is("Chivasso acque"))').selectOption({ label: "Chivasso acque" }); await page.waitForTimeout(5000);
+  await pick(page, "Chivasso"); await page.waitForTimeout(1200);
+  await pick(page, "Chivasso acque"); await page.waitForTimeout(5000);
   await goFonte();
   // due comandi: importazione topografica (secondi) e analisi satellitare (minuti)
   const nBefore = await page.locator("[data-wl-row]").count();
@@ -128,8 +129,8 @@ try {
   // salvataggio e riapertura: misure conservate
   await page.waitForTimeout(6000);   // salvataggio automatico
   await page.reload(); await page.waitForTimeout(3500);
-  await page.locator('select:has(option:text-is("Chivasso"))').selectOption({ label: "Chivasso" }); await page.waitForTimeout(1200);
-  await page.locator('select:has(option:text-is("Chivasso acque"))').selectOption({ label: "Chivasso acque" }); await page.waitForTimeout(5000);
+  await pick(page, "Chivasso"); await page.waitForTimeout(1200);
+  await pick(page, "Chivasso acque"); await page.waitForTimeout(5000);
   await goFonte();
   await page.waitForTimeout(1000);
   const txt2 = await page.locator("[data-water-table]").first().innerText().catch(() => "");
@@ -149,8 +150,8 @@ try {
   const p2 = await post("/projects", { name: "Amendolea", client_id: c.id }, tok);
   await post("/areas", { project_id: p2.id, name: "Fiumara", geojson: { type: "Polygon", coordinates: [AM] }, area_ha: 5500 }, tok);
   await page.reload(); await page.waitForTimeout(3500);
-  await page.locator('select:has(option:text-is("Chivasso"))').selectOption({ label: "Chivasso" }); await page.waitForTimeout(1200);
-  await page.locator('select:has(option:text-is("Amendolea"))').selectOption({ label: "Amendolea" }); await page.waitForTimeout(5000);
+  await pick(page, "Chivasso"); await page.waitForTimeout(1200);
+  await pick(page, "Amendolea"); await page.waitForTimeout(5000);
   await goFonte();
   await page.locator("[data-water-sat]").click();
   await page.locator("text=/Anteprima: .* tratti di fiume/").first().waitFor({ timeout: 400000 });
@@ -173,12 +174,8 @@ try {
   const p3 = await post("/projects", { name: "Gorgol", client_id: c.id }, tok);
   await post("/areas", { project_id: p3.id, name: "Perimetro", geojson: { type: "Polygon", coordinates: [GG] }, area_ha: 21000 }, tok);
   await page.reload(); await page.waitForTimeout(3500);
-  for (let k = 0; k < 3 && !(await page.locator('select option:text-is("Gorgol")').count()); k++) {
-    const cs = page.locator('select:has(option:text-is("Chivasso"))').first();
-    await cs.selectOption({ index: 0 }).catch(() => {}); await page.waitForTimeout(800);
-    await cs.selectOption({ label: "Chivasso" }); await page.waitForTimeout(2000);
-  }
-  await page.locator('select:has(option:text-is("Gorgol"))').selectOption({ label: "Gorgol" }); await page.waitForTimeout(5000);
+  await pick(page, "Chivasso");
+  await pick(page, "Gorgol"); await page.waitForTimeout(5000);
   await goFonte();
   const tg = Date.now();
   await page.locator("[data-water-topo]").click();

@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 import path from "node:path";
+import { pick, opened } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8011") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -33,12 +34,11 @@ const click = async (loc) => { clicks++; await loc.click(); };
 try {
   await page.goto(URL); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3500);
-  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
-  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(3000);
+  await pick(page, CN); await page.waitForTimeout(1200);
+  await pick(page, PN); await page.waitForTimeout(3000);
   // ricaricando la pagina restano aperti cliente e progetto
   await page.reload(); await page.waitForTimeout(5000);
-  const selC = await page.locator(`select:has(option:text-is("${CN}"))`).evaluate((e) => e.options[e.selectedIndex]?.text);
-  const selP = await page.locator(`select:has(option:text-is("${PN}"))`).evaluate((e) => e.options[e.selectedIndex]?.text);
+  const [selP, selC] = await opened(page);
   ok(selC === CN && selP === PN, `Dopo il ricaricamento: cliente «${selC}», progetto «${selP}»`);
   const bar = page.locator("[data-quick-bar]");
   ok(await bar.isVisible(), "Barra del progetto rapido visibile");

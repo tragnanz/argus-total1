@@ -3,6 +3,7 @@
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import path from "node:path";
+import { pick, opened } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8000") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -26,8 +27,8 @@ const errors = []; page.on("pageerror", (e) => errors.push(e.message)); page.on(
 try {
   await page.goto(URL); await page.waitForLoadState("networkidle").catch(() => {}); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3500);
-  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
-  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(3500);
+  await pick(page, CN); await page.waitForTimeout(1200);
+  await pick(page, PN); await page.waitForTimeout(3500);
   const order = await page.evaluate(() => { const a = document.querySelector('button[title="Rilievo"]'); return a?.nextElementSibling?.getAttribute("title"); });
   ok(order === "Dighe", `Menu: «${order}» subito dopo Rilievo`);
   await page.locator('button[title="Dighe"]').first().click(); await page.waitForTimeout(600);
@@ -276,13 +277,11 @@ try {
     globalThis.__savedDam = Number(ids[0]);
   }
   // nomi di cliente e progetto modificabili
-  await page.locator('[data-rename="client"]').click();
-  await page.locator('[data-rename-input="client"]').fill(CN + " srl"); await page.locator('[data-rename-save="client"]').click(); await page.waitForTimeout(800);
-  await page.locator('[data-rename="project"]').click();
-  await page.locator('[data-rename-input="project"]').fill(PN + " – diga"); await page.keyboard.press("Enter"); await page.waitForTimeout(800);
+  const ren = async (k, v) => { await page.locator("[data-file]").click(); await page.locator(`[data-file-item="rename-${k}"]`).click(); await page.locator("[data-file-name]").fill(v); await page.keyboard.press("Enter"); await page.waitForTimeout(800); };
+  await ren("client", CN + " srl"); await ren("project", PN + " – diga");
   const cls = await call("/clients", null, tok, "GET"), prs = await call(`/projects`, null, tok, "GET");
   ok(cls.some((c) => c.id === cl.id && c.name === CN + " srl") && prs.some((x) => x.id === p.id && x.name === PN + " – diga"), "Cliente e progetto rinominati");
-  ok(await page.locator(`option:text-is("${PN} – diga")`).count() === 1 && await page.locator(`select:has(option:text-is("${CN} srl"))`).inputValue() === String(cl.id), "Nomi nuovi nelle tendine, selezione invariata");
+  ok((await opened(page)).join("|") === `${PN} – diga|${CN} srl`, "Nomi nuovi nel titolo, progetto sempre aperto");
   {
     const lays = await call(`/projects/${p.id}/layers`, null, tok, "GET");
     const L = Array.isArray(lays) ? lays : lays.items || [];
@@ -323,7 +322,7 @@ try {
     ok(await ax() === 0 && !(await page.locator("path.argus-excl-dam").count()), "Diga nascosta: resta nascosta riaprendo la pagina, corpo compreso");
     await page.waitForTimeout(3000);
     await page.reload(); await page.waitForTimeout(8000); 
-    if (!(await page.locator("[data-left-lake]").count())) { await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200); await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(4000); }
+    if (!(await page.locator("[data-left-lake]").count())) { await pick(page, CN); await page.waitForTimeout(1200); await pick(page, PN); await page.waitForTimeout(4000); }
     await go("Dighe");
     ok(await ax() === 0 && (await ids()).join() === String(sv), "Anche dopo il ricaricamento: solo la diga salvata");
     await page.locator("[data-dam-site] > button").first().click(); await page.waitForTimeout(400);

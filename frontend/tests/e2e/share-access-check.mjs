@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import cp from "node:child_process";
 import path from "node:path";
+import { pick } from "./pick.mjs";
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
 const API = (process.env.ARGUS_API || "http://localhost:8000") + "/api";
 const SH = process.env.SHOTS || "/tmp";
@@ -100,8 +101,8 @@ try {
   const ap = await ctx.newPage(); ap.on("pageerror", (e) => errors.push("app: " + e.message)); ap.on("dialog", (d) => d.accept());
   await ap.goto(URL); await ap.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await ap.goto(URL); await ap.waitForTimeout(3000);
-  await ap.locator(`select:has(option:text-is("Cliente link ${RUN}"))`).selectOption({ label: `Cliente link ${RUN}` }); await ap.waitForTimeout(1000);
-  await ap.locator(`select:has(option:text-is("Progetto link ${RUN}"))`).selectOption({ label: `Progetto link ${RUN}` }); await ap.waitForTimeout(4000);
+  await pick(ap, `Cliente link ${RUN}`); await ap.waitForTimeout(1000);
+  await pick(ap, `Progetto link ${RUN}`); await ap.waitForTimeout(4000);
   await ap.locator('[title="Esporta"], button:has-text("Esporta")').first().click(); await ap.waitForTimeout(1200);
   const row = ap.locator(`[data-share-row="${sv.token}"]`);
   const rt = await row.innerText();

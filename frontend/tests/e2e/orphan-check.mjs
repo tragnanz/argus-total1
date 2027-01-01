@@ -1,6 +1,7 @@
 // Prova: pivot salvati senza campo → assegnati al poligono che li contiene; quelli fuori restano «Senza campo»
 // e la ✕ del gruppo li elimina. Uso: ARGUS_URL=… ARGUS_API=… node tests/e2e/orphan-check.mjs
 import { createRequire } from "node:module";
+import { pick } from "./pick.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
@@ -24,8 +25,8 @@ const errors = []; page.on("pageerror", (e) => errors.push(e.message)); page.on(
 try {
   await page.goto(URL); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3500);
-  await page.locator(`select:has(option:text-is("${CN}"))`).selectOption({ label: CN }); await page.waitForTimeout(1200);
-  await page.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await page.waitForTimeout(4000);
+  await pick(page, CN); await page.waitForTimeout(1200);
+  await pick(page, PN); await page.waitForTimeout(4000);
   const body = await page.locator("body").innerText();
   ok(/Pivot · 3/.test(body), `Pivot dentro il poligono assegnati: ${(body.match(/Pivot · 3[^\n]*/) || ["–"])[0]}`);
   ok(/Senza campo · 2 pivot/.test(body), "I 2 pivot fuori restano senza campo");

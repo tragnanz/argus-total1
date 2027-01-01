@@ -1,5 +1,6 @@
 // Commenti → campi, aree escluse, laghi, strade, canali, poligoni, punti del progetto.
 import { createRequire } from "node:module"; import path from "node:path";
+import { pick as pickFile } from "./pick.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const URL = process.env.ARGUS_URL || "http://localhost:3124", API = (process.env.ARGUS_API || "http://localhost:8000") + "/api", SH = process.env.SHOTS || "/tmp";
 let fail = 0; const ok = (c, m) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fail++; };
@@ -19,7 +20,7 @@ const pick = async (re) => { for (const r of await L("[data-geo-comments] [data-
 const open = async () => { if (await L("[data-conv-open]").count()) await L("[data-conv-open]").click(); await w(250); }, left = () => L("[data-left-comment]").count();
 try {
   await pg.goto(URL); await pg.waitForLoadState("networkidle").catch(() => {}); await pg.evaluate((t) => localStorage.setItem("argus-total-token", t), tok); await pg.goto(URL); await w(3500);
-  await L(`select:has(option:text-is("Conv ${R}"))`).selectOption({ label: `Conv ${R}` }); await w(1200); await L(`select:has(option:text-is("Conversione ${R}"))`).selectOption({ label: `Conversione ${R}` }); await w(3500);
+  await pickFile(pg, `Conv ${R}`); await w(1200); await pickFile(pg, `Conversione ${R}`); await w(3500);
   await L('button[title="Commenti"]').last().click(); await w(600); await open();
   ok(await L("[data-conv-pick]").count() === 10 && await L("[data-conv-run]").isDisabled(), "Modalità di scelta: 10 caselle, pulsante spento");
   // trascinando: rettangolo, quadrato, mano libera; clic per togliere un punto; Alt per togliere un gruppo

@@ -12,6 +12,7 @@
 // Esce con codice 1 al primo controllo fallito.
 // Playwright: quello del progetto (npm i -D playwright) o quello installato nel sistema
 import { createRequire } from "node:module";
+import { pick } from "./pick.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const URL = process.env.ARGUS_URL || "http://localhost:3124";
@@ -74,8 +75,8 @@ const readBytes = async (d) => (await import("node:fs/promises")).readFile(await
 try {
   await page.goto(URL); await page.evaluate((t) => localStorage.setItem("argus-total-token", t), tok);
   await page.goto(URL); await page.waitForTimeout(3500);
-  await page.locator(`select:has(option:text-is("${CLIENT}"))`).selectOption({ label: CLIENT }); await page.waitForTimeout(1200);
-  await page.locator('select:has(option:text-is("Progetto E2E"))').selectOption({ label: "Progetto E2E" }); await page.waitForTimeout(5000);
+  await pick(page, CLIENT); await page.waitForTimeout(1200);
+  await pick(page, "Progetto E2E"); await page.waitForTimeout(5000);
 
   const prog = page.locator('[data-testid="project-progress"]');
   const progTxt = await prog.innerText();
