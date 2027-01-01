@@ -9,7 +9,8 @@ import PushToggle from "@/components/PushToggle";
 import { pushRefresh } from "@/lib/pushclient";
 import type * as Leaflet from "leaflet";
 import * as api from "@/lib/api";
-import { deliver, exchangeOf, readExchange, toEvaluate, toGeoJSON, toKML, type Exchange, type Land, type Spot } from "@/lib/fieldExchange";
+import { deliver, exchangeOf, readExchange, toEvaluate, toGeoJSON, toKML, toKMZ, type Exchange, type Land, type Spot } from "@/lib/fieldExchange";
+import { readCeresFile, readCeresLink, type CeresDoc } from "@/lib/ceres";
 import { designOf } from "@/lib/fieldDesign";
 import type { OriginLot } from "@/components/OriginPage";
 import { useI18n } from "@/lib/i18n";
@@ -65,6 +66,7 @@ export default function CampoPage() {
   const [newOpen, setNewOpen] = useState(false);
   const [mapFor, setMapFor] = useState<FieldProject | null>(null);
   const [preset, setPreset] = useState<Preset | null>(null);
+  const [ceresOn, setCeresOn] = useState(false);
   const [exportId, setExportId] = useState<number | null>(null);
   const [originOn, setOriginOn] = useState(false), [originSeen, setOriginSeen] = useState(false), [evaluate, setEvaluate] = useState<Exchange | null>(null);
   const [totalOn, setTotalOn] = useState(false);
@@ -151,7 +153,7 @@ export default function CampoPage() {
       if (navigator.onLine) await refreshProject(id);
       await reloadLocal(); setOpenId(id);
     };
-    if (location.search) { go(location.pathname + location.search); history.replaceState(null, "", location.pathname); }
+    if (location.search && !location.search.includes("ceres=")) { go(location.pathname + location.search); history.replaceState(null, "", location.pathname); }
     const h = (ev: MessageEvent) => {
       const d = ev.data || {};
       if (d.type === "push-open") go(String(d.url));
@@ -253,12 +255,38 @@ export default function CampoPage() {
   async function importFile(f?: File) {
     if (!f) return;
     try {
+      if (/\.ceres$/i.test(f.name) || (f.size < 60e6 && /\.json$/i.test(f.name) && readCeresFile(await f.text()))) { const d = readCeresFile(await f.text()); if (d) await takeCeres(d); else flash(t("Questo file non contiene un disegno di Ceres.")); return; }
       const x = await readExchange(f);
       if (!x.lands.length && !x.spots.length) { flash(t("Nessun terreno o punto valido nel file (GeoJSON, KML, KMZ).")); return; }
       // un lotto di Origin è l'area che conterrà i confini tracciati sul posto; gli altri poligoni sono già campi
       setPreset({ name: x.nome, lands: x.lands.map((l, i) => ({ ...l, nome: l.nome || `${t("Campo")} ${i + 1}`, tipo: l.tipo ?? (x.from === "origin" ? "area" : "campo") })), spots: x.spots });
     } catch { flash(t("Nessun terreno o punto valido nel file (GeoJSON, KML, KMZ).")); }
   }
+  // progetto di Ceres: disegno in lettura e mappa offline; i rilievi restano sul telefono e si esportano in un file
+  async function takeCeres(d: CeresDoc, link?: string, old?: FieldProject) {
+    const id = old?.id ?? -Date.now(), close = (r: [number, number][]) => [...r, r[0]].map((q) => [q[1], q[0]]);
+    const areas = d.fields.map((r, i) => { const geojson = { type: "Polygon" as const, coordinates: [close(r)] }; return { id: -(i + 1), project_id: id, parent_area_id: null, name: `${t("Campo")} ${i + 1}`, geojson, area_ha: +ringAreaHa(geojson.coordinates[0]).toFixed(2), kind: "field" } as unknown as api.Area; });
+    const all = [...d.fields, ...d.items.map((x) => x.ll)].map((r) => r.map((q) => [q[1], q[0]])), box = boxRing(all, d.notes);
+    const fp = { ...(old ?? {}), id, name: old?.name ?? d.name.slice(0, 200), client: "", areas, src: "ceres" as const, ...(link ? { link } : {}), zone: box,
+      settings: { map_notes: d.notes.map((n, i) => ({ id: i + 1, lat: n.lat, lng: n.lng, title: n.text.slice(0, 80) || t("Punto"), note: n.text.length > 80 ? n.text : "", color: n.color ?? NOTE_COLORS[4] })) },
+      layers: [{ id: -1, project_id: id, kind: "ceres", name: "Ceres", data: { items: d.items }, created_at: "" }], tiles: old?.tiles ?? null, savedAt: new Date().toISOString() } as unknown as FieldProject;
+    try { await fs.saveProject(fp); } catch { flash(t("Memoria del telefono piena: il progetto non è stato salvato")); return; }
+    setCeresOn(false); setOpenId(null); window.scrollTo({ top: 0 }); await reloadLocal();
+    if (!navigator.onLine) return;
+    if ((planTiles(fp, 18, true)?.count ?? 0) > MAX_TILES) { flash(t("Area troppo grande da scaricare: ingrandisci la mappa o dividila in più progetti.")); return; }
+    try { await saveTiles(fp, old?.tiles?.labels ?? true); } catch { flash(t("Scaricamento non riuscito: controlla la rete e riprova")); } finally { setDl(null); reloadLocal(); }
+  }
+  async function refreshCeres(p: FieldProject) {
+    if (p.link) { const r = await readCeresLink(p.link); if (typeof r === "object") { await takeCeres(r.doc, p.link, p); return; } flash(t("Progetto non raggiungibile: controlla la rete o chiedi un link nuovo.")); }
+    try { await saveTiles(p, p.tiles?.labels ?? true); } catch { flash(t("Scaricamento non riuscito: controlla la rete e riprova")); } finally { setDl(null); reloadLocal(); }
+  }
+  // indirizzo /campo?ceres=<codice>: apre direttamente il progetto condiviso (serve al pulsante o al QR di Ceres)
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get("ceres"); if (!c || !authed) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    readCeresLink(c).then((r) => (typeof r === "object" ? takeCeres(r.doc, r.code) : flash(t("Progetto non raggiungibile: controlla la rete o chiedi un link nuovo."))));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed]);
   const recsOf = useCallback((p: FieldProject) => recs.filter((r) => r.pid === p.id || (p.was != null && r.pid === p.was)), [recs]);
   const originSources = useCallback(async () => local.map((p) => ({ id: p.id, name: p.name, sub: p.client })), [local]);
   const originLoad = useCallback(async (id: number): Promise<Exchange> => { const p = local.find((x) => x.id === id); return p ? exchangeOf(p, recsOf(p), t) : { nome: "", lands: [], spots: [] }; }, [local, recsOf, t]);
@@ -273,8 +301,8 @@ export default function CampoPage() {
 
   async function removeLocal(p: FieldProject) {
     const pend = recs.filter((r) => r.pid === p.id && r.state !== "sent");
-    if (pend.length) { flash(t("Ci sono rilievi non ancora inviati: inviali prima di togliere il progetto dal telefono")); return; }
-    if (!window.confirm(p.draft ? t("Eliminare «{n}»? Non è ancora arrivato in Argus.", { n: p.name }) : t("Togliere «{n}» dal telefono? Il progetto resta in Argus.", { n: p.name }))) return;
+    if (pend.length && p.src !== "ceres") { flash(t("Ci sono rilievi non ancora inviati: inviali prima di togliere il progetto dal telefono")); return; }
+    if (!window.confirm(p.src === "ceres" ? (pend.length ? t("Eliminare «{n}» dal telefono? Ci sono {k} rilievi: se non li hai esportati si perdono.", { n: p.name, k: fmt(pend.length) }) : t("Togliere «{n}» dal telefono? Il progetto resta in Ceres.", { n: p.name })) : p.draft ? t("Eliminare «{n}»? Non è ancora arrivato in Argus.", { n: p.name }) : t("Togliere «{n}» dal telefono? Il progetto resta in Argus.", { n: p.name }))) return;
     await fs.dropProject(p.id);
     for (const r of recs.filter((x) => x.pid === p.id)) { for (const ph of r.photos) await fs.dropPhoto(ph); await fs.dropRec(r.uid); }
     reloadLocal();
@@ -297,7 +325,7 @@ export default function CampoPage() {
 
   const exp = exportId == null ? null : local.find((p) => p.id === exportId || p.was === exportId) ?? null;
   const overlays = (<>
-    {exp && <ExportSheet t={t} fmt={fmt} online={online} x={exchangeOf(exp, recsOf(exp), t)} pend={recsOf(exp).filter((r) => r.state !== "sent").length + (exp.draft ? 1 : 0)} syncing={syncing}
+    {exp && <ExportSheet t={t} fmt={fmt} online={online} ceres={exp.src === "ceres"} photos={recsOf(exp).filter((r) => r.photos.length).map((r) => ({ uid: r.uid, photos: r.photos }))} x={exchangeOf(exp, recsOf(exp), t)} pend={recsOf(exp).filter((r) => r.state !== "sent").length + (exp.draft ? 1 : 0)} syncing={syncing}
       onClose={() => setExportId(null)} onSync={requestSync} onOrigin={openOrigin} flash={flash} />}
     {originSeen && <OriginPage host="campo" open={originOn} onClose={closeOrigin} onLot={takeLot} sources={originSources} load={originLoad} evaluate={evaluate} />}
   </>);
@@ -350,7 +378,7 @@ export default function CampoPage() {
         )}
 
         {authed && online && !authErr && (
-          <div className="rounded-2xl bg-white p-4 shadow-widget"><PushToggle scope="campo" t={t} projects={local.map((p) => p.id)} needInstall={ios && !standalone} onMsg={flash} /></div>
+          <div className="rounded-2xl bg-white p-4 shadow-widget"><PushToggle scope="campo" t={t} projects={local.filter((p) => p.id > 0).map((p) => p.id)} needInstall={ios && !standalone} onMsg={flash} /></div>
         )}
 
         {authed && (
@@ -362,7 +390,7 @@ export default function CampoPage() {
         {authed && (
           <section>
             <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-sage-dark">{t("Importa da")}</h2>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
               <button type="button" data-import-total disabled={!online} onClick={() => setTotalOn(true)} className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-left shadow-widget active:opacity-90 disabled:opacity-55">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 12l6-6M12 3.5V12h8.5" /></svg></span>
                 <span><span className="block font-brand text-[13.5px] font-bold leading-tight">Argus Total</span><span className="mt-0.5 block text-[11px] leading-snug text-sage-dark">{online ? t("I progetti fatti in ufficio") : t("Serve la rete")}</span></span>
@@ -370,6 +398,10 @@ export default function CampoPage() {
               <button type="button" data-import-origin disabled={!online} onClick={() => openOrigin()} className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-left shadow-widget active:opacity-90 disabled:opacity-55">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="10.5" cy="10.5" r="7" /><path d="m20.5 20.5-5-5M7.5 11.5c1-1 2-1 3 0s2 1 3 0" /></svg></span>
                 <span><span className="block font-brand text-[13.5px] font-bold leading-tight">Argus Origin</span><span className="mt-0.5 block text-[11px] leading-snug text-sage-dark">{online ? t("Cerca un terreno e portalo in campo") : t("Serve la rete")}</span></span>
+              </button>
+              <button type="button" data-import-ceres onClick={() => setCeresOn(true)} className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-left shadow-widget active:opacity-90">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21V9M12 9c0-3 2-5 5-6 0 4-2 6-5 6ZM12 14c0-3-2-5-5-6 0 4 2 6 5 6ZM12 19c0-3 2-5 5-6 0 4-2 6-5 6Z" /></svg></span>
+                <span><span className="block font-brand text-[13.5px] font-bold leading-tight">Ceres</span><span className="mt-0.5 block text-[11px] leading-snug text-sage-dark">{t("Da un link o da un file .ceres")}</span></span>
               </button>
               <button type="button" data-import-file onClick={() => fileIn.current?.click()} className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-left shadow-widget active:opacity-90 disabled:opacity-55">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16" /></svg></span>
@@ -395,6 +427,7 @@ export default function CampoPage() {
                         <div className="truncate font-brand text-[16px] font-bold">{p.name}</div>
                         <div className="truncate text-[12px] text-sage-dark">{[p.client, p.crop].filter(Boolean).join(" · ")}</div>
                       </div>
+                      {p.src === "ceres" && <span data-ceres className="rounded-full bg-[#dcfce7] px-2 py-0.5 text-[11px] font-bold text-[#166534]">Ceres</span>}
                       {p.draft && <span data-draft className="rounded-full bg-amber px-2 py-0.5 text-[11px] font-bold">{t("Nuovo, da inviare")}</span>}
                       {np > 0 && <span className="rounded-full bg-amber px-2 py-0.5 text-[11px] font-bold">{t("{n} da inviare", { n: fmt(np) })}</span>}
                     </div>
@@ -406,8 +439,8 @@ export default function CampoPage() {
                   </button>
                   <div className="flex border-t border-panel text-[13px] font-semibold">
                     <button type="button" className="flex-1 py-2.5 text-nabu-accent" onClick={() => setOpenId(p.id)}>{t("Apri")}</button>
-                    <button type="button" className="flex-1 border-l border-panel py-2.5 text-nabu-accent disabled:text-sage-light" disabled={!online || !!dl || p.id < 0}
-                      onClick={() => download({ id: p.id, name: p.name, crop: p.crop, client_id: null, created_at: "", settings: p.settings, client: p.client }, p.tiles?.labels ?? true)}>{t("Aggiorna")}</button>
+                    <button type="button" className="flex-1 border-l border-panel py-2.5 text-nabu-accent disabled:text-sage-light" disabled={!online || !!dl || (p.id < 0 && p.src !== "ceres")}
+                      onClick={() => p.src === "ceres" ? refreshCeres(p) : download({ id: p.id, name: p.name, crop: p.crop, client_id: null, created_at: "", settings: p.settings, client: p.client }, p.tiles?.labels ?? true)}>{t("Aggiorna")}</button>
                     <button type="button" data-export={p.id} className="flex-1 border-l border-panel py-2.5 text-nabu-accent" onClick={() => setExportId(p.id)}>{t("Esporta")}</button>
                     <button type="button" className="flex-1 border-l border-panel py-2.5 text-rust" onClick={() => removeLocal(p)}>{t("Togli")}</button>
                   </div>
@@ -426,6 +459,7 @@ export default function CampoPage() {
       </div>
       {mapFor && <CampoAreaPicker t={t} fmt={fmt} sat={SAT} labels={LABELS} title={mapFor.name} action={t("Scarica la mappa")} start={centerOf(mapFor)} onClose={() => setMapFor(null)} onPick={(r) => pickMap(mapFor, r)} />}
       {newOpen && <NewProjectSheet t={t} fmt={fmt} lang={lang} online={online} onClose={() => setNewOpen(false)} onCreate={createHere} />}
+      {ceresOn && <CeresSheet t={t} online={online} onClose={() => setCeresOn(false)} onDoc={takeCeres} />}
       {totalOn && <TotalSheet t={t} fmt={fmt} online={online} list={remote} local={local} dl={dl} onClose={() => setTotalOn(false)} onGet={(p) => download(p, local.find((l) => l.id === p.id)?.tiles?.labels ?? true)} onOpen={(id) => { setTotalOn(false); setOpenId(id); }} />}
       {preset && <NewProjectSheet key={preset.name + preset.lands.length} t={t} fmt={fmt} lang={lang} online={online} preset={preset} onClose={() => setPreset(null)} onCreate={createHere} />}
       {overlays}
@@ -534,6 +568,40 @@ function NewProjectSheet({ t, fmt, lang, online, preset, onClose, onCreate }: { 
   );
 }
 
+// ====================================================================== importazione da Ceres
+
+function CeresSheet({ t, online, onClose, onDoc }: { t: (k: string, v?: Record<string, string | number>) => string; online: boolean; onClose: () => void; onDoc: (d: CeresDoc, link?: string) => Promise<void> }) {
+  const [v, setV] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), file = useRef<HTMLInputElement>(null);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  async function link() {
+    setBusy(true); setErr("");
+    const r = await readCeresLink(v);
+    if (typeof r === "object") await onDoc(r.doc, r.code); else setErr(r === "bad" ? t("Questo non è un link di Ceres.") : t("Progetto non raggiungibile: controlla la rete o chiedi un link nuovo."));
+    setBusy(false);
+  }
+  async function pick(f?: File) {
+    if (!f) return; setBusy(true); setErr("");
+    const d = readCeresFile(await f.text().catch(() => "")); if (d) await onDoc(d); else setErr(t("Questo file non contiene un disegno di Ceres."));
+    setBusy(false);
+  }
+  return (
+    <div data-ceres-sheet className="fixed inset-0 z-[1100] bg-nabu-green/50" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <SheetBox title={t("Importa da Ceres")} onClose={onClose}>
+        <p className="text-justify text-[12.5px] text-sage-dark">{t("Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.")}</p>
+        <label className="mt-4 block"><span className="campo-lb">{t("Link del progetto")}</span>
+          <input data-ceres-link value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} placeholder="https://ceres.nabugroup.it/?p=…" inputMode="url" autoCapitalize="none" autoCorrect="off" className="campo-in" /></label>
+        <p className="mt-1.5 text-justify text-[12px] text-sage-dark">{t("In Ceres usa «Link cliente» e incolla qui l'indirizzo.")}</p>
+        <button type="button" data-ceres-ok disabled={busy || !v.trim() || !online} className="btn-primary mt-3 w-full !py-3 text-[15px]" onClick={link}>{!online ? t("Serve la rete") : busy ? t("Caricamento…") : t("Importa e scarica la mappa")}</button>
+        {err && <div data-ceres-err className="mt-2 text-[13px] font-semibold text-rust">{err}</div>}
+        <div className="mt-4 border-t border-nabu-edge pt-4">
+          <button type="button" data-ceres-file disabled={busy} className="btn-ghost w-full !py-2.5 text-[14px]" onClick={() => file.current?.click()}>{t("Scegli un file .ceres")}</button>
+          <input ref={file} data-ceres-input type="file" className="hidden" onChange={(e) => { pick(e.target.files?.[0] ?? undefined); e.target.value = ""; }} />
+        </div>
+      </SheetBox>
+    </div>
+  );
+}
+
 // ====================================================================== importazione da Argus Total
 
 function TotalSheet({ t, fmt, online, list, local, dl, onClose, onGet, onOpen }: {
@@ -575,22 +643,26 @@ function TotalSheet({ t, fmt, online, list, local, dl, onClose, onGet, onOpen }:
 
 // ====================================================================== esportazione
 
-function ExportSheet({ t, fmt, online, x, pend, syncing, onClose, onSync, onOrigin, flash }: {
-  t: (k: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; online: boolean; x: Exchange; pend: number; syncing: boolean;
+function ExportSheet({ t, fmt, online, ceres, photos, x, pend, syncing, onClose, onSync, onOrigin, flash }: {
+  t: (k: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; online: boolean; ceres?: boolean; photos: { uid: string; photos: string[] }[]; x: Exchange; pend: number; syncing: boolean;
   onClose: () => void; onSync: () => void; onOrigin: (x: Exchange) => void; flash: (m: string) => void;
 }) {
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, [onClose]);
   const lands = toEvaluate(x), empty = !x.lands.length && !x.spots.length;
-  const file = async (kml: boolean) => { try { if (await deliver(x.nome, kml ? toKML(x) : toGeoJSON(x), kml ? "application/vnd.google-earth.kml+xml" : "application/geo+json")) { flash(t("File pronto")); onClose(); } } catch { flash(t("File non creato: riprova")); } };
+  const file = async (kml: boolean) => { try {
+    const ph: Record<string, { name: string; blob: Blob }[]> = {};
+    if (kml) for (const r of photos) { const l = []; for (const u of r.photos) { const f = await fs.photo(u); if (f?.blob) l.push({ name: `${u}.jpg`, blob: f.blob }); } if (l.length) ph[r.uid] = l; }
+    const kmz = Object.keys(ph).length > 0;
+    if (await deliver(x.nome, kmz ? await toKMZ(x, ph) : kml ? toKML(x) : toGeoJSON(x), kmz ? "application/vnd.google-earth.kmz" : kml ? "application/vnd.google-earth.kml+xml" : "application/geo+json")) { flash(t("File pronto")); onClose(); } } catch { flash(t("File non creato: riprova")); } };
   const box = "rounded-2xl bg-white p-3.5 shadow-widget", h = "font-brand text-[15px] font-bold", p = "mt-1 text-justify text-[12.5px] text-sage-dark";
   return (
     <div data-export-sheet className="fixed inset-0 z-[1100] bg-nabu-green/50 font-sans text-nabu-green" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <SheetBox title={t("Esporta")} onClose={onClose}>
         <div className="space-y-3">
           <div className={box}>
-            <div className={h}>Argus Total</div>
-            <p data-export-total className={p}>{pend ? t("{n} da inviare", { n: fmt(pend) }) + ". " : t("Tutto inviato") + ". "}{t("I rilievi arrivano da soli nel progetto di Argus Total appena c'è rete.")}</p>
-            {pend > 0 && <button type="button" data-export-sync disabled={!online || syncing} className="btn-primary mt-2.5 w-full !py-2.5 text-[14px]" onClick={onSync}>{!online ? t("Serve la rete") : syncing ? t("Invio in corso…") : t("Invia ora")}</button>}
+            <div className={h}>{ceres ? "Ceres" : "Argus Total"}</div>
+            <p data-export-total className={p}>{ceres ? t("I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.") : <>{pend ? t("{n} da inviare", { n: fmt(pend) }) + ". " : t("Tutto inviato") + ". "}{t("I rilievi arrivano da soli nel progetto di Argus Total appena c'è rete.")}</>}</p>
+            {pend > 0 && !ceres && <button type="button" data-export-sync disabled={!online || syncing} className="btn-primary mt-2.5 w-full !py-2.5 text-[14px]" onClick={onSync}>{!online ? t("Serve la rete") : syncing ? t("Invio in corso…") : t("Invia ora")}</button>}
           </div>
           <div className={box}>
             <div className={h}>Argus Origin</div>
@@ -599,7 +671,7 @@ function ExportSheet({ t, fmt, online, x, pend, syncing, onClose, onSync, onOrig
           </div>
           <div className={box}>
             <div className={h}>{t("File")}</div>
-            <p className={p}>{empty ? t("Niente da esportare: traccia un confine o segna un punto.") : t("Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.")}</p>
+            <p className={p}>{empty ? t("Niente da esportare: traccia un confine o segna un punto.") : t("Terreni, punti e campioni, anche senza rete. Le foto entrano solo nel file KML.")}</p>
             <div className="mt-2.5 grid grid-cols-2 gap-2">
               <button type="button" data-export-file="geojson" disabled={empty} className="btn-ghost !py-2.5 text-[14px]" onClick={() => file(false)}>GeoJSON</button>
               <button type="button" data-export-file="kml" disabled={empty} className="btn-ghost !py-2.5 text-[14px]" onClick={() => file(true)}>KML · Google Earth</button>
@@ -621,6 +693,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
   const { t, fmt, lang } = useI18n();
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Leaflet.Map | null>(null);
+  const canvasRef = useRef<Leaflet.Canvas | null>(null);
   const LRef = useRef<typeof Leaflet | null>(null);
   const dataRef = useRef<Leaflet.LayerGroup | null>(null);
   const meRef = useRef<{ dot: Leaflet.CircleMarker; ring: Leaflet.Circle } | null>(null);
@@ -698,10 +771,11 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
       if (!macro) pg.bindTooltip(`${a.name}${a.area_ha ? ` · ${fmt(Math.round(a.area_ha * 10) / 10)} ha` : ""}`, { direction: "center", className: "campo-lbl" });
     }
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c] as string));
-    for (const d of designOf(p, t, fmt)) {
-      const st = { color: d.color, weight: d.weight, dashArray: d.dash, fillColor: d.color, fillOpacity: d.fill ?? 0, bubblingMouseEvents: false };
+    const design = designOf(p, t, fmt), cv = design.length > 400 ? (canvasRef.current ??= L.canvas({ padding: 0.3 })) : undefined;   // un drenaggio ha migliaia di linee
+    for (const d of design) {
+      const st = { ...(cv ? { renderer: cv } : {}), color: d.color, weight: d.weight, dashArray: d.dash, fillColor: d.color, fillOpacity: d.fill ?? 0, bubblingMouseEvents: false };
       const o = d.shape === "poly" ? L.polygon(d.ll as [number, number][][], st) : d.shape === "line" ? L.polyline(d.ll as [number, number][], { ...st, fill: false })
-        : L.circleMarker(d.ll[0] as [number, number], { radius: d.weight, color: "#fff", weight: d.weight > 5 ? 2 : 1.2, fillColor: d.color, fillOpacity: 1, bubblingMouseEvents: false });
+        : L.circleMarker(d.ll[0] as [number, number], { radius: d.weight, color: "#fff", weight: d.weight > 5 ? 2 : 1.2, fillColor: d.color, fillOpacity: 1, bubblingMouseEvents: false, ...(cv ? { renderer: cv } : {}) });
       o.bindPopup(`<b>${esc(d.title)}</b>${d.info.length ? `<div style="margin-top:3px">${d.info.map(esc).join("<br>")}</div>` : ""}`).addTo(g);
     }
     for (const n of (p.settings.map_notes as MapNote[] | undefined) ?? []) {
@@ -787,7 +861,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
   };
 
   async function saveRec(kind: RecKind, data: Record<string, unknown>, ph: string[]) {
-    const r: FieldRec = { uid: newUid(), pid: p.id, kind, data: { ...data, at: new Date().toISOString() }, photos: ph, created: new Date().toISOString(), state: "pending" };
+    const r: FieldRec = { uid: newUid(), pid: p.id, kind, data: { ...data, at: new Date().toISOString() }, photos: ph, created: new Date().toISOString(), state: p.src === "ceres" ? "local" : "pending" };
     await fs.saveRec(r);
     await onSaved();
   }
@@ -985,7 +1059,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
                   <div className="truncate text-[11px] text-sage-dark">{fmtTime(r.created, lang)}{r.photos.length ? ` · ${t("{n} foto", { n: fmt(r.photos.length) })}` : ""}{r.kind === "boundary" && r.data.area_ha ? ` · ${fmt(Number(r.data.area_ha))} ha` : ""}</div>
                   {r.state === "error" && <div className="text-[11px] font-medium text-rust">{t("Non accettato")}: {r.err}</div>}
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.state === "sent" ? "bg-[#dcfce7] text-[#166534]" : r.state === "error" ? "bg-rust/15 text-rust" : "bg-amber/30"}`}>{r.state === "sent" ? t("Inviato") : r.state === "error" ? t("Errore") : t("Da inviare")}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.state === "sent" ? "bg-[#dcfce7] text-[#166534]" : r.state === "error" ? "bg-rust/15 text-rust" : "bg-amber/30"}`}>{r.state === "local" ? t("Sul telefono") : r.state === "sent" ? t("Inviato") : r.state === "error" ? t("Errore") : t("Da inviare")}</span>
                 {r.state !== "sent" && (
                   <button type="button" className="text-[18px] text-sage" aria-label={t("Elimina")} onClick={async () => {
                     if (!window.confirm(t("Eliminare questo rilievo dal telefono? Non è ancora stato inviato."))) return;
@@ -997,7 +1071,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
             ))}
           </div>
           <div className="mt-3 flex gap-2">
-            <button type="button" className="btn-ghost flex-1" disabled={!online || p.id < 0} onClick={onRefresh}>{t("Aggiorna dal server")}</button>
+            <button type="button" className="btn-ghost flex-1" disabled={!online || p.id < 0} hidden={p.src === "ceres"} onClick={onRefresh}>{t("Aggiorna dal server")}</button>
           </div>
         </SheetBox>
       )}

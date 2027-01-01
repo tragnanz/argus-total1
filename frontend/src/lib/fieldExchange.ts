@@ -49,14 +49,20 @@ export function toGeoJSON(x: Exchange): string {
     ...x.lands.map((l) => ({ type: "Feature", properties: landProps(l), geometry: l.geo })),
     ...x.spots.map((s) => ({ type: "Feature", properties: spotProps(s), geometry: { type: "Point", coordinates: [s.lng, s.lat] } }))] });
 }
-export function toKML(x: Exchange): string {
+/** KMZ con le foto dei rilievi: si vedono toccando il punto in Google Earth. */
+export async function toKMZ(x: Exchange, photos: Record<string, { name: string; blob: Blob }[]>): Promise<Blob> {
+  const z = new JSZip(); z.file("doc.kml", toKML(x, photos));
+  for (const f of Object.values(photos).flat()) z.file(`foto/${f.name}`, f.blob);
+  return z.generateAsync({ type: "blob", mimeType: "application/vnd.google-earth.kmz" });
+}
+export function toKML(x: Exchange, photos: Record<string, { name: string }[]> = {}): string {
   // eslint-disable-next-line no-control-regex
   const e = (s: unknown) => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c] as string));
   const ring = (r: number[][]) => `<LinearRing><coordinates>${r.map((c) => `${c[0]},${c[1]}`).join(" ")}</coordinates></LinearRing>`;
   const ext = (o: Record<string, unknown>) => `<ExtendedData>${Object.entries(o).filter(([k]) => k !== "name").map(([k, v]) => `<Data name="${k}"><value>${e(v)}</value></Data>`).join("")}</ExtendedData>`;
   return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${e(x.nome)}</name><Style id="c"><LineStyle><color>ff8ad946</color><width>3</width></LineStyle><PolyStyle><color>4046d98a</color></PolyStyle></Style><Style id="z"><LineStyle><color>ff3d97e8</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>`
     + x.lands.map((l) => `<Placemark><name>${e(l.nome)}</name><styleUrl>#${l.tipo === "area" ? "z" : "c"}</styleUrl>${ext(landProps(l))}<Polygon>${l.geo.coordinates.map((r, i) => (i ? `<innerBoundaryIs>${ring(r)}</innerBoundaryIs>` : `<outerBoundaryIs>${ring(r)}</outerBoundaryIs>`)).join("")}</Polygon></Placemark>`).join("")
-    + x.spots.map((s) => `<Placemark><name>${e(s.nome)}</name><description>${e(s.nota)}</description>${ext(spotProps(s))}<Point><coordinates>${s.lng},${s.lat}</coordinates></Point></Placemark>`).join("") + "</Document></kml>";
+    + x.spots.map((s) => `<Placemark><name>${e(s.nome)}</name><description>${e(s.nota + (photos[s.fuid ?? ""] ?? []).map((f) => `<br><img src="foto/${f.name}" width="480">`).join(""))}</description>${ext(spotProps(s))}<Point><coordinates>${s.lng},${s.lat}</coordinates></Point></Placemark>`).join("") + "</Document></kml>";
 }
 
 /** Legge un GeoJSON, KML o KMZ: di Argus Campo, di Argus Origin o di un altro programma. */
@@ -91,8 +97,8 @@ export async function readExchange(file: File): Promise<Exchange & { from: "camp
 }
 
 /** Consegna il file: sul telefono apre la condivisione (email, WhatsApp, Drive…), altrimenti lo scarica. */
-export async function deliver(name: string, text: string, mime: string): Promise<boolean> {
-  const safe = name.replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim() || "argus-campo", ext = mime.includes("kml") ? "kml" : "geojson", file = new File([text], `${safe}.${ext}`, { type: mime });
+export async function deliver(name: string, text: string | Blob, mime: string): Promise<boolean> {
+  const safe = name.replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim() || "argus-campo", ext = mime.includes("kmz") ? "kmz" : mime.includes("kml") ? "kml" : "geojson", file = new File([text], `${safe}.${ext}`, { type: mime });
   const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
   if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
     try { if (nav.canShare?.({ files: [file] })) { await nav.share({ files: [file], title: name }); return true; } } catch (e) { if ((e as Error).name === "AbortError") return false; }
