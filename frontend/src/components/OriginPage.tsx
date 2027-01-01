@@ -4,7 +4,7 @@
  * Il programma è la pagina statica /origin (sorgenti in frontend/origin, `npm run build:origin`);
  * qui si riceve il lotto scelto e lo si porta in un progetto.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Polygon } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -38,6 +38,10 @@ export default function OriginPage({ open, onClose, projectName, onTake }: {
     window.addEventListener("keydown", on, true);
     return () => window.removeEventListener("keydown", on, true);
   }, [lot]);
+  // la lingua cambia senza ricaricare la pagina: la ricerca fatta resta
+  const [lang0] = useState(lang);
+  const tell = useCallback(() => fr.current?.contentWindow?.postMessage({ app: "argus-total", t: "lingua", lang }, window.location.origin), [lang]);
+  useEffect(() => { tell(); }, [tell, open]);
   const take = async (np: string | null) => {
     if (!lot || busy) return;
     setBusy(true);
@@ -48,7 +52,7 @@ export default function OriginPage({ open, onClose, projectName, onTake }: {
   // nel body: il contenitore di Total è scalato (--ui-scale) e falserebbe le misure a tutto schermo
   return createPortal(
     <div data-origin-page className={"fixed inset-0 z-[3000] " + (open ? "" : "invisible pointer-events-none")} aria-hidden={!open}>
-      <iframe ref={fr} src={`/origin/index.html?lang=${lang}`} title="Argus Origin" className="w-full h-full border-0 bg-[#0d3b26]" />
+      <iframe ref={fr} src={`/origin/index.html?lang=${lang0}`} onLoad={tell} title="Argus Origin" className="w-full h-full border-0 bg-[#0d3b26]" />
       {lot && (
         <div className="absolute inset-0 bg-black/45 flex items-center justify-center p-4" onClick={() => !busy && setLot(null)}>
           <div role="dialog" aria-modal="true" className="bg-white rounded-2xl shadow-2xl w-full max-w-[400px] p-5 space-y-3 font-brand" onClick={(e) => e.stopPropagation()}>

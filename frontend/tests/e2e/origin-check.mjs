@@ -27,6 +27,10 @@ const ps = await call("/projects", tok); ok(ps.length === 1 && /Origin/.test(ps[
 const a1 = await call(`/projects/${ps[0].id}/areas`, tok); ok(a1.length === 1 && a1[0].area_ha > 500, `campo salvato: ${a1[0]?.area_ha?.toFixed(0)} ha`);
 await pg.click("[data-open-origin]"); await pg.waitForTimeout(600);
 ok(await o.locator("[data-a=porta]").isVisible(), "alla riapertura la ricerca è ancora lì");
+for (const [l, w] of [["Français", "Envoyer vers Argus Total"], ["العربية", "إرسال إلى Argus Total"], ["Italiano", "Porta in Argus Total"]]) {
+  await pg.locator('select:has(option:text-is("Français"))').first().selectOption({ label: l }, { force: true }); await pg.waitForTimeout(700);
+  ok((await o.locator("[data-a=porta]").innerText()) === w, `lingua di Total in Origin senza perdere la ricerca: ${l}`);
+}
 await o.locator("[data-a=indietro]").click(); await o.locator(".lista button").nth(1).click(); await pg.waitForTimeout(1500); await o.locator("[data-a=porta]").click();
 await pg.click("[data-origin-current]"); await pg.waitForTimeout(9000);
 const a2 = await call(`/projects/${ps[0].id}/areas`, tok); ok(a2.length === 2, `secondo lotto nel progetto aperto: ${a2.length} campi salvati`);

@@ -1,5 +1,5 @@
 import L from 'leaflet'
-import { t, lang, setLang } from './i18n'
+import { t, lang, rtl, locale, migliaia, decimale, LINGUE, setLang } from './i18n'
 import * as C from './calc'
 import { geoglows } from './geoglows'
 declare const WORKER_SRC: string
@@ -7,7 +7,7 @@ const INTERNA = !document.getElementById('idx')   // pagina interna di Argus Tot
 const aTotal = (m: any) => window.parent.postMessage({ app: 'argus-origin', ...m }, location.origin)
 const $ = <T extends HTMLElement = any>(s: string, r: ParentNode = document) => r.querySelector(s) as T
 const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c])
-const loc = () => (lang === 'en' ? 'en-GB' : 'it-IT')
+const loc = () => locale
 const nf = (x: number, d = 0) => (Number.isFinite(x) ? x.toLocaleString(loc(), { maximumFractionDigits: d, minimumFractionDigits: 0, useGrouping: 'always' as any }) : '—')
 const mt = (m: number) => (m === 0 ? t('adiacente') : m >= 1000 ? nf(m / 1000, 1) + ' km' : nf(m) + ' m')
 const store = { get(k: string) { try { return JSON.parse(localStorage.getItem(k) || localStorage.getItem(k.replace('origin', 'trova')) || 'null') } catch { return null } }, set(k: string, v: any) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* privato */ } } }
@@ -88,11 +88,11 @@ let avT: any
 function avviso(s: string, ms = 5000) { const e = $('#avviso'); clearTimeout(avT); e.textContent = s; e.hidden = !s; if (s && ms) avT = setTimeout(() => { e.hidden = true }, ms) }
 
 // ---------- caselle numeriche con separatore delle migliaia mentre si scrive
-const [SG, SD] = [() => (lang === 'en' ? ',' : '.'), () => (lang === 'en' ? '.' : ',')]
+const SG = () => migliaia, SD = () => decimale
 const scrivi = (js: string) => { const [a, b] = js.split('.'); return (a || '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, SG()) + (b !== undefined ? SD() + b : '') }
 const leggi = (s: string) => { let x = s.replace(/\s/g, '').split(SG()).join('').replace(SD(), '.').replace(/[^\d.]/g, ''); const i = x.indexOf('.'); if (i >= 0) x = x.slice(0, i + 1) + x.slice(i + 1).replace(/\./g, ''); return x }
 document.addEventListener('beforeinput', (e: any) => { // il punto del tastierino vale come virgola decimale
-  if (e.target.dataset?.n && e.data === '.' && lang === 'it') { e.preventDefault(); const i = e.target; if (!i.value.includes(',')) { const p = i.selectionStart; i.setRangeText(',', p, i.selectionEnd, 'end'); i.dispatchEvent(new Event('input', { bubbles: true })) } }
+  if (e.target.dataset?.n && e.data === '.' && decimale === ',') { e.preventDefault(); const i = e.target; if (!i.value.includes(',')) { const p = i.selectionStart; i.setRangeText(',', p, i.selectionEnd, 'end'); i.dispatchEvent(new Event('input', { bubbles: true })) } }
 })
 document.addEventListener('input', (e: any) => {
   const i = e.target, k = i.dataset?.n
@@ -101,7 +101,7 @@ document.addEventListener('input', (e: any) => {
   if (i.id === 'opac') { opac = +i.value / 100; ovl?.setOpacity(opac) }
 })
 document.addEventListener('focusout', (e: any) => { const k = e.target.dataset?.n; if (k) { e.target.value = scrivi(String(P[k])); e.target.classList.remove('err') } })
-document.addEventListener('focusin', (e: any) => { if (e.target.dataset?.n) setTimeout(() => e.target.select(), 0) })
+document.addEventListener('focusin', (e: any) => { if (e.target.dataset?.n) { const v = e.target.value; setTimeout(() => { if (e.target.value === v) e.target.select() }, 0) } })
 function cambia(k: string, v: any) { if (P[k] === v) return; P[k] = v; store.set('argus-origin', P); if (k === 'magraMin' && ris) { ris.lotti.forEach(scegliFonte); if (sel < 0) risultati() } if (ris && !['kc', 'eff', 'hDiga', 'raggioInvasi', 'magraMin'].includes(k)) { sporco = true; const s = $('#sporco'); if (s) s.hidden = false } }
 
 // ---------- pannelli
@@ -368,7 +368,6 @@ document.addEventListener('click', (e: any) => {
   if (d.esp) esportaFile(d.esp, !!d.solo)
   if (d.base) { map.removeLayer(basi[sfondo]); sfondo = d.base; basi[sfondo].addTo(map).bringToBack(); sfondo === 'sat' ? nomi.addTo(map) : nomi.remove(); livelli() }
   if (d.tab) pannello(vista === d.tab && innerWidth < 860 ? '' : d.tab)
-  if (d.lang) { setLang(d.lang); store.set('argus-origin-lingua', d.lang); tutto() }
   switch (d.a) {
     case 'disegna': avviaDisegno(); break
     case 'vista': metti(map.getBounds()); break
@@ -387,7 +386,13 @@ document.addEventListener('click', (e: any) => {
 document.addEventListener('change', (e: any) => { if (e.target.name === 'str') { strato = e.target.value; metteStrato() } const m = e.target.dataset?.m; if (m) { mostra[m] = e.target.checked; disegnaRisultati() } })
 function tutto() {
   document.documentElement.lang = lang; criteri(); risultati(); livelli(); legenda()
-  $('[data-tab=criteri]').textContent = t('Criteri'); $('[data-tab=risultati]').textContent = t('Risultati'); const bl = $('[data-lang]'); if (bl) { bl.textContent = lang === 'it' ? 'EN' : 'IT'; bl.dataset.lang = lang === 'it' ? 'en' : 'it' }; const bt = $('.tot'); if (bt) bt.textContent = t('Torna a Total'); $('[data-a=livelli]').setAttribute('aria-label', t('Strato'))
+  $('[data-tab=criteri]').textContent = t('Criteri'); $('[data-tab=risultati]').textContent = t('Risultati'); for (const e of ['#criteri', '#risultati', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; const bl = $('#lingua'); if (bl) { bl.innerHTML = LINGUE.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${n}</option>`).join(''); bl.onchange = () => { setLang(bl.value); store.set('argus-origin-lingua', bl.value); tutto() } } const bt = $('.tot'); if (bt) bt.textContent = t('Torna a Total'); $('[data-a=livelli]').setAttribute('aria-label', t('Strato'))
 }
-setLang(INTERNA ? (new URLSearchParams(location.search).get('lang') === 'it' ? 'it' : 'en') : store.get('argus-origin-lingua') || 'it'); motore(); tutto(); pannello('criteri')
+// Arabo: numero e unita' restano uniti e da sinistra a destra dentro il testo da destra a sinistra
+const N1 = '-?\\d+(?:[.,\\u00a0\\u202f]\\d+)*', MIS = new RegExp(`\\u2066?(${N1}(?:,? ?[–×]? ?${N1})*(?:\\s?(?:m³\\/s|Mm³|km²|m³|mm|km|ha|m(?!\\p{L})|%))?)\\u2069?`, 'gu')
+const isola = (n: Node) => { if (n.nodeType === 3) { const v = n.nodeValue!, w = v.replace(MIS, (_, q) => `\u2066${q.replace(/\s(?=\D+$)/, '\u00a0')}\u2069`); if (w !== v) n.nodeValue = w } else if (!/^(SELECT|INPUT|SCRIPT)$/.test(n.nodeName)) n.childNodes.forEach(isola) }
+new MutationObserver((l) => { if (rtl) l.forEach((m) => m.addedNodes.forEach(isola)) }).observe(document.body, { childList: true, subtree: true })
+setLang(INTERNA ? (new URLSearchParams(location.search).get('lang') || 'it') : store.get('argus-origin-lingua') || 'it'); motore(); tutto()
+if (INTERNA) addEventListener('message', (e) => { if (e.origin === location.origin && e.source === window.parent && e.data?.app === 'argus-total' && e.data.t === 'lingua') { setLang(e.data.lang); tutto() } })
+; pannello('criteri')
 const z0 = store.get('argus-origin-zona'); if (z0 && Number.isFinite(z0.west)) { zona = z0; disegnaZona(); testoZona(); map.fitBounds([[z0.south, z0.west], [z0.north, z0.east]], pad()) }

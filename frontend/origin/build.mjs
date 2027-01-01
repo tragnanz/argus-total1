@@ -19,7 +19,7 @@ const html = `<!DOCTYPE html>
 <style>${font}${leaflet}${leggi(join(D, "src/stile.css"), "utf8")}</style></head><body data-v="criteri">
 ${solo ? "" : "<script>if(window.parent===window)location.replace('/')</script>"}
 <div id="map"></div>
-<nav class="barra"><div class="logo"><span><img src="${logo}" alt="Argus"></span><div><b>Argus Origin</b><small>NABU</small></div></div>${solo ? "" : '<button data-a="total" class="tot"></button>'}<button data-tab="criteri"></button><button data-tab="risultati"></button>${solo ? '<button data-lang="en">EN</button>' : ""}</nav>
+<nav class="barra"><div class="logo"><span><img src="${logo}" alt="Argus"></span><div><b>Argus Origin</b><small>NABU</small></div></div>${solo ? "" : '<button data-a="total" class="tot"></button>'}<button data-tab="criteri"></button><button data-tab="risultati"></button>${solo ? '<select id="lingua" aria-label="Lingua"></select>' : ""}</nav>
 <aside id="criteri" class="pan"></aside><aside id="risultati" class="pan"></aside>
 <div class="str"><button data-a="livelli">${ic("m12 3 9 5-9 5-9-5zM3 13l9 5 9-5")}</button><button data-a="piu" aria-label="Zoom +">${ic("M12 5v14M5 12h14")}</button><button data-a="meno" aria-label="Zoom −">${ic("M5 12h14")}</button></div>
 <div id="livelli" class="pan" hidden></div><div id="legenda" hidden></div><div id="avviso" role="status" hidden></div><div id="fase" role="status" hidden><b></b><div><i></i></div></div>
