@@ -49,7 +49,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.440";
+const REV = "v0.6.441";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -15944,13 +15944,13 @@ export default function Page() {
         {/* Header "famiglia Argus": cluster flottanti sopra la mappa, non una
             barra piena. Il contenitore lascia passare i click alla mappa negli
             spazi vuoti; ogni cluster è un'isola con ombra propria. */}
-        <div className="absolute top-3 left-3 right-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 z-[1500] font-brand pe-pass">
+        <div className="absolute top-3 left-4 right-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 z-[1500] font-brand pe-pass">
 
           {/* colonna sinistra */}
           <div className="flex items-center gap-3 flex-wrap justify-self-start">
 
           {/* 1 — marchio · Home · cronologia · avvisi */}
-          <div className="nabu-bar pl-2 pr-2 py-1.5 gap-1 relative">
+          <div data-main-bar className="nabu-bar w-[440px] max-w-[calc(100vw/var(--ui-scale)_-_2rem)] justify-between pl-2 pr-1.5 py-1.5 gap-0.5 relative [&_.nav-pill]:px-2 [&_button]:whitespace-nowrap">
             <button onClick={goHome} title={t("Vista iniziale")} className="flex items-center gap-2 pr-1">
               <div className="bg-white rounded-full p-1 flex items-center justify-center shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
