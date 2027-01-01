@@ -71,3 +71,17 @@ def test_field_and_backfill():
     _backfill_updated()
     r = c.get(url, headers=h).json()
     assert r["created_by"] == "Anna" and r["updated_by"] is None and r["updated_at"]
+
+
+def test_creator_backfill():
+    h = _login(); a = _mate(h, "Anna"); o = _mate(h, "Titolare")
+    from app.db import SessionLocal, _backfill_creator
+    from app.models import Project, User
+    old, new = (c.post("/api/projects", json={"name": n}, headers=a).json() for n in ("Vecchio", "Nuovo"))
+    with SessionLocal() as db:
+        p = db.get(Project, old["id"]); p.created_by_id = p.updated_by_id = None
+        db.query(User).filter(User.organization_id == p.organization_id, User.full_name == "Titolare").one().role = "owner"; db.commit()
+    _backfill_creator()
+    r = {x["id"]: x for x in c.get("/api/projects", headers=o).json()}
+    assert r[old["id"]]["created_by"] == "Titolare" and r[old["id"]]["updated_by"] is None and r[old["id"]]["updated_at"] == old["updated_at"]
+    assert r[new["id"]]["created_by"] == "Anna"

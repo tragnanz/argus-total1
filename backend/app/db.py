@@ -123,8 +123,24 @@ def _backfill_updated() -> None:
         pass
 
 
+def _backfill_creator() -> None:
+    """Progetti nati prima che si registrasse l'autore: il creatore è il titolare dell'organizzazione
+    (scelta di Andrea, 1/1/2027). Non tocca data e autore dell'ultima modifica."""
+    from sqlalchemy import func, select, update
+    from .models import Project, User
+    try:
+        with SessionLocal() as db:
+            owners = db.execute(select(User.organization_id, func.min(User.id)).where(User.role == "owner").group_by(User.organization_id)).all()
+            for org, uid in owners:
+                db.execute(update(Project).where(Project.organization_id == org, Project.created_by_id.is_(None)).values(created_by_id=uid))
+            db.commit()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def init_db() -> None:
     from . import models  # noqa: F401  (registra le tabelle)
     Base.metadata.create_all(bind=engine)
     _ensure_columns()
     _backfill_updated()
+    _backfill_creator()
