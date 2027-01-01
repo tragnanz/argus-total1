@@ -48,6 +48,7 @@ class DamsAtIn(DamsIn):
     ring: Optional[list[list[float]]] = Field(default=None, min_length=4, max_length=2000)
     axis: Optional[list[list[float]]] = Field(default=None, min_length=2, max_length=200)
     snap: bool = True
+    flood: bool = False       # diga già scelta (Argus Origin): vale anche se l'invaso occupa parte dei campi
 
 
 def _need(body, clim, fields, lat):
@@ -106,7 +107,7 @@ def dams_assess(body: DamsAtIn, client=Depends(get_client), user: User = Depends
             out = find_dam_sites(client, fields, radius_m=body.radius_m, max_h=body.max_h, max_len_m=body.max_len_m,
                                  min_catch_ha=body.min_catch_ha, max_catch_km2=body.max_catch_km2, runoff_c=body.runoff_c,
                                  n_sites=1, need_m3_ha=body.need_m3_ha, climate=clim, need=need, soil=body.soil,
-                                 at=(body.point[0], body.point[1]) if body.point else None, snap=body.snap, axis=body.axis)
+                                 at=(body.point[0], body.point[1]) if body.point else None, snap=body.snap, axis=body.axis, flood=body.flood)
             out["kind"] = "dam"
     except ValueError as e:
         raise HTTPException(422, str(e))
@@ -138,7 +139,7 @@ class SpillIn(BaseModel):
     lake: list[list[float]] = Field(min_length=4, max_length=2000)
     z_fsl: float = Field(ge=-500, le=6000)
     z_crest: float = Field(ge=-500, le=6000)
-    width: float = Field(default=10, ge=2, le=100)
+    width: float = Field(default=10, ge=2, le=400)
     dn: float = Field(default=2.5, ge=1, le=6)
     b: float = Field(default=3, ge=1, le=20)
     point: Optional[list[float]] = Field(default=None, min_length=2, max_length=2)

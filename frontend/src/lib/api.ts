@@ -434,6 +434,7 @@ export type DamCurvePt = { h_m: number; z_fsl: number; z_crest: number; len_m: n
   lake?: number[][] | null; axis?: number[][] };   // contorno del lago e asse della diga a questa altezza
 export type DamNeed = { m3: number; mm: number; ha: number; weeks: number; kc: number | null; eff: number; source?: string; month_from: number; month_to: number; peak_mm_day: number; eto_window_mm: number; month_m3?: number[] };
 export type DamsResult = {
+  over_max?: boolean;   // nessun sito perché i bacini, misurati per intero, superano il massimo scelto
   sites: DamSite[]; streams: GeoJSONFC; res_m: number; candidates: number; evaluated: number;
   rain_year_mm: number; eto_year_mm: number; fields_z_mean: number; fields_z_min: number; fields_z_max: number;
   rain_month_mm?: number[]; need?: DamNeed | null; soil?: string; cn2?: number; rain_m?: number[]; eto_m?: number[];
@@ -456,7 +457,7 @@ export const fetchDams = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: numbe
 // «Modella»: terreno di un'area disegnata (griglia con distanza dal bordo, perimetro, asse lungo) e bacino proprio
 export type ModelGround = { area_m2: number; perim_m: number; cell_m2: number; step_m: number; z: number[]; dist: number[];
   perim_z: number[]; perim_ds: number; axis: { t: number[]; z: number[]; d: number[]; ends: number[][] };
-  z_min: number; z_max: number; z_mean: number; catch_ha: number; slope_pct: number; cn: number | null; runoff_c: number;
+  z_min: number; z_max: number; z_mean: number; catch_ha: number; catch_truncated?: boolean; slope_pct: number; cn: number | null; runoff_c: number;
   inflow_month_m3: number[]; rain_m: number[]; eto_m: number[]; need: DamNeed | null; dem_res_m: number };
 export const fetchDamModel = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: number, eff: number, nf: DamNeedFields | null, ring: number[][]) =>
   req<ModelGround>("/api/dams/model", { method: "POST", body: JSON.stringify({ fields, radius_m: cfg.radius_m, max_h: cfg.max_h, max_len_m: cfg.max_len_m,
@@ -478,11 +479,11 @@ export type PondOption = { depth_m: number; vol_m3: number; evap_m3: number; inf
   max_fill_pct: number; fill_month_pct: number[]; spill_m3: number; pump_m3: number; earth_m3: number };
 export type DamAssess =
   | (DamsResult & { kind: "dam"; options: DamOption[]; at: { snap_m: number | null; catch_ha: number; forced?: boolean; axis?: boolean; axis_len_m?: number | null } | null })
-  | { kind: "pond"; area_ha: number; perim_m: number; z_min: number; z_max: number; relief_m: number; catch_ha: number; slope_pct: number;
+  | { kind: "pond"; area_ha: number; perim_m: number; z_min: number; z_max: number; relief_m: number; catch_ha: number; catch_truncated?: boolean; slope_pct: number;
       cn: number | null; runoff_c: number; slope_in: number; options: PondOption[]; rec: PondOption; pump_lps: number | null; pump_months: number[];
       area_needed_ha: number | null; rain_m: number[]; need: DamNeed | null; res_m: number };
 export const assessDam = (fields: Polygon[], cfg: DamsCfg, kc: number, ha: number, eff: number, nf: DamNeedFields | null,
-  where: { point?: number[]; ring?: number[][]; axis?: number[][]; snap?: boolean }) =>
+  where: { point?: number[]; ring?: number[][]; axis?: number[][]; snap?: boolean; flood?: boolean }) =>   // flood: accetta un invaso che occupa parte dei campi
   req<DamAssess>("/api/dams/assess", { method: "POST", body: JSON.stringify({ fields, radius_m: cfg.radius_m, max_h: cfg.max_h, max_len_m: cfg.max_len_m,
     min_catch_ha: cfg.min_catch_ha, max_catch_km2: cfg.max_catch_km2, runoff_c: cfg.runoff_c > 0 ? cfg.runoff_c : null,
     kc, ha: nf ? nf.ha : ha, weeks: cfg.weeks, eff, start_month: cfg.start_month || null, soil: cfg.soil ?? "loam",

@@ -92,3 +92,32 @@ def test_dam_cascade_links():
             assert s["down_id"] in ids and s["down_id"] != s["id"]
             assert ids[s["down_id"]]["catch_ha"] > s["catch_ha"]          # a valle il bacino è più grande
     print({k: v["down_id"] for k, v in ids.items()})
+
+
+class _LongValley:
+    """Valli parallele larghe 5 km che nascono da un crinale 20 km a nord dei campi: fisse nello spazio."""
+    def __init__(self, x0, y0, fail_wide=False):
+        self.x0, self.y0, self.fail = x0, y0, fail_wide
+
+    def fetch_dem(self, b, e, w, h, dem_instance=None):
+        if self.fail and b[2] - b[0] > 40000:
+            raise RuntimeError("fuori servizio")
+        X, Y = np.meshgrid(b[0] + (np.arange(w) + 0.5) * (b[2] - b[0]) / w - self.x0, b[3] - (np.arange(h) + 0.5) * (b[3] - b[1]) / h - self.y0)
+        return (300 - 0.004 * np.abs(Y - 20000) + 0.03 * np.abs((X + 2500) % 5000 - 2500)).astype("float32")
+
+
+def test_catchment_beyond_window():
+    """Un bacino più grande della finestra va misurato per intero; se il rilievo largo manca resta «almeno»."""
+    to = pyproj.Transformer.from_crs(4326, 32631, always_xy=True); fr = pyproj.Transformer.from_crs(32631, 4326, always_xy=True)
+    x, y = to.transform(2.6, 9.3)
+    F = [{"type": "Polygon", "coordinates": [[list(fr.transform(x + dx, y + dy)) for dx, dy in ((500, -400), (1300, -400), (1300, 400), (500, 400), (500, -400))]]}]
+    kw = dict(radius_m=2000, max_h=4, max_catch_km2=2000, at=fr.transform(x, y))
+    a = find_dam_sites(_LongValley(x, y), F, **kw)
+    assert abs(a["at"]["catch_ha"] - 10000) < 800                         # 5 km × 20 km
+    assert a["sites"] and not a["sites"][0]["catch_truncated"] and abs(a["sites"][0]["catch_ha"] - 10000) < 800
+    b = find_dam_sites(_LongValley(x, y, True), F, **kw)
+    assert b["sites"][0]["catch_truncated"] and b["sites"][0]["catch_ha"] < 4500
+    assert a["sites"][0]["inflow_m3"] > 2 * b["sites"][0]["inflow_m3"]
+    # ricerca automatica: il massimo scelto vale sul bacino intero, e si dice perché non c'è nessun sito
+    c = find_dam_sites(_LongValley(x, y), F, radius_m=2000, max_h=4, max_catch_km2=60)
+    assert all(s["catch_ha"] <= 6000 for s in c["sites"]) and (c["sites"] or c["over_max"])

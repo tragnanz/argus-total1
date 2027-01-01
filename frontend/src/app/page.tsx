@@ -47,7 +47,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.423";
+const REV = "v0.6.424";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -2777,7 +2777,7 @@ export default function Page() {
     const cfg: api.DamsCfg = { ...DAM_DEF, mode: "manual", src: "manual", ha: Math.round(d.ha), soil: d.suolo, max_h: Math.min(20, Math.max(10, Math.ceil(d.h))), max_catch_km2: 2000 };
     setMsg(t("Valuto le dimensioni dal rilievo e dalla pioggia…"));
     const nf = tot > 0 ? { need_m3: tot, need_months: months, need_peak_m3_day: Math.round(Math.max(...d.mesi) / 30), ha: d.ha, need_month_m3: d.mesi } : null;
-    const ask = (w: { axis?: number[][]; point?: number[]; snap?: boolean }) => api.assessDam([lot.geo], cfg, d.kc, d.ha, d.eff, nf, w), site = (r: api.DamAssess) => (r.kind === "dam" ? r.sites[0] : undefined);
+    const ask = (w: { axis?: number[][]; point?: number[]; snap?: boolean }) => api.assessDam([lot.geo], cfg, d.kc, d.ha, d.eff, nf, { ...w, flood: true }), site = (r: api.DamAssess) => (r.kind === "dam" ? r.sites[0] : undefined);
     let res = await ask({ axis: d.asse }), onAxis = true;
     if (!site(res)) { res = await ask({ point: d.punto, snap: true }); onAxis = false; }   // col rilievo di Total quell'asse non regge: stesso impluvio, asse scelto dal server
     const s0 = site(res); if (!s0) return null;
@@ -8840,7 +8840,7 @@ export default function Page() {
               db.push({ p: tx("Diga omogenea in terra compattata con taglione di fondazione e sfioratore laterale. Ogni sito è dimensionato sul rilievo satellitare e sul bilancio mese per mese di un anno medio (deflusso dal bacino col metodo SCS Curve Number, pioggia ed evaporazione sullo specchio, prelievi per irrigare).")
                 + (nd?.m3 ? " " + tx("Fabbisogno della stagione da coprire: {v} m³.", { v: n0(nd.m3) }) : "") });
               db.push({ table: { header: [tx("Diga"), tx("Campo"), tx("Acqua") + " (m)", tx("Coronamento") + " (m s.l.m.)", tx("Lunghezza") + " (m)", tx("Bacino") + " (ha)"], widths: [12, 28, 14, 18, 14, 14],
-                rows: S0.map((x) => [`D${x.s0.id}`, x.field || "—", n1(x.d.h_m), n1(x.ew.zCrest), n0(x.ew.lenM), n0(x.s0.catch_ha)]) } });
+                rows: S0.map((x) => [`D${x.s0.id}`, x.field || "—", n1(x.d.h_m), n1(x.ew.zCrest), n0(x.ew.lenM), (x.s0.catch_truncated ? "≥ " : "") + n0(x.s0.catch_ha)]) } });
               db.push({ table: { header: [tx("Diga"), tx("Invaso") + " (m³)", tx("Specchio") + " (ha)", tx("Afflusso") + " (m³/" + tx("anno") + ")", tx("Acqua utile") + " (m³)", tx("Copertura")], widths: [12, 20, 14, 20, 20, 14],
                 rows: [...S0.map((x) => [`D${x.s0.id}`, n0(x.d.vol_m3), n1(x.d.area_ha), n0(x.s0.inflow_m3), n0(x.d.net_m3), x.d.cover_pct != null ? `${fx(x.d.cover_pct)}%` : "—"]),
                   [tx("Totale"), n0(S0.reduce((a, x) => a + x.d.vol_m3, 0)), n1(S0.reduce((a, x) => a + x.d.area_ha, 0)), n0(S0.reduce((a, x) => a + x.s0.inflow_m3, 0)), n0(S0.reduce((a, x) => a + x.d.net_m3, 0)), ""]] } });
@@ -10487,7 +10487,7 @@ export default function Page() {
     // siti consigliati per dighe
     for (const d of damShown) {
       const rows: [string, string][] = [["Altezza d'acqua", `${n1(d.h_m)} m`], ["Lunghezza della diga", `${n0(d.len_m)} m`], ["Invaso", `${n0(d.vol_m3)} m³`],
-        ["Bacino a monte", `${n0(d.catch_ha)} ha`], ["Acqua utile", `${n0(d.net_m3)} m³/anno`], ["Terra del rilevato", `${n0(d.fill_m3)} m³`]];
+        ["Bacino a monte", `${d.catch_truncated ? "≥ " : ""}${n0(d.catch_ha)} ha`], ["Acqua utile", `${n0(d.net_m3)} m³/anno`], ["Terra del rilevato", `${n0(d.fill_m3)} m³`]];
       add("dighe", d.lake, `${t("Invaso diga")} D${d.id}`, rows, "#3b82f6", "lake");
       add("dighe", d.axis, `${t("Diga")} D${d.id}`, rows, "#b91c1c", "dam");
     }
@@ -11797,9 +11797,9 @@ export default function Page() {
       return (
         <div className="space-y-1 text-[11px]" data-dam-mine-res>
           <div className="flex items-baseline gap-2"><b className="flex-1 text-brand-darker">{M.at?.axis ? t("Diga sull'asse disegnato") : t("Diga nel punto segnato")}</b>{close}</div>
-          <div className="text-sage-dark">{M.at?.axis ? t("Asse disegnato lungo {l} · bacino {a}", { l: uM(M.at.axis_len_m ?? 0), a: uHa(d.catch_ha) })
-            : M.at?.forced ? t("Posizione forzata nel punto segnato · bacino {a}", { a: uHa(d.catch_ha) })
-            : t("Impluvio a {m} m dal punto · bacino {a}", { m: n0(M.at?.snap_m ?? 0), a: uHa(d.catch_ha) })}</div>
+          <div className="text-sage-dark">{M.at?.axis ? t("Asse disegnato lungo {l} · bacino {a}", { l: uM(M.at.axis_len_m ?? 0), a: (d.catch_truncated ? "≥ " : "") + uHa(d.catch_ha) })
+            : M.at?.forced ? t("Posizione forzata nel punto segnato · bacino {a}", { a: (d.catch_truncated ? "≥ " : "") + uHa(d.catch_ha) })
+            : t("Impluvio a {m} m dal punto · bacino {a}", { m: n0(M.at?.snap_m ?? 0), a: (d.catch_truncated ? "≥ " : "") + uHa(d.catch_ha) })}</div>
           {d.catch_ha < 10 && <div className="text-amber-700">{t("Bacino molto piccolo: qui arriva poca acqua di pioggia. Spostati sull'impluvio (vedi le linee tratteggiate) o aggancia il punto.")}</div>}
           <p className="bg-white rounded-md px-2 py-1.5 text-brand-darker" data-dam-mine-rec>{(d.cover_pct ?? 100) >= 100
             ? t("Consiglio: acqua alta {h}, diga lunga {l}, invaso {v}: copre il fabbisogno.", { h: uM(d.h_m, 1), l: uM(d.len_m), v: `${n0(d.vol_m3)} m³` })
@@ -11825,7 +11825,7 @@ export default function Page() {
     return (
       <div className="space-y-1 text-[11px]" data-dam-mine-res>
         <div className="flex items-baseline gap-2"><b className="flex-1 text-brand-darker">{t("Invaso disegnato")}</b>{close}</div>
-        <div className="text-sage-dark">{t("{a} · perimetro {p} · terreno da {z1} a {z2} s.l.m. · bacino proprio {c}", { a: uHa(P.area_ha, 2), p: uM(P.perim_m), z1: uM(P.z_min, 1), z2: uM(P.z_max, 1), c: uHa(P.catch_ha) })}</div>
+        <div className="text-sage-dark">{t("{a} · perimetro {p} · terreno da {z1} a {z2} s.l.m. · bacino proprio {c}", { a: uHa(P.area_ha, 2), p: uM(P.perim_m), z1: uM(P.z_min, 1), z2: uM(P.z_max, 1), c: (P.catch_truncated ? "≥ " : "") + uHa(P.catch_ha) })}</div>
         <p className="bg-white rounded-md px-2 py-1.5 text-brand-darker" data-dam-mine-rec>{(R.cover_pct ?? 100) >= 100
           ? t("Consiglio: profondità utile {d}, invaso {v}: copre il fabbisogno con la sola pioggia del suo bacino.", { d: uM(R.depth_m, 1), v: `${n0(R.vol_m3)} m³` })
           : t("Consiglio: profondità utile {d}, invaso {v}. La pioggia del suo bacino ne copre il {p}%.", { d: uM(R.depth_m, 1), v: `${n0(R.vol_m3)} m³`, p: String(R.cover_pct ?? 0) })}
@@ -12101,7 +12101,7 @@ export default function Page() {
             {nd && nd.source !== "fields" && <p className="text-[12px] text-brand-darker bg-panel rounded-lg px-2.5 py-2" data-dam-need-res>{t("Acqua da avere in invaso: {v} — {mm} mm su {ha} per {w} settimane ({a} → {b}), punta {p} mm/g.", { v: m3(nd.m3), mm: n0(nd.mm), ha: uHa(nd.ha, 1), w: String(nd.weeks), a: MONTHS[nd.month_from - 1], b: MONTHS[nd.month_to - 1], p: n1(nd.peak_mm_day) })}</p>}
             <p className="text-[10px] text-sage-dark leading-snug" data-dam-method>{t("Riempimento stimato mese per mese: deflusso dal bacino col metodo SCS Curve Number dalla pioggia di ogni mese, dalla pendenza media del bacino e dal terreno; nell'invaso entrano deflusso e pioggia sullo specchio, escono evaporazione e prelievi per irrigare, il di più sfiora. Anno medio, dopo due anni di avvio.")}</p>
             {propHidden > 0 && <button type="button" className="w-full text-left text-[11px] text-brand-mid" onClick={() => setDamProp(true)} data-dam-show-prop>{t("Mostra i siti proposti e non salvati ({n})", { n: String(propHidden) })}</button>}
-            {!R.sites.length && !propHidden && <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-3 text-center">{t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga.")}</p>}
+            {!R.sites.length && !propHidden && <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-3 text-center">{R.over_max ? t("I bacini a monte, misurati per intero, superano il massimo scelto: alza «Bacino massimo» se vuoi dighe su corsi d'acqua più grandi.") : t("Nessun sito adatto con questi limiti: prova ad allargare il raggio, l'altezza o la lunghezza della diga.")}</p>}
             <DamCombo sites={R.sites} off={damCfg.combo_off ?? []} onOff={(ids) => setDamCfg((c) => ({ ...c, combo_off: ids }))}
               rain={R.rain_m ?? []} eto={R.eto_m ?? []} need={R.need} edits={damCfg.sim_edit ?? {}} coverTarget={damCfg.cover_target ?? 100}
               t={t} fmt={fmt} lang={lang} uHa={uHa} />

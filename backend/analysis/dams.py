@@ -82,6 +82,84 @@ def monthly_runoff_mm(rain_mm: float, cn: float) -> float:
     return float(nd * q.mean())
 
 
+def outside_catchment(client, epsg: int, box: tuple[float, float, float, float], z: np.ndarray, rec: np.ndarray, order: np.ndarray,
+                      need: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Superficie drenata che entra da fuori nella finestra letta attorno ai campi: ettari da aggiungere a ogni cella.
+
+    Il rilievo fine copre solo la zona di lavoro: un bacino più grande vi entra tagliato, e afflusso e piena risultano
+    sottostimati. Qui si rilegge il rilievo su una finestra larga a maglia più grossa (50 km, poi 160 km se non basta) e
+    se ne prende solo l'acqua che attraversa il bordo; da lì in giù vale la rete del rilievo fine, così i due reticoli
+    non vanno mai sovrapposti a occhio (in pianura non coincidono).
+    box: (minx, miny, maxx, maxy); need: celle che interessano. Rende (ettari da fuori, misura ancora incompleta)."""
+    minx, miny, maxx, maxy = box
+    hp, wp = z.shape; n = hp * wp; rf = (maxx - minx) / wp
+    ext, bad = np.zeros(n), np.zeros(n, bool)
+    bad[need] = True                                    # finché non si legge fuori resta «almeno»
+    corsa = np.zeros(n)                                 # strada che l'acqua fa ancora dentro la finestra (m), sul rilievo fine
+    for i in order.tolist():
+        if rec[i] >= 0:
+            corsa[i] = corsa[rec[i]] + rf
+    cx, cy, span = (minx + maxx) / 2.0, (miny + maxy) / 2.0, max(maxx - minx, maxy - miny)
+    for side in (max(50000.0, span * 2.5), max(160000.0, span * 6.0)):
+        N = 400; res = side / N; x0, y1 = cx - side / 2.0, cy + side / 2.0
+        try:
+            try:
+                dem = client.fetch_dem([x0, y1 - side, x0 + side, y1], epsg, N, N, dem_instance="COPERNICUS_90")
+            except TypeError:
+                dem = client.fetch_dem([x0, y1 - side, x0 + side, y1], epsg, N, N)
+            dem = np.asarray(dem, dtype="float64")
+            if not np.isfinite(dem).any():
+                break
+        except Exception:  # noqa: BLE001
+            break
+        rc, oc = _priority_flood(np.where(np.isfinite(dem), dem, np.nanmin(dem)))
+        xs = x0 + (np.arange(N) + 0.5) * res; ys = y1 - (np.arange(N) + 0.5) * res
+        ins = ((ys[:, None] >= miny) & (ys[:, None] <= maxy) & (xs[None, :] >= minx) & (xs[None, :] <= maxx)).ravel()
+        cut = np.zeros((N, N), bool); cut[1, :] = cut[-2, :] = cut[:, 1] = cut[:, -2] = True; cut = cut.ravel()
+        a = (~ins).astype(float); dr = ins.astype(float); perso = np.zeros(N * N)   # perso: acqua passata dalla finestra, uscita e forse rientrata
+        strada = np.zeros(N * N)                        # la stessa sulla griglia larga
+        for i in oc.tolist():
+            if ins[i] and rc[i] >= 0:
+                strada[i] = strada[rc[i]] + res
+        ha = res * res / 1e4; e2, b2 = np.zeros(n), np.zeros(n, bool)
+        for i in oc[::-1].tolist():
+            j = rc[i]
+            if j < 0:
+                continue
+            if not ins[i] and ins[j]:                   # attraversa il bordo: si consegna alla cella fine più bassa lì accanto
+                big = a[i] * ha > 500.0
+                r = (maxy - (y1 - (i // N + 0.5) * res)) / rf; c = (x0 + (i % N + 0.5) * res - minx) / rf; k = int(math.ceil((3.0 if big else 1.5) * res / rf))
+                r0, r1, c0, c1 = max(1, int(r) - k), min(hp - 1, int(r) + k + 1), max(1, int(c) - k), min(wp - 1, int(c) + k + 1)
+                if r0 < r1 and c0 < c1:
+                    sub = z[r0:r1, c0:c1]
+                    # mai in un fossetto che esce subito, se il corso vero attraversa la zona
+                    lunga = corsa.reshape(hp, wp)[r0:r1, c0:c1] >= 0.5 * strada[j]
+                    q = int(np.argmin(np.where(lunga, sub, np.inf) if lunga.any() else sub)); f = (r0 + q // sub.shape[1]) * wp + c0 + q % sub.shape[1]
+                    e2[f] += a[i] * ha
+                    if cut[i] or perso[i] > 0.1 * (a[i] + perso[i]):
+                        b2[f] = True
+                dr[j] += a[i] + perso[i]
+                continue
+            if ins[i] and not ins[j]:
+                perso[j] += dr[i]; continue
+            if ins[i]:
+                dr[j] += dr[i]; continue
+            a[j] += a[i]
+            if cut[i]:
+                cut[j] = True
+            perso[j] += perso[i]
+        for i in order[::-1].tolist():
+            j = rec[i]
+            if j >= 0 and (e2[i] or b2[i]):
+                e2[j] += e2[i]
+                if b2[i]:
+                    b2[j] = True
+        ext = np.maximum(ext, e2); bad = b2
+        if not bad[need].any():
+            break
+    return ext, bad
+
+
 def simulate_reservoir(vmax: float, amax: float, inflow: list[float], rain: list[float], eto: list[float],
                        draw: list[float] | None, dead: float = 0.1) -> dict:
     """Bilancio mensile dell'invaso, 3 anni partendo vuoto (si tiene il terzo): afflusso dal bacino +
@@ -157,7 +235,7 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
                    runoff_c: float | None = None, n_sites: int = 6, need_m3_ha: float = 6000.0,
                    climate: dict | None = None, need: dict | None = None, soil: str = "loam", inside: bool = True, placement: str | None = None,
                    at: tuple[float, float] | None = None, snap: bool = True,
-                   axis: list[list[float]] | None = None) -> dict:
+                   axis: list[list[float]] | None = None, flood: bool = False) -> dict:
     """Con `at` (lon, lat) valuta solo la diga nel punto segnato dall'utente: impluvio più vicino
     (entro ~250 m), tutte le altezze, e consiglia la più bassa che copre il fabbisogno."""
     from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates
@@ -230,6 +308,22 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
                 edge[j] = True
             if acc[i] > upacc[j]:
                 upacc[j] = acc[i]; up[j] = i
+    # bacini che escono dalla finestra: si aggiunge l'acqua che arriva da fuori, prima di scegliere impluvi e siti
+    acc0 = acc; loc_ha = acc * cellA / 10000.0; bad = np.zeros(n, bool)
+    zona = (fdist <= radius_m).ravel()
+    if at:
+        ra_, ca_ = int((maxy - ay) / res), int((ax - minx) / res); k_ = int((400.0 + (math.hypot(*(np.subtract(to_utm.transform(*axis[0][:2]), to_utm.transform(*axis[-1][:2])))) / 2 if axis and len(axis) >= 2 else 0.0)) / res) + 1
+        zona = np.zeros((hp, wp), bool); zona[max(0, ra_ - k_):ra_ + k_ + 1, max(0, ca_ - k_):ca_ + k_ + 1] = True; zona = zona.ravel()
+    need_i = np.where(edge & zona & ((loc_ha >= min_catch_ha) | bool(at)))[0]
+    if need_i.size:
+        ext, bad = outside_catchment(client, epsg, (minx, miny, maxx, maxy), z, rec, order, need_i)
+        if ext.any():
+            acc = acc0 + ext * 1e4 / cellA
+            up[:] = -1; upacc[:] = 0.0                  # il ramo principale a monte è quello che porta più acqua, anche da fuori
+            for i in order[::-1].tolist():
+                j = rec[i]
+                if j >= 0 and acc[i] > upacc[j]:
+                    upacc[j] = acc[i]; up[j] = i
     catch_ha = acc * cellA / 10000.0
     stream = (catch_ha >= min_catch_ha)
 
@@ -448,7 +542,7 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
         if vol < 2000:
             continue
         cha = float(catch_ha[i])
-        sl = float(sacc[i] / acc[i])
+        sl = float(sacc[i] / acc0[i])
         if runoff_c:
             cn = None
             q_m = [float(runoff_c) * r for r in rain_m]
@@ -472,7 +566,7 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
         score = pen * ratio * (1.35 if grav == "all" else 1.15 if grav == "part" else 1.0) / (1.0 + dist / 4000.0)
         gi = (np.nonzero(comp)[0] + r0) * wp + (np.nonzero(comp)[1] + c0)
         found.append(dict(i=i, h=h, fsl=fsl, crest=crest, z0=z0, len=L[h][i], fill=fill, foot=foot, vol=vol, area=area,
-                          catch=cha, trunc=bool(edge[i]), slope=sl, c=C, cn=cn, inflow=inflow, inflow_m=inflow_m, sim=sim, evap=evap, net=net,
+                          catch=cha, trunc=bool(bad[i]), slope=sl, c=C, cn=cn, inflow=inflow, inflow_m=inflow_m, sim=sim, evap=evap, net=net,
                           ratio=ratio, dz=dz, grav=grav, dist=dist, score=score, cells=gi, ends=ends, floods=floods, fl_ha=fl_ha, pen=pen))
 
     found_all = list(found)
@@ -502,7 +596,7 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
                             "inflow_m3": round(d["inflow"], -2), "spill_m3": round(d["sim"]["spill"], -2),
                             "max_fill_pct": round(min(100.0, max(d["sim"]["store"]) / max(d["vol"], 1.0) * 100.0), 1),
                             "cover_pct": round(min(999.0, d["net"] / req * 100.0)) if req else None, "floods_fields": d["floods"]})
-        ok = [d for d in allf if not d["floods"]]
+        ok = [d for d in allf if not d["floods"]] or (allf if flood else [])
         pick = None
         if ok:
             if req:
@@ -674,6 +768,8 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
                       "geometry": {"type": "LineString", "coordinates": coords}})
 
     return {
+        # nessun sito perché i bacini, misurati per intero, superano il massimo scelto
+        "over_max": bool(not sites and not at and np.any(stream & near & (catch_ha > max_catch_km2 * 100.0))),
         "sites": sites, "options": options, "at": at_info,
         "streams": {"type": "FeatureCollection", "features": lines},
         "res_m": round(res, 1), "candidates": int(len(evals)), "evaluated": int(len(found)),
@@ -731,13 +827,19 @@ def assess_pond(client, ring: list[list[float]], fields: list[dict], climate: di
     gy, gx = np.gradient(z, res)
     slope = np.hypot(gx, gy).ravel() * 100.0
     sacc = slope.copy()
+    edge = np.zeros((hp, wp), bool); edge[1, :] = edge[-2, :] = edge[:, 1] = edge[:, -2] = True; edge = edge.ravel()
     for i in order[::-1].tolist():
         j = rec[i]
         if j >= 0:
             acc[j] += acc[i]; sacc[j] += sacc[i]
+            if edge[i]:
+                edge[j] = True
     idx = np.nonzero(m.ravel())[0]
     out_i = int(idx[np.argmax(acc[idx])])               # cella dell'invaso che drena di più: il suo bacino
-    catch_ha = float(acc[out_i] * res * res / 1e4)
+    catch_ha, trunc = float(acc[out_i] * res * res / 1e4), bool(edge[out_i])
+    if trunc:
+        ext, bad = outside_catchment(client, epsg, (minx, miny, maxx, maxy), z, rec, order, np.array([out_i]))
+        catch_ha += float(ext[out_i]); trunc = bool(bad[out_i])
     sl = float(sacc[out_i] / acc[out_i])
     rain_m = [float(x) for x in ((climate or {}).get("rain_month_mm") or [])] or [50.0] * 12
     eto_m = [float(x) for x in ((climate or {}).get("eto_month_mm") or [])] or [float((climate or {}).get("eto_year_mm") or 1600.0) / 12.0] * 12
@@ -793,7 +895,7 @@ def assess_pond(client, ring: list[list[float]], fields: list[dict], climate: di
         secs = sum(_MDAYS[i] for i in wet) * 86400.0
         pump_lps = round(rec_o["pump_m3"] / secs * 1000.0, 1)
     return {"area_ha": round(A / 1e4, 2), "perim_m": round(P), "z_min": round(float(zin.min()), 1), "z_max": round(float(zin.max()), 1),
-            "relief_m": round(float(zin.max() - zin.min()), 1), "catch_ha": round(catch_ha, 1), "slope_pct": round(sl, 1),
+            "relief_m": round(float(zin.max() - zin.min()), 1), "catch_ha": round(catch_ha, 1), "catch_truncated": trunc, "slope_pct": round(sl, 1),
             "cn": round(cn, 1) if cn else None, "runoff_c": round(sum(q_m) / max(sum(rain_m), 1.0), 3), "slope_in": slope_in,
             "options": opts, "rec": rec_o, "pump_lps": pump_lps, "area_needed_ha": area_needed_ha, "pump_months": [i + 1 for i in wet] if pump_lps else [],
             "rain_m": [round(x, 1) for x in rain_m], "need": need, "res_m": round(res, 1)}
@@ -864,13 +966,19 @@ def model_ground(client, ring: list[list[float]], climate: dict | None = None, n
     gy, gx = np.gradient(z, res)
     slope = np.hypot(gx, gy).ravel() * 100.0
     sacc = slope.copy()
+    edge = np.zeros((hp, wp), bool); edge[1, :] = edge[-2, :] = edge[:, 1] = edge[:, -2] = True; edge = edge.ravel()
     for i in order[::-1].tolist():
         j = rec[i]
         if j >= 0:
             acc[j] += acc[i]; sacc[j] += sacc[i]
+            if edge[i]:
+                edge[j] = True
     idx = np.nonzero(m.ravel())[0]
     out_i = int(idx[np.argmax(acc[idx])])
-    catch_ha = float(acc[out_i] * res * res / 1e4)
+    catch_ha, trunc = float(acc[out_i] * res * res / 1e4), bool(edge[out_i])
+    if trunc:
+        ext, bad = outside_catchment(client, epsg, (minx, miny, maxx, maxy), z, rec, order, np.array([out_i]))
+        catch_ha += float(ext[out_i]); trunc = bool(bad[out_i])
     sl = float(sacc[out_i] / acc[out_i])
     rain_m = [float(x) for x in ((climate or {}).get("rain_month_mm") or [])] or [50.0] * 12
     eto_m = [float(x) for x in ((climate or {}).get("eto_month_mm") or [])] or [float((climate or {}).get("eto_year_mm") or 1600.0) / 12.0] * 12
@@ -920,7 +1028,7 @@ def model_ground(client, ring: list[list[float]], climate: dict | None = None, n
         "axis": {"t": [round(float(v - t0), 1) for v in tt], "z": [round(float(v), 2) for v in lz], "d": [round(float(v), 1) for v in sd], "ends": ends},
         "z_min": round(float(zg.min()) if zg.size else 0.0, 2), "z_max": round(float(zg.max()) if zg.size else 0.0, 2),
         "z_mean": round(float(zg.mean()) if zg.size else 0.0, 2),
-        "catch_ha": round(catch_ha, 1), "slope_pct": round(sl, 1), "cn": round(cn, 1) if cn else None,
+        "catch_ha": round(catch_ha, 1), "catch_truncated": trunc, "slope_pct": round(sl, 1), "cn": round(cn, 1) if cn else None,
         "runoff_c": round(sum(q_m) / max(sum(rain_m), 1.0), 3),
         "inflow_month_m3": [round(v, 1) for v in inflow_m], "rain_m": [round(v, 1) for v in rain_m], "eto_m": [round(v, 1) for v in eto_m],
         "need": need, "dem_res_m": round(res, 1),

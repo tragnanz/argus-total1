@@ -180,7 +180,7 @@ export default function DamModel({ shape, P, G, busy, err, need, coverTarget, on
         <section className="rounded-lg bg-panel px-2.5 py-2 space-y-2" data-dam-model-water>
           <div className="text-[12px] font-semibold text-brand-darker">{t("Volumi d'acqua mese per mese (anno medio)")}</div>
           {sim && <WaterChart inflow={G.inflow_month_m3} rainLake={sim.rainLake} evap={sim.evap} draw={sim.draw} spill={sim.spill} store={sim.store} vmax={R.water} monS={monS} t={t} fmt={fmt} />}
-          <p className="text-[10px] text-sage-dark leading-snug text-justify">{t("Bacino proprio dell'area {c} · deflusso {p}% della pioggia. Evaporazione dallo specchio d'acqua {e}/anno.", { c: uHa(G.catch_ha), p: fmt(Math.round(G.runoff_c * 100)), e: m3(sim?.evapT ?? 0) })}
+          <p className="text-[10px] text-sage-dark leading-snug text-justify">{t("Bacino proprio dell'area {c} · deflusso {p}% della pioggia. Evaporazione dallo specchio d'acqua {e}/anno.", { c: (G.catch_truncated ? "≥ " : "") + uHa(G.catch_ha), p: fmt(Math.round(G.runoff_c * 100)), e: m3(sim?.evapT ?? 0) })}
             {short > 1 ? " " + t("Nell'anno mancano {v} per irrigare: vanno pompati dalla fonte nei mesi senza irrigazione.", { v: m3(short) }) : ""}</p>
         </section>
       </>)}

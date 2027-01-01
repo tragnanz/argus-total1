@@ -106,7 +106,9 @@ export function simulate(vmax: number, amax: number, inflow: number[], rain: num
 // Movimenti terra di una diga in terra con i dati (eventualmente modificati) e lo scavo nell'invaso, in m³:
 // scotico, taglione, sfioratore, rilevato, terra in banco/da cava/in avanzo, giorni di lavoro e viaggi di camion.
 export function damBase(d: api.DamSite): DamEdit { return { h: d.h_m, fb: +(d.z_crest - d.z_fsl).toFixed(2), b: d.h_m < 6 ? 3 : 4, up: 3, dn: 2.5 }; }
-export const spillW = (d: api.DamSite) => Math.max(5, Math.min(40, Math.round((d.catch_ha / 100) * 3)));    // ~3 m di soglia per km² di bacino
+// larghezza di massima della soglia: ~3 m per km² fino a 40 m, poi cresce con la piena, che sale meno del bacino (A^0,7); nessun tetto nascosto
+export const spillW = (d: api.DamSite) => { const km2 = d.catch_ha / 100, w = km2 * 3; return Math.max(5, Math.min(400, Math.round(w <= 40 ? w : 40 * Math.pow(w / 40, 0.7)))); };
+export const BIG_CATCH = 3000;         // ha: oltre, la soglia va calcolata sulla piena di progetto
 export function damEarthworks(d: api.DamSite, E: DamEdit, curveIn: api.DamCurvePt[] | null | undefined, digTotal = 0) {
   const curve = (curveIn ?? []).filter((c) => c.vol_m3 > 0).sort((a, b) => a.h_m - b.h_m);
   const zFsl = d.z_bed + E.h, zCrest = zFsl + E.fb, hDam = zCrest - d.z_bed;
@@ -244,6 +246,10 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
           <button key={s.key} type="button" onClick={() => setKey(s.key)} data-dam-sim-site={s.key}
             className={"rounded-md px-2.5 py-1 text-[11px] font-bold " + (s.key === cur.key ? "bg-[#b91c1c] text-white" : "bg-panel text-brand-darker")}>{s.label}{edits[s.key] ? " ✎" : ""}</button>))}
       </div>
+
+      {(d.catch_truncated || d.catch_ha > BIG_CATCH) && <p className="rounded-lg px-2.5 py-2 text-[11.5px] font-semibold leading-snug text-justify" style={{ background: "#fff1c9", color: "#7a4a00" }} role="note" data-dam-sim-catch>{d.catch_truncated
+        ? t("Il bacino a monte è almeno {a}, ma non è misurato per intero: acqua in arrivo e piena possono essere maggiori. Lo sfioratore va calcolato sulla piena di progetto.", { a: uHa(d.catch_ha) })
+        : t("Bacino a monte grande ({a}): la larghezza dello sfioratore è solo indicativa, va calcolata sulla piena di progetto.", { a: uHa(d.catch_ha) })}</p>}
 
       {/* dati della diga, modificabili */}
       <section className="rounded-lg bg-panel px-2.5 py-2 space-y-2" data-dam-sim-edit>

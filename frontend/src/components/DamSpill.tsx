@@ -40,7 +40,7 @@ export default function DamSpill({ sp, zFsl, w, fb, spill, busy, t, fmt, onSugge
       {sp && o && c && (<>
         <SpillProfile o={o} z={sp.z} t={t} fmt={fmt} />
         <label className="flex items-center gap-2 text-[11px] text-sage-dark"><span className="flex-1">{t("Larghezza della soglia")}</span>
-          <NumInput type="number" min={3} max={100} step={1} value={w} data-dam-spill-w onChange={(e) => { const v = Number(e.target.value); if (e.target.value !== "" && Number.isFinite(v)) onChange({ ...sp, w: Math.max(3, Math.min(100, v)) }); }} className="field-input w-20 px-2 py-1 text-sm" /><span>m</span></label>
+          <NumInput type="number" min={3} max={400} step={1} value={w} data-dam-spill-w onChange={(e) => { const v = Number(e.target.value); if (e.target.value !== "" && Number.isFinite(v)) onChange({ ...sp, w: Math.max(3, Math.min(400, v)) }); }} className="field-input w-20 px-2 py-1 text-sm" /><span>m</span></label>
         <p className="text-[11px] text-brand-darker leading-snug text-justify" data-dam-spill-txt>{t("Con l'acqua a 30 cm dal coronamento la soglia porta {q} m³/s. Lo scolo, largo {b} m sul fondo, scorre a {v} m/s con {y} m d'acqua: {p}. Scavo: {e} m³.", { q: n1(q), b: n1(chuteW(w)), v: n1(c.v), y: n1(c.y), p: t(LINING[c.lining]), e: n0(spill) })}</p>
         <p className="text-[10px] text-sage-dark leading-snug text-justify">{t("Consiglio dal rilievo satellitare: la portata va verificata sulla piena di progetto e il terreno con prove sul posto. L'acqua non deve mai passare sul rilevato.")}</p>
       </>)}
