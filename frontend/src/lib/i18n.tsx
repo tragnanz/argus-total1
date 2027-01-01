@@ -4157,6 +4157,8 @@ const EN: Dict = {
   "Nessun progetto trovato": "No project found",
   "Progetti di Ceres": "Ceres projects",
   "Progetti, link o file .ceres": "Projects, link or .ceres file",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "No comments: points, photos and boundaries surveyed with Argus Campo appear here.",
+  "{n} commenti": "{n} comments",
 };
 
 const FR: Dict = {
@@ -8276,6 +8278,8 @@ const FR: Dict = {
   "Nessun progetto trovato": "Aucun projet trouvé",
   "Progetti di Ceres": "Projets Ceres",
   "Progetti, link o file .ceres": "Projets, lien ou fichier .ceres",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Aucun commentaire : les points, photos et contours relevés avec Argus Campo arrivent ici.",
+  "{n} commenti": "{n} commentaires",
 };
 
 const ES: Dict = {
@@ -12395,6 +12399,8 @@ const ES: Dict = {
   "Nessun progetto trovato": "Ningún proyecto encontrado",
   "Progetti di Ceres": "Proyectos de Ceres",
   "Progetti, link o file .ceres": "Proyectos, enlace o archivo .ceres",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Ningún comentario: aquí llegan los puntos, las fotos y los límites levantados con Argus Campo.",
+  "{n} commenti": "{n} comentarios",
 };
 
 const PT: Dict = {
@@ -16514,6 +16520,8 @@ const PT: Dict = {
   "Nessun progetto trovato": "Nenhum projeto encontrado",
   "Progetti di Ceres": "Projetos do Ceres",
   "Progetti, link o file .ceres": "Projetos, link ou ficheiro .ceres",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Nenhum comentário: aqui chegam os pontos, as fotos e os limites levantados com o Argus Campo.",
+  "{n} commenti": "{n} comentários",
 };
 
 const RO: Dict = {
@@ -20635,6 +20643,8 @@ const RO: Dict = {
   "Nessun progetto trovato": "Niciun proiect găsit",
   "Progetti di Ceres": "Proiecte Ceres",
   "Progetti, link o file .ceres": "Proiecte, link sau fișier .ceres",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Niciun comentariu: aici ajung punctele, fotografiile și limitele ridicate cu Argus Campo.",
+  "{n} commenti": "{n} comentarii",
 };
 
 const KK: Dict = {
@@ -24756,6 +24766,8 @@ const KK: Dict = {
   "Nessun progetto trovato": "Жоба табылмады",
   "Progetti di Ceres": "Ceres жобалары",
   "Progetti, link o file .ceres": "Жобалар, сілтеме немесе .ceres файлы",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Пікір жоқ: Argus Campo арқылы түсірілген нүктелер, фотолар мен шекаралар осында келеді.",
+  "{n} commenti": "{n} пікір",
 };
 
 const AR: Dict = {
@@ -28875,6 +28887,8 @@ const AR: Dict = {
   "Nessun progetto trovato": "لم يُعثر على أي مشروع",
   "Progetti di Ceres": "مشاريع Ceres",
   "Progetti, link o file .ceres": "مشاريع أو رابط أو ملف ‎.ceres",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "لا توجد تعليقات: هنا تصل النقاط والصور والحدود المرفوعة باستخدام Argus Campo.",
+  "{n} commenti": "{n} من التعليقات",
 };
 
 const ZH: Dict = {
@@ -32996,6 +33010,8 @@ const ZH: Dict = {
   "Nessun progetto trovato": "未找到项目",
   "Progetti di Ceres": "Ceres 项目",
   "Progetti, link o file .ceres": "项目、链接或 .ceres 文件",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "暂无评论：用 Argus Campo 测得的点、照片和边界会显示在这里。",
+  "{n} commenti": "{n} 条评论",
 };
 
 const HU: Dict = {
@@ -37117,6 +37133,8 @@ const HU: Dict = {
   "Nessun progetto trovato": "Nincs találat",
   "Progetti di Ceres": "Ceres-projektek",
   "Progetti, link o file .ceres": "Projektek, link vagy .ceres fájl",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Nincs megjegyzés: ide érkeznek az Argus Campóval felvett pontok, fotók és határok.",
+  "{n} commenti": "{n} megjegyzés",
 };
 
 const ID: Dict = {
@@ -41238,6 +41256,8 @@ const ID: Dict = {
   "Nessun progetto trovato": "Proyek tidak ditemukan",
   "Progetti di Ceres": "Proyek Ceres",
   "Progetti, link o file .ceres": "Proyek, tautan, atau berkas .ceres",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Belum ada komentar: titik, foto, dan batas yang diukur dengan Argus Campo muncul di sini.",
+  "{n} commenti": "{n} komentar",
 };
 
 const DE: Dict = {
@@ -45353,6 +45373,8 @@ const DE: Dict = {
   "Nessun progetto trovato": "Kein Projekt gefunden",
   "Progetti di Ceres": "Ceres-Projekte",
   "Progetti, link o file .ceres": "Projekte, Link oder .ceres-Datei",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Keine Kommentare: Hier erscheinen die mit Argus Campo erfassten Punkte, Fotos und Grenzen.",
+  "{n} commenti": "{n} Kommentare",
 };
 
 const PL: Dict = {
@@ -49470,6 +49492,8 @@ const PL: Dict = {
   "Nessun progetto trovato": "Nie znaleziono projektu",
   "Progetti di Ceres": "Projekty Ceres",
   "Progetti, link o file .ceres": "Projekty, link lub plik .ceres",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Brak komentarzy: tutaj trafiają punkty, zdjęcia i granice zmierzone w Argus Campo.",
+  "{n} commenti": "Komentarze: {n}",
 };
 
 const BG: Dict = {
@@ -53587,6 +53611,8 @@ const BG: Dict = {
   "Nessun progetto trovato": "Няма намерен проект",
   "Progetti di Ceres": "Проекти в Ceres",
   "Progetti, link o file .ceres": "Проекти, връзка или файл .ceres",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Няма коментари: тук пристигат точките, снимките и границите, заснети с Argus Campo.",
+  "{n} commenti": "{n} коментара",
 };
 
 const RU: Dict = {
@@ -57704,6 +57730,8 @@ const RU: Dict = {
   "Nessun progetto trovato": "Проекты не найдены",
   "Progetti di Ceres": "Проекты Ceres",
   "Progetti, link o file .ceres": "Проекты, ссылка или файл .ceres",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Комментариев нет: сюда приходят точки, фото и границы, снятые в Argus Campo.",
+  "{n} commenti": "Комментариев: {n}",
 };
 
 const AF: Dict = {
@@ -61821,6 +61849,8 @@ const AF: Dict = {
   "Nessun progetto trovato": "Geen projek gevind nie",
   "Progetti di Ceres": "Ceres-projekte",
   "Progetti, link o file .ceres": "Projekte, skakel of .ceres-lêer",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Geen kommentaar nie: punte, foto's en grense wat met Argus Campo opgemeet is, kom hier aan.",
+  "{n} commenti": "{n} kommentare",
 };
 
 const MS: Dict = {
@@ -65938,6 +65968,8 @@ const MS: Dict = {
   "Nessun progetto trovato": "Tiada projek ditemui",
   "Progetti di Ceres": "Projek Ceres",
   "Progetti, link o file .ceres": "Projek, pautan atau fail .ceres",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Tiada komen: titik, foto dan sempadan yang diukur dengan Argus Campo tiba di sini.",
+  "{n} commenti": "{n} komen",
 };
 
 const VI: Dict = {
@@ -70055,6 +70087,8 @@ const VI: Dict = {
   "Nessun progetto trovato": "Không tìm thấy dự án",
   "Progetti di Ceres": "Dự án Ceres",
   "Progetti, link o file .ceres": "Dự án, liên kết hoặc tệp .ceres",
+  "Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.": "Chưa có bình luận: các điểm, ảnh và ranh giới đo bằng Argus Campo sẽ hiện ở đây.",
+  "{n} commenti": "{n} bình luận",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

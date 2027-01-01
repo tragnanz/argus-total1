@@ -47,7 +47,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.429";
+const REV = "v0.6.430";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -240,6 +240,7 @@ const TABS: { key: string; label: string }[] = [
   { key: "accessori", label: "Tubazioni" },
   { key: "solare", label: "PV" },
   { key: "strade", label: "Infrastrutture" },
+  { key: "commenti", label: "Commenti" },
   { key: "informazioni", label: "Informazioni" },
   { key: "finanza", label: "Finanziamento" },
   { key: "export", label: "Esporta" },
@@ -1382,6 +1383,7 @@ const IcoNavPompaggio = () => (<svg {...navProps}><circle cx="10" cy="13" r="6" 
 const IcoNavSolare = () => (<svg {...navProps}><circle cx="17" cy="6" r="2.4" /><path d="M17 1.5v1.2M21.5 6h-1.2M20.2 2.8l-.8.8" /><path d="M3 19 6 11h11l3 8Z" /><path d="M4.5 15h14M9.5 11 9 19M14 11l.5 8" /></svg>);
 const IcoNavExport = () => (<svg {...navProps}><path d="M12 3v11" /><path d="m7 10 5 5 5-5" /><path d="M4 20h16" /></svg>);
 const IcoNavIrrigazione = () => (<svg {...navProps}><path d="M12 3s5 5.5 5 9a5 5 0 0 1-10 0c0-3.5 5-9 5-9Z" /><path d="M10 13a2 2 0 0 0 4 0" /></svg>);
+const IcoNavCommenti = () => (<svg {...navProps}><path d="M4 4.5h16v11.5H11l-5 4v-4H4z" /><path d="M8 8.7h8M8 12h5" /></svg>);
 const IcoNavInfo = () => (<svg {...navProps}><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg>);
 // banconota stilizzata con freccia: strumenti di finanziamento
 const IcoNavFinanza = () => (<svg {...navProps}><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></svg>);
@@ -1392,7 +1394,7 @@ const IcoNavGeometria = () => (<svg {...navProps}><path d="M4 6l7-3 9 5-2 11-12 
 const TAB_ICONS = {
   geometria: IcoNavGeometria, clima: IcoNavClima, dighe: IcoNavDighe, campi: IcoNavCampi, analisi: IcoNavAnalisi, rilievo: IcoNavRilievo, drenaggio: IcoNavDrenaggio, impianti: IcoNavImpianti, terra: IcoNavTerra,
   fonte: IcoNavFonte, accessori: IcoNavAccessori, pompaggio: IcoNavPompaggio, solare: IcoNavSolare, strade: IcoNavStrade, irrigazione: IcoNavIrrigazione, export: IcoNavExport,
-  informazioni: IcoNavInfo, finanza: IcoNavFinanza,
+  commenti: IcoNavCommenti, informazioni: IcoNavInfo, finanza: IcoNavFinanza,
 };
 
 // Intestazione di sezione con testo-guida apribile/chiudibile da "?"
@@ -11494,7 +11496,7 @@ export default function Page() {
   }
   const setNote = (id: number, patch: Partial<MapNote>) => setMapNotes((ns) => ns.map((n) => (n.id === id ? { ...n, ...patch } : n)));
   useEffect(() => {
-    mapApi.current?.setNotes?.(commentsOff ? mapNotes.filter((n) => !n.fuid) : mapNotes, { onMove: (id, lat, lng) => setNote(id, { lat, lng }), onClick: (id) => { setNoteOpen(id); setTab("geometria"); setRightMin(false); } });
+    mapApi.current?.setNotes?.(commentsOff ? mapNotes.filter((n) => !n.fuid) : mapNotes, { onMove: (id, lat, lng) => setNote(id, { lat, lng }), onClick: (id) => { setNoteOpen(id); setTab(mapNotes.some((n) => n.id === id && n.fuid) ? "commenti" : "geometria"); setRightMin(false); } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapNotes, commentsOff]);
   // ---- INFRASTRUTTURE: edifici del centro aziendale (magazzini, celle, uffici…) da colture e superfici ----
@@ -12350,6 +12352,7 @@ export default function Page() {
                   <button className="text-brand-mid shrink-0 px-1" title={t("Centra sulla mappa")} onClick={() => (n.ring ? zoomToCoords(n.ring) : mapApi.current?.flyTo(n.lat, n.lng, 17))}>⌖</button>
                   <button className="text-danger shrink-0 px-1" title={t("Rimuovi")} onClick={() => delNote(n)} data-geo-note-del>✕</button>
                 </div>
+                {n.fuid && noteOpen !== n.id && <div className="pl-5 text-[10.5px] text-sage-dark truncate">{[n.at ? new Date(n.at).toLocaleDateString(lang) : "", n.by ?? "", n.photos?.length ? `📷 ${n.photos.length}` : "", n.note].filter(Boolean).join(" · ")}</div>}
                 {noteOpen === n.id && (
                   <div className="space-y-1 mt-1">
                     <input className="field-input py-1 text-sm" value={n.title} maxLength={80} placeholder={t("Titolo")} onChange={(e) => setNote(n.id, { title: e.target.value })} data-geo-note-title />
@@ -12369,13 +12372,13 @@ export default function Page() {
   };
   // Livello «Commenti»: tutto ciò che arriva dall'app da campo su un progetto, separato dal disegno originale
   function renderComments() {
-    if (!fieldCom.length) return null;
     return (
-      <div className="space-y-1.5 border-t border-black/5 pt-3" data-geo-comments>
-        <div className="flex items-center text-[12px] font-semibold text-brand-darker"><span className="flex-1">{t("Commenti")}</span>
-          <button className="text-[11px] font-normal text-brand" onClick={() => setCommentsOff(!commentsOff)} data-comments-toggle>{commentsOff ? t("Mostra") : t("Nascondi")}</button></div>
-        <p className="text-[11px] text-sage-dark leading-snug">{t("Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.")}</p>
-        <ul className="space-y-1">{fieldCom.map(noteRow)}</ul>
+      <div className="space-y-2" data-geo-comments>
+        <SectionHead title={t("Commenti")} help={t("Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.")} />
+        {!fieldCom.length && <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center" data-comments-empty>{t("Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.")}</p>}
+        {fieldCom.length > 0 && <div className="flex items-center text-[11px] text-sage-dark"><span className="flex-1 tabular-nums">{t("{n} commenti", { n: fmt(fieldCom.length) })}</span>
+          <button className="text-[11px] font-normal text-brand" onClick={() => setCommentsOff(!commentsOff)} data-comments-toggle>{commentsOff ? t("Mostra") : t("Nascondi")}</button></div>}
+        <ul className={"space-y-1 " + (commentsOff ? "opacity-60" : "")}>{[...fieldCom].sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? ""))).map(noteRow)}</ul>
       </div>);
   }
   function renderNotes() {
@@ -12390,7 +12393,6 @@ export default function Page() {
             {own.map(noteRow)}
           </ul>)}
       </div>
-      {renderComments()}
     </>);
   }
   // ---- laghi e invasi disegnati a mano (Geometria) ----
@@ -16278,7 +16280,7 @@ export default function Page() {
                   {fieldCom.map((n) => (
                     <li key={n.id} className={"flex items-center gap-1.5 text-[12px] rounded-md px-1.5 py-0.5 hover:bg-panel " + (noteOpen === n.id ? "bg-brand/15 ring-1 ring-brand/40" : "")} data-left-comment={n.id}>
                       <span className={"inline-block w-2.5 h-2.5 shrink-0 " + (n.ring ? "rounded-sm border-2 border-dashed" : "rounded-full")} style={n.ring ? { borderColor: n.color } : { background: n.color }} />
-                      <button className="flex-1 min-w-0 truncate text-left text-brand-darker hover:underline" onClick={() => { setNoteOpen(n.id); setTab("geometria"); setRightMin(false); }}>{n.title || t("Punto")}<span className="text-sage-dark">{n.ha ? ` · ${uHa(n.ha, 2)}` : ""}{n.photos?.length ? ` · 📷 ${n.photos.length}` : ""}</span></button>
+                      <button className="flex-1 min-w-0 truncate text-left text-brand-darker hover:underline" onClick={() => { setNoteOpen(n.id); setTab("commenti"); setRightMin(false); }}>{n.title || t("Punto")}<span className="text-sage-dark">{n.ha ? ` · ${uHa(n.ha, 2)}` : ""}{n.photos?.length ? ` · 📷 ${n.photos.length}` : ""}</span></button>
                       <button className="text-brand-mid shrink-0 px-0.5" title={t("Centra sulla mappa")} onClick={() => (n.ring ? zoomToCoords(n.ring) : mapApi.current?.flyTo(n.lat, n.lng, 17))}>⌖</button>
                     </li>))}
                 </ul>
@@ -16608,15 +16610,15 @@ export default function Page() {
 
         {/* Menu verticale (bordo destro): ogni voce apre la sua finestra;
             ri-cliccando la voce attiva la finestra si chiude. */}
-        <div className="absolute top-[4.5rem] right-4 z-40 widget p-1.5 flex flex-col gap-1">
+        <div className="absolute top-[4.5rem] right-4 z-40 widget p-1.5 flex flex-col gap-1 [@media(max-height:860px)]:gap-0.5 max-h-[calc(100vh/var(--ui-scale)_-_5.5rem)] overflow-y-auto scroll-soft">
           {TABS.map((tb, i) => {
             const Ico = TAB_ICONS[tb.key as keyof typeof TAB_ICONS] ?? IcoNavAnalisi;
             const on = tab === tb.key && !rightMin;
             return (
               <button key={tb.key} onClick={() => toggleTab(tb.key)} title={t(tb.label)}
-                className={"w-[68px] py-2 rounded-xl flex flex-col items-center gap-1 transition " +
+                className={"w-[68px] shrink-0 py-2 [@media(max-height:860px)]:py-1 rounded-xl flex flex-col items-center gap-1 transition " +
                   (on ? "bg-brand text-white" : "text-sage-dark hover:bg-black/5")}>
-                <Ico />
+                <span className="relative"><Ico />{tb.key === "commenti" && fieldCom.length > 0 && <span className="absolute -top-1.5 -right-3 min-w-[15px] h-[15px] px-1 rounded-full bg-amber text-brand-darker text-[9px] font-bold leading-[15px] text-center tabular-nums" data-comments-badge>{fieldCom.length > 99 ? "99+" : fieldCom.length}</span>}</span>
                 <span className={"leading-none font-medium text-center max-w-full " + (t(tb.label).split(" ").some((w) => w.length > 11) ? "text-[8.5px] tracking-tight" : "text-[10px]")}>
                   <span className={on ? "opacity-70 mr-0.5" : "opacity-50 mr-0.5"}>{i + 1}</span>{t(tb.label)}
                 </span>
@@ -18946,6 +18948,8 @@ export default function Page() {
               );
             })()}
           </section>
+
+          <section hidden={tab !== "commenti"}>{renderComments()}</section>
 
           <section hidden={tab !== "informazioni"}>
             <SectionHead title={t("Informazioni")} help={t("Numeri d'insieme di tutto ciò che è disegnato: macchine, acqua, rete e superfici. Si aggiornano da soli a ogni modifica.")} />

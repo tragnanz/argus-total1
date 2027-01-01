@@ -143,8 +143,9 @@ try {
   await w.locator(`select:has(option:text-is("Cli ${RUN}"))`).selectOption({ label: `Cli ${RUN}` }); await w.waitForTimeout(1000);
   await w.locator(`select:has(option:text-is("${PN}"))`).selectOption({ label: PN }); await w.waitForTimeout(2500);
   ok(await w.locator("[data-open-campo]").count() === 1, "Pulsante per l'app da campo nel programma");
-  await w.locator('button[title="Geometria"]').first().click();
-  await w.waitForTimeout(800);
+  await w.locator('button[title="Commenti"]').last().click(); await w.waitForTimeout(800);
+  ok(await w.locator("[data-geo-comments]").isVisible() && await w.locator("[data-geo-comments] [data-geo-note]").count() === 2 && (await w.locator("[data-comments-badge]").innerText()) === "2", "Voce «Commenti» nel menu a destra con l'elenco e il numero");
+  await w.screenshot({ path: path.join(SH, "campo_menu.png") });
   const li = w.locator("[data-geo-note]", { hasText: "Cabina elettrica" });
   if (await li.count()) { await li.locator("button").first().click(); await w.waitForTimeout(1500); }
   ok(await w.locator("[data-geo-note-field] [data-field-photo] img").count() === 1, "Nel programma la nota del campo mostra la foto");
