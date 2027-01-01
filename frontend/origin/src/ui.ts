@@ -47,7 +47,7 @@ const SCHEMA: any[] = [
   ['Irrigazione', [['fabb', 'Fabbisogno imposto (0 = calcolato)', 'm³/ha', 0, 40000], ['raggio', 'Raggio pivot', 'm', 50, 1200], ['franco', 'Franco fra pivot', 'm', 0, 500], ['kc', 'Kc coltura', '', 0.2, 1.5], ['eff', 'Efficienza impianto', '%', 30, 100]], 1],
   ['Calcolo', [['idoneita', 'Idoneità minima', '', 0, 95], ['quanti', 'Lotti in elenco', '', 1, 300], ['dettaglio', 'seg', [[1024, 'Rapido'], [2048, 'Fine']]]], 1],
 ]
-const aperti = new Set<number>()
+const aperti = new Set<number>(store.get('argus-origin-ordine-chiuso') ? [] : [-1])   // -1: ordine di importanza, aperto finché non lo si chiude
 
 // ---------- mappa
 const map = L.map('map', { zoomControl: false, preferCanvas: true, keyboard: false, worldCopyJump: true }).setView([20, 15], 3)
@@ -143,7 +143,7 @@ function criteri() {
   <section class="zona"><h2>${t('Zona di ricerca')}</h2>
     <form id="fcerca"><input id="q" autocomplete="off" placeholder="${t('Cerca un luogo o scrivi lat, lon')}" aria-label="${t('Cerca un luogo o scrivi lat, lon')}"><button class="b2">${t('Vai')}</button></form><div id="luoghi"></div>
     <div class="due"><button class="b2" data-a="disegna">${t('Disegna riquadro')}</button><button class="b2" data-a="vista">${t('Usa la vista')}</button></div><p id="zonatxt" class="nota"></p>${INTERNA ? `<button class="b2 lar imp" data-a="importa">${t('Importa terreni')}</button>` : ''}</section>
-  <section class="imp-ord"><h2>${t('Ordine di importanza')}</h2><p class="nota">${t('Trascina o usa le frecce: il primo criterio pesa di più.')}</p><div id="ordine"></div></section>
+  <details class="imp-ord" ${aperti.has(-1) ? 'open' : ''} data-i="-1"><summary>${t('Ordine di importanza')}${frec}</summary><div><p class="nota">${t('Trascina o usa le frecce: il primo criterio pesa di più.')}</p><div id="ordine"></div></div></details>
   <h2 class="lim">${t('Limiti e dettagli')}</h2>
   ${SCHEMA.map(([tit, campi], i) => `<details ${aperti.has(i) ? 'open' : ''} data-i="${i}"><summary>${t(tit)}${frec}</summary><div>${campi.map((c: any) => {
     if (c[1] === 'seg') return `<div class="seg" role="group">${c[2].map(([v, l]: any) => `<button data-seg="${c[0]}" data-v="${v}" aria-pressed="${P[c[0]] === v}">${t(l)}</button>`).join('')}</div>`
@@ -156,7 +156,7 @@ function criteri() {
   <button class="testo" data-a="reset">${t('Ripristina')}</button></div>
   <div class="piede"><button class="b1" data-a="${occupato ? 'stop' : 'trova'}">${t(occupato ? 'Interrompi' : 'Trova terreni')}</button></div>`
   $('#fcerca').onsubmit = (e: Event) => { e.preventDefault(); const q = $('#q').value; if (q.trim()) vaiA(q) }
-  document.querySelectorAll('#criteri details').forEach((d: any) => (d.ontoggle = () => { d.open ? aperti.add(+d.dataset.i) : aperti.delete(+d.dataset.i) }))
+  document.querySelectorAll('#criteri details').forEach((d: any) => (d.ontoggle = () => { d.open ? aperti.add(+d.dataset.i) : aperti.delete(+d.dataset.i); if (d.dataset.i === '-1') store.set('argus-origin-ordine-chiuso', !d.open) }))
   testoZona(); ordine()
 }
 // ---------- criteri in ordine di importanza

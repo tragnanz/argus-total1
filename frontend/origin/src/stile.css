@@ -73,7 +73,7 @@ body:is([data-p=risultati],[data-p=clima]) :is(.str,#livelli,#legenda){margin-ri
 .num{direction:ltr}.chk span{white-space:normal}.sx{white-space:normal}
 .kv dt{min-width:0}.kv dd{flex:none;max-width:70%;white-space:nowrap}.kv dd em{display:table;white-space:normal;max-width:136px;margin:2px 0 0;margin-inline-start:auto}
 .lar.imp{margin-top:8px}
-.imp-ord{border-top:1px solid var(--bd);padding:14px 0 6px}.imp-ord h2{margin-bottom:2px}.lim{margin:14px 0 8px}
+.imp-ord .nota{margin-top:-4px}.imp-ord>div{padding-bottom:6px}.lim{margin:14px 0 8px}
 .ordn li{display:flex;align-items:center;gap:6px;padding:3px 0;background:#fbfdfb;border-radius:8px;user-select:none}.ordn .man{cursor:grab;color:#93a79a;padding:6px 0;touch-action:none;display:grid}.ordn .man svg{width:18px;height:18px;stroke-width:3}.ordn .tr{background:var(--pan);box-shadow:0 4px 14px rgba(8,26,18,.22)}
 .ordn .n{width:18px;text-align:center;color:var(--acd);font-variant-numeric:tabular-nums}.ordn .nm{flex:1;min-width:0;font-size:var(--f);line-height:1.25;padding-bottom:4px;position:relative}.ordn .nm i{position:absolute;inset-inline-start:0;bottom:0;height:3px;border-radius:2px;background:var(--acc)}.ordn small{width:30px;text-align:end;font-variant-numeric:tabular-nums}
 .ordn button{width:24px;height:28px;display:grid;place-items:center;border-radius:6px;color:#3b5654}.ordn button svg{width:15px;height:15px}.ordn button:hover:not(:disabled){background:var(--pan)}.ordn button:disabled{opacity:.25;cursor:default}
@@ -91,3 +91,4 @@ body:is([data-p=risultati],[data-p=clima]) :is(.str,#livelli,#legenda){margin-ri
 .graf{direction:ltr}
 .campo{--ui-scale:1;--fb:15px;--f:13.5px;--fs:12.5px;--fm:11px}
 .leaflet-tooltip{font-size:calc(13px*var(--ui-scale))}.leaflet-control-attribution{font-size:10px}
+.lim{margin:18px 0 8px;font-size:var(--fs);color:var(--sg);text-transform:uppercase;letter-spacing:.025em}
