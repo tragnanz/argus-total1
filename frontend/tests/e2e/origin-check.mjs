@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const URL = process.env.ARGUS_URL || "http://localhost:3124", API = (process.env.ARGUS_API || "http://localhost:8011") + "/api", SHOT = process.env.SHOT;
 const fails = [], ok = (c, w) => { console.log(`${c ? "✓" : "✕"} ${w}`); if (!c) fails.push(w); };
 const call = async (p, tok, body) => (await fetch(API + p, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", Authorization: `Bearer ${tok}` }, body: body && JSON.stringify(body) })).json();
-const tok = (await call("/auth/register", "", { email: `or-${Date.now()}@argus.test`, password: "Password123!", organization_name: "E2E" })).access_token;
+const tok = (await call("/auth/login", "", { email: process.env.ARGUS_EMAIL || "quick-check@argus.test", password: "Password123!" })).access_token, old = new Set((await call("/projects", tok)).map((p) => p.id)), mine = async () => (await call("/projects", tok)).filter((p) => !old.has(p.id));
 const b = await chromium.launch({ executablePath: process.env.CHROME, args: ["--no-sandbox"], proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" } : undefined });
 const pg = await (await b.newContext({ viewport: { width: 1440, height: 860 } })).newPage();
 pg.on("pageerror", (e) => ok(false, "errore in pagina: " + e.message));
@@ -23,7 +23,8 @@ await pg.waitForTimeout(500); if (SHOT) await pg.screenshot({ path: SHOT + "-2.p
 await pg.click("[data-origin-new]"); await pg.waitForTimeout(5000);
 ok(!(await pg.locator("[data-origin-page]").isVisible().catch(() => false)) || (await pg.locator("[data-origin-page]").getAttribute("aria-hidden")) === "true", "Origin si chiude");
 if (SHOT) await pg.screenshot({ path: SHOT + "-3.png" });
-const ps = await call("/projects", tok); ok(ps.length === 1 && /Origin/.test(ps[0].name), "progetto creato: " + ps[0]?.name);
+const ps = await mine(); ok(ps.length === 1 && /Origin/.test(ps[0].name), "progetto creato: " + ps[0]?.name);
+ok(ps[0].settings?.origin?.areas?.length === 1 && ps[0].settings.map_notes?.length > 0, `per Argus Campo: ${(ps[0].settings?.map_notes ?? []).map((n) => n.title).join(", ")}`);
 const a1 = await call(`/projects/${ps[0].id}/areas`, tok); ok(a1.length === 1 && a1[0].area_ha > 500, `campo salvato: ${a1[0]?.area_ha?.toFixed(0)} ha`);
 await pg.click("[data-open-origin]"); await pg.waitForTimeout(600);
 ok(await o.locator("[data-a=porta]").isVisible(), "alla riapertura la ricerca è ancora lì");
@@ -37,4 +38,6 @@ const a2 = await call(`/projects/${ps[0].id}/areas`, tok); ok(a2.length === 2, `
 if (SHOT) await pg.screenshot({ path: SHOT + "-4.png" });
 await pg.click("[data-open-origin]"); await pg.waitForTimeout(400); await o.locator("[data-a=total]").click(); await pg.waitForTimeout(300);
 ok((await pg.locator("[data-origin-page]").getAttribute("aria-hidden")) === "true", "«Torna a Total» chiude la pagina");
+const ph = await (await b.newContext({ viewport: { width: 412, height: 892 } })).newPage(); await ph.goto(URL + "/campo"); await ph.evaluate((t) => localStorage.setItem("argus-total-token", t), tok); await ph.reload(); ok(await ph.locator(`[data-remote-project="${ps[0].id}"] [data-from-origin]`).waitFor({ timeout: 15000 }).then(() => true, () => false), "in Argus Campo è tra i progetti da scaricare, segnato «da Argus Origin»");
+for (const p of await mine()) await fetch(`${API}/projects/${p.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${tok}` } });
 await b.close(); if (fails.length) { console.error(fails.length + " controlli falliti"); process.exit(1); }

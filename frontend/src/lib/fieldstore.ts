@@ -104,6 +104,16 @@ export function tilesFor(bbox: number[], zmin: number, zmax: number): { z: numbe
   }
   return out;
 }
+/** Riquadro attorno a terreni e punti importati: è l'area di cui scaricare la mappa. I punti lontani (una fonte a qualche
+ *  km) entrano solo se non tolgono dettaglio ai terreni. */
+export function boxRing(rings: number[][][], pts: { lat: number; lng: number }[] = []): number[][] {
+  const of = (cs: number[][]) => { const x = cs.map((c) => c[0]), y = cs.map((c) => c[1]), m = (a: number[], f: (p: number, q: number) => number) => a.reduce((p, q) => f(p, q)), w = m(x, Math.min), e = m(x, Math.max), s = m(y, Math.min), n = m(y, Math.max); return [[w, s], [e, s], [e, n], [w, n]]; };
+  const land = rings.flat(), spots = pts.map((p) => [p.lng, p.lat]);
+  if (!land.length) return of(spots);
+  if (!spots.length) return of(land);
+  const a = of(land), b = of([...land, ...spots]), plan = (z: number[][]) => planTiles({ areas: [], settings: {}, zone: z }, 18, true)!, pa = plan(a), pb = plan(b);
+  return pb.zmax >= pa.zmax && pb.count <= MAX_TILES ? b : a;
+}
 // riquadro dei campi del progetto con un margine (m)
 export type Boxed = Pick<FieldProject, "areas" | "settings" | "start" | "zone">;
 export function projectBbox(p: Boxed, marginM = 300): number[] | null {

@@ -31,7 +31,8 @@ import { soilClassKey, waterlogRisk, calibration, zoneSoil, tawMmM, defaultDose,
 import { pivotEdge, maxUpliftFromAridity, arcLatLng, compass8, type EdgeResult } from "@/lib/edge";
 import { designPower, type PowerNet, type Level as PwLevel } from "@/lib/power";
 import { useI18n, LANGS, type Lang, translateError, translatorFor } from "@/lib/i18n";
-import { parseFieldsFromFile, parseLinesFromFile } from "@/lib/importGeo";
+import { parseLinesFromFile } from "@/lib/importGeo";
+import { collect, readExchange } from "@/lib/fieldExchange";
 import * as api from "@/lib/api";
 import { buildXlsx } from "@/lib/xlsx";
 import { Dxf, toUtm, utmZone } from "@/lib/dxf";
@@ -46,7 +47,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.418";
+const REV = "v0.6.419";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -2768,12 +2769,14 @@ export default function Page() {
   // ---- Argus Origin: il lotto trovato diventa un campo del progetto aperto o di uno nuovo ----
   const [originOn, setOriginOn] = useState(false);
   const closeOrigin = useCallback(() => setOriginOn(false), []);
-  async function takeOrigin(lot: { nome: string; ha: number; geo: Polygon; nota: string }, newProject: string | null): Promise<boolean> {
+  async function takeOrigin(lot: { nome: string; ha: number; geo: Polygon; nota: string; punti?: { lat: number; lng: number; nome: string; nota: string; colore?: string }[] }, newProject: string | null): Promise<boolean> {
     try {
       if (newProject) {
         if (projectId && !(await saveAll(true))) return false;   // prima si mette al sicuro il progetto aperto
         const p = await api.createProject({ name: newProject, client_id: clientId, description: lot.nota });
-        await api.createArea({ project_id: p.id, name: lot.nome, geojson: lot.geo, area_ha: lot.ha, kind: "field" });
+        const a = await api.createArea({ project_id: p.id, name: lot.nome, geojson: lot.geo, area_ha: lot.ha, kind: "field" });
+        // per Argus Campo: i punti da controllare sul posto; i confini tracciati nel lotto ne diventano i campi
+        await api.updateProject(p.id, { settings: { origin: { areas: [a.id] }, map_notes: (lot.punti ?? []).map((q, i) => ({ id: i + 1, lat: q.lat, lng: q.lng, title: q.nome, note: q.nota, color: q.colore ?? "#2563eb" })) } });
         await refreshProjects(clientId); setProjectId(p.id);
       } else {
         addField(lot.geo, lot.nome, true);
@@ -2783,16 +2786,29 @@ export default function Page() {
       return true;
     } catch (e) { showErr(e); return false; }
   }
+  const originSources = useCallback(async () => {
+    const [ps, cs] = await Promise.all([api.listProjects(), api.listClients().catch(() => [] as api.Client[])]);
+    return ps.map((p) => ({ id: p.id, name: p.name, sub: cs.find((c) => c.id === p.client_id)?.name })).sort((a, b) => Number(b.id === projectId) - Number(a.id === projectId) || b.id - a.id);
+  }, [projectId]);
+  const originLoad = useCallback(async (id: number) => {
+    const [ps, areas] = await Promise.all([api.listProjects(), api.listAreas(id)]), p = ps.find((x) => x.id === id);
+    return collect({ name: p?.name ?? "", areas, settings: p?.settings }, [], t);
+  }, [t]);
   async function importFile(f?: File) {
     if (!f) return; setMsg("");
     try {
-      const imported = await parseFieldsFromFile(f);
+      const x = await readExchange(f), imported = x.lands.map((l) => ({ name: l.nome, geom: l.geo, key: l.key, dentro: l.dentro }));
+      // file di Argus Campo: anche i punti e i campioni, senza ripetere quelli già arrivati dal telefono
+      const have = new Set(mapNotes.map((n) => n.fuid).filter(Boolean)), pts = x.from === "campo" ? x.spots.filter((s) => !s.fuid || !have.has(s.fuid)) : [];
+      if (pts.length) setMapNotes((ns) => { const m = ns.reduce((a, n) => Math.max(a, n.id), 0); return [...ns, ...pts.map((s, i) => ({ id: m + i + 1, lat: s.lat, lng: s.lng, title: s.nome || t("Punto"), note: s.nota, color: NOTE_COLORS.includes(s.colore ?? "") ? s.colore! : "#2563eb", ...(s.fuid ? { fuid: s.fuid } : {}) }))]; });
+      if (!imported.length && pts.length) { setMsg(t("Importati {n} punti ✓", { n: pts.length })); return; }
       if (!imported.length) { setMsg(t("Nessun poligono valido nel file (GeoJSON/KML/KMZ).")); return; }
       const start = nextId.current;
       const newOnes: Field[] = imported.map((im) => {
         const id = nextId.current++;
         return { id, name: im.name || `${t("Area")} ${id}`, geom: im.geom, level: "area" as const };
       });
+      imported.forEach((im, i) => { const k = im.dentro ? imported.findIndex((y) => y.key === im.dentro) : -1; if (k >= 0 && k !== i) newOnes[i].parentId = newOnes[k].id; });
       setFields((prev) => {
         const arr = [...prev, ...newOnes];
         const aId = start;
@@ -2801,7 +2817,7 @@ export default function Page() {
         setTimeout(() => mapApi.current?.fitAll(), 30);
         return arr;
       });
-      setMsg(t("Importati {n} campi ✓", { n: newOnes.length }));
+      setMsg(pts.length ? t("Importati {n} campi e {m} punti ✓", { n: newOnes.length, m: pts.length }) : t("Importati {n} campi ✓", { n: newOnes.length }));
     } catch (e) { showErr(e); }
   }
 
@@ -15976,7 +15992,7 @@ export default function Page() {
         </div>
 
 
-        <OriginPage open={originOn} onClose={closeOrigin} projectName={projects.find((p) => p.id === projectId)?.name ?? null} onTake={takeOrigin} />
+        <OriginPage open={originOn} onClose={closeOrigin} projectName={projects.find((p) => p.id === projectId)?.name ?? null} onTake={takeOrigin} sources={originSources} load={originLoad} />
 
         {elevOn && (
           <div className="absolute top-[4.5rem] left-1/2 -translate-x-1/2 z-[1400] px-3 py-1.5 rounded-xl text-xs text-white shadow-cluster w-[280px] bg-nabu-green">

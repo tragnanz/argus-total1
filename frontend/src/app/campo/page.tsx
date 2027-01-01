@@ -3,18 +3,22 @@
 // Progetti e mappa scaricati sul telefono; punti con note e foto, campioni di suolo e confini col GPS
 // salvati sul telefono anche senza rete e inviati al progetto quando la rete torna.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import CampoAreaPicker from "@/components/CampoAreaPicker";
 import PushToggle from "@/components/PushToggle";
 import { pushRefresh } from "@/lib/pushclient";
 import type * as Leaflet from "leaflet";
 import * as api from "@/lib/api";
+import { deliver, exchangeOf, readExchange, toEvaluate, toGeoJSON, toKML, type Exchange, type Land, type Spot } from "@/lib/fieldExchange";
+import type { OriginLot } from "@/components/OriginPage";
 import { useI18n } from "@/lib/i18n";
 import { esriMaxNative } from "@/lib/esri";
 import {
-  fs, newUid, projectFrom, shrinkPhoto, planTiles, projectBbox, ringAreaHa, distM, pathLenM,
+  fs, newUid, projectFrom, shrinkPhoto, planTiles, projectBbox, boxRing, MAX_TILES, ringAreaHa, distM, pathLenM,
   type FieldProject, type FieldRec, type RecKind,
 } from "@/lib/fieldstore";
 
+const OriginPage = dynamic(() => import("@/components/OriginPage"), { ssr: false });   // serve la rete: si carica solo se lo si apre
 const SAT = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const LABELS = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
 const NOTE_COLORS = ["#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#2563eb", "#7c3aed"];
@@ -59,6 +63,10 @@ export default function CampoPage() {
   const [ios, setIos] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [mapFor, setMapFor] = useState<FieldProject | null>(null);
+  const [preset, setPreset] = useState<Preset | null>(null);
+  const [exportId, setExportId] = useState<number | null>(null);
+  const [originOn, setOriginOn] = useState(false), [originSeen, setOriginSeen] = useState(false), [evaluate, setEvaluate] = useState<Exchange | null>(null);
+  const fileIn = useRef<HTMLInputElement>(null);
   const [autoTrack, setAutoTrack] = useState<number | null>(null);
   const regRef = useRef<ServiceWorkerRegistration | null>(null);
 
@@ -219,16 +227,39 @@ export default function CampoPage() {
       draft: { uid: newUid(), client_name: v.client_name, ...(v.client_id ? { client_id: v.client_id } : {}) }, ...(v.start && !zone ? { start: v.start } : {}), ...(zone ? { zone } : {}) };
     try { await fs.saveProject(fp);
       // l'area di intervento entra nel progetto di Argus; i confini tracciati dentro diventano suoi campi
-      if (zone) await fs.saveRec({ uid: newUid(), pid: fp.id, kind: "zone", data: { name: t("Area di intervento"), ring: zone, area_ha: +ringAreaHa(zone).toFixed(2), at: new Date().toISOString() }, photos: [], created: new Date().toISOString(), state: "pending" });
+      if (zone && !v.lands) await fs.saveRec({ uid: newUid(), pid: fp.id, kind: "zone", data: { name: t("Area di intervento"), ring: zone, area_ha: +ringAreaHa(zone).toFixed(2), at: new Date().toISOString() }, photos: [], created: new Date().toISOString(), state: "pending" });
+      const at = new Date().toISOString();
+      for (const l of v.lands ?? []) { const [ring, ...holes] = l.geo.coordinates.map((r) => r.slice(0, -1)); await fs.saveRec({ uid: newUid(), pid: fp.id, kind: l.tipo === "area" ? "zone" : "boundary", data: { name: l.nome, ring, ...(holes.length ? { holes } : {}), area_ha: +l.ha.toFixed(2), at }, photos: [], created: at, state: "pending" }); }
+      for (const s of v.spots ?? []) await fs.saveRec({ uid: newUid(), pid: fp.id, kind: "note", data: { lat: s.lat, lng: s.lng, title: s.nome || t("Punto"), note: s.nota, color: NOTE_COLORS.includes(s.colore ?? "") ? s.colore : NOTE_COLORS[4], at }, photos: [], created: at, state: "pending" });
       await fs.setMeta("lastClient", { name: v.client_name }); } catch { flash(t("Spazio sul telefono non disponibile: il progetto non è stato salvato")); return; }
     navigator.storage?.persist?.().catch(() => {});
     await reloadLocal();
-    setNewOpen(false);
+    setNewOpen(false); setPreset(null);
     if (!zone) { setAutoTrack(v.track ? fp.id : null); setOpenId(fp.id); } else window.scrollTo({ top: 0 });
     if (!navigator.onLine) return;
     requestSync();
-    if (fp.start || zone) { try { await saveTiles(fp, true); } catch { /* la mappa si può scaricare dopo */ } finally { setDl(null); reloadLocal(); } }
+    if ((fp.start || zone) && (planTiles(fp, 18, true)?.count ?? 0) <= MAX_TILES) { try { await saveTiles(fp, true); } catch { /* la mappa si può scaricare dopo */ } finally { setDl(null); reloadLocal(); } }
   }
+
+  // ---- importazione da Argus Origin o da un file, esportazione verso Total, Origin e file
+  const openOrigin = useCallback((x: Exchange | null = null) => { setExportId(null); setEvaluate(x); setOriginSeen(true); setOriginOn(true); }, []);
+  const closeOrigin = useCallback(() => setOriginOn(false), []);
+  const takeLot = useCallback((l: OriginLot) => {
+    setOriginOn(false); setOpenId(null);
+    setPreset({ name: `Origin · ${l.nome}`, lands: [{ nome: l.nome, geo: l.geo, ha: l.ha, tipo: "area" }], spots: l.punti ?? [] });
+  }, []);
+  async function importFile(f?: File) {
+    if (!f) return;
+    try {
+      const x = await readExchange(f);
+      if (!x.lands.length && !x.spots.length) { flash(t("Nessun terreno o punto valido nel file (GeoJSON, KML, KMZ).")); return; }
+      // un lotto di Origin è l'area che conterrà i confini tracciati sul posto; gli altri poligoni sono già campi
+      setPreset({ name: x.nome, lands: x.lands.map((l, i) => ({ ...l, nome: l.nome || `${t("Campo")} ${i + 1}`, tipo: l.tipo ?? (x.from === "origin" ? "area" : "campo") })), spots: x.spots });
+    } catch { flash(t("Nessun terreno o punto valido nel file (GeoJSON, KML, KMZ).")); }
+  }
+  const recsOf = useCallback((p: FieldProject) => recs.filter((r) => r.pid === p.id || (p.was != null && r.pid === p.was)), [recs]);
+  const originSources = useCallback(async () => local.map((p) => ({ id: p.id, name: p.name, sub: p.client })), [local]);
+  const originLoad = useCallback(async (id: number): Promise<Exchange> => { const p = local.find((x) => x.id === id); return p ? exchangeOf(p, recsOf(p), t) : { nome: "", lands: [], spots: [] }; }, [local, recsOf, t]);
 
   // mappa di un'area a scelta per un progetto già sul telefono
   async function pickMap(p: FieldProject, ring: number[][]) {
@@ -262,9 +293,15 @@ export default function CampoPage() {
     </button>
   );
 
-  if (open) return <ProjectMap key={open.was ?? open.id} p={open} autoTrack={autoTrack != null && autoTrack === (open.was ?? open.id)} recs={recs.filter((r) => r.pid === open.id || r.pid === open.was)} online={online} syncPill={syncPill}
+  const exp = exportId == null ? null : local.find((p) => p.id === exportId || p.was === exportId) ?? null;
+  const overlays = (<>
+    {exp && <ExportSheet t={t} fmt={fmt} online={online} x={exchangeOf(exp, recsOf(exp), t)} pend={recsOf(exp).filter((r) => r.state !== "sent").length + (exp.draft ? 1 : 0)} syncing={syncing}
+      onClose={() => setExportId(null)} onSync={requestSync} onOrigin={openOrigin} flash={flash} />}
+    {originSeen && <OriginPage host="campo" open={originOn} onClose={closeOrigin} onLot={takeLot} sources={originSources} load={originLoad} evaluate={evaluate} />}
+  </>);
+  if (open) return <>{overlays}<ProjectMap key={open.was ?? open.id} p={open} autoTrack={autoTrack != null && autoTrack === (open.was ?? open.id)} recs={recs.filter((r) => r.pid === open.id || r.pid === open.was)} online={online} syncPill={syncPill}
     onBack={() => { setOpenId(null); setAutoTrack(null); reloadLocal(); }} onSaved={async () => { await reloadLocal(); if (navigator.onLine) requestSync(); }} reload={reloadLocal}
-    onRefresh={() => refreshProject(open.id, false)} flash={flash} msg={msg} />;
+    onRefresh={() => refreshProject(open.id, false)} onExport={() => setExportId(open.id)} flash={flash} msg={msg} /></>;
 
   const others = (remote ?? []).filter((p) => !local.some((l) => l.id === p.id));
   return (
@@ -321,6 +358,19 @@ export default function CampoPage() {
             <span className="min-w-0"><span className="block font-brand text-[16px] font-bold">{t("Nuovo progetto")}</span><span className="block text-[12px] text-white/90">{online ? t("Scegli l'area, scarica la mappa e vai in campo anche senza rete") : t("Parti da dove sei, anche senza rete")}</span></span>
           </button>
         )}
+        {authed && (
+          <div className="!mt-3 grid grid-cols-2 gap-3">
+            <button type="button" data-import-origin disabled={!online} onClick={() => openOrigin()} className="flex flex-col gap-2 rounded-2xl bg-white p-3.5 text-left shadow-widget active:opacity-90 disabled:opacity-55">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="10.5" cy="10.5" r="7" /><path d="m20.5 20.5-5-5M7.5 11.5c1-1 2-1 3 0s2 1 3 0" /></svg></span>
+              <span><span className="block font-brand text-[14px] font-bold leading-tight">{t("Importa da Argus Origin")}</span><span className="mt-0.5 block text-[11.5px] text-sage-dark">{online ? t("Cerca un terreno e portalo in campo") : t("Serve la rete")}</span></span>
+            </button>
+            <button type="button" data-import-file onClick={() => fileIn.current?.click()} className="flex flex-col gap-2 rounded-2xl bg-white p-3.5 text-left shadow-widget active:opacity-90">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16" /></svg></span>
+              <span><span className="block font-brand text-[14px] font-bold leading-tight">{t("Importa un file")}</span><span className="mt-0.5 block text-[11.5px] text-sage-dark">GeoJSON, KML, KMZ</span></span>
+            </button>
+            <input ref={fileIn} data-import-input type="file" className="hidden" onChange={(e) => { importFile(e.target.files?.[0] ?? undefined); e.target.value = ""; }} />
+          </div>
+        )}
 
         <section>
           <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-sage-dark">{t("Sul telefono")}</h2>
@@ -350,6 +400,7 @@ export default function CampoPage() {
                     <button type="button" className="flex-1 py-2.5 text-nabu-accent" onClick={() => setOpenId(p.id)}>{t("Apri")}</button>
                     <button type="button" className="flex-1 border-l border-panel py-2.5 text-nabu-accent disabled:text-sage-light" disabled={!online || !!dl || p.id < 0}
                       onClick={() => download({ id: p.id, name: p.name, crop: p.crop, client_id: null, created_at: "", settings: p.settings, client: p.client }, p.tiles?.labels ?? true)}>{t("Aggiorna")}</button>
+                    <button type="button" data-export={p.id} className="flex-1 border-l border-panel py-2.5 text-nabu-accent" onClick={() => setExportId(p.id)}>{t("Esporta")}</button>
                     <button type="button" className="flex-1 border-l border-panel py-2.5 text-rust" onClick={() => removeLocal(p)}>{t("Togli")}</button>
                   </div>
                   {!p.tiles && online && !dl && <button type="button" data-map-pick className="w-full border-t border-panel py-2.5 text-[13px] font-semibold text-nabu-accent" onClick={() => setMapFor(p)}>{t("Scegli l'area e scarica la mappa")}</button>}
@@ -372,7 +423,7 @@ export default function CampoPage() {
                         <div className="flex items-center gap-3 p-3">
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-[14px] font-semibold">{p.name}</div>
-                            <div className="truncate text-[12px] text-sage-dark">{[p.client, p.crop].filter(Boolean).join(" · ") || "—"}</div>
+                            <div className="truncate text-[12px] text-sage-dark">{[p.client, p.crop].filter(Boolean).join(" · ") || "—"}{p.settings?.origin ? <span data-from-origin className="ml-1.5 rounded-full bg-[#dcfce7] px-2 py-0.5 text-[10.5px] font-semibold text-[#166534]">{t("da Argus Origin")}</span> : null}</div>
                           </div>
                           <button type="button" data-download={p.id} className="btn-primary shrink-0 !px-3 !py-2 text-[13px]" disabled={!!dl} onClick={() => download(p)}>{t("Scarica")}</button>
                         </div>
@@ -391,6 +442,8 @@ export default function CampoPage() {
       </div>
       {mapFor && <CampoAreaPicker t={t} fmt={fmt} sat={SAT} labels={LABELS} title={mapFor.name} action={t("Scarica la mappa")} start={centerOf(mapFor)} onClose={() => setMapFor(null)} onPick={(r) => pickMap(mapFor, r)} />}
       {newOpen && <NewProjectSheet t={t} fmt={fmt} lang={lang} online={online} onClose={() => setNewOpen(false)} onCreate={createHere} />}
+      {preset && <NewProjectSheet key={preset.name + preset.lands.length} t={t} fmt={fmt} lang={lang} online={online} preset={preset} onClose={() => setPreset(null)} onCreate={createHere} />}
+      {overlays}
       {msg && <Toast msg={msg} />}
     </main>
   );
@@ -412,9 +465,10 @@ function Toast({ msg }: { msg: string }) {
 // ====================================================================== progetto nuovo
 
 const centerOf = (p: FieldProject) => { const b = projectBbox(p, 0); return b ? { lat: (b[1] + b[3]) / 2, lng: (b[0] + b[2]) / 2, z: 14 } : undefined; };
-type NewProject = { zone?: number[][]; name: string; client_id?: number; client_name: string; start?: { lat: number; lng: number }; track: boolean };
-function NewProjectSheet({ t, fmt, lang, online, onClose, onCreate }: { t: (k: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; lang: string; online: boolean; onClose: () => void; onCreate: (v: NewProject) => Promise<void> }) {
-  const [name, setName] = useState(() => t("Rilievo del {d}", { d: new Date().toLocaleDateString(lang, { day: "2-digit", month: "2-digit", year: "numeric" }) }));
+type Preset = { name: string; lands: Land[]; spots: Spot[] };
+type NewProject = { lands?: Land[]; spots?: Spot[]; zone?: number[][]; name: string; client_id?: number; client_name: string; start?: { lat: number; lng: number }; track: boolean };
+function NewProjectSheet({ t, fmt, lang, online, preset, onClose, onCreate }: { preset?: Preset; t: (k: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; lang: string; online: boolean; onClose: () => void; onCreate: (v: NewProject) => Promise<void> }) {
+  const [name, setName] = useState(() => preset?.name.slice(0, 200) || t("Rilievo del {d}", { d: new Date().toLocaleDateString(lang, { day: "2-digit", month: "2-digit", year: "numeric" }) }));
   const [clients, setClients] = useState<{ id: number; name: string }[]>([]);
   const [cid, setCid] = useState("new"), [cname, setCname] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const [fix, setFix] = useState<Fix | null>(null), [gps, setGps] = useState("");
@@ -429,13 +483,18 @@ function NewProjectSheet({ t, fmt, lang, online, onClose, onCreate }: { t: (k: s
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k);
     let id = 0;
-    if ("geolocation" in navigator) id = navigator.geolocation.watchPosition((pos) => { setFix({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, at: pos.timestamp }); setGps(""); },
+    if (preset) setGps("");
+    else if ("geolocation" in navigator) id = navigator.geolocation.watchPosition((pos) => { setFix({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, at: pos.timestamp }); setGps(""); },
       (e) => setGps(e.code === 1 ? t("Permesso di posizione negato: attivalo nelle impostazioni del telefono") : t("Segnale GPS assente")), { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     else setGps(t("GPS non disponibile su questo dispositivo"));
     return () => { window.removeEventListener("keydown", k); if (id) navigator.geolocation.clearWatch(id); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [pick, setPick] = useState(false);
+  // importazione: con tanti terreni (un elenco di lotti) si parte dal primo, gli altri si aggiungono toccandoli
+  const [on, setOn] = useState<boolean[]>(() => (preset?.lands ?? []).map((_, i) => preset!.lands.length <= 5 || i === 0));
+  const chosen = (preset?.lands ?? []).filter((_, i) => on[i]), box = preset && (chosen.length || preset.spots.length) ? boxRing(chosen.map((l) => l.geo.coordinates[0]), preset.spots) : null;
+  const plan = box ? planTiles({ areas: [], settings: {}, zone: box }, 18, true) : null, big = (plan?.count ?? 0) > MAX_TILES;
   async function go(track: boolean, zone?: number[][] | "pick") {
     const c = clients.find((x) => String(x.id) === cid), cn = c?.name ?? (cid === "new" ? cname.trim() : "");
     if (!name.trim()) { setErr(t("Scrivi il nome del progetto")); return; }
@@ -443,7 +502,7 @@ function NewProjectSheet({ t, fmt, lang, online, onClose, onCreate }: { t: (k: s
     setErr("");
     if (zone === "pick") { setPick(true); return; }
     setBusy(true);
-    try { await onCreate({ ...(zone ? { zone } : {}), name: name.trim().slice(0, 200), client_id: c?.id, client_name: cn.slice(0, 200), ...(fix ? { start: { lat: fix.lat, lng: fix.lng } } : {}), track }); } finally { setBusy(false); }
+    try { await onCreate({ ...(zone ? { zone } : {}), ...(preset ? { lands: chosen, spots: preset.spots } : {}), name: name.trim().slice(0, 200), client_id: c?.id, client_name: cn.slice(0, 200), ...(fix ? { start: { lat: fix.lat, lng: fix.lng } } : {}), track }); } finally { setBusy(false); }
   }
   if (pick) return <CampoAreaPicker t={t} fmt={fmt} sat={SAT} labels={LABELS} title={t("Area di intervento")} action={t("Crea il progetto e scarica la mappa")} start={fix ? { lat: fix.lat, lng: fix.lng } : undefined} onClose={() => setPick(false)} onPick={(r) => go(false, r)} />;
   return (
@@ -459,6 +518,20 @@ function NewProjectSheet({ t, fmt, lang, online, onClose, onCreate }: { t: (k: s
             <option value="new">＋ {t("Nuovo cliente")}</option>
           </select>)}
         {cid === "new" && <input data-new-client-name value={cname} maxLength={200} onChange={(e) => setCname(e.target.value)} placeholder={t("Nome del cliente")} className={`campo-in ${clients.length ? "mt-2" : ""}`} />}
+        {preset && <div data-preset>
+          {preset.lands.length > 0 && <>
+            <div className="mt-4 flex items-center justify-between"><span className="campo-lb !mb-0">{t("Terreni da importare")}</span>
+              {preset.lands.length > 1 && <button type="button" data-preset-all className="text-[12px] font-semibold text-nabu-accent" onClick={() => setOn((o) => o.map(() => !o.every(Boolean)))}>{on.every(Boolean) ? t("Nessuno") : t("Tutti")}</button>}</div>
+            <div className="mt-1.5 max-h-[30vh] overflow-y-auto rounded-xl border border-nabu-edge bg-white">
+              {preset.lands.map((l, i) => <label key={i} data-preset-land className="flex items-center gap-3 border-b border-panel px-3 py-2.5 last:border-0"><input type="checkbox" className="h-5 w-5 accent-[#3f8e4e]" checked={on[i]} onChange={(e) => setOn((o) => o.map((v, j) => (j === i ? e.target.checked : v)))} /><span className="min-w-0 flex-1 truncate text-[14px] font-medium">{l.nome}</span><span className="text-[13px] text-sage-dark">{fmt(l.ha >= 100 ? Math.round(l.ha) : +l.ha.toFixed(1))} ha</span></label>)}
+            </div></>}
+          {preset.spots.length > 0 && <p data-preset-spots className="mt-2 text-justify text-[12px] text-sage-dark">{t("Punti da controllare sul posto: {n}", { n: preset.spots.length <= 6 ? preset.spots.map((s) => s.nome || t("Punto")).join(", ") : fmt(preset.spots.length) })}</p>}
+          {big && <p data-preset-big className="mt-2 text-justify text-[12px] font-semibold text-rust">{t("Terreni troppo lontani fra loro per scaricare una mappa sola: scegline meno, oppure crea il progetto e scarica la mappa dopo.")}</p>}
+          {!online && <p className="mt-2 text-justify text-[12px] text-sage-dark">{t("Senza rete il progetto nasce sul telefono e arriva in Argus quando torna il segnale. La mappa satellitare qui può mancare, ma GPS, punti, foto e confini funzionano.")}</p>}
+          {err && <div data-new-err className="mt-2 text-[13px] font-semibold text-rust">{err}</div>}
+          <button type="button" data-preset-ok disabled={busy || !box} className="btn-primary mt-4 w-full !py-3 text-[15px]" onClick={() => go(false, box!)}>{online && !big ? t("Crea il progetto e scarica la mappa") : t("Crea il progetto")}</button>
+        </div>}
+        {!preset && <>
         {online && <>
           <button type="button" data-new-area disabled={busy} className="btn-primary mt-4 w-full !py-3 text-[15px]" onClick={() => go(false, "pick")}>{t("Scegli l'area e scarica la mappa")}</button>
           <p className="mt-1.5 text-justify text-[12px] text-sage-dark">{t("Poi in campo tracci confini, punti e campioni anche senza connessione.")}</p>
@@ -470,6 +543,45 @@ function NewProjectSheet({ t, fmt, lang, online, onClose, onCreate }: { t: (k: s
         {err && <div data-new-err className="mt-2 text-[13px] font-semibold text-rust">{err}</div>}
         <button type="button" data-new-track disabled={busy} className={online ? "btn-ghost mt-2 w-full !py-2.5 text-[14px]" : "btn-primary mt-4 w-full !py-3 text-[15px]"} onClick={() => go(true)}>{t("Crea e traccia il confine")}</button>
         <button type="button" data-new-map disabled={busy} className="btn-ghost mt-2 w-full !py-3 text-[14px]" onClick={() => go(false)}>{t("Crea e apri la mappa")}</button>
+        </>}
+      </SheetBox>
+    </div>
+  );
+}
+
+// ====================================================================== esportazione
+
+function ExportSheet({ t, fmt, online, x, pend, syncing, onClose, onSync, onOrigin, flash }: {
+  t: (k: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; online: boolean; x: Exchange; pend: number; syncing: boolean;
+  onClose: () => void; onSync: () => void; onOrigin: (x: Exchange) => void; flash: (m: string) => void;
+}) {
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, [onClose]);
+  const lands = toEvaluate(x), empty = !x.lands.length && !x.spots.length;
+  const file = async (kml: boolean) => { try { if (await deliver(x.nome, kml ? toKML(x) : toGeoJSON(x), kml ? "application/vnd.google-earth.kml+xml" : "application/geo+json")) { flash(t("File pronto")); onClose(); } } catch { flash(t("File non creato: riprova")); } };
+  const box = "rounded-2xl bg-white p-3.5 shadow-widget", h = "font-brand text-[15px] font-bold", p = "mt-1 text-justify text-[12.5px] text-sage-dark";
+  return (
+    <div data-export-sheet className="fixed inset-0 z-[1100] bg-nabu-green/50 font-sans text-nabu-green" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <SheetBox title={t("Esporta")} onClose={onClose}>
+        <div className="space-y-3">
+          <div className={box}>
+            <div className={h}>Argus Total</div>
+            <p data-export-total className={p}>{pend ? t("{n} da inviare", { n: fmt(pend) }) + ". " : t("Tutto inviato") + ". "}{t("I rilievi arrivano da soli nel progetto di Argus Total appena c'è rete.")}</p>
+            {pend > 0 && <button type="button" data-export-sync disabled={!online || syncing} className="btn-primary mt-2.5 w-full !py-2.5 text-[14px]" onClick={onSync}>{!online ? t("Serve la rete") : syncing ? t("Invio in corso…") : t("Invia ora")}</button>}
+          </div>
+          <div className={box}>
+            <div className={h}>Argus Origin</div>
+            <p className={p}>{lands.length ? t("Pendenza, acqua vicina, impluvi e siti per invasi sui terreni rilevati.") : t("Nessun terreno da valutare: serve almeno un confine.")}</p>
+            <button type="button" data-export-origin disabled={!online || !lands.length} className="btn-primary mt-2.5 w-full !py-2.5 text-[14px]" onClick={() => onOrigin(x)}>{online ? t("Valuta in Argus Origin") : t("Serve la rete")}</button>
+          </div>
+          <div className={box}>
+            <div className={h}>{t("File")}</div>
+            <p className={p}>{empty ? t("Niente da esportare: traccia un confine o segna un punto.") : t("Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.")}</p>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <button type="button" data-export-file="geojson" disabled={empty} className="btn-ghost !py-2.5 text-[14px]" onClick={() => file(false)}>GeoJSON</button>
+              <button type="button" data-export-file="kml" disabled={empty} className="btn-ghost !py-2.5 text-[14px]" onClick={() => file(true)}>KML · Google Earth</button>
+            </div>
+          </div>
+        </div>
       </SheetBox>
     </div>
   );
@@ -477,7 +589,8 @@ function NewProjectSheet({ t, fmt, lang, online, onClose, onCreate }: { t: (k: s
 
 // ====================================================================== mappa del progetto
 
-function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, reload, onRefresh, flash, msg }: {
+function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, reload, onRefresh, onExport, flash, msg }: {
+  onExport: () => void;
   p: FieldProject; autoTrack: boolean; recs: FieldRec[]; online: boolean; syncPill: React.ReactNode; onBack: () => void; onSaved: () => Promise<void>;
   reload: () => Promise<void>; onRefresh: () => void; flash: (m: string) => void; msg: string;
 }) {
@@ -593,10 +706,10 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
           .bindPopup(`<b>${esc(String(r.data.title || (r.kind === "sample" ? `${t("Campione")} ${r.data.sample_id ?? ""}` : t("Punto"))))}</b><div style="font-size:11px;color:#5b6b60">${esc(pend ? t("Sul telefono, da inviare") : t("Inviato"))}</div>`).addTo(g);
       } else if (r.kind === "zone") {
         const ring = (r.data.ring as number[][] | undefined) ?? [];
-        if (pend && ring.length >= 3) L.polygon(ring.map((c) => [c[1], c[0]] as [number, number]), { color: "#e8973d", weight: 2, fillOpacity: 0.05, dashArray: "6,5" }).addTo(g);
+        if (pend && ring.length >= 3) L.polygon([ring, ...((r.data.holes as number[][][] | undefined) ?? [])].map((q) => q.map((c) => [c[1], c[0]] as [number, number])), { color: "#e8973d", weight: 2, fillOpacity: 0.05, dashArray: "6,5" }).addTo(g);
       } else if (r.kind === "boundary") {
         const ring = (r.data.ring as number[][] | undefined) ?? [];
-        if (ring.length >= 3) L.polygon(ring.map((c) => [c[1], c[0]] as [number, number]), { color: pend ? "#f0b429" : "#46d98a", weight: 2.5, dashArray: pend ? "6,4" : undefined, fillOpacity: 0.1 })
+        if (ring.length >= 3) L.polygon([ring, ...((r.data.holes as number[][][] | undefined) ?? [])].map((q) => q.map((c) => [c[1], c[0]] as [number, number])), { color: pend ? "#f0b429" : "#46d98a", weight: 2.5, dashArray: pend ? "6,4" : undefined, fillOpacity: 0.1 })
           .bindTooltip(String(r.data.name || t("Confine")), { direction: "center", className: "campo-lbl" }).addTo(g);
       }
     }
@@ -741,6 +854,9 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
       <div className="absolute right-3 z-[600] flex flex-col gap-2" style={{ bottom: "calc(104px + env(safe-area-inset-bottom))" }}>
         <button type="button" data-locate-me onClick={locate} className={`grid h-12 w-12 place-items-center rounded-full shadow-pill ${follow ? "bg-[#2563eb] text-white" : "bg-white text-nabu-green"}`} aria-label={t("La mia posizione")}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
+        </button>
+        <button type="button" data-open-export onClick={onExport} className="grid h-12 w-12 place-items-center rounded-full bg-white text-nabu-green shadow-pill" aria-label={t("Esporta")}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
         </button>
         <button type="button" data-open-list onClick={() => setSheet("list")} className="relative grid h-12 w-12 place-items-center rounded-full bg-white text-nabu-green shadow-pill" aria-label={t("Rilievi")}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>

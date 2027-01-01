@@ -105,3 +105,18 @@ def test_intervention_area_holds_the_traced_fields():
     a = {x["name"]: x for x in c.get(f"/api/projects/{pid}/areas", headers=h).json()}
     assert a["Area"]["parent_area_id"] is None and a["Dentro"]["parent_area_id"] == a["Area"]["id"] and a["Dentro"]["kind"] == "field-child"
     assert a["Fuori"]["parent_area_id"] is None
+
+
+def test_origin_lot_with_hole_holds_the_traced_fields():
+    h = _login()
+    pid = c.post("/api/field/projects", json={"uid": uuid.uuid4().hex, "name": "O", "client_name": "C"}, headers=h).json()["id"]
+    sq = lambda x, y, d: [[x, y], [x + d, y], [x + d, y + d], [x, y + d]]
+    rec = lambda k, n, ring, **kw: {"uid": uuid.uuid4().hex, "kind": k, "data": {"name": n, "ring": ring, **kw}}
+    post = lambda *r: c.post(f"/api/projects/{pid}/field/records", json={"records": list(r)}, headers=h).json()["results"]
+    full, cut = post(rec("boundary", "Pieno", sq(3, 9, .02)), rec("boundary", "Isola", sq(3, 9, .02), holes=[sq(3.005, 9.005, .01), "x"]))
+    assert abs(cut["area_ha"] / full["area_ha"] - .75) < .01
+    # lotto portato da Argus Origin dentro Total: il confine tracciato dal telefono ne diventa un campo
+    c.patch(f"/api/projects/{pid}", json={"settings": {"origin": {"areas": [full["area_id"]]}}}, headers=h)
+    post(rec("boundary", "Dentro", sq(3.002, 9.002, .004)))
+    a = {x["name"]: x for x in c.get(f"/api/projects/{pid}/areas", headers=h).json()}
+    assert a["Dentro"]["parent_area_id"] == full["area_id"] and len(a["Isola"]["geojson"]["coordinates"]) == 2

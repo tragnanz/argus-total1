@@ -240,11 +240,15 @@ def _inside(x: float, y: float, ring: list) -> bool:
     return c
 
 
-def _zone_of(db: Session, project_id: int, ring: list[list[float]], ha: float) -> int | None:
-    """Area di intervento scelta dal telefono che contiene il confine (almeno 3 vertici su 4): il campo ne diventa figlio."""
-    for z in db.scalars(select(FieldRecord).where(FieldRecord.project_id == project_id, FieldRecord.kind == "zone").order_by(FieldRecord.id.desc())):
-        a = db.get(Area, json.loads(z.result or "{}").get("area_id") or 0)
-        if not a or a.project_id != project_id or (a.area_ha or 0) < ha:
+def _zone_of(db: Session, p: Project, ring: list[list[float]], ha: float) -> int | None:
+    """Area di intervento scelta dal telefono, o lotto arrivato da Argus Origin, che contiene il confine (almeno
+    3 vertici su 4): il campo ne diventa figlio."""
+    ids = [json.loads(z.result or "{}").get("area_id") for z in db.scalars(select(FieldRecord).where(FieldRecord.project_id == p.id, FieldRecord.kind == "zone").order_by(FieldRecord.id.desc()))]
+    o = _settings(p).get("origin")
+    ids += [x for x in (o.get("areas") or []) if isinstance(x, int)] if isinstance(o, dict) else []
+    for i in ids:
+        a = db.get(Area, i or 0)
+        if not a or a.project_id != p.id or (a.area_ha or 0) < ha:
             continue
         out = json.loads(a.geojson)["coordinates"][0]
         if sum(_inside(p[0], p[1], out) for p in ring) >= 0.75 * len(ring):
@@ -252,23 +256,29 @@ def _zone_of(db: Session, project_id: int, ring: list[list[float]], ha: float) -
     return None
 
 
-def _apply_boundary(db: Session, project_id: int, r: RecIn) -> dict:
-    d = r.data
+def _ring(v) -> list[list[float]]:
     ring = []
-    for p in d.get("ring") or []:
+    for p in v if isinstance(v, list) else []:
         if isinstance(p, (list, tuple)) and len(p) >= 2:
             lon, lat = _num(p[0], -180, 180), _num(p[1], -90, 90)
             if lon is not None and lat is not None:
                 ring.append([lon, lat])
     if len(ring) > 1 and ring[0] == ring[-1]:
         ring = ring[:-1]
+    return ring[:5000]
+
+
+def _apply_boundary(db: Session, p: Project, r: RecIn) -> dict:
+    d = r.data
+    ring = _ring(d.get("ring"))
     if len(ring) < 3:
         raise ValueError("confine con meno di 3 punti")
-    ring = ring[:5000]
-    ha = round(ring_area_ha(ring), 4)
-    par = _zone_of(db, project_id, ring, ha) if r.kind == "boundary" else None
-    a = Area(project_id=project_id, parent_area_id=par, name=_txt(d.get("name"), 200) or ("Campo rilevato" if r.kind == "boundary" else "Area di intervento"),
-             geojson=json.dumps({"type": "Polygon", "coordinates": [ring + [ring[0]]]}), area_ha=ha, kind="field-child" if par else "field")
+    hs = d.get("holes")
+    holes = [h for h in (_ring(x) for x in (hs if isinstance(hs, list) else [])[:200]) if len(h) >= 3]   # isole di un lotto importato
+    ha = round(max(0.0, ring_area_ha(ring) - sum(ring_area_ha(h) for h in holes)), 4)
+    par = _zone_of(db, p, ring, ha) if r.kind == "boundary" else None
+    a = Area(project_id=p.id, parent_area_id=par, name=_txt(d.get("name"), 200) or ("Campo rilevato" if r.kind == "boundary" else "Area di intervento"),
+             geojson=json.dumps({"type": "Polygon", "coordinates": [x + [x[0]] for x in (ring, *holes)]}), area_ha=ha, kind="field-child" if par else "field")
     db.add(a); db.flush()
     return {"area_id": a.id, "area_ha": ha}
 
@@ -292,7 +302,7 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
             elif r.kind == "sample":
                 res = _apply_sample(s, r, user); changed = True
             elif r.kind in ("boundary", "zone"):
-                res = _apply_boundary(db, project_id, r)
+                res = _apply_boundary(db, p, r)
             else:
                 raise ValueError("tipo di rilievo sconosciuto")
         except ValueError as e:

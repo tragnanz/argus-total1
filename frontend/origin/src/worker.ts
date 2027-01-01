@@ -187,6 +187,7 @@ async function cerca(b: Limiti, p: any) {
   const score = new Float32Array(N), alz = new Float32Array(N).fill(NaN), m = new Uint8Array(N)
   const c0 = cellaDi(g, b.north, b.west), c1 = cellaDi(g, b.south, b.east)
   const rA = Math.max(0, Math.round(c0.fy)), rB = Math.min(ny - 1, Math.round(c1.fy)), cA = Math.max(0, Math.round(c0.fx)), cB = Math.min(nx - 1, Math.round(c1.fx))
+  const mot = new Uint8Array(N)   // criterio che scarta la cella: 1 pendenza, 2 uso, 3 acqua lontana, 4 dislivello, 5 impluvi
   const perso = { pend: 0, uso: 0, acqua: 0, alz: 0, impl: 0, tot: 0 }
   const lgMin = Math.log(Math.max(0.1, minC)), lgMax = Math.log(Math.max(minC * 10, 1))
   for (let r = rA; r <= rB; r++) for (let c = cA; c <= cB; c++) {
@@ -199,11 +200,11 @@ async function cerca(b: Limiti, p: any) {
     const sA = l === l ? 0.6 * clip(1 - da / (p.distAcqua * 1000)) + 0.4 * (l < 2 && da < 3000 ? 0.2 : clip((p.alzMax - l) / Math.max(1, p.alzMax - 5))) : 0   // sotto 2 m sull'acqua: rischio di allagamento
     const sI = di < 1e8 ? clip(1 - di / (p.distImpluvi * 1000)) * (0.5 + 0.5 * clip((Math.log(acc[dI.idx[k]] * km2) - lgMin) / (lgMax - lgMin))) : 0
     let q = (wP * sP + wA * sA + wI * sI) / wS
-    if (s > pMax) { perso.pend++; q = Math.min(q, 0.35) }
-    else if (!usa(k)) { perso.uso++; q = 0.05 }
-    else if (p.acqua === 'si' && !(da <= p.distAcqua * 1000)) { perso.acqua++; q = Math.min(q, 0.35) }
-    else if (p.acqua !== 'no' && ((p.acqua === 'si' && l > p.alzMax) || (p.francoFiume > 0 && l < p.francoFiume && da < 3000) || da < p.rispetto)) { perso.alz++; q = Math.min(q, 0.35) }
-    else if (p.impluvi === 'si' && !(di <= p.distImpluvi * 1000)) { perso.impl++; q = Math.min(q, 0.35) }
+    if (s > pMax) { perso.pend++; mot[k] = 1; q = Math.min(q, 0.35) }
+    else if (!usa(k)) { perso.uso++; mot[k] = 2; q = 0.05 }
+    else if (p.acqua === 'si' && !(da <= p.distAcqua * 1000)) { perso.acqua++; mot[k] = 3; q = Math.min(q, 0.35) }
+    else if (p.acqua !== 'no' && ((p.acqua === 'si' && l > p.alzMax) || (p.francoFiume > 0 && l < p.francoFiume && da < 3000) || da < p.rispetto)) { perso.alz++; mot[k] = 4; q = Math.min(q, 0.35) }
+    else if (p.impluvi === 'si' && !(di <= p.distImpluvi * 1000)) { perso.impl++; mot[k] = 5; q = Math.min(q, 0.35) }
     else if (q * 100 >= p.idoneita) m[k] = 1
     score[k] = q * 100
   }
@@ -220,8 +221,10 @@ async function cerca(b: Limiti, p: any) {
   const dil = C.edt(nuc, nx, ny).d, op = new Uint8Array(N)
   for (let k = 0; k < N; k++) if (m[k] && dil[k] <= rad) op[k] = 1
   const { comp } = C.etichette(op, nx, ny)
-  const lotti: number[][] = []
-  for (const cs of comp) {
+  const lotti: number[][] = [], dati: any[] = []
+  // terreni gia' rilevati (Argus Campo, Total o un file): si valutano cosi' come sono, anche fuori dai criteri
+  if (p.campi) for (const f of p.campi) { const cs = celleDi(g, f.geo).filter((k) => g.z[k] === g.z[k]); if (cs.length) { lotti.push(cs); dati.push(f) } }
+  else for (const cs of comp) {
     if (cs.length * ha < p.areaMin) continue
     if (p.areaMax > p.areaMin && cs.length * ha > p.areaMax * 1.15) for (const q of dividi(cs, nx, ny, Math.ceil(cs.length * ha / p.areaMax))) { if (q.length * ha >= p.areaMin) lotti.push(q) }
     else lotti.push(cs)
@@ -255,7 +258,7 @@ async function cerca(b: Limiti, p: any) {
       fiume = { nome, cls, stag: st, dist: Math.round(dm < 1.5 ? 0 : dm * cell), lat: la, lon: lo, glat: la2, glon: lo2, alzMed: lf.length ? lf[lf.length >> 1] : null, alzMax: lf.length ? lf[Math.floor(lf.length * 0.95)] : null, basso: lf.length ? lf.filter((v) => v < 2).length / n * 100 : 0 }
     }
     const I = imp[i], [ila, ilo] = I.k >= 0 ? latlngDi(g, I.k % nx, (I.k / nx) | 0) : [0, 0]
-    const area = n * ha, sup = clip(Math.log(area / p.areaMin) / Math.log(Math.max(2, p.areaMax / p.areaMin))), comp2 = clip(piv.ha / area / 0.7)
+    const F = dati[i], area = F ? F.ha : n * ha, sup = clip(Math.log(area / p.areaMin) / Math.log(Math.max(2, p.areaMax / p.areaMin))), comp2 = clip(piv.ha / area / 0.7)
     const wF = p.pesoForma, tot = wS + wF
     // il centro indicato e' la cella piu' interna, non il baricentro (che puo' cadere fuori)
     const [cla, clo] = latlngDi(g, piv.ck % nx, (piv.ck / nx) | 0)
@@ -264,12 +267,13 @@ async function cerca(b: Limiti, p: any) {
       uso: Object.fromEntries(Object.entries(u).map(([a, v]) => [a, v / n * 100])), fiume,
       impluvio: I.k >= 0 ? { km2: I.a * km2, dist: Math.round(I.d < 1.5 ? 0 : I.d * cell), lat: ila, lon: ilo, tronco: !!B.tronco[I.k] } : null,
       pivot: piv.c.map(([x, y]) => llv(g, x, y)), pivotHa: piv.ha, lat: cla, lon: clo,
-      geo: { type: 'Polygon', coordinates: C.contorni(cs, nx, 0.9, Math.max(4, 10 / ha)).map((r) => r.map(([x, y]) => llv(g, x, y))) },
+      ...(F ? { nome: F.nome, fuori: [1, 2, 3, 4, 5].map((v) => cs.reduce((a, k) => a + (mot[k] === v ? 1 : 0), 0) / n * 100) } : {}),
+      geo: F ? F.geo : { type: 'Polygon', coordinates: C.contorni(cs, nx, 0.9, Math.max(4, 10 / ha)).map((r) => r.map(([x, y]) => llv(g, x, y))) },
     })
   })
   out.sort((a, c) => c.score - a.score)
   const trovati = out.length, haTot = out.reduce((a, x) => a + x.ha, 0)
-  out.length = Math.min(out.length, p.quanti)
+  out.length = Math.min(out.length, p.campi ? 300 : p.quanti)
   // --- tutti i corsi d'acqua entro la distanza massima, uno per nome: la scelta della fonte guarda poi le portate
   if (p.acqua !== 'no') for (const x of out) {
     const D = Math.ceil(p.distAcqua * 1000 / cell), cs: number[] = x.cs, vicini = new Map<string, any>()
@@ -306,9 +310,20 @@ async function cerca(b: Limiti, p: any) {
     uso: lc ? await immagine(g, (k) => { const q = dentro(k) && LC.find((x) => x[0] === lc[k]); return q ? [q[1], q[2], q[3], 190] : null }) : null,
   }
   post({
-    t: 'fine', lotti: out, trovati, haTot, linee, impluvi: ril, im, bounds: [[g.south, g.west], [g.north, g.east]], cell, ms: Math.round(performance.now() - t0), perso,
+    t: 'fine', campi: !!p.campi, lotti: out, trovati, haTot, linee, impluvi: ril, im, bounds: [[g.south, g.west], [g.north, g.east]], cell, ms: Math.round(performance.now() - t0), perso,
     zoomCarta: B.car.z, perse: B.car.perse, tasselli: B.car.tot, annoUso: B.us?.anno || null, buchi: Array.from({ length: 1 }, () => { let n = 0; for (let k = 0; k < N; k++) if (g.z[k] !== g.z[k]) n++; return n / N })[0],
   })
+}
+
+/** Celle della griglia dentro un poligono; un terreno piu' piccolo di una cella prende quella del suo centro. */
+function celleDi(g: Griglia, geo: any): number[] {
+  const P = geo.coordinates.map((r: number[][]) => r.map((q) => { const { fx, fy } = cellaDi(g, q[1], q[0]); return [fx + 0.5, fy + 0.5] })), xs = P[0].map((q: number[]) => q[0]), ys = P[0].map((q: number[]) => q[1])
+  const a = Math.max(0, Math.floor(Math.min(...xs))), b = Math.min(g.nx - 1, Math.ceil(Math.max(...xs))), c = Math.max(0, Math.floor(Math.min(...ys))), d = Math.min(g.ny - 1, Math.ceil(Math.max(...ys))), w = b - a + 1, h = d - c + 1
+  if (w < 1 || h < 1) return []
+  const cv = new OffscreenCanvas(w, h).getContext('2d')!; cv.beginPath(); for (const r of P) r.forEach((q: number[], i: number) => (i ? cv.lineTo(q[0] - a, q[1] - c) : cv.moveTo(q[0] - a, q[1] - c))); cv.fill('evenodd')
+  const m = cv.getImageData(0, 0, w, h).data, o: number[] = []; for (let k = 0; k < w * h; k++) if (m[k * 4 + 3] > 127) o.push((((k / w) | 0) + c) * g.nx + (k % w) + a)
+  if (!o.length) { const x = Math.floor(xs.reduce((s: number, v: number) => s + v, 0) / xs.length), y = Math.floor(ys.reduce((s: number, v: number) => s + v, 0) / ys.length); if (x >= 0 && y >= 0 && x < g.nx && y < g.ny) o.push(y * g.nx + x) }
+  return o
 }
 
 /** Divide un'area troppo grande in lotti compatti di superficie simile (Lloyd), poi tiene la parte connessa. */

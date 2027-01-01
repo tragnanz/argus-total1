@@ -4,6 +4,7 @@ import * as C from './calc'
 import { geoglows } from './geoglows'
 declare const WORKER_SRC: string
 const INTERNA = !document.getElementById('idx')   // pagina interna di Argus Total (iframe) o file unico
+const CAMPO = new URLSearchParams(location.search).get('host') === 'campo'   // aperta dal telefono, in Argus Campo
 const aTotal = (m: any) => window.parent.postMessage({ app: 'argus-origin', ...m }, location.origin)
 const $ = <T extends HTMLElement = any>(s: string, r: ParentNode = document) => r.querySelector(s) as T
 const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c])
@@ -46,7 +47,7 @@ let sfondo = 'sat'; basi.sat.addTo(map)
 const nomi = L.tileLayer(ES + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, pane: 'overlayPane', opacity: 0.9 }).addTo(map)
 L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map)
 map.createPane('strato').style.zIndex = '350'
-const gZona = L.layerGroup().addTo(map), gCorsi = L.layerGroup().addTo(map), gImp = L.layerGroup().addTo(map), gLotti = L.layerGroup().addTo(map), gPiv = L.layerGroup().addTo(map), gDighe = L.layerGroup().addTo(map)
+const gZona = L.layerGroup().addTo(map), gCorsi = L.layerGroup().addTo(map), gImp = L.layerGroup().addTo(map), gLotti = L.layerGroup().addTo(map), gPiv = L.layerGroup().addTo(map), gDighe = L.layerGroup().addTo(map), gPunti = L.layerGroup().addTo(map)
 let ovl: L.ImageOverlay | null = null; const url: any = {}
 
 // ---------- disegno della zona
@@ -83,6 +84,22 @@ async function vaiA(q: string) {
   } catch { avviso(t('Connessione assente o servizio dati non raggiungibile. Riprova.')) }
 }
 
+// ---------- terreni rilevati in campo, di un progetto o di un file: si valutano con gli stessi criteri
+let punti: any[] = []
+function importa(m: any) {
+  const C0 = (m.campi || []).filter((f: any) => f?.geo?.coordinates?.[0]?.length > 3).slice(0, 300); if (!C0.length) return
+  if (occupato) { w.terminate(); motore(); libera() }
+  esci(); const b = L.latLngBounds(C0.flatMap((f: any) => f.geo.coordinates[0].map((q: any) => [q[1], q[0]]))), c = b.getCenter(), kx = 111.32 * Math.cos(c.lat * Math.PI / 180)
+  const mx = Math.max(1.5, (8 - (b.getEast() - b.getWest()) * kx) / 2) / kx, my = Math.max(1.5, (8 - (b.getNorth() - b.getSouth()) * 110.57) / 2) / 110.57   // almeno 8 km per lato attorno ai terreni
+  const z = { west: b.getWest() - mx, east: b.getEast() + mx, south: b.getSouth() - my, north: b.getNorth() + my }, [lx, ly] = lati(z)
+  if (lx > 400 || ly > 400) return avviso(t('Zona troppo grande: massimo 400 km per lato.'))
+  punti = m.punti || []; gPunti.clearLayers()
+  for (const q of punti) L.circleMarker([q.lat, q.lng], { radius: 6, color: '#fff', weight: 2, fillColor: /^#[0-9a-f]{6}$/i.test(q.colore) ? q.colore : '#2563eb', fillOpacity: 1 }).bindTooltip(`<b>${esc(q.nome)}</b>${q.nota ? '<br>' + esc(q.nota) : ''}`, { className: 'tip' }).addTo(gPunti)
+  zona = z; store.set('argus-origin-zona', z); disegnaZona(); testoZona(); trova(C0)
+}
+const nomeL = (i: number) => (ris.lotti[i].nome ? esc(ris.lotti[i].nome) : `${t('Lotto')} ${i + 1}`)
+const nomeP = (i: number) => ris.lotti[i].nome || `${t('Lotto')} ${i + 1}`
+
 // ---------- avvisi
 let avT: any
 function avviso(s: string, ms = 5000) { const e = $('#avviso'); clearTimeout(avT); e.textContent = s; e.hidden = !s; if (s && ms) avT = setTimeout(() => { e.hidden = true }, ms) }
@@ -110,7 +127,7 @@ function criteri() {
   $('#criteri').innerHTML = `<div class="corpo">
   <section class="zona"><h2>${t('Zona di ricerca')}</h2>
     <form id="fcerca"><input id="q" autocomplete="off" placeholder="${t('Cerca un luogo o scrivi lat, lon')}" aria-label="${t('Cerca un luogo o scrivi lat, lon')}"><button class="b2">${t('Vai')}</button></form><div id="luoghi"></div>
-    <div class="due"><button class="b2" data-a="disegna">${t('Disegna riquadro')}</button><button class="b2" data-a="vista">${t('Usa la vista')}</button></div><p id="zonatxt" class="nota"></p></section>
+    <div class="due"><button class="b2" data-a="disegna">${t('Disegna riquadro')}</button><button class="b2" data-a="vista">${t('Usa la vista')}</button></div><p id="zonatxt" class="nota"></p>${INTERNA ? `<button class="b2 lar imp" data-a="importa">${t('Importa terreni')}</button>` : ''}</section>
   ${SCHEMA.map(([tit, campi], i) => `<details ${aperti.has(i) ? 'open' : ''} data-i="${i}"><summary>${t(tit)}${frec}</summary><div>${campi.map((c: any) => {
     if (c[1] === 'seg') return `<div class="seg" role="group">${c[2].map(([v, l]: any) => `<button data-seg="${c[0]}" data-v="${v}" aria-pressed="${P[c[0]] === v}">${t(l)}</button>`).join('')}</div>`
     if (c[0] === 'chk') return `<div class="chk">${c[1].map(([k, l]: any) => `<label><input type="checkbox" data-c="${k}" ${P[k] ? 'checked' : ''}><span>${t(l)}</span></label>`).join('')}</div>`
@@ -129,6 +146,7 @@ const colP = (s: number) => (s >= 80 ? '#1a9850' : s >= 60 ? '#5aa957' : s >= 40
 const nomeF = (f: any) => (f.nome ? esc(f.nome) : `${t(CLS[f.cls])} ${t('senza nome')}`) + (f.stag ? ` (${t('stagionale')})` : '')
 const ordinati = () => { const a = ris.lotti.map((x: any, i: number) => ({ x, i })); const f: any = { score: (x: any) => -x.score, ha: (x: any) => -x.ha, acqua: (x: any) => x.fiume?.dist ?? 1e9, bacino: (x: any) => -(x.impluvio?.km2 ?? 0), pend: (x: any) => x.pend, magra: (x: any) => -(x.fiume?.fl?.min ?? -1) }; return a.sort((p: any, q: any) => (+!!p.x.secca - +!!q.x.secca) || f[ordina](p.x) - f[ordina](q.x)) }
 const port = (q: number) => nf(q, q < 10 ? 2 : 0) + ' m³/s'
+const MOT = ['pendenza oltre il massimo', 'uso del suolo o aree escluse', 'acqua troppo lontana', 'dislivello o rispetto dal fiume', 'nessun impluvio vicino']
 function risultati() {
   const e = $('#risultati'); if (!ris) { e.innerHTML = ''; return }
   if (sel >= 0) return scheda()
@@ -137,10 +155,10 @@ function risultati() {
   if (ris.perse) note.push(t('Parte della cartografia non è arrivata: alcuni fiumi o abitati possono mancare.'))
   if (ris.zoomCarta < 13 && P.acqua !== 'no' && (P.torrenti || (P.canali && ris.zoomCarta < 12))) note.push(t('Con questa zona ampia i torrenti e i canali minori non sono visibili. Riduci la zona per includerli.'))
   const per = ris.perso, mot = [['pend', 'pendenza oltre il massimo'], ['uso', 'uso del suolo o aree escluse'], ['acqua', 'acqua troppo lontana'], ['alz', 'dislivello o rispetto dal fiume'], ['impl', 'nessun impluvio vicino']].map(([k, l]) => [l, per[k] / Math.max(1, per.tot) * 100] as [string, number]).filter((x) => x[1] >= 1).sort((a, b) => b[1] - a[1])
-  e.innerHTML = `<div class="corpo"><header class="testa"><div><h2>${nf(ris.trovati)} ${t('lotti trovati')}</h2><p class="nota">${n ? `${nf(ris.haTot)} ha${ris.trovati > n ? ` · ${t('mostrati i primi')} ${nf(n)}` : ''} · ` : ''}${t('cella di calcolo')} ${nf(ris.cell)} m</p></div></header>
+  e.innerHTML = `<div class="corpo"><header class="testa"><div><h2>${nf(ris.trovati)} ${t(ris.campi ? 'terreni valutati' : 'lotti trovati')}</h2><p class="nota">${n ? `${nf(ris.haTot)} ha${ris.trovati > n ? ` · ${t('mostrati i primi')} ${nf(n)}` : ''} · ` : ''}${t('cella di calcolo')} ${nf(ris.cell)} m</p></div></header>
   <p id="portate" class="nota" hidden></p><p id="sporco" class="avv" ${sporco ? '' : 'hidden'}>${t('I criteri sono cambiati: rilancia la ricerca.')}</p>${note.map((x) => `<p class="avv">${x}</p>`).join('')}
   ${n ? `<div class="ord"><label>${t('Ordina per')} <select id="ord">${[['score', 'Punteggio'], ['ha', 'Superficie'], ['acqua', 'Distanza acqua'], ['bacino', 'Bacino'], ['magra', 'Portata di magra'], ['pend', 'Pendenza']].map(([v, l]) => `<option value="${v}" ${v === ordina ? 'selected' : ''}>${t(l)}</option>`).join('')}</select></label>${esporta('Tutti')}</div>
-  <ol class="lista">${ordinati().map(({ x, i }: any) => `<li><button data-l="${i}"><span class="pt" style="--c:${colP(x.score)}">${nf(x.score)}</span><span class="tx"><b>${t('Lotto')} ${i + 1} · ${nf(x.ha)} ha</b><small>${t('Pendenza')} ${nf(x.pend, 1)}%${x.fiume ? ` · ${nomeF(x.fiume)} ${mt(x.fiume.dist)}${x.fiume.fl ? `, ${t('magra')} ${port(x.fiume.fl.min)}` : ''}` : ''}${x.impluvio ? ` · ${t('bacino')} ${nf(x.impluvio.km2)} km²` : ''}</small>${x.secca ? `<em class="no sx">${t('portata di magra insufficiente')}</em>` : ''}${(x.basso?.basso ?? 0) > 50 ? `<em class="me sx">${t('possibile area alluvionale')}</em>` : ''}</span></button></li>`).join('')}</ol>`
+  <ol class="lista">${ordinati().map(({ x, i }: any) => `<li><button data-l="${i}"><span class="pt" style="--c:${colP(x.score)}">${nf(x.score)}</span><span class="tx"><b>${nomeL(i)} · ${nf(x.ha, x.ha < 100 ? 1 : 0)} ha</b><small>${t('Pendenza')} ${nf(x.pend, 1)}%${x.fiume ? ` · ${nomeF(x.fiume)} ${mt(x.fiume.dist)}${x.fiume.fl ? `, ${t('magra')} ${port(x.fiume.fl.min)}` : ''}` : ''}${x.impluvio ? ` · ${t('bacino')} ${nf(x.impluvio.km2)} km²` : ''}</small>${x.secca ? `<em class="no sx">${t('portata di magra insufficiente')}</em>` : ''}${(x.basso?.basso ?? 0) > 50 ? `<em class="me sx">${t('possibile area alluvionale')}</em>` : ''}</span></button></li>`).join('')}</ol>`
     : `<p>${t('Nessun lotto risponde a tutti i criteri.')}</p><h3>${t('Cosa ha scartato di più')}</h3>${mot.map(([l, v]) => `<div class="bar"><span>${t(l)}</span><b>${nf(v)}%</b><i style="width:${v}%"></i></div>`).join('')}<p class="nota">${t('Il resto non raggiunge superficie, larghezza o idoneità minima.')}</p>`}
   <p class="nota fin">${t('Selezione preliminare: portate, suolo e volumi sono stime da modello. Proprietà, vincoli e diritti d’acqua vanno verificati.')}</p></div>`
   const pf = $('#portate'); if (pf && ris.pf) { pf.hidden = false; pf.textContent = ris.pf }
@@ -150,9 +168,10 @@ const esporta = (l: string) => `<span class="esp"><span>${t('Esporta')}</span>${
 const riga = (a: string, b: string) => `<div class="kv"><dt>${a}</dt><dd>${b}</dd></div>`
 function scheda() {
   const x = ris.lotti[sel], f = x.fiume, u = Object.entries(x.uso).sort((a: any, b: any) => b[1] - a[1]).filter((a: any) => a[1] >= 0.5) as [string, number][]
-  $('#risultati').innerHTML = `<div class="corpo"><header class="testa"><button class="ind" data-a="indietro" aria-label="${t('Risultati')}"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><div><h2>${t('Lotto')} ${sel + 1} · ${nf(x.ha)} ha</h2><p class="nota">${x.lat.toFixed(5)}, ${x.lon.toFixed(5)}</p></div><span class="pt gr" style="--c:${colP(x.score)}">${nf(x.score)}</span></header>
+  $('#risultati').innerHTML = `<div class="corpo"><header class="testa"><button class="ind" data-a="indietro" aria-label="${t('Risultati')}"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><div><h2>${nomeL(sel)} · ${nf(x.ha, x.ha < 100 ? 1 : 0)} ha</h2><p class="nota">${x.lat.toFixed(5)}, ${x.lon.toFixed(5)}</p></div><span class="pt gr" style="--c:${colP(x.score)}">${nf(x.score)}</span></header>
   <dl>${riga(t('Pendenza media'), nf(x.pend, 1) + ' %')}${riga(t('Quota'), `${nf(x.zMin)}–${nf(x.zMax)} m`)}${riga(t('Pivot interi'), nf(x.pivot.length))}${riga(t('Superficie sotto pivot'), nf(x.pivotHa) + ' ha')}</dl>
-  ${INTERNA ? `<button class="b1" data-a="porta">${t('Porta in Argus Total')}</button>` : ''}
+  ${INTERNA ? `<button class="b1" data-a="porta">${t(CAMPO ? 'Porta in Argus Campo' : 'Porta in Argus Total')}</button>` : ''}
+  ${(x.fuori || []).some((v: number) => v >= 1) ? `<h3>${t('Fuori dai criteri')}</h3>${MOT.map((l, i) => [l, x.fuori[i]] as [string, number]).filter((q) => q[1] >= 1).sort((a, b) => b[1] - a[1]).map(([l, v]) => `<div class="bar"><span>${t(l)}</span><b>${nf(v)}%</b><i style="width:${v}%"></i></div>`).join('')}` : ''}
   ${f ? `<h3>${t('Fonte d’acqua')}</h3><dl>${riga(nomeF(f), mt(f.dist))}${riga(t('Dislivello mediano'), nf(f.alz ?? f.alzMed) + ' m')}${f.alzMax != null ? riga(t('Terreno a meno di 2 m sull’acqua'), nf(f.basso) + '%' + (f.basso > 50 ? ` <em class="me">${t('possibile area alluvionale')}</em>` : '')) : ''}</dl><div id="altre">${altre(x)}</div>` : ''}
   <h3>${t('Clima e acqua disponibile')}</h3><div id="clima">${clima(x)}</div>
   ${x.impluvio ? `<h3>${t('Impluvio più grande')}</h3><dl>${riga(t('Bacino'), (x.impluvio.tronco ? t('almeno') + ' ' : '') + nf(x.impluvio.km2, 1) + ' km²')}${riga(t('Distanza'), mt(x.impluvio.dist))}</dl>` : ''}
@@ -277,7 +296,7 @@ function disegnaRisultati() {
   if (mostra.impluvi) for (const c of ris.impluvi) L.polyline(c.p, { color: '#a5e3ff', weight: 1 + Math.min(2, Math.log10(Math.max(1, c.a)) * 0.7), opacity: 0.8, dashArray: '2 5', interactive: false }).addTo(gImp)
   ris.lotti.forEach((x: any, i: number) => {
     const p = L.polygon(x.geo.coordinates.map((r: any) => r.map((q: any) => [q[1], q[0]])), stile(i)).addTo(gLotti)
-    p.on('click', (e: any) => { if (disegno) return; L.DomEvent.stop(e); scegli(i) }); p.bindTooltip(() => `<b>${t('Lotto')} ${i + 1}</b> · ${nf(x.ha)} ha · ${nf(x.score)}`, { sticky: true, className: 'tip' }); polLotti.push(p)
+    p.on('click', (e: any) => { if (disegno) return; L.DomEvent.stop(e); scegli(i) }); p.bindTooltip(() => `<b>${nomeL(i)}</b> · ${nf(x.ha, x.ha < 100 ? 1 : 0)} ha · ${nf(x.score)}`, { sticky: true, className: 'tip' }); polLotti.push(p)
   })
   disegnaSel()
 }
@@ -332,11 +351,12 @@ function motore() {
 }
 function libera() { occupato = false; $('#fase').hidden = true; criteriBtn() }
 function criteriBtn() { const b = $('#criteri .b1'); if (b) { b.dataset.a = occupato ? 'stop' : 'trova'; b.textContent = t(occupato ? 'Interrompi' : 'Trova terreni') } }
-function trova() {
+function trova(campi: any = null) {
   if (!zona) return avviso(t('Scegli prima la zona di ricerca.'))
   if (P.areaMax < P.areaMin) P.areaMax = P.areaMin; if (P.bacinoMax < P.bacinoMin) P.bacinoMax = P.bacinoMin
   const [a, b] = lati(zona); occupato = true; criteriBtn(); zonaRic = zona; pRic = { ...P }
-  w.postMessage({ t: 'cerca', b: zona, p: { ...P, margine: Math.max(3, P.distAcqua, Math.min(a, b) * 0.12) } })
+  if (!campi) { punti = []; gPunti.clearLayers() }
+  w.postMessage({ t: 'cerca', b: zona, p: { ...P, campi, margine: Math.max(3, P.distAcqua, Math.min(a, b) * 0.12) } })
   if (innerWidth < 860) pannello('')
 }
 function cercaDighe() {
@@ -350,10 +370,19 @@ function cercaDighe() {
 function scarica(nome: string, testo: string, tipo: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([testo], { type: tipo })); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
 function esportaFile(f: string, solo: boolean) {
   const L0 = (solo ? [sel] : ordinati().map((o: any) => o.i)).map((i: number) => ({ i, x: ris.lotti[i] })), nome = `argus-origin${solo ? '-lotto-' + (sel + 1) : ''}`
-  const pr = ({ i, x }: any) => { const b = x.cl ? bilancio(x) : null; return { name: `${t('Lotto')} ${i + 1}`, ettari: +x.ha.toFixed(1), punteggio: +x.score.toFixed(1), pendenza_pct: +x.pend.toFixed(2), quota_min_m: Math.round(x.zMin), quota_max_m: Math.round(x.zMax), fonte: x.fiume ? x.fiume.nome || t(CLS[x.fiume.cls]) : '', fonte_dist_m: x.fiume?.dist ?? '', dislivello_med_m: x.fiume ? Math.round(x.fiume.alz ?? x.fiume.alzMed) : '', bacino_km2: x.impluvio ? +x.impluvio.km2.toFixed(1) : '', bacino_dist_m: x.impluvio?.dist ?? '', pivot: x.pivot.length, pivot_ha: Math.round(x.pivotHa), portata_media_m3s: x.fiume?.fl ? +x.fiume.fl.media.toFixed(2) : '', portata_magra_m3s: x.fiume?.fl ? +x.fiume.fl.min.toFixed(2) : '', portata_punta_m3s: b ? +b.punta.toFixed(3) : '', prelievo_su_magra_pct: b?.quota != null ? Math.round(b.quota) : '', lat: +x.lat.toFixed(6), lon: +x.lon.toFixed(6) } as any }
+  const pr = ({ i, x }: any) => { const b = x.cl ? bilancio(x) : null; return { name: nomeP(i), ettari: +x.ha.toFixed(1), punteggio: +x.score.toFixed(1), pendenza_pct: +x.pend.toFixed(2), quota_min_m: Math.round(x.zMin), quota_max_m: Math.round(x.zMax), fonte: x.fiume ? x.fiume.nome || t(CLS[x.fiume.cls]) : '', fonte_dist_m: x.fiume?.dist ?? '', dislivello_med_m: x.fiume ? Math.round(x.fiume.alz ?? x.fiume.alzMed) : '', bacino_km2: x.impluvio ? +x.impluvio.km2.toFixed(1) : '', bacino_dist_m: x.impluvio?.dist ?? '', pivot: x.pivot.length, pivot_ha: Math.round(x.pivotHa), portata_media_m3s: x.fiume?.fl ? +x.fiume.fl.media.toFixed(2) : '', portata_magra_m3s: x.fiume?.fl ? +x.fiume.fl.min.toFixed(2) : '', portata_punta_m3s: b ? +b.punta.toFixed(3) : '', prelievo_su_magra_pct: b?.quota != null ? Math.round(b.quota) : '', lat: +x.lat.toFixed(6), lon: +x.lon.toFixed(6) } as any }
   if (f === 'GeoJSON') scarica(nome + '.geojson', JSON.stringify({ type: 'FeatureCollection', features: L0.map((o: any) => ({ type: 'Feature', properties: pr(o), geometry: o.x.geo })) }), 'application/geo+json')
   if (f === 'CSV') { const R = L0.map(pr), k = Object.keys(R[0]), sep = ';', v = (z: any) => (typeof z === 'number' ? String(z).replace('.', ',') : `"${String(z).replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`); scarica(nome + '.csv', '\ufeff' + [k.join(sep), ...R.map((r: any) => k.map((q) => v(r[q])).join(sep))].join('\r\n'), 'text/csv') }
   if (f === 'KML') { const an = (r: any) => `<LinearRing><coordinates>${r.map((q: any) => q.join(',')).join(' ')}</coordinates></LinearRing>`; scarica(nome + '.kml', `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Argus Origin</name><Style id="l"><LineStyle><color>ff8ad946</color><width>2</width></LineStyle><PolyStyle><color>5046d98a</color></PolyStyle></Style>${L0.map((o: any) => { const p = pr(o); return `<Placemark><name>${esc(p.name)}</name><styleUrl>#l</styleUrl><description>${esc(Object.entries(p).slice(1).map(([a, b]) => `${a}: ${b}`).join('\n'))}</description><Polygon>${o.x.geo.coordinates.map((r: any, i: number) => (i ? `<innerBoundaryIs>${an(r)}</innerBoundaryIs>` : `<outerBoundaryIs>${an(r)}</outerBoundaryIs>`)).join('')}</Polygon></Placemark>` }).join('')}</Document></kml>`, 'application/vnd.google-earth.kml+xml') }
+}
+
+/** Punti da controllare sul posto: dove il lotto incontra l'acqua, l'impluvio piu' grande, gli sbarramenti trovati */
+function verifica(x: any) {
+  const o: any[] = [], f = x.fiume, v = (lat: number, lng: number, nome: string, nota: string, colore: string) => { if (Number.isFinite(lat) && Number.isFinite(lng)) o.push({ lat: +lat.toFixed(6), lng: +lng.toFixed(6), nome, nota, colore }) }
+  if (f) v(f.lat ?? f.glat, f.lon ?? f.glon, `${t('Fonte d’acqua')}: ${f.nome || t(CLS[f.cls])}`, [`${t('Distanza')}: ${mt(f.dist)}`, `${t('Dislivello mediano')}: ${nf(f.alz ?? f.alzMed)} m`, f.fl ? `${t('Portata di magra')}: ${port(f.fl.min)}` : ''].filter(Boolean).join('\n'), '#2563eb')
+  if (x.impluvio) v(x.impluvio.lat, x.impluvio.lon, t('Impluvio più grande'), `${t('Bacino')}: ${nf(x.impluvio.km2, 1)} km²\n${t('Distanza')}: ${mt(x.impluvio.dist)}`, '#7c3aed')
+  ;(x.dg || []).forEach((d: any, i: number) => v(d.lat, d.lon, `${t('Diga')} ${String.fromCharCode(65 + i)}`, `${t('altezza acqua')}: ${nf(d.h)} m\n${t('lunghezza')}: ${nf(d.len)} m\n${t('Volume')}: ${nf(d.vol / 1e6, 2)} Mm³`, '#ea580c'))
+  return o
 }
 
 // ---------- comandi
@@ -374,8 +403,9 @@ document.addEventListener('click', (e: any) => {
     case 'trova': trova(); break
     case 'stop': w.terminate(); motore(); if (lottoDg) { lottoDg.dg = undefined; lottoDg = null } libera(); break
     case 'reset': P = { ...DEF }; store.set('argus-origin', P); if (ris) sporco = true; criteri(); risultati(); break
+    case 'importa': aTotal({ t: 'importa' }); break
     case 'total': aTotal({ t: 'chiudi' }); break
-    case 'porta': { const x = ris.lotti[sel], f = x.fiume; aTotal({ t: 'lotto', nome: `${t('Lotto')} ${sel + 1}`, ha: x.ha, geo: x.geo, nota: `Argus Origin · ${nf(x.ha)} ha · ${x.lat.toFixed(5)}, ${x.lon.toFixed(5)}${f ? ` · ${f.nome || t(CLS[f.cls])} ${mt(f.dist)}` : ''}` }); break }
+    case 'porta': { const x = ris.lotti[sel], f = x.fiume; aTotal({ t: 'lotto', nome: nomeP(sel), ha: x.ha, geo: x.geo, punti: verifica(x), nota: `Argus Origin · ${nf(x.ha)} ha · ${x.lat.toFixed(5)}, ${x.lon.toFixed(5)}${f ? ` · ${f.nome || t(CLS[f.cls])} ${mt(f.dist)}` : ''}` }); break }
     case 'indietro': scegli(-1); break
     case 'dighe': cercaDighe(); break
     case 'livelli': $('#livelli').hidden = !$('#livelli').hidden; legenda(); break
@@ -386,13 +416,13 @@ document.addEventListener('click', (e: any) => {
 document.addEventListener('change', (e: any) => { if (e.target.name === 'str') { strato = e.target.value; metteStrato() } const m = e.target.dataset?.m; if (m) { mostra[m] = e.target.checked; disegnaRisultati() } })
 function tutto() {
   document.documentElement.lang = lang; criteri(); risultati(); livelli(); legenda()
-  $('[data-tab=criteri]').textContent = t('Criteri'); $('[data-tab=risultati]').textContent = t('Risultati'); for (const e of ['#criteri', '#risultati', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; const bl = $('#lingua'); if (bl) { bl.innerHTML = LINGUE.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${n}</option>`).join(''); bl.onchange = () => { setLang(bl.value); store.set('argus-origin-lingua', bl.value); tutto() } } const bt = $('.tot'); if (bt) bt.textContent = t('Torna a Total'); $('[data-a=livelli]').setAttribute('aria-label', t('Strato'))
+  $('[data-tab=criteri]').textContent = t('Criteri'); $('[data-tab=risultati]').textContent = t('Risultati'); for (const e of ['#criteri', '#risultati', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; const bl = $('#lingua'); if (bl) { bl.innerHTML = LINGUE.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${n}</option>`).join(''); bl.onchange = () => { setLang(bl.value); store.set('argus-origin-lingua', bl.value); tutto() } } const bt = $('.tot'); if (bt) bt.textContent = t(CAMPO ? 'Torna a Campo' : 'Torna a Total'); $('[data-a=livelli]').setAttribute('aria-label', t('Strato'))
 }
 // Arabo: numero e unita' restano uniti e da sinistra a destra dentro il testo da destra a sinistra
 const N1 = '-?\\d+(?:[.,\\u00a0\\u202f]\\d+)*', MIS = new RegExp(`\\u2066?(${N1}(?:,? ?[–×]? ?${N1})*(?:\\s?(?:m³\\/s|Mm³|km²|m³|mm|km|ha|m(?!\\p{L})|%))?)\\u2069?`, 'gu')
 const isola = (n: Node) => { if (n.nodeType === 3) { const v = n.nodeValue!, w = v.replace(MIS, (_, q) => `\u2066${q.replace(/\s(?=\D+$)/, '\u00a0')}\u2069`); if (w !== v) n.nodeValue = w } else if (!/^(SELECT|INPUT|SCRIPT)$/.test(n.nodeName)) n.childNodes.forEach(isola) }
 new MutationObserver((l) => { if (rtl) l.forEach((m) => m.addedNodes.forEach(isola)) }).observe(document.body, { childList: true, subtree: true })
 setLang(INTERNA ? (new URLSearchParams(location.search).get('lang') || 'it') : store.get('argus-origin-lingua') || 'it'); motore(); tutto()
-if (INTERNA) addEventListener('message', (e) => { if (e.origin === location.origin && e.source === window.parent && e.data?.app === 'argus-total' && e.data.t === 'lingua') { setLang(e.data.lang); tutto() } })
+if (INTERNA) addEventListener('message', (e) => { if (e.origin !== location.origin || e.source !== window.parent || e.data?.app !== 'argus-total') return; if (e.data.t === 'lingua') { setLang(e.data.lang); tutto() } if (e.data.t === 'campi') importa(e.data) })
 ; pannello('criteri')
 const z0 = store.get('argus-origin-zona'); if (z0 && Number.isFinite(z0.west)) { zona = z0; disegnaZona(); testoZona(); map.fitBounds([[z0.south, z0.west], [z0.north, z0.east]], pad()) }
