@@ -102,7 +102,7 @@ export default function CampoAreaPicker({ t, fmt, sat, labels, title, action, st
               {ring.length >= 3 ? <><b>{fmt(ha >= 100 ? Math.round(ha) : +ha.toFixed(1))} ha</b>{plan && !tooBig && <span className="text-sage-dark"> · {t("circa {n} MB da scaricare", { n: fmt(mb) })} · {plan.zmax >= top ? t("dettaglio massimo") : t("dettaglio ridotto: area grande")}</span>}</> : <span className="text-sage-dark">{t("Servono almeno 3 punti")}</span>}
               {tooBig && <div data-area-big className="font-semibold text-rust">{t("Area troppo grande da scaricare: ingrandisci la mappa o dividila in più progetti.")}</div>}
             </div>
-            {mode === "draw" && pts.length > 0 && <button type="button" data-area-undo className="btn-ghost shrink-0 !px-3 !py-1.5 text-[12px]" onClick={() => setPts((p) => p.slice(0, -1))}>{t("Annulla ultimo")}</button>}
+            {mode === "draw" && pts.length > 0 && <button type="button" data-area-undo className="btn-ghost btn-sm shrink-0 !px-3 text-[12px]" onClick={() => setPts((p) => p.slice(0, -1))}>{t("Annulla ultimo")}</button>}
           </div>
           <button type="button" data-area-ok disabled={!can || busy} className="btn-primary mt-3 w-full !py-3 text-[15px]" onClick={async () => { setBusy(true); try { await onPick(ring); } finally { setBusy(false); } }}>{action}</button>
         </div>

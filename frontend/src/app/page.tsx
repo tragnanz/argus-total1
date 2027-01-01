@@ -49,7 +49,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.439";
+const REV = "v0.6.440";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -7071,8 +7071,8 @@ export default function Page() {
                   placeholder={t("12 portate medie mensili (gen→dic), eventualmente seguite da 12 portate di magra; oppure un CSV giornaliero «data;portata»")} />
                 <div className="flex items-center gap-2 text-[11px] text-sage-dark">
                   <label className="flex items-center gap-1"><input type="checkbox" checked={measLs} onChange={(e) => setMeasLs(e.target.checked)} />{t("valori in l/s")}</label>
-                  <button className="btn-ghost text-[11px] py-0.5 ml-auto" disabled={!measText.trim()} onClick={() => applyRiverMeas(measText)}>{t("Applica")}</button>
-                  <label className="btn-ghost text-[11px] py-0.5 cursor-pointer">{t("Importa CSV")}
+                  <button className="btn-ghost btn-sm text-[11px] ml-auto" disabled={!measText.trim()} onClick={() => applyRiverMeas(measText)}>{t("Applica")}</button>
+                  <label className="btn-ghost btn-sm text-[11px] cursor-pointer">{t("Importa CSV")}
                     <input type="file" accept=".csv,.txt" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { const tx2 = await f.text(); setMeasText(tx2.slice(0, 200000)); applyRiverMeas(tx2, f.name); } e.target.value = ""; }} /></label>
                 </div>
                 {river.meas && <p className="text-[10px] text-sage-dark">{t("In uso: {n}", { n: river.meas.days ? t("{d} giorni misurati ({y})", { d: fmt(river.meas.days), y: (river.meas.years ?? []).join("–") }) : t("12 medie mensili inserite") })}{river.meas.note ? ` · ${river.meas.note}` : ""}</p>}
@@ -10297,7 +10297,7 @@ export default function Page() {
         {renderEnergyPick()}
         <div className="flex gap-2">
           <input className="field-input py-1 text-sm flex-1" value={variantName} placeholder={t("es. Pivot + FV, Lineari + vasca")} onChange={(e) => setVariantName(e.target.value)} />
-          <button className="btn-ghost text-[12px]" disabled={!projectId || busy === "variant" || busy === "vgen"} onClick={() => saveVariant()}>{t("Salva variante")}</button>
+          <button className="btn-ghost btn-sm text-[12px]" disabled={!projectId || busy === "variant" || busy === "vgen"} onClick={() => saveVariant()}>{t("Salva variante")}</button>
         </div>
         <button className="btn-ghost w-full text-[12px]" disabled={!projectId || busy === "vgen" || (!pivots.length && !Object.keys(sysDesigns).length)} onClick={generateVariants}
           title={t("Salva una variante per ogni alimentazione (rete, FV + generatore, FV + batterie) e, con la fonte d'acqua, per ogni altro schema possibile.")}>
@@ -11434,7 +11434,7 @@ export default function Page() {
         {item({ k: "alleys", ok: !needAlleys, title: t("Raccolta e capezzagne interne"), children: <>
           <div className="flex items-center gap-2 mb-1">
             <span>{t("Raccolta")}</span>
-            <select className="field-input py-0 h-6 text-[11px] w-auto" value={hv} onChange={(e) => setPlan({ ...pl, harvest: e.target.value as "man" | "mec" })} data-advice-harvest>
+            <select className="field-input py-0 h-7 text-[11px] w-auto" value={hv} onChange={(e) => setPlan({ ...pl, harvest: e.target.value as "man" | "mec" })} data-advice-harvest>
               <option value="man">{t("manuale")}</option>{HV.mec && <option value="mec">{t("meccanica")}</option>}</select>
           </div>
           {pl.alleyL ? (<>
@@ -11480,7 +11480,7 @@ export default function Page() {
           {!windDom ? t("Leggo il vento del sito (NASA POWER)…") : W && (<>
             <div>{t("Vento dominante da {d}° ({c}), media {u} m/s; più forte a {mo}: {um} m/s da {d2}°.", { d: n0(windDom.dir), c: card(windDom.dir), u: n1(windDom.mean), mo: months[windDom.maxMonth], um: n1(windDom.maxU), d2: windDom.maxDir == null ? "–" : n0(windDom.maxDir) })}</div>
             <div className="flex items-center gap-2 my-1">
-              <label className="flex items-center gap-1">{t("Altezza delle piante (m)")}<NumInput type="number" min={3} max={30} step={1} value={W.H} onChange={(e) => { const x = Number(e.target.value); if (x >= 3) setPlan({ ...pl, wbH: Math.min(30, x) }); }} className="field-input py-0 h-6 text-[11px] w-14" data-advice-wbh /></label>
+              <label className="flex items-center gap-1">{t("Altezza delle piante (m)")}<NumInput type="number" min={3} max={30} step={1} value={W.H} onChange={(e) => { const x = Number(e.target.value); if (x >= 3) setPlan({ ...pl, wbH: Math.min(30, x) }); }} className="field-input py-0 h-7 text-[11px] w-14" data-advice-wbh /></label>
               <label className="flex items-center gap-1 ml-auto"><input type="checkbox" checked={!!pl.wbShow} onChange={(e) => setPlan({ ...pl, wbShow: e.target.checked })} data-advice-wbshow />{t("Mostra sulla mappa")}</label>
             </div>
             {W.k === 0 ? t("Vento debole: basta una fascia sul bordo sopravvento.")
@@ -12118,9 +12118,9 @@ export default function Page() {
           <div className="text-[12px] font-semibold text-brand-darker">{t("Valuta un sito tuo")}</div>
           <p className="text-[10px] text-sage-dark leading-snug">{t("Segna il punto della diga, disegna il suo asse o il confine di un invaso: Argus consiglia l'altezza o la profondità più bassa che copre il fabbisogno, con lo stesso bilancio mese per mese.")}</p>
           <div className="grid grid-cols-3 gap-1.5">
-            <button type="button" className="btn-ghost text-[11px] py-1.5" onClick={pickDamPoint} disabled={damBusy} data-dam-pick>📍 {t("Punto della diga")}</button>
-            <button type="button" className="btn-ghost text-[11px] py-1.5" onClick={drawDamAxis} disabled={damBusy} data-dam-axis>━ {t("Asse della diga")}</button>
-            <button type="button" className="btn-ghost text-[11px] py-1.5" onClick={drawPond} disabled={damBusy} data-dam-pond>⬠ {t("Confine dell'invaso")}</button>
+            <button type="button" className="btn-ghost btn-sm text-[11px]" onClick={pickDamPoint} disabled={damBusy} data-dam-pick>📍 {t("Punto della diga")}</button>
+            <button type="button" className="btn-ghost btn-sm text-[11px]" onClick={drawDamAxis} disabled={damBusy} data-dam-axis>━ {t("Asse della diga")}</button>
+            <button type="button" className="btn-ghost btn-sm text-[11px]" onClick={drawPond} disabled={damBusy} data-dam-pond>⬠ {t("Confine dell'invaso")}</button>
           </div>
           <label className="flex items-center gap-1.5 text-[11px] text-sage-dark"><input type="checkbox" checked={damCfg.snap !== false} onChange={(e) => setDamCfg((c) => ({ ...c, snap: e.target.checked }))} data-dam-snap />
             {t("Aggancia il punto all'impluvio più vicino (entro 250 m)")}</label>
@@ -12467,8 +12467,8 @@ export default function Page() {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3.2 2.6" strokeLinejoin="round">{ic}</svg>{t(l)}</button>))}</div>
         </div>
         <div className="flex gap-1.5">
-          <button className="btn-ghost flex-1 text-[11px] py-1" onClick={() => setConvSel(convSel.length === fieldCom.length ? [] : fieldCom.map((n) => n.id))} data-conv-all>{convSel.length === fieldCom.length ? t("Deseleziona tutti") : t("Seleziona tutti")}</button>
-          {convSel.length > 0 && convSel.length < fieldCom.length && <button className="btn-ghost flex-1 text-[11px] py-1" onClick={() => setConvSel([])} data-conv-none>{t("Deseleziona tutti")}</button>}</div>
+          <button className="btn-ghost flex-1 text-[11px]" onClick={() => setConvSel(convSel.length === fieldCom.length ? [] : fieldCom.map((n) => n.id))} data-conv-all>{convSel.length === fieldCom.length ? t("Deseleziona tutti") : t("Seleziona tutti")}</button>
+          {convSel.length > 0 && convSel.length < fieldCom.length && <button className="btn-ghost flex-1 text-[11px]" onClick={() => setConvSel([])} data-conv-none>{t("Deseleziona tutti")}</button>}</div>
         <div className="grid grid-cols-4 gap-1.5">{chip("campo", "Campo")}{chip("esclusa", "Area esclusa")}{chip("lago", "Lago")}{chip("invaso", "Invaso")}{chip("strada", "Strada")}{chip("canale", "Canale")}{chip("poligono", "Poligono")}{chip("punto", "Punto")}</div>
         {!c.isLine && !c.point && c.pts.length > 0 && (
           <div className="space-y-1.5 text-[11.5px]">
@@ -12511,8 +12511,8 @@ export default function Page() {
                       <div className="space-y-1 rounded-md bg-white/70 px-1.5 py-1" data-geo-note-field>
                         <div className="text-[10px] text-sage-dark">{t("Dall'app da campo")}{n.by ? ` · ${n.by}` : ""}{n.at ? ` · ${new Date(n.at).toLocaleString(lang)}` : ""}{n.acc != null ? ` · GPS ±${fmt(n.acc)} m` : ""}</div>
                         <FieldPhotos pid={projectId} uids={n.photos} />
-                        {n.ring && <button className="btn-ghost w-full text-[11px] py-1" onClick={() => commentToField(n)} data-comment-field>{t("Trasforma in campo del progetto")}</button>}
-                        <button className="btn-ghost w-full text-[11px] py-1" onClick={() => { setNoteOpen(null); setConvSel([n.id]); setConvOn(true); }} data-comment-conv>{t("Converti in altro…")}</button>
+                        {n.ring && <button className="btn-ghost w-full text-[11px]" onClick={() => commentToField(n)} data-comment-field>{t("Trasforma in campo del progetto")}</button>}
+                        <button className="btn-ghost w-full text-[11px]" onClick={() => { setNoteOpen(null); setConvSel([n.id]); setConvOn(true); }} data-comment-conv>{t("Converti in altro…")}</button>
                       </div>)}
                     {!n.fuid && projectId != null && !!n.photos?.length && <FieldPhotos pid={projectId} uids={n.photos} />}
                   </div>)}
@@ -13053,7 +13053,7 @@ export default function Page() {
         <label className="flex items-center gap-2 text-sage-dark"><input type="checkbox" checked={edgeShow} onChange={(e) => setEdgeShow(e.target.checked)} />{t("Mostra i bordi esposti sulla mappa (arancio)")}</label>
         <label className="flex items-center gap-2 text-sage-dark"><input type="checkbox" checked={windbreak} onChange={(e) => setWindbreak(e.target.checked)} data-windbreak />{t("Frangivento sui bordi esposti controvento")}: {fmt(Math.round(wbM))} m · {n1(wbM * 10 / 10000)} ha</label>
         <div className="flex items-center gap-2 mt-1">
-          <button className="btn-ghost text-[11px] py-1" disabled={busy === "edge"} onClick={edgeFromSatellite} data-edge-sat>{busy === "edge" ? "…" : t("Verifica i bordi col satellite")}</button>
+          <button className="btn-ghost btn-sm text-[11px]" disabled={busy === "edge"} onClick={edgeFromSatellite} data-edge-sat>{busy === "edge" ? "…" : t("Verifica i bordi col satellite")}</button>
           <span className="text-sage-dark text-[10px] leading-tight">{edgeSat ? t("Sentinel-2 del {d}: i bordi con coltura verde oltre il pivot contano come riparati.", { d: edgeSat.date }) : t("Senza satellite contano come riparati solo i bordi verso altri pivot o campi irrigati del progetto.")}</span>
         </div>
         <table className="w-full mt-1.5 tabular-nums" data-edge-table>
@@ -14373,7 +14373,7 @@ export default function Page() {
           <div className="space-y-1" data-water-geom>
             {!editing ? (
               <div className="flex flex-wrap gap-1.5">
-                <button className="btn-ghost text-[11px] px-2 py-0.5" onClick={() => startEditWater(i)} data-water-edit>✎ {t("Modifica punti")}</button>
+                <button className="btn-ghost btn-sm text-[11px] px-2" onClick={() => startEditWater(i)} data-water-edit>✎ {t("Modifica punti")}</button>
                 <button className={"text-[11px] px-2 py-0.5 rounded-lg " + (waterConnect ? "bg-brand text-white" : "btn-ghost")} onClick={() => { stopEditWater(); setWaterConnect(!waterConnect); }} data-water-connect>
                   🔗 {waterConnect ? t("Clic sul corso da collegare… (annulla)") : t("Collega a un altro corso")}</button>
                 <button className="text-[11px] px-2 py-0.5 rounded-lg text-danger hover:bg-danger/10" onClick={() => removeWater(i)}>{t("Elimina corso")}</button>
@@ -14392,8 +14392,8 @@ export default function Page() {
                 </div>
                 <div className="flex gap-1.5 items-center">
                   <span className="opacity-70 flex-1">{(w.geojson.coordinates as number[][]).length} {t("punti")} · {uM(w.length_m ?? 0)}</span>
-                  <button className="btn-ghost text-[11px] px-2 py-0.5" onClick={undoEditWater}>↺ {t("Annulla modifiche")}</button>
-                  <button className="btn-primary text-[11px] px-2 py-0.5" onClick={stopEditWater} data-water-done>{t("Fine")}</button>
+                  <button className="btn-ghost btn-sm text-[11px] px-2" onClick={undoEditWater}>↺ {t("Annulla modifiche")}</button>
+                  <button className="btn-primary btn-sm text-[11px] px-2" onClick={stopEditWater} data-water-done>{t("Fine")}</button>
                 </div>
               </div>
             )}
@@ -14468,7 +14468,7 @@ export default function Page() {
           </div>
         )}
         {w.kind !== "drainage" && !w.bed && (
-          <button className="btn-primary w-full text-[12px] py-1" onClick={() => { takeWaterAsSource(i); setAutoRoute((n) => n + 1); }} data-water-use>
+          <button className="btn-primary w-full text-[12px]" onClick={() => { takeWaterAsSource(i); setAutoRoute((n) => n + 1); }} data-water-use>
             📍 {t("Prendi l'acqua da questo corso")}{waterQAvailLs(w) != null ? ` · ${fmt(waterQAvailLs(w)!)} l/s` : ""}</button>
         )}
 
@@ -14573,7 +14573,7 @@ export default function Page() {
             <div className="flex gap-2">
               <button className="btn-ghost flex-1 basis-0 text-[12px]" disabled={srcDrawing} onClick={startDrawRoute}>
                 {srcDrawing ? t("Traccia sulla mappa…") : srcRoute ? t("✏️ Ridisegna il tracciato") : t("✏️ Disegna il tracciato fino alla vasca")}</button>
-              {srcRoute && <button className="btn-ghost text-[12px]" onClick={() => setSrcRoute(null)} title={t("Torna al tracciato in linea retta")}>{t("Linea retta")}</button>}
+              {srcRoute && <button className="btn-ghost btn-sm text-[12px]" onClick={() => setSrcRoute(null)} title={t("Torna al tracciato in linea retta")}>{t("Linea retta")}</button>}
             </div>
           )}
           {srcPt && (
@@ -14700,7 +14700,7 @@ export default function Page() {
             return (
               <div data-canal-src-warning className="text-xs rounded-lg p-2 leading-relaxed border border-amber-400 bg-amber-50 text-amber-900">
                 {t("Lo schema scelto porta l'acqua con i canali, ma i pivot di {n} campi sono disegnati senza i corridoi dei canali: i canali ci passerebbero sotto. Vanno spostati riposandoli con l'alimentazione a canali.", { n: bad.length })}
-                <button className="btn-ghost w-full mt-1 py-1 text-xs" data-canal-switch onClick={() => {
+                <button className="btn-ghost w-full mt-1 text-xs" data-canal-switch onClick={() => {
                   if (sameRules) setGset((g) => ({ ...g, transport: "canal", slopeIdeal: SLOPE_PM.canal.ideal, slopeMax: SLOPE_PM.canal.max }));
                   else setFields((fs) => fs.map((f) => bad.some((b) => b.id === f.id) ? { ...f, settings: { ...(f.settings ?? gset), transport: "canal", slopeIdeal: SLOPE_PM.canal.ideal, slopeMax: SLOPE_PM.canal.max } } : f));
                   setActiveId(bad[0].id); setTab("impianti");
@@ -15711,7 +15711,7 @@ export default function Page() {
             <NumInput type="number" min={10} max={360} step={5} value={grpDeg} onChange={(e) => setGrpDeg(Math.max(10, Math.min(360, Number(e.target.value) || 360)))} className="field-input mt-1" data-grp-deg /></label>
           <label className="text-[11px] text-sage-dark flex-1">{t("Inizio (azimut °)")}
             <NumInput type="number" min={0} max={359} step={5} value={grpAz} onChange={(e) => setGrpAz(((Number(e.target.value) || 0) % 360 + 360) % 360)} className="field-input mt-1" /></label>
-          <button className="btn-ghost text-[12px]" disabled={!n} data-grp-sector
+          <button className="btn-ghost btn-sm text-[12px]" disabled={!n} data-grp-sector
             onClick={() => apply((p) => (grpDeg >= 360 ? { ...p, deg: undefined, az: undefined } : { ...p, deg: grpDeg, az: grpAz }), t("Settore"))}>{t("Applica")}</button>
         </div>
         <button className="btn-ghost w-full text-[11px]" disabled={!n} onClick={() => apply((p) => ({ ...p, deg: undefined, az: undefined }), t("Cerchio intero"))}>{t("Torna a cerchio intero")}</button>
@@ -15719,8 +15719,8 @@ export default function Page() {
         <div className="flex gap-2 items-end">
           <label className="text-[11px] text-sage-dark flex-1">{t("Gittata (m)")}
             <NumInput type="number" min={5} max={60} step={1} value={grpGun} onChange={(e) => setGrpGun(Math.max(5, Math.min(60, Number(e.target.value) || 25)))} className="field-input mt-1" data-grp-gun /></label>
-          <button className="btn-ghost text-[12px]" disabled={!n} data-grp-gun-apply onClick={() => apply((p) => ({ ...p, gun: grpGun }), t("Irrigatore finale"))}>{t("Applica")}</button>
-          <button className="btn-ghost text-[12px]" disabled={!n} onClick={() => apply((p) => ({ ...p, gun: undefined }), t("Senza irrigatore finale"))}>{t("Togli")}</button>
+          <button className="btn-ghost btn-sm text-[12px]" disabled={!n} data-grp-gun-apply onClick={() => apply((p) => ({ ...p, gun: grpGun }), t("Irrigatore finale"))}>{t("Applica")}</button>
+          <button className="btn-ghost btn-sm text-[12px]" disabled={!n} onClick={() => apply((p) => ({ ...p, gun: undefined }), t("Senza irrigatore finale"))}>{t("Togli")}</button>
         </div>
         <p className="text-[10px] text-sage-dark">{t("Sul singolo pivot (2° clic): rombi per i lati del settore, triangolo per la gittata dell'irrigatore finale, quadratini per il raggio.")}</p>
       </div>
@@ -15770,8 +15770,8 @@ export default function Page() {
       {!drawing && tapSel == null && (() => { const x = elemPicked(); if (!x) return null; return (
         <div data-elem-card={x.el.k} className="ui-scale fixed bottom-14 left-1/2 -translate-x-1/2 z-[500] widget px-3 py-2 max-w-[94vw] pointer-events-auto text-xs flex items-center gap-3">
           <div className="min-w-0"><b className="block text-brand-darker text-sm leading-tight truncate max-w-[260px]">{x.title}</b><span className="text-sage-dark">{x.info}</span></div>
-          <button className="btn-primary py-1.5 whitespace-nowrap" data-elem-pdf={x.el.k} disabled={busy === "elem"} onClick={() => downloadElem(x.el)}>{busy === "elem" ? t("Preparo la tavola…") : `⬇ ${t("Tavola costruttiva PDF")}`}</button>
-          <button className="btn-ghost py-0.5" onClick={x.close} title={t("Chiudi")}>✕</button>
+          <button className="btn-primary whitespace-nowrap" data-elem-pdf={x.el.k} disabled={busy === "elem"} onClick={() => downloadElem(x.el)}>{busy === "elem" ? t("Preparo la tavola…") : `⬇ ${t("Tavola costruttiva PDF")}`}</button>
+          <button className="btn-ghost btn-sm" onClick={x.close} title={t("Chiudi")}>✕</button>
         </div>); })()}
 
       {/* scheda della stazione di pompaggio su una presa */}
@@ -15782,8 +15782,8 @@ export default function Page() {
           <div data-tap-card className="ui-scale fixed bottom-14 left-1/2 -translate-x-1/2 z-[500] widget p-3 w-[640px] max-w-[96vw] max-h-[70vh] overflow-auto pointer-events-auto text-xs">
             <div className="flex items-center gap-2 mb-2">
               <b className="text-brand-darker text-sm flex-1">{t("Stazione di pompaggio")} {tapSel + 1} · {t("presa sul fiume")}</b>
-              <button className="btn-primary py-1" data-elem-pdf="tap" disabled={busy === "elem"} onClick={() => downloadElem({ k: "tap", i: tapSel })}>{busy === "elem" ? "…" : `⬇ ${t("Tavola costruttiva PDF")}`}</button>
-              <button className="btn-ghost py-0.5" onClick={() => setTapSel(null)} title={t("Chiudi")}>✕</button>
+              <button className="btn-primary btn-sm" data-elem-pdf="tap" disabled={busy === "elem"} onClick={() => downloadElem({ k: "tap", i: tapSel })}>{busy === "elem" ? "…" : `⬇ ${t("Tavola costruttiva PDF")}`}</button>
+              <button className="btn-ghost btn-sm" onClick={() => setTapSel(null)} title={t("Chiudi")}>✕</button>
             </div>
             {row(t("Fonte"), st.src || "–")}
             {row(t("Pivot serviti"), `${st.piv.length} · ${st.piv.map((i) => "P" + (i + 1)).join(", ")}`)}
@@ -15862,8 +15862,8 @@ export default function Page() {
           <div data-comp-card className="ui-scale fixed bottom-14 left-1/2 -translate-x-1/2 z-[500] widget p-3 w-[460px] max-w-[94vw] pointer-events-auto text-xs">
             <div className="flex items-center gap-2 mb-2">
               <b className="text-brand-darker text-sm flex-1">{cr ? `${t("Canale")} ${cr.k}` : road ? `${t("Strada")} ${roads.indexOf(road) + 1}` : `${t("Tubazione")} ${pli + 1}`}</b>
-              {cr?.manual && <button className="btn-ghost py-0.5" data-comp-auto onClick={() => setCanalOv(compSel!.li, null)}>↺ {t("automatico")}</button>}
-              <button className="btn-ghost py-0.5" onClick={clearSel} title={t("Chiudi")}>✕</button>
+              {cr?.manual && <button className="btn-ghost btn-sm" data-comp-auto onClick={() => setCanalOv(compSel!.li, null)}>↺ {t("automatico")}</button>}
+              <button className="btn-ghost btn-sm" onClick={clearSel} title={t("Chiudi")}>✕</button>
             </div>
             {cr && cl && (<>
               <div className="grid grid-cols-5 gap-1.5">
@@ -15911,17 +15911,17 @@ export default function Page() {
               );
             })()}
             <div className="flex flex-wrap gap-1.5 mt-2">
-              <button className="btn-primary py-1 flex-1" data-comp-pdf disabled={busy === "sheet"} onClick={() => downloadSheet([me])}>{busy === "sheet" ? "…" : `⬇ ${t("Tavola costruttiva PDF")}`}</button>
-              {mate && <button className="btn-ghost py-1 flex-1" data-comp-pdf-pair disabled={busy === "sheet"} onClick={() => downloadSheet(me.kind === "canal" ? [me, mate] : [mate, me])}>
+              <button className="btn-primary flex-1" data-comp-pdf disabled={busy === "sheet"} onClick={() => downloadSheet([me])}>{busy === "sheet" ? "…" : `⬇ ${t("Tavola costruttiva PDF")}`}</button>
+              {mate && <button className="btn-ghost flex-1" data-comp-pdf-pair disabled={busy === "sheet"} onClick={() => downloadSheet(me.kind === "canal" ? [me, mate] : [mate, me])}>
                 {me.kind === "canal" ? t("Tavola canale + strada") : t("Tavola strada + canale")}</button>}
-              <button className="btn-ghost py-1" data-comp-add onClick={() => setSheetItems((xs) => inSheet ? xs.filter((x) => !(x.kind === me.kind && x.sig === me.sig)) : [...xs, me])}>
+              <button className="btn-ghost btn-sm" data-comp-add onClick={() => setSheetItems((xs) => inSheet ? xs.filter((x) => !(x.kind === me.kind && x.sig === me.sig)) : [...xs, me])}>
                 {inSheet ? `− ${t("Togli dalla tavola")}` : `+ ${t("Aggiungi alla tavola")}`}</button>
             </div>
             {sheetItems.length > 0 && (
               <div className="flex gap-1.5 mt-1.5 items-center">
                 <span className="text-sage-dark flex-1">{t("Tavola d'insieme: {n} componenti", { n: sheetItems.length })}</span>
-                <button className="btn-ghost py-1" data-comp-pdf-set disabled={busy === "sheet"} onClick={() => downloadSheet([...sheetItems].sort((a, b) => (a.kind === "canal" ? -1 : b.kind === "canal" ? 1 : 0)))}>{t("Scarica la tavola")}</button>
-                <button className="btn-ghost py-1" onClick={() => setSheetItems([])}>{t("Svuota")}</button>
+                <button className="btn-ghost btn-sm" data-comp-pdf-set disabled={busy === "sheet"} onClick={() => downloadSheet([...sheetItems].sort((a, b) => (a.kind === "canal" ? -1 : b.kind === "canal" ? 1 : 0)))}>{t("Scarica la tavola")}</button>
+                <button className="btn-ghost btn-sm" onClick={() => setSheetItems([])}>{t("Svuota")}</button>
               </div>
             )}
           </div>
@@ -15987,6 +15987,12 @@ export default function Page() {
                 <IcoRedo />
                 {redoN > 1 && <span className="absolute -top-1 -right-0.5 min-w-[15px] h-[15px] px-0.5 text-[9px] font-bold leading-[15px] text-center rounded-full bg-white/90 text-nabu-green tabular-nums">{redoN > 99 ? "99+" : redoN}</span>}
               </button>
+              {me && (
+                <button onClick={saveNow} disabled={projectId == null || manualSaving} data-save-now className="nav-pill relative px-2.5 disabled:opacity-60"
+                  title={projectId == null ? t("Nessun progetto aperto") : `${t("Salva adesso il progetto")} (${isMac ? "⌘S" : "Ctrl+S"})`} aria-label={t("Salva")}>
+                  <svg className={manualSaving ? "animate-pulse" : ""} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" /><path d="M7 3v5h8V3M7 21v-7h10v7" /></svg>
+                </button>
+              )}
             </div>
 
             <button onClick={() => { setBellOpen((o) => { if (!o) setAlertsSeen(alerts.length); return !o; }); setMapMenuOpen(false); }}
@@ -16082,8 +16088,8 @@ export default function Page() {
           </div>
 
           {/* 3 — ricerca e progetto rapido sulla stessa riga, al centro (vanno a capo solo su schermi stretti) */}
-          <div className="justify-self-center flex flex-wrap items-center justify-center gap-2 min-w-0">
-          <form onSubmit={geocode} className="relative nabu-cluster gap-2 pl-1.5 pr-1.5 py-1.5 flex-1 basis-[15rem] max-w-[22rem] min-w-[200px]">
+          <div data-top-center className="w-full flex flex-wrap items-center justify-center gap-2 min-w-0 pe-pass">
+          <form onSubmit={geocode} className="relative nabu-cluster gap-2 pl-1.5 pr-1.5 py-1.5 flex-1 basis-[15rem] max-w-[22rem] min-w-0" data-top-search>
             <button type="button" onClick={() => mapApi.current?.locate()}
               className="bg-nabu-accent text-white rounded-[9px] w-9 h-9 grid place-items-center shrink-0 hover:bg-nabu-accentDark"
               title={t("Usa la mia posizione (GPS)")} aria-label={t("La mia posizione")}><IcoCross /></button>
@@ -16091,7 +16097,7 @@ export default function Page() {
               placeholder={t("Indirizzo o coordinate GPS (lat, lon)")}
               className="flex-1 bg-transparent text-sm outline-none min-w-0" />
             <button type="submit"
-              className="bg-nabu-accent text-white text-[13px] font-semibold rounded-[9px] px-3.5 py-2 shrink-0 hover:bg-nabu-accentDark">
+              className="bg-nabu-accent text-white text-[13px] font-semibold rounded-[9px] px-3.5 h-9 shrink-0 hover:bg-nabu-accentDark">
               {t("Cerca")}
             </button>
             {searchPin && (
@@ -16120,7 +16126,7 @@ export default function Page() {
                 busy: !!quickNet || busy === "route" || busy === "hydra", run: quickNetwork, tip: t("Adduttrice dalla presa, vasca o canale se servono, tubazioni fino a ogni pivot, diametri e pompe.") },
             ];
             return (
-              <div className="flex items-stretch gap-1 widget p-1 text-[11px] font-brand w-[40rem] max-w-full shrink-0" data-quick-bar>
+              <div className="flex items-stretch gap-1 widget p-1 text-[11px] font-brand w-[40rem] max-w-[calc(100vw/var(--ui-scale)_-_1.5rem)] shrink-0" data-quick-bar>
                 {steps.map((st, i) => (
                   <Fragment key={st.k}>
                     {i > 0 && <span className="self-center text-sage-dark opacity-50">›</span>}
@@ -16159,25 +16165,25 @@ export default function Page() {
 
           {/* 4 — blocco destro */}
           <div className="flex items-center gap-3 flex-wrap justify-end justify-self-end">
-            <div className="nabu-bar p-1 gap-1" role="group" aria-label={t("Unità di misura")}>
+            <div className="nabu-bar px-1.5 gap-1" role="group" aria-label={t("Unità di misura")}>
               <button onClick={() => setUnits("metric")}
-                className={"px-3 py-1.5 rounded-[9px] text-[13px] font-medium transition " + (!imperial ? "bg-nabu-accent text-white" : "text-nabu-sage hover:text-white")}>
+                className={"px-3 h-9 rounded-[9px] text-[13px] font-medium transition " + (!imperial ? "bg-nabu-accent text-white" : "text-nabu-sage hover:text-white")}>
                 {t("Metrico")}
               </button>
               <button onClick={() => setUnits("imperial")}
-                className={"px-3 py-1.5 rounded-[9px] text-[13px] font-medium transition " + (imperial ? "bg-nabu-accent text-white" : "text-nabu-sage hover:text-white")}>
+                className={"px-3 h-9 rounded-[9px] text-[13px] font-medium transition " + (imperial ? "bg-nabu-accent text-white" : "text-nabu-sage hover:text-white")}>
                 {t("Imperiale")}
               </button>
             </div>
 
             <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}
-              className="nabu-bar text-white text-sm px-3.5 py-2.5 appearance-none outline-none border-none"
+              className="nabu-bar text-white text-sm px-3.5 appearance-none outline-none border-none"
               aria-label={t("Lingua")}>
               {LANGS.map((l) => <option key={l.code} value={l.code} className="text-brand-dark">{l.label}</option>)}
             </select>
 
             {usage && (
-              <div className={"nabu-cluster text-xs px-3.5 py-2.5 font-medium " + creditClass(usage)}
+              <div className={"nabu-cluster text-xs px-3.5 font-medium " + creditClass(usage)}
                 title={t("Crediti")}>
                 <span className="opacity-80 mr-1.5">{usage.scope === "user" ? t("Crediti") : t("Totale")}</span>
                 <b className="tabular-nums">{usage.requests_used}{usage.requests_limit != null ? ` / ${usage.requests_limit}` : ""}</b>
@@ -16186,24 +16192,24 @@ export default function Page() {
 
             {me?.is_admin && (
               <button onClick={() => setMsg(t("Dashboard multi-cliente: non ancora disponibile in Argus Total."))}
-                className="nabu-bar text-white px-3.5 py-2.5 hover:bg-nabu-greenDark"
+                className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-greenDark"
                 title={t("Dashboard")} aria-label={t("Dashboard")}><IcoDash /></button>
             )}
             {me?.is_admin && (
               <button onClick={openUsers}
-                className="nabu-bar text-white px-3.5 py-2.5 hover:bg-nabu-greenDark"
+                className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-greenDark"
                 title={t("Gestione utenti")} aria-label={t("Gestione utenti")}>👥</button>
             )}
             {me && (
               <a href="/campo" data-open-campo
-                className="nabu-bar text-white px-3.5 py-2.5 hover:bg-nabu-greenDark"
+                className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-greenDark"
                 title={t("App da campo (telefono, anche senza rete)")} aria-label={t("App da campo")}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></svg>
               </a>
             )}
             {me && (
               <button onClick={logout}
-                className="nabu-bar text-white text-sm px-4 py-2.5 hover:bg-nabu-greenDark"
+                className="nabu-bar justify-center text-white text-sm px-4 hover:bg-nabu-greenDark"
                 title={t("Esci")}>{t("Esci")}</button>
             )}
           </div>
@@ -16251,12 +16257,6 @@ export default function Page() {
               <span className="block truncate font-brand text-[15px] font-bold text-brand-darker">{projects.find((p) => p.id === projectId)?.name ?? t("Progetto")}</span>
               {projectId != null && <span className="block truncate text-[11px] text-sage-dark">{clients.find((c) => c.id === clientId)?.name ?? t("Senza cliente")}</span>}</button>
             <span className="flex shrink-0 items-center gap-1.5">
-              {projectId && (
-                <button className="btn-primary text-xs px-3 py-1 disabled:opacity-50" disabled={manualSaving} data-save-now
-                  title={t("Salva adesso il progetto")}
-                  onClick={saveNow}>
-                  💾 {manualSaving ? t("Salvo…") : t("Salva")}</button>
-              )}
               <button onClick={() => setLeftMin(true)} title={t("Riduci a icona")}
                 className="text-sage-dark hover:text-brand p-1 rounded hover:bg-black/5"><IcoMinimize /></button>
             </span>
@@ -16332,8 +16332,8 @@ export default function Page() {
                 {selFields.size > 0 && (
                   <div className="flex items-center gap-2 mt-1 text-[11px] text-sage-dark" data-field-selbar>
                     <span className="flex-1">{selFields.size} {t("selezionati")}</span>
-                    <button className="btn-primary text-[11px] px-2 py-1" onClick={groupSelectedFields} data-field-group>📁 {t("Raggruppa in cartella")}</button>
-                    <button className="btn-ghost text-[11px] px-2 py-1" onClick={() => setSelFields(new Set())}>{t("Annulla")}</button>
+                    <button className="btn-primary btn-sm text-[11px] px-2" onClick={groupSelectedFields} data-field-group>📁 {t("Raggruppa in cartella")}</button>
+                    <button className="btn-ghost btn-sm text-[11px] px-2" onClick={() => setSelFields(new Set())}>{t("Annulla")}</button>
                   </div>
                 )}
               </>)}
@@ -16704,8 +16704,8 @@ export default function Page() {
                     );
                   })()}
                   <div className="flex items-stretch gap-2">
-                  <button className="btn-primary flex-1 basis-0 min-w-0 px-2 py-1.5 text-[11px] leading-tight" data-elem-pdf="field" disabled={busy === "elem"} onClick={() => downloadElem({ k: "field", id: active.id })}>{busy === "elem" ? t("Preparo la tavola…") : `⬇ ${t("Tavola dell'area PDF")}`}</button>
-                  <button className="btn-ghost flex-1 basis-0 min-w-0 px-2 py-1.5 text-[11px] leading-tight" data-style-reset onClick={resetFieldStyle}>{t("Ripristina colori predefiniti")}</button>
+                  <button className="btn-primary flex-1 basis-0 min-w-0 px-2 text-[11px] leading-tight" data-elem-pdf="field" disabled={busy === "elem"} onClick={() => downloadElem({ k: "field", id: active.id })}>{busy === "elem" ? t("Preparo la tavola…") : `⬇ ${t("Tavola dell'area PDF")}`}</button>
+                  <button className="btn-ghost flex-1 basis-0 min-w-0 px-2 text-[11px] leading-tight" data-style-reset onClick={resetFieldStyle}>{t("Ripristina colori predefiniti")}</button>
                   </div>
                 </div>
               ) : (
@@ -16811,10 +16811,10 @@ export default function Page() {
           <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3">
             <div className="flex gap-2 items-center">
               <div className="flex-1 min-w-0"><SectionHead mb="mb-0" title={t("Quota (DEM)")} help={t("Il rilievo ombreggiato mostra i sensi delle pendenze; le isoipse ravvicinate = terreno più ripido.")} /></div>
-              <button className="btn-primary w-[124px] min-h-[34px] shrink-0 px-1.5 leading-tight" disabled={busy === "dem" || !activeGeom} onClick={showDem} data-an-btn>
+              <button className="btn-primary w-[124px] shrink-0 px-1.5 leading-tight" disabled={busy === "dem" || !activeGeom} onClick={showDem} data-an-btn>
                 {busy === "dem" ? t("Ricompongo…") : t("Mostra")}
               </button>
-              <button className="btn-ghost w-[124px] min-h-[34px] shrink-0 px-1.5 leading-tight" onClick={clearDem} data-an-btn>{t("Rimuovi")}</button>
+              <button className="btn-ghost w-[124px] shrink-0 px-1.5 leading-tight" onClick={clearDem} data-an-btn>{t("Rimuovi")}</button>
             </div>
             {demInfo && (
               <div className="mt-2">
@@ -16841,7 +16841,7 @@ export default function Page() {
           <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3" data-soil-panel>
             <div className="flex gap-2 items-center">
               <div className="flex-1 min-w-0"><SectionHead mb="mb-0" title={t("Suolo: pH, nutrienti, tessitura")} help={t("Stima senza campioni dalle banche dati globali del suolo: iSDAsoil (30 m) in Africa, SoilGrids (250 m) altrove. Utile per orientare concimazione e progetto; per le dosi serve l'analisi di laboratorio.")} /></div>
-              <button data-an-btn className="btn-primary w-[124px] min-h-[34px] shrink-0 px-1.5 leading-tight" disabled={busy === "soilprops" || !activeGeom} onClick={readSoilProps} data-soil-read>
+              <button data-an-btn className="btn-primary w-[124px] shrink-0 px-1.5 leading-tight" disabled={busy === "soilprops" || !activeGeom} onClick={readSoilProps} data-soil-read>
                 {busy === "soilprops" ? t("Leggo…") : t("Leggi il suolo")}
               </button>
             </div>
@@ -16911,7 +16911,7 @@ export default function Page() {
               <select className="field-input w-24 shrink-0 text-xs" value={soilAreaMode} onChange={(e) => { const m = e.target.value as "assoluta" | "relativa"; setSoilAreaMode(m); if (soilArea && soilArea.key === geomKey(activeGeom)) calcSoilArea(m); }} data-soilmap-mode>
                 <option value="assoluta">{t("assoluta")}</option><option value="relativa">{t("relativa")}</option>
               </select>
-              <button data-an-btn className="btn-primary w-[124px] min-h-[34px] shrink-0 px-1.5 leading-tight" disabled={busy === "soilmap" || !activeGeom} onClick={() => calcSoilArea()} data-soilmap-calc>
+              <button data-an-btn className="btn-primary w-[124px] shrink-0 px-1.5 leading-tight" disabled={busy === "soilmap" || !activeGeom} onClick={() => calcSoilArea()} data-soilmap-calc>
                 {busy === "soilmap" ? t("Calcolo…") : t("Carta del suolo")}
               </button>
             </div>
@@ -16964,7 +16964,7 @@ export default function Page() {
               <select className="field-input w-24 shrink-0 text-xs" value={zonesK} onChange={(e) => { const k = Number(e.target.value); setZonesK(k); if (soilZones && soilZones.key === geomKey(activeGeom)) calcZones(k); }} data-zones-k title={t("Numero di zone")}>
                 {[2, 3, 4, 5].map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
-              <button data-an-btn className="btn-primary w-[124px] min-h-[34px] shrink-0 px-1.5 leading-tight" disabled={busy === "zones" || !activeGeom} onClick={() => calcZones()} data-zones-calc>
+              <button data-an-btn className="btn-primary w-[124px] shrink-0 px-1.5 leading-tight" disabled={busy === "zones" || !activeGeom} onClick={() => calcZones()} data-zones-calc>
                 {busy === "zones" ? t("Calcolo…") : t("Calcola zone")}
               </button>
             </div>
@@ -17156,7 +17156,7 @@ export default function Page() {
           <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3">
             <div className="text-xs text-sage-dark flex items-center gap-2" data-water-moved>
               <span className="flex-1">{t("Corsi d'acqua esistenti: rilevamento, scheda e portata sono nella pagina Fonte d'acqua.")}</span>
-              <button className="btn-ghost text-[11px] px-2 py-1 whitespace-nowrap" onClick={() => goTab("fonte")}>{t("Apri")} →</button>
+              <button className="btn-ghost btn-sm text-[11px] px-2 whitespace-nowrap" onClick={() => goTab("fonte")}>{t("Apri")} →</button>
             </div>
           </section>
 
@@ -18224,16 +18224,16 @@ export default function Page() {
                     {waterSatBusy ? t("Analisi in corso…") : t("Analisi satellitare")}
                   </button>
                 </div>
-                {watercourses.length > 0 && <button className="btn-ghost w-full text-xs py-1" onClick={clearWater}>{t("Rimuovi")}</button>}
+                {watercourses.length > 0 && <button className="btn-ghost w-full text-xs" onClick={clearWater}>{t("Rimuovi")}</button>}
               </div>
             ) : (
               <div className="mt-1 bg-brand/5 rounded-lg p-2">
                 <p className="hint mb-1">{t("Anteprima: i corsi sono già nell'elenco a sinistra e qui sotto; selezionali, cambia tipo o nome, dividili o eliminali, poi Conferma.")}</p>
                 <div className="flex gap-2 flex-wrap">
-                  <button className="btn-ghost text-xs px-2 py-1" onClick={() => mapApi.current?.waterDraw("river")}>+ {t("Fiume")}</button>
-                  <button className="btn-ghost text-xs px-2 py-1" onClick={() => mapApi.current?.waterDraw("canal")}>+ {t("Canale")}</button>
-                  <button className="btn-ghost text-xs px-2 py-1" onClick={() => mapApi.current?.waterDraw("basin")}>+ {t("Bacino")}</button>
-                  <button className="btn-ghost text-xs px-2 py-1 text-danger disabled:opacity-40" disabled={waterSel.idx == null && !waterCheck.size}
+                  <button className="btn-ghost btn-sm text-xs px-2" onClick={() => mapApi.current?.waterDraw("river")}>+ {t("Fiume")}</button>
+                  <button className="btn-ghost btn-sm text-xs px-2" onClick={() => mapApi.current?.waterDraw("canal")}>+ {t("Canale")}</button>
+                  <button className="btn-ghost btn-sm text-xs px-2" onClick={() => mapApi.current?.waterDraw("basin")}>+ {t("Bacino")}</button>
+                  <button className="btn-ghost btn-sm text-xs px-2 text-danger disabled:opacity-40" disabled={waterSel.idx == null && !waterCheck.size}
                     title={t("Elimina il corso selezionato sulla mappa o quelli spuntati nell'elenco (anche col tasto Canc)")}
                     onClick={() => { if (waterCheck.size) waterBulkRemove([...waterCheck]); else if (waterSel.idx != null) removeWater(waterSel.idx); }} data-water-del-sel>{t("Elimina selezionati")}</button>
                 </div>
@@ -18289,7 +18289,7 @@ export default function Page() {
                         ☑ {t("Seleziona tutti")}</button>
                       <button className="px-2 py-1 rounded border border-black/15 bg-white hover:bg-black/5 text-[11px]" data-water-family-group
                         onClick={() => groupWaterFamily(waterFam({ kind: waterSel.kind } as WaterL))}>📁 {t("Unisci in un gruppo")}</button>
-                      <button className="btn-primary !py-1 !px-2 text-[11px]" data-water-family-source
+                      <button className="btn-primary btn-sm !px-2 text-[11px]" data-water-family-source
                         onClick={() => { takeGroupAsSource(waterFam({ kind: waterSel.kind } as WaterL)); setAutoRoute((n) => n + 1); }}>
                         📍 {t("Usa tutti i {g} come fonte idrica", { g: famName(waterFam({ kind: waterSel.kind } as WaterL)).toLowerCase() })}</button>
                     </div>
@@ -18510,7 +18510,7 @@ export default function Page() {
                       <div className="text-danger font-semibold">
                         {t("Ruscellamento")}: {fmt(ro, { maximumFractionDigits: 1 })} mm {t("a giro")}
                         {need ? ` · ${t("servono {n} giri/giorno", { n: need })}` : ` · ${t("aumenta la larghezza bagnata")}`}
-                        {need ? <button className="btn-ghost ml-2 py-0.5" onClick={() => setTurnsDay(need)}>{t("Applica")}</button> : null}
+                        {need ? <button className="btn-ghost btn-sm ml-2" onClick={() => setTurnsDay(need)}>{t("Applica")}</button> : null}
                       </div>
                     ) : <div>{t("Nessun ruscellamento previsto")} ✓</div>;
                   })()}
@@ -19248,10 +19248,10 @@ export default function Page() {
                           <NumInput type="number" min={0} step={1} defaultValue={u.credits ?? 0}
                             onBlur={(e) => patchMember(u.id, { credits: Number(e.target.value) })}
                             className="field-input w-20 px-2 py-1 text-sm" title={t("Crediti assegnati")} />
-                          <button className="btn-ghost px-2 py-1 text-xs" onClick={() => patchMember(u.id, { reset_used: true })} title={t("Azzera i crediti usati")}>{t("Azzera")}</button>
-                          {u.workspace && <button className="btn-ghost px-2 py-1 text-xs" onClick={() => { if (confirm(t("Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.", { e: u.email }))) patchMember(u.id, { join: true }); }} data-admin-join={u.id}>{t("Nello spazio principale")}</button>}
-                          <button className="btn-ghost px-2 py-1 text-xs" onClick={() => patchMember(u.id, { is_active: !u.is_active })}>{u.is_active ? t("Disattiva") : t("Attiva")}</button>
-                          <button className="btn-ghost px-2 py-1 text-xs text-danger" onClick={() => removeMember(u.id)} title={t("Elimina")}>×</button>
+                          <button className="btn-ghost btn-sm px-2 text-xs" onClick={() => patchMember(u.id, { reset_used: true })} title={t("Azzera i crediti usati")}>{t("Azzera")}</button>
+                          {u.workspace && <button className="btn-ghost btn-sm px-2 text-xs" onClick={() => { if (confirm(t("Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.", { e: u.email }))) patchMember(u.id, { join: true }); }} data-admin-join={u.id}>{t("Nello spazio principale")}</button>}
+                          <button className="btn-ghost btn-sm px-2 text-xs" onClick={() => patchMember(u.id, { is_active: !u.is_active })}>{u.is_active ? t("Disattiva") : t("Attiva")}</button>
+                          <button className="btn-ghost btn-sm px-2 text-xs text-danger" onClick={() => removeMember(u.id)} title={t("Elimina")}>×</button>
                         </div>
                       )}
                     </div>

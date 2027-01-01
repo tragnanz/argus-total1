@@ -53,9 +53,9 @@ export default function DamModel({ shape, P, G, busy, err, need, coverTarget, on
 
   const tools = (
     <div className="grid grid-cols-3 gap-1.5" data-dam-model-tools>
-      <button type="button" className="btn-ghost text-[11px] py-1.5" onClick={() => onDraw("axis")} data-dam-model-draw="axis">▭ {t("Rettangolo sull'asse")}</button>
-      <button type="button" className="btn-ghost text-[11px] py-1.5" onClick={() => onDraw("center")} data-dam-model-draw="center">⌖ {t("Rettangolo al centro")}</button>
-      <button type="button" className="btn-ghost text-[11px] py-1.5" onClick={() => onDraw("poly")} data-dam-model-draw="poly">⬠ {t("Poligono libero")}</button>
+      <button type="button" className="btn-ghost btn-sm text-[11px]" onClick={() => onDraw("axis")} data-dam-model-draw="axis">▭ {t("Rettangolo sull'asse")}</button>
+      <button type="button" className="btn-ghost btn-sm text-[11px]" onClick={() => onDraw("center")} data-dam-model-draw="center">⌖ {t("Rettangolo al centro")}</button>
+      <button type="button" className="btn-ghost btn-sm text-[11px]" onClick={() => onDraw("poly")} data-dam-model-draw="poly">⬠ {t("Poligono libero")}</button>
     </div>);
 
   if (!shape) return (

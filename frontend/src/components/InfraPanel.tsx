@@ -108,9 +108,9 @@ export default function InfraPanel({ cal, info, awc, at, lang, climFallback, cro
             </div>)}
             {!x.b.off && x.need && (low || diff) && <div className={"pl-5 mt-0.5 text-[10.5px] flex gap-2 " + (low ? "text-danger" : "text-sage-dark")}><span>{t("consigliati {a} m²", { a: n0(x.need.m2) })}</span><button className="underline" onClick={() => setB(x.id, { w: undefined, l: undefined })}>{t("usa")}</button></div>}
             {pl && sel === x.id && (<label className="flex items-center gap-2 pl-5 mt-1 text-[11px] text-sage-dark"><span className="flex-1">{t("Orientamento del lato lungo (°)")}</span>
-              <button className="btn-ghost px-2 py-0.5" onClick={() => setB(x.id, { az: ((x.b.az ?? 0) + 165) % 180 })}>−15</button>
+              <button className="btn-ghost btn-sm px-2" onClick={() => setB(x.id, { az: ((x.b.az ?? 0) + 165) % 180 })}>−15</button>
               <NumInput type="number" min={0} max={179} value={Math.round(x.b.az ?? 0)} onChange={(e) => setB(x.id, { az: (val(e) ?? 0) % 180 })} className={fld + " w-14"} data-infra-az />
-              <button className="btn-ghost px-2 py-0.5" onClick={() => setB(x.id, { az: ((x.b.az ?? 0) + 15) % 180 })}>+15</button></label>)}
+              <button className="btn-ghost btn-sm px-2" onClick={() => setB(x.id, { az: ((x.b.az ?? 0) + 15) % 180 })}>+15</button></label>)}
             {x.under.length > 0 && <div className="pl-5 mt-0.5 text-[10.5px] text-danger" data-infra-under>{t("Si sovrappone ai pivot: {l}", { l: x.under.join(", ") })}</div>}
           </li>);
         })}</ul></div>))}

@@ -35,7 +35,7 @@ export default function DamSpill({ sp, zFsl, w, fb, spill, busy, t, fmt, onSugge
       {stale && <p className="text-[11px] text-amber-700" data-dam-spill-stale>{t("L'altezza dell'acqua è cambiata: ricalcola la posizione.")}</p>}
       <div className="flex gap-1.5">
         <button type="button" className={(sp && !stale ? "btn-ghost" : "btn-primary") + " flex-1 py-1.5 text-[12px]"} disabled={busy} onClick={onSuggest} data-dam-spill-run>{busy ? t("Leggo il terreno…") : sp ? t("Ricalcola") : t("Consiglia la posizione")}</button>
-        <button type="button" className="btn-ghost flex-1 py-1.5 text-[12px]" disabled={busy} onClick={onPick} data-dam-spill-pick>{t("Scegli sulla mappa")}</button>
+        <button type="button" className="btn-ghost flex-1 text-[12px]" disabled={busy} onClick={onPick} data-dam-spill-pick>{t("Scegli sulla mappa")}</button>
       </div>
       {sp && o && c && (<>
         <SpillProfile o={o} z={sp.z} t={t} fmt={fmt} />

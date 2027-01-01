@@ -38,13 +38,21 @@ body {
     @apply bg-white/95 backdrop-blur text-brand-dark rounded-full shadow-pill border border-black/5;
   }
   .btn-primary {
-    @apply bg-brand-dark text-white rounded-lg px-4 py-2 text-sm font-medium
+    @apply bg-brand-dark text-white rounded-lg px-4 py-1 min-h-[36px] text-sm leading-tight font-medium
            hover:bg-brand-darker transition disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-ghost {
-    @apply bg-panel text-brand-mid rounded-lg px-3 py-1.5 text-sm font-medium
+    @apply bg-panel text-brand-mid rounded-lg px-3 py-1 min-h-[36px] text-sm leading-tight font-medium
            hover:bg-brand-mint/20 transition;
   }
+  /* Due sole altezze: 36 px i comandi dei pannelli, 28 px i comandi piccoli dentro righe ed elenchi */
+  .btn-sm { @apply min-h-[28px] py-0.5; }
+  :where(input, select).field-input { height: 36px; }
+  :where(input, select).field-input:where([class*="py-0"], [class*="text-[11px]"], [class*="text-[12px]"]) { height: 28px; }
+  /* barra in alto: stessa altezza per tutti i gruppi e per i comandi al loro interno */
+  .nabu-bar, .nabu-cluster { min-height: 50px; }
+  .nav-pill { min-height: 36px; }
+  a.btn-primary, a.btn-ghost, label.btn-primary, label.btn-ghost { @apply inline-flex items-center justify-center; }
   /* segmented control (Tutte / Selezionate / …) */
   .seg { @apply flex bg-panel rounded-lg p-1 gap-1; }
   .seg-item {
@@ -52,7 +60,7 @@ body {
   }
   .seg-item[data-active="true"] { @apply bg-brand-light text-white shadow-sm; }
   .field-input {
-    @apply w-full border border-black/10 rounded-lg px-3 py-2 text-sm bg-white
+    @apply w-full border border-black/10 rounded-lg px-3 py-[7px] text-sm bg-white
            focus:outline-none focus:ring-2 focus:ring-brand-mint/60 focus:border-brand-light;
   }
   .hint {

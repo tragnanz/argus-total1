@@ -96,7 +96,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
           <div role="dialog" aria-modal="true" className="bg-white rounded-2xl shadow-2xl w-full max-w-[400px] p-5 space-y-3 font-brand" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-base font-bold text-brand-darker">{lot.nome} · {fmt(Math.round(lot.ha))} ha</h3>
             {projectName && (
-              <button className="btn-primary w-full text-sm py-2.5" disabled={busy} data-origin-current onClick={() => take(null)}>{t("Aggiungi a «{name}»", { name: projectName })}</button>
+              <button className="btn-primary w-full text-sm" disabled={busy} data-origin-current onClick={() => take(null)}>{t("Aggiungi a «{name}»", { name: projectName })}</button>
             )}
             <form className={"space-y-2 " + (projectName ? "border-t border-black/10 pt-3" : "")} onSubmit={(e) => { e.preventDefault(); if (name.trim()) take(name.trim()); }}>
               <label className="block text-xs text-sage-dark">{t("Nome progetto")}
@@ -121,7 +121,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
                 : list.map((p) => <button key={p.id} type="button" disabled={busy} data-origin-source={p.id} onClick={() => fromProject(p.id)} className="block w-full border-b border-black/5 px-3 py-2.5 text-left last:border-0 hover:bg-nabu-panel"><span className="block truncate text-sm font-semibold text-brand-dark">{p.name}</span>{p.sub && <span className="block truncate text-xs text-sage-dark">{p.sub}</span>}</button>)}
             </div>
             {err && <p data-origin-err className="text-xs font-semibold text-rust">{err}</p>}
-            <button type="button" className="btn-ghost w-full py-2.5 text-sm" disabled={busy} onClick={() => file.current?.click()}>{t("Importa un file")} · GeoJSON, KML, KMZ</button>
+            <button type="button" className="btn-ghost w-full text-sm" disabled={busy} onClick={() => file.current?.click()}>{t("Importa un file")} · GeoJSON, KML, KMZ</button>
             <input ref={file} data-origin-file type="file" accept=".geojson,.json,.kml,.kmz,application/geo+json,application/json,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" className="hidden" onChange={(e) => { fromFile(e.target.files?.[0] ?? undefined); e.target.value = ""; }} />
             <button className="w-full text-xs text-sage-dark py-1" disabled={busy} onClick={() => setImp(false)}>{t("Annulla")}</button>
           </div>
