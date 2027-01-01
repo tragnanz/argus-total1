@@ -10,6 +10,7 @@ import { pushRefresh } from "@/lib/pushclient";
 import type * as Leaflet from "leaflet";
 import * as api from "@/lib/api";
 import { deliver, exchangeOf, readExchange, toEvaluate, toGeoJSON, toKML, type Exchange, type Land, type Spot } from "@/lib/fieldExchange";
+import { designOf } from "@/lib/fieldDesign";
 import type { OriginLot } from "@/components/OriginPage";
 import { useI18n } from "@/lib/i18n";
 import { esriMaxNative } from "@/lib/esri";
@@ -66,6 +67,7 @@ export default function CampoPage() {
   const [preset, setPreset] = useState<Preset | null>(null);
   const [exportId, setExportId] = useState<number | null>(null);
   const [originOn, setOriginOn] = useState(false), [originSeen, setOriginSeen] = useState(false), [evaluate, setEvaluate] = useState<Exchange | null>(null);
+  const [totalOn, setTotalOn] = useState(false);
   const fileIn = useRef<HTMLInputElement>(null);
   const [autoTrack, setAutoTrack] = useState<number | null>(null);
   const regRef = useRef<ServiceWorkerRegistration | null>(null);
@@ -161,11 +163,11 @@ export default function CampoPage() {
 
   // ---- progetti sul server (solo con la rete)
   useEffect(() => {
-    if (!authed || !online) return;
+    if (!authed || !online) return;   // si rilegge a ogni apertura della finestra: un progetto appena fatto in ufficio c'è già
     Promise.all([api.listProjects(), api.listClients().catch(() => [] as api.Client[])])
       .then(([ps, cs]) => { fs.setMeta("clients", { list: cs.map((c) => ({ id: c.id, name: c.name })) }).catch(() => {}); setRemote(ps.map((p) => ({ ...p, client: cs.find((c) => c.id === p.client_id)?.name }))); })
       .catch((e) => { if (e instanceof api.ApiError && e.status === 401) setAuthErr(true); });
-  }, [authed, online]);
+  }, [authed, online, totalOn]);
 
   async function download(p: api.Project & { client?: string }, withLabels = true) {
     setDl({ id: p.id, done: 0, total: 0, phase: t("Dati del progetto") });
@@ -303,7 +305,6 @@ export default function CampoPage() {
     onBack={() => { setOpenId(null); setAutoTrack(null); reloadLocal(); }} onSaved={async () => { await reloadLocal(); if (navigator.onLine) requestSync(); }} reload={reloadLocal}
     onRefresh={() => refreshProject(open.id, false)} onExport={() => setExportId(open.id)} flash={flash} msg={msg} /></>;
 
-  const others = (remote ?? []).filter((p) => !local.some((l) => l.id === p.id));
   return (
     <main className="min-h-[100dvh] bg-[#ecf4ee] pb-10 font-sans text-nabu-green" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <header className="sticky top-0 z-10 bg-nabu-green px-4 pb-4 pt-3 text-nabu-cream shadow-cluster" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
@@ -359,17 +360,24 @@ export default function CampoPage() {
           </button>
         )}
         {authed && (
-          <div className="!mt-3 grid grid-cols-2 gap-3">
-            <button type="button" data-import-origin disabled={!online} onClick={() => openOrigin()} className="flex flex-col gap-2 rounded-2xl bg-white p-3.5 text-left shadow-widget active:opacity-90 disabled:opacity-55">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="10.5" cy="10.5" r="7" /><path d="m20.5 20.5-5-5M7.5 11.5c1-1 2-1 3 0s2 1 3 0" /></svg></span>
-              <span><span className="block font-brand text-[14px] font-bold leading-tight">{t("Importa da Argus Origin")}</span><span className="mt-0.5 block text-[11.5px] text-sage-dark">{online ? t("Cerca un terreno e portalo in campo") : t("Serve la rete")}</span></span>
-            </button>
-            <button type="button" data-import-file onClick={() => fileIn.current?.click()} className="flex flex-col gap-2 rounded-2xl bg-white p-3.5 text-left shadow-widget active:opacity-90">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16" /></svg></span>
-              <span><span className="block font-brand text-[14px] font-bold leading-tight">{t("Importa un file")}</span><span className="mt-0.5 block text-[11.5px] text-sage-dark">GeoJSON, KML, KMZ</span></span>
-            </button>
+          <section>
+            <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-sage-dark">{t("Importa da")}</h2>
+            <div className="grid grid-cols-3 gap-2.5">
+              <button type="button" data-import-total disabled={!online} onClick={() => setTotalOn(true)} className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-left shadow-widget active:opacity-90 disabled:opacity-55">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 12l6-6M12 3.5V12h8.5" /></svg></span>
+                <span><span className="block font-brand text-[13.5px] font-bold leading-tight">Argus Total</span><span className="mt-0.5 block text-[11px] leading-snug text-sage-dark">{online ? t("I progetti fatti in ufficio") : t("Serve la rete")}</span></span>
+              </button>
+              <button type="button" data-import-origin disabled={!online} onClick={() => openOrigin()} className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-left shadow-widget active:opacity-90 disabled:opacity-55">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="10.5" cy="10.5" r="7" /><path d="m20.5 20.5-5-5M7.5 11.5c1-1 2-1 3 0s2 1 3 0" /></svg></span>
+                <span><span className="block font-brand text-[13.5px] font-bold leading-tight">Argus Origin</span><span className="mt-0.5 block text-[11px] leading-snug text-sage-dark">{online ? t("Cerca un terreno e portalo in campo") : t("Serve la rete")}</span></span>
+              </button>
+              <button type="button" data-import-file onClick={() => fileIn.current?.click()} className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-left shadow-widget active:opacity-90 disabled:opacity-55">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16" /></svg></span>
+                <span><span className="block font-brand text-[13.5px] font-bold leading-tight">{t("File")}</span><span className="mt-0.5 block text-[11px] leading-snug text-sage-dark">GeoJSON, KML, KMZ</span></span>
+              </button>
+            </div>
             <input ref={fileIn} data-import-input type="file" className="hidden" onChange={(e) => { importFile(e.target.files?.[0] ?? undefined); e.target.value = ""; }} />
-          </div>
+          </section>
         )}
 
         <section>
@@ -411,30 +419,6 @@ export default function CampoPage() {
           </div>
         </section>
 
-        {authed && (
-          <section>
-            <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-sage-dark">{t("Da scaricare")}</h2>
-            {!online ? <div className="text-[13px] text-sage-dark">{t("Serve la rete per vedere gli altri progetti.")}</div>
-              : remote == null ? <div className="text-[13px] text-sage-dark">{t("Caricamento…")}</div>
-                : !others.length ? <div className="text-[13px] text-sage-dark">{t("Tutti i progetti sono già sul telefono.")}</div> : (
-                  <div className="space-y-2">
-                    {others.map((p) => (
-                      <div key={p.id} data-remote-project={p.id} className="rounded-2xl bg-white/80 shadow-widget">
-                        <div className="flex items-center gap-3 p-3">
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-[14px] font-semibold">{p.name}</div>
-                            <div className="truncate text-[12px] text-sage-dark">{[p.client, p.crop].filter(Boolean).join(" · ") || "—"}{p.settings?.origin ? <span data-from-origin className="ml-1.5 rounded-full bg-[#dcfce7] px-2 py-0.5 text-[10.5px] font-semibold text-[#166534]">{t("da Argus Origin")}</span> : null}</div>
-                          </div>
-                          <button type="button" data-download={p.id} className="btn-primary shrink-0 !px-3 !py-2 text-[13px]" disabled={!!dl} onClick={() => download(p)}>{t("Scarica")}</button>
-                        </div>
-                        {dl?.id === p.id && <Progress dl={dl} fmt={fmt} />}
-                      </div>
-                    ))}
-                  </div>
-                )}
-          </section>
-        )}
-
         {usage && usage.quota > 0 && (
           <div className="text-center text-[11px] text-sage">{t("Spazio usato sul telefono: {u} di {q} disponibili", { u: mb(usage.used), q: mb(usage.quota) })}</div>
         )}
@@ -442,6 +426,7 @@ export default function CampoPage() {
       </div>
       {mapFor && <CampoAreaPicker t={t} fmt={fmt} sat={SAT} labels={LABELS} title={mapFor.name} action={t("Scarica la mappa")} start={centerOf(mapFor)} onClose={() => setMapFor(null)} onPick={(r) => pickMap(mapFor, r)} />}
       {newOpen && <NewProjectSheet t={t} fmt={fmt} lang={lang} online={online} onClose={() => setNewOpen(false)} onCreate={createHere} />}
+      {totalOn && <TotalSheet t={t} fmt={fmt} online={online} list={remote} local={local} dl={dl} onClose={() => setTotalOn(false)} onGet={(p) => download(p, local.find((l) => l.id === p.id)?.tiles?.labels ?? true)} onOpen={(id) => { setTotalOn(false); setOpenId(id); }} />}
       {preset && <NewProjectSheet key={preset.name + preset.lands.length} t={t} fmt={fmt} lang={lang} online={online} preset={preset} onClose={() => setPreset(null)} onCreate={createHere} />}
       {overlays}
       {msg && <Toast msg={msg} />}
@@ -544,6 +529,45 @@ function NewProjectSheet({ t, fmt, lang, online, preset, onClose, onCreate }: { 
         <button type="button" data-new-track disabled={busy} className={online ? "btn-ghost mt-2 w-full !py-2.5 text-[14px]" : "btn-primary mt-4 w-full !py-3 text-[15px]"} onClick={() => go(true)}>{t("Crea e traccia il confine")}</button>
         <button type="button" data-new-map disabled={busy} className="btn-ghost mt-2 w-full !py-3 text-[14px]" onClick={() => go(false)}>{t("Crea e apri la mappa")}</button>
         </>}
+      </SheetBox>
+    </div>
+  );
+}
+
+// ====================================================================== importazione da Argus Total
+
+function TotalSheet({ t, fmt, online, list, local, dl, onClose, onGet, onOpen }: {
+  t: (k: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; online: boolean; list: (api.Project & { client?: string })[] | null; local: FieldProject[];
+  dl: { id: number; done: number; total: number; phase: string } | null; onClose: () => void; onGet: (p: api.Project & { client?: string }) => void; onOpen: (id: number) => void;
+}) {
+  const [q, setQ] = useState("");
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  const rows = (list ?? []).filter((p) => `${p.name} ${p.client ?? ""} ${p.crop ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => b.id - a.id);
+  return (
+    <div data-total-sheet className="fixed inset-0 z-[1100] bg-nabu-green/50" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <SheetBox title={t("Importa da Argus Total")} onClose={onClose}>
+        <p className="text-justify text-[12.5px] text-sage-dark">{t("Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.")}</p>
+        <input data-total-search value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Cerca un progetto")} aria-label={t("Cerca un progetto")} className="campo-in mt-3" />
+        <div className="mt-3 h-[46dvh] space-y-2 overflow-y-auto pb-1">
+          {!online ? <div className="text-[13px] text-sage-dark">{t("Serve la rete per vedere gli altri progetti.")}</div>
+            : list == null ? <div className="text-[13px] text-sage-dark">{t("Caricamento…")}</div>
+              : !rows.length ? <div className="text-[13px] text-sage-dark">{t("Nessun progetto")}</div>
+                : rows.map((p) => {
+                  const have = local.find((l) => l.id === p.id);
+                  return (
+                    <div key={p.id} data-remote-project={p.id} className="rounded-2xl bg-white shadow-widget">
+                      <div className="flex items-center gap-3 p-3">
+                        <button type="button" disabled={!have} onClick={() => onOpen(p.id)} className="min-w-0 flex-1 text-left">
+                          <div className="truncate text-[14px] font-semibold">{p.name}</div>
+                          <div className="truncate text-[12px] text-sage-dark">{[p.client, p.crop].filter(Boolean).join(" · ") || "—"}{p.settings?.origin ? <span data-from-origin className="ml-1.5 rounded-full bg-[#dcfce7] px-2 py-0.5 text-[10.5px] font-semibold text-[#166534]">{t("da Argus Origin")}</span> : null}</div>
+                          {have && <div data-have className="text-[12px] font-semibold text-nabu-accent">✓ {t("Già sul telefono")}</div>}
+                        </button>
+                        <button type="button" data-download={p.id} className={`${have ? "btn-ghost" : "btn-primary"} shrink-0 !px-3 !py-2 text-[13px]`} disabled={!!dl || !online} onClick={() => onGet(p)}>{have ? t("Aggiorna") : t("Importa")}</button>
+                      </div>
+                      {dl?.id === p.id && <Progress dl={dl} fmt={fmt} />}
+                    </div>);
+                })}
+        </div>
       </SheetBox>
     </div>
   );
@@ -673,17 +697,13 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
       const pg = L.polygon(ll, macro ? { color: "#e8973d", weight: 2, fillOpacity: 0.05, dashArray: "6,5" } : { color: "#46d98a", weight: 2.5, fillColor: "#038037", fillOpacity: 0.12 }).addTo(g);
       if (!macro) pg.bindTooltip(`${a.name}${a.area_ha ? ` · ${fmt(Math.round(a.area_ha * 10) / 10)} ha` : ""}`, { direction: "center", className: "campo-lbl" });
     }
-    for (const ly of p.layers) {
-      const fc = (ly.data as { geojson?: { features?: { geometry?: { type: string; coordinates: unknown }; properties?: { kind?: string } }[] } })?.geojson;
-      for (const f of fc?.features ?? []) {
-        const gm = f.geometry; if (!gm) continue;
-        try {
-          if (gm.type === "Polygon") L.polygon((gm.coordinates as number[][][]).map((r) => r.map((c) => [c[1], c[0]] as [number, number])), { color: "#38bdf8", weight: 1.6, fillOpacity: 0.06, interactive: false }).addTo(g);
-          else if (gm.type === "LineString") L.polyline((gm.coordinates as number[][]).map((c) => [c[1], c[0]] as [number, number]), { color: "#38bdf8", weight: 2, interactive: false }).addTo(g);
-        } catch { /* geometria non valida */ }
-      }
-    }
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c] as string));
+    for (const d of designOf(p, t, fmt)) {
+      const st = { color: d.color, weight: d.weight, dashArray: d.dash, fillColor: d.color, fillOpacity: d.fill ?? 0, bubblingMouseEvents: false };
+      const o = d.shape === "poly" ? L.polygon(d.ll as [number, number][][], st) : d.shape === "line" ? L.polyline(d.ll as [number, number][], { ...st, fill: false })
+        : L.circleMarker(d.ll[0] as [number, number], { radius: d.weight, color: "#fff", weight: d.weight > 5 ? 2 : 1.2, fillColor: d.color, fillOpacity: 1, bubblingMouseEvents: false });
+      o.bindPopup(`<b>${esc(d.title)}</b>${d.info.length ? `<div style="margin-top:3px">${d.info.map(esc).join("<br>")}</div>` : ""}`).addTo(g);
+    }
     for (const n of (p.settings.map_notes as MapNote[] | undefined) ?? []) {
       if (!Number.isFinite(n.lat) || !Number.isFinite(n.lng)) continue;
       L.circleMarker([n.lat, n.lng], { radius: 8, color: "#fff", weight: 2, fillColor: n.color || "#dc2626", fillOpacity: 1 })

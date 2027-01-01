@@ -4089,6 +4089,14 @@ const EN: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Land, points and samples, even offline. It can be imported into Argus Total and Argus Origin. Photos are not in the file.",
   "Valuta in Argus Origin": "Assess in Argus Origin",
   "da Argus Origin": "from Argus Origin",
+  "Importa da": "Import from",
+  "I progetti fatti in ufficio": "Projects made in the office",
+  "Importa da Argus Total": "Import from Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Fields, pivots, pipes, reservoirs, dams, canals, roads, points and samples come along, with the map to work offline.",
+  "Già sul telefono": "Already on the phone",
+  "Corso d'acqua": "Watercourse",
+  "Area esclusa": "Excluded area",
+  "Centro del pivot": "Pivot centre",
 };
 
 const FR: Dict = {
@@ -8140,6 +8148,14 @@ const FR: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Terrains, points et échantillons, même sans réseau. S'importe dans Argus Total et Argus Origin. Les photos ne sont pas dans le fichier.",
   "Valuta in Argus Origin": "Évaluer dans Argus Origin",
   "da Argus Origin": "depuis Argus Origin",
+  "Importa da": "Importer depuis",
+  "I progetti fatti in ufficio": "Les projets faits au bureau",
+  "Importa da Argus Total": "Importer depuis Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Champs, pivots, conduites, retenues, barrages, canaux, routes, points et échantillons arrivent avec la carte pour travailler sans réseau.",
+  "Già sul telefono": "Déjà sur le téléphone",
+  "Corso d'acqua": "Cours d'eau",
+  "Area esclusa": "Zone exclue",
+  "Centro del pivot": "Centre du pivot",
 };
 
 const ES: Dict = {
@@ -12191,6 +12207,14 @@ const ES: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Terrenos, puntos y muestras, también sin red. Se importa en Argus Total y en Argus Origin. Las fotos no están en el archivo.",
   "Valuta in Argus Origin": "Evaluar en Argus Origin",
   "da Argus Origin": "de Argus Origin",
+  "Importa da": "Importar de",
+  "I progetti fatti in ufficio": "Los proyectos hechos en la oficina",
+  "Importa da Argus Total": "Importar de Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Llegan campos, pivotes, tuberías, embalses, presas, canales, caminos, puntos y muestras, con el mapa para trabajar sin red.",
+  "Già sul telefono": "Ya en el teléfono",
+  "Corso d'acqua": "Curso de agua",
+  "Area esclusa": "Área excluida",
+  "Centro del pivot": "Centro del pivote",
 };
 
 const PT: Dict = {
@@ -16242,6 +16266,14 @@ const PT: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Terrenos, pontos e amostras, mesmo sem rede. Importa-se no Argus Total e no Argus Origin. As fotos não estão no ficheiro.",
   "Valuta in Argus Origin": "Avaliar no Argus Origin",
   "da Argus Origin": "do Argus Origin",
+  "Importa da": "Importar de",
+  "I progetti fatti in ufficio": "Os projetos feitos no escritório",
+  "Importa da Argus Total": "Importar do Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Chegam campos, pivôs, tubagens, albufeiras, barragens, canais, estradas, pontos e amostras, com o mapa para trabalhar sem rede.",
+  "Già sul telefono": "Já no telefone",
+  "Corso d'acqua": "Curso de água",
+  "Area esclusa": "Área excluída",
+  "Centro del pivot": "Centro do pivô",
 };
 
 const RO: Dict = {
@@ -20295,6 +20327,14 @@ const RO: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Terenuri, puncte și probe, chiar și fără rețea. Se importă în Argus Total și Argus Origin. Fotografiile nu sunt în fișier.",
   "Valuta in Argus Origin": "Evaluează în Argus Origin",
   "da Argus Origin": "din Argus Origin",
+  "Importa da": "Importă din",
+  "I progetti fatti in ufficio": "Proiectele făcute la birou",
+  "Importa da Argus Total": "Importă din Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Sosesc câmpuri, pivoți, conducte, acumulări, baraje, canale, drumuri, puncte și probe, cu harta pentru lucru fără rețea.",
+  "Già sul telefono": "Deja pe telefon",
+  "Corso d'acqua": "Curs de apă",
+  "Area esclusa": "Zonă exclusă",
+  "Centro del pivot": "Centrul pivotului",
 };
 
 const KK: Dict = {
@@ -24348,6 +24388,14 @@ const KK: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Жерлер, нүктелер және сынамалар, желісіз де. Argus Total мен Argus Origin-ге импортталады. Фотолар файлда жоқ.",
   "Valuta in Argus Origin": "Argus Origin-де бағалау",
   "da Argus Origin": "Argus Origin-нен",
+  "Importa da": "Импорт көзі",
+  "I progetti fatti in ufficio": "Кеңседе жасалған жобалар",
+  "Importa da Argus Total": "Argus Total-дан импорттау",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Алқаптар, пивоттар, құбырлар, су қоймалары, бөгеттер, каналдар, жолдар, нүктелер мен сынамалар желісіз жұмыс істеуге арналған картамен бірге келеді.",
+  "Già sul telefono": "Телефонда бар",
+  "Corso d'acqua": "Су ағыны",
+  "Area esclusa": "Шығарылған аумақ",
+  "Centro del pivot": "Пивот ортасы",
 };
 
 const AR: Dict = {
@@ -28399,6 +28447,14 @@ const AR: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "الأراضي والنقاط والعينات، حتى بدون شبكة. يُستورد في Argus Total وArgus Origin. الصور غير موجودة في الملف.",
   "Valuta in Argus Origin": "التقييم في Argus Origin",
   "da Argus Origin": "من Argus Origin",
+  "Importa da": "استيراد من",
+  "I progetti fatti in ufficio": "المشاريع المنجزة في المكتب",
+  "Importa da Argus Total": "استيراد من Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "تصل الحقول والمحاور والأنابيب والخزانات والسدود والقنوات والطرق والنقاط والعينات، مع الخريطة للعمل بدون شبكة.",
+  "Già sul telefono": "موجود على الهاتف",
+  "Corso d'acqua": "مجرى مائي",
+  "Area esclusa": "منطقة مستبعدة",
+  "Centro del pivot": "مركز المحور",
 };
 
 const ZH: Dict = {
@@ -32452,6 +32508,14 @@ const ZH: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "土地、点位和样品，离线也可导出。可导入 Argus Total 和 Argus Origin。文件不含照片。",
   "Valuta in Argus Origin": "在 Argus Origin 中评估",
   "da Argus Origin": "来自 Argus Origin",
+  "Importa da": "导入来源",
+  "I progetti fatti in ufficio": "办公室制作的项目",
+  "Importa da Argus Total": "从 Argus Total 导入",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "地块、喷灌机、管道、水库、水坝、渠道、道路、点位和样品连同地图一起导入，可离线工作。",
+  "Già sul telefono": "已在手机上",
+  "Corso d'acqua": "水道",
+  "Area esclusa": "排除区域",
+  "Centro del pivot": "喷灌机中心",
 };
 
 const HU: Dict = {
@@ -36505,6 +36569,14 @@ const HU: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Területek, pontok és minták, hálózat nélkül is. Importálható az Argus Totalba és az Argus Originbe. A fotók nincsenek a fájlban.",
   "Valuta in Argus Origin": "Értékelés az Argus Originben",
   "da Argus Origin": "az Argus Originből",
+  "Importa da": "Importálás innen",
+  "I progetti fatti in ufficio": "Az irodában készült projektek",
+  "Importa da Argus Total": "Importálás az Argus Totalból",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Táblák, pivotok, csővezetékek, tározók, gátak, csatornák, utak, pontok és minták érkeznek, a hálózat nélküli munkához szükséges térképpel.",
+  "Già sul telefono": "Már a telefonon",
+  "Corso d'acqua": "Vízfolyás",
+  "Area esclusa": "Kizárt terület",
+  "Centro del pivot": "Pivot középpontja",
 };
 
 const ID: Dict = {
@@ -40558,6 +40630,14 @@ const ID: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Lahan, titik, dan sampel, walau tanpa jaringan. Dapat diimpor ke Argus Total dan Argus Origin. Foto tidak ada dalam berkas.",
   "Valuta in Argus Origin": "Nilai di Argus Origin",
   "da Argus Origin": "dari Argus Origin",
+  "Importa da": "Impor dari",
+  "I progetti fatti in ufficio": "Proyek yang dibuat di kantor",
+  "Importa da Argus Total": "Impor dari Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Lahan, pivot, pipa, waduk, bendungan, kanal, jalan, titik, dan sampel masuk bersama peta untuk bekerja tanpa jaringan.",
+  "Già sul telefono": "Sudah di ponsel",
+  "Corso d'acqua": "Aliran air",
+  "Area esclusa": "Area dikecualikan",
+  "Centro del pivot": "Pusat pivot",
 };
 
 const DE: Dict = {
@@ -44605,6 +44685,14 @@ const DE: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Flächen, Punkte und Proben, auch ohne Netz. Lässt sich in Argus Total und Argus Origin importieren. Fotos sind nicht in der Datei.",
   "Valuta in Argus Origin": "In Argus Origin bewerten",
   "da Argus Origin": "aus Argus Origin",
+  "Importa da": "Importieren aus",
+  "I progetti fatti in ufficio": "Im Büro erstellte Projekte",
+  "Importa da Argus Total": "Aus Argus Total importieren",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Felder, Pivots, Leitungen, Speicher, Dämme, Kanäle, Wege, Punkte und Proben kommen mit, samt Karte für die Arbeit ohne Netz.",
+  "Già sul telefono": "Schon auf dem Telefon",
+  "Corso d'acqua": "Wasserlauf",
+  "Area esclusa": "Ausgeschlossene Fläche",
+  "Centro del pivot": "Pivot-Mittelpunkt",
 };
 
 const PL: Dict = {
@@ -48654,6 +48742,14 @@ const PL: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Tereny, punkty i próbki, także bez sieci. Można zaimportować do Argus Total i Argus Origin. Zdjęć nie ma w pliku.",
   "Valuta in Argus Origin": "Oceń w Argus Origin",
   "da Argus Origin": "z Argus Origin",
+  "Importa da": "Importuj z",
+  "I progetti fatti in ufficio": "Projekty wykonane w biurze",
+  "Importa da Argus Total": "Importuj z Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Trafiają tu pola, pivoty, rurociągi, zbiorniki, zapory, kanały, drogi, punkty i próbki, z mapą do pracy bez sieci.",
+  "Già sul telefono": "Już w telefonie",
+  "Corso d'acqua": "Ciek wodny",
+  "Area esclusa": "Obszar wykluczony",
+  "Centro del pivot": "Środek pivota",
 };
 
 const BG: Dict = {
@@ -52703,6 +52799,14 @@ const BG: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Терени, точки и проби, и без мрежа. Импортира се в Argus Total и Argus Origin. Снимките не са във файла.",
   "Valuta in Argus Origin": "Оцени в Argus Origin",
   "da Argus Origin": "от Argus Origin",
+  "Importa da": "Импорт от",
+  "I progetti fatti in ufficio": "Проектите, направени в офиса",
+  "Importa da Argus Total": "Импорт от Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Пристигат полета, пивоти, тръбопроводи, водоеми, язовирни стени, канали, пътища, точки и проби, с картата за работа без мрежа.",
+  "Già sul telefono": "Вече е в телефона",
+  "Corso d'acqua": "Воден поток",
+  "Area esclusa": "Изключен район",
+  "Centro del pivot": "Център на пивота",
 };
 
 const RU: Dict = {
@@ -56752,6 +56856,14 @@ const RU: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Участки, точки и пробы, даже без сети. Импортируется в Argus Total и Argus Origin. Фотографий в файле нет.",
   "Valuta in Argus Origin": "Оценить в Argus Origin",
   "da Argus Origin": "из Argus Origin",
+  "Importa da": "Импорт из",
+  "I progetti fatti in ufficio": "Проекты, сделанные в офисе",
+  "Importa da Argus Total": "Импорт из Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Загружаются поля, пивоты, трубопроводы, водоёмы, плотины, каналы, дороги, точки и пробы с картой для работы без сети.",
+  "Già sul telefono": "Уже на телефоне",
+  "Corso d'acqua": "Водоток",
+  "Area esclusa": "Исключённый участок",
+  "Centro del pivot": "Центр пивота",
 };
 
 const AF: Dict = {
@@ -60801,6 +60913,14 @@ const AF: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Grond, punte en monsters, selfs sonder netwerk. Dit kan in Argus Total en Argus Origin ingevoer word. Foto's is nie in die lêer nie.",
   "Valuta in Argus Origin": "Beoordeel in Argus Origin",
   "da Argus Origin": "van Argus Origin",
+  "Importa da": "Voer in vanaf",
+  "I progetti fatti in ufficio": "Die projekte wat in die kantoor gemaak is",
+  "Importa da Argus Total": "Voer in vanaf Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Lande, spilpunte, pype, opgaardamme, damwalle, kanale, paaie, punte en monsters kom saam, met die kaart om sonder netwerk te werk.",
+  "Già sul telefono": "Reeds op die foon",
+  "Corso d'acqua": "Waterloop",
+  "Area esclusa": "Uitgeslote gebied",
+  "Centro del pivot": "Spilpuntmiddel",
 };
 
 const MS: Dict = {
@@ -64850,6 +64970,14 @@ const MS: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Tanah, titik dan sampel, walaupun tanpa rangkaian. Boleh diimport ke Argus Total dan Argus Origin. Foto tiada dalam fail.",
   "Valuta in Argus Origin": "Nilai dalam Argus Origin",
   "da Argus Origin": "dari Argus Origin",
+  "Importa da": "Import dari",
+  "I progetti fatti in ufficio": "Projek yang dibuat di pejabat",
+  "Importa da Argus Total": "Import dari Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Ladang, pivot, paip, takungan, empangan, terusan, jalan, titik dan sampel tiba bersama peta untuk bekerja tanpa rangkaian.",
+  "Già sul telefono": "Sudah ada pada telefon",
+  "Corso d'acqua": "Aliran air",
+  "Area esclusa": "Kawasan dikecualikan",
+  "Centro del pivot": "Pusat pivot",
 };
 
 const VI: Dict = {
@@ -68899,6 +69027,14 @@ const VI: Dict = {
   "Terreni, punti e campioni, anche senza rete. Si importa in Argus Total e in Argus Origin. Le foto non sono nel file.": "Khu đất, điểm và mẫu, kể cả không có mạng. Có thể nhập vào Argus Total và Argus Origin. Ảnh không nằm trong tệp.",
   "Valuta in Argus Origin": "Đánh giá trong Argus Origin",
   "da Argus Origin": "từ Argus Origin",
+  "Importa da": "Nhập từ",
+  "I progetti fatti in ufficio": "Các dự án làm ở văn phòng",
+  "Importa da Argus Total": "Nhập từ Argus Total",
+  "Arrivano campi, pivot, tubazioni, invasi, dighe, canali, strade, punti e campioni, con la mappa per lavorare senza rete.": "Thửa, pivot, đường ống, hồ chứa, đập, kênh, đường, điểm và mẫu được đưa vào cùng bản đồ để làm việc không cần mạng.",
+  "Già sul telefono": "Đã có trên điện thoại",
+  "Corso d'acqua": "Dòng nước",
+  "Area esclusa": "Khu vực loại trừ",
+  "Centro del pivot": "Tâm pivot",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {

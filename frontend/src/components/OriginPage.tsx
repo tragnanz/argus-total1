@@ -39,7 +39,8 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
   }, [post, t]);
   const openImport = useCallback(async () => {
     setErr(""); setQ(""); setImp(null);
-    try { setImp(await sources()); } catch { setImp([]); setErr(t("Progetti non raggiungibili: controlla la rete.")); }
+    const fill = (l: OriginSource[]) => setImp((v) => (v === null ? l : v));   // se intanto la finestra è stata chiusa, resta chiusa
+    try { fill(await sources()); } catch { fill([]); setErr(t("Progetti non raggiungibili: controlla la rete.")); }
   }, [sources, t]);
   useEffect(() => {
     const on = (e: MessageEvent) => {

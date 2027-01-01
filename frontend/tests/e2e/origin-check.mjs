@@ -38,6 +38,6 @@ const a2 = await call(`/projects/${ps[0].id}/areas`, tok); ok(a2.length === 2, `
 if (SHOT) await pg.screenshot({ path: SHOT + "-4.png" });
 await pg.click("[data-open-origin]"); await pg.waitForTimeout(400); await o.locator("[data-a=total]").click(); await pg.waitForTimeout(300);
 ok((await pg.locator("[data-origin-page]").getAttribute("aria-hidden")) === "true", "«Torna a Total» chiude la pagina");
-const ph = await (await b.newContext({ viewport: { width: 412, height: 892 } })).newPage(); await ph.goto(URL + "/campo"); await ph.evaluate((t) => localStorage.setItem("argus-total-token", t), tok); await ph.reload(); ok(await ph.locator(`[data-remote-project="${ps[0].id}"] [data-from-origin]`).waitFor({ timeout: 15000 }).then(() => true, () => false), "in Argus Campo è tra i progetti da scaricare, segnato «da Argus Origin»");
+const ph = await (await b.newContext({ viewport: { width: 412, height: 892 } })).newPage(); await ph.goto(URL + "/campo"); await ph.evaluate((t) => localStorage.setItem("argus-total-token", t), tok); await ph.reload(); await ph.locator("[data-import-total]").click(); ok(await ph.locator(`[data-remote-project="${ps[0].id}"] [data-from-origin]`).waitFor({ timeout: 15000 }).then(() => true, () => false), "in Argus Campo è tra i progetti da scaricare, segnato «da Argus Origin»");
 for (const p of await mine()) await fetch(`${API}/projects/${p.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${tok}` } });
 await b.close(); if (fails.length) { console.error(fails.length + " controlli falliti"); process.exit(1); }

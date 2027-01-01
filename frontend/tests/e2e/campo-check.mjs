@@ -20,6 +20,11 @@ const RUN = String(Date.now() % 100000), PN = `Campo ${RUN}`;
 const cl = await call("/clients", { name: `Cli ${RUN}` }, tok);
 const p = await call("/projects", { name: PN, client_id: cl.id }, tok);
 await call("/areas", { project_id: p.id, name: "Campo nord", geojson: { type: "Polygon", coordinates: [[[lng0, lat0], [lng0 + d, lat0], [lng0 + d, lat0 + d], [lng0, lat0 + d], [lng0, lat0]]] }, area_ha: 14 }, tok);
+const ly = (kind, data) => call("/layers", { project_id: p.id, kind, name: kind, data }, tok), box = (x, y, s) => ({ type: "Polygon", coordinates: [[[x, y], [x + s, y], [x + s, y + s], [x, y + s], [x, y]]] });
+await ly("pivots", { geojson: { type: "FeatureCollection", features: [{ type: "Feature", properties: { kind: "pivot", r: 120, q_ls: 20.5, center: [lng0 + 0.002, lat0 + 0.002] }, geometry: box(lng0 + 0.001, lat0 + 0.001, 0.002) }, { type: "Feature", properties: { kind: "pipe" }, geometry: { type: "LineString", coordinates: [[lng0, lat0], [lng0 + 0.002, lat0 + 0.002]] } }] } });
+await ly("waters", { items: [{ kind: "basin", role: "pond", name: "Invaso D1", depth_m: 3, area_ha: 1, geojson: box(lng0 + 0.0031, lat0 + 0.0031, 0.0007) }] });
+await ly("roads", { items: [{ id: "r1", width_m: 5, coords: [[lng0, lat0 + 0.0035], [lng0 + 0.003, lat0 + 0.0035]] }] });
+await ly("canals", { items: [{ hidden: true, geojson: { type: "LineString", coordinates: [[lng0, lat0], [lng0, lat0 + 0.004]] } }] });
 await call(`/projects/${p.id}`, { settings: {
   soil_study: { a1: { gk: "x", samples: [{ id: "Z1-1", zone: 1, lat: lat0 + 0.001, lon: lng0 + 0.001 }, { id: "Z2-1", zone: 2, lat: lat0 + 0.003, lon: lng0 + 0.003 }], dose: {}, pm: "olsen" } },
   map_notes: [{ id: 1, lat: lat0 + 0.002, lng: lng0 + 0.002, title: "Pozzo esistente", note: "", color: "#2563eb" }] } }, tok, "PATCH");
@@ -40,7 +45,7 @@ try {
   ok(await pg.evaluate(() => fetch("/campo.webmanifest").then((r) => r.json()).then((m) => m.display === "standalone" && m.start_url === "/campo")), "Manifest installabile (standalone, /campo)");
   await pg.screenshot({ path: path.join(SH, "campo_lista.png") });
   // 1) scarico per il campo
-  await pg.locator(`[data-download="${p.id}"]`).click();
+  await pg.locator("[data-import-total]").click(); await pg.waitForTimeout(1200); await pg.screenshot({ path: path.join(SH, "campo_total.png") }); await pg.locator(`[data-download="${p.id}"]`).click(); await pg.locator(`[data-remote-project="${p.id}"] [data-have]`).waitFor({ timeout: 120000 }); await pg.waitForFunction(() => !document.querySelector("[data-progress]"), null, { timeout: 180000 }); await pg.keyboard.press("Escape");
   await pg.locator(`[data-local-project="${p.id}"]`).waitFor({ timeout: 120000 });
   await pg.waitForFunction(() => !document.querySelector("[data-progress]"), null, { timeout: 180000 });
   const tiles = await pg.evaluate(async (id) => {
@@ -59,6 +64,8 @@ try {
   ok(await pg.locator(`[data-local-project="${p.id}"]`).isVisible(), "Senza rete l'app si apre con il progetto scaricato");
   ok(/Senza rete/.test(await pill(pg)), `Stato: «${await pill(pg)}»`);
   await pg.locator(`[data-local-project="${p.id}"] button`).first().click(); await pg.waitForTimeout(3500);
+  { const n = await pg.evaluate(() => { const c = {}; window.__campoMap.eachLayer((l) => { const k = l.getPopup?.()?.getContent?.(); if (typeof k === "string") { const t = k.match(/<b>(.*?)<\/b>/)?.[1]; c[t] = (c[t] || 0) + 1; } }); return c; });
+    ok(n["Pivot"] === 1 && n["Centro del pivot"] === 1 && n["Tubazione"] === 1 && n["Invaso D1"] === 1 && n["Strada"] === 1 && !n["Canale"], "Senza rete c'è il progetto di Total, con gli elementi nascosti che restano nascosti: " + JSON.stringify(n)); }
   const imgs = await pg.evaluate(() => [...document.querySelectorAll("img.leaflet-tile")].map((i) => i.complete && i.naturalWidth > 0));
   ok(imgs.length > 4 && imgs.filter(Boolean).length >= imgs.length * 0.9, `Mappa satellitare senza rete: ${imgs.filter(Boolean).length}/${imgs.length} piastrelle`);
   ok(await pg.locator(".campo-lbl", { hasText: "Z1-1" }).count() === 1, "Punti di campionamento previsti sulla mappa");

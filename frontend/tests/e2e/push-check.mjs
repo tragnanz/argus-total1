@@ -36,7 +36,7 @@ try {
   const pg = await ctx.newPage(); pg.on("pageerror", (e) => errors.push(e.message)); pg.on("dialog", (d) => d.accept());
   await pg.setViewportSize({ width: 390, height: 844 });
   await pg.goto(`${URL}/campo`); await pg.evaluate((t) => localStorage.setItem("argus-total-token", t), tok); await pg.goto(`${URL}/campo`); await pg.waitForTimeout(2500);
-  await pg.locator(`[data-download="${p.id}"]`).click(); await pg.locator(`[data-local-project="${p.id}"]`).waitFor({ timeout: 60000 }); await pg.waitForFunction(() => !document.querySelector("[data-progress]"), null, { timeout: 120000 });
+  await pg.locator("[data-import-total]").click(); await pg.locator(`[data-download="${p.id}"]`).click(); await pg.locator(`[data-remote-project="${p.id}"] [data-have]`).waitFor({ timeout: 120000 }); await pg.waitForFunction(() => !document.querySelector("[data-progress]"), null, { timeout: 180000 }); await pg.keyboard.press("Escape"); await pg.locator(`[data-local-project="${p.id}"]`).waitFor({ timeout: 60000 }); await pg.waitForFunction(() => !document.querySelector("[data-progress]"), null, { timeout: 120000 });
   ok(await pg.locator('[data-push="off"]').count() === 1, "Campo: notifiche spente, con interruttore");
   await pg.locator("[data-push-switch]").click(); await pg.locator('[data-push="on"]').waitFor({ timeout: 8000 });
   const b = bodies.filter((x) => x[0] === "subscribe").at(-1)?.[1];
