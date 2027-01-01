@@ -7,7 +7,7 @@ export type FieldProject = {
   settings: Record<string, unknown>; areas: Area[]; layers: ProjectLayer[];
   savedAt: string;
   tiles?: { n: number; bytes: number; zmin: number; zmax: number; native: number; bbox: number[]; at: string; labels: boolean; want?: number };
-  src?: "ceres"; link?: string;   // progetto di Ceres: solo sul telefono; link: codice del progetto condiviso
+  src?: "ceres"; link?: string; vid?: string;   // progetto di Ceres; link: codice del progetto condiviso; vid: variante nell'archivio
   zone?: number[][];   // area di intervento scelta per scaricare la mappa (anello lon/lat)
   // progetto nato sul telefono: finché non è in Argus ha un id negativo e «draft»; poi «was» ricorda il vecchio id
   draft?: { uid: string; client_id?: number; client_name: string; err?: string }; was?: number;
@@ -16,7 +16,7 @@ export type FieldProject = {
 export type RecKind = "note" | "sample" | "boundary" | "zone";
 export type FieldRec = {
   uid: string; pid: number; kind: RecKind; data: Record<string, unknown>; photos: string[];
-  created: string; state: "pending" | "sent" | "error" | "local";   // local: resta sul telefono (progetti di Ceres)
+  created: string; state: "pending" | "sent" | "error" | "local";   // local: progetto di Ceres, lo invia la pagina (ceresSync) e non il service worker
   sentAt?: string; err?: string | null; result?: Record<string, unknown>;
 };
 export type FieldPhoto = { uid: string; pid: number; blob: Blob; mime: string; sent?: boolean; w?: number; h?: number };

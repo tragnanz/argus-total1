@@ -11,6 +11,7 @@ import type * as Leaflet from "leaflet";
 import * as api from "@/lib/api";
 import { deliver, exchangeOf, readExchange, toEvaluate, toGeoJSON, toKML, toKMZ, type Exchange, type Land, type Spot } from "@/lib/fieldExchange";
 import { readCeresFile, readCeresLink, type CeresDoc } from "@/lib/ceres";
+import { canComment, ceresComments, ceresLogin, ceresLogout, ceresProjects, ceresUser, ceresVariant, CeresError, pushCeres, type CeresItem, type CeresNote } from "@/lib/ceresSync";
 import { designOf } from "@/lib/fieldDesign";
 import type { OriginLot } from "@/components/OriginPage";
 import { useI18n } from "@/lib/i18n";
@@ -81,13 +82,21 @@ export default function CampoPage() {
   }, []);
 
   // ---- invio dei rilievi (lo fa il service worker; qui si chiede e si ascolta il risultato)
+  const [cUser, setCUser] = useState("");   // accesso a Ceres (Mercurius): serve per l'elenco dei progetti e per inviare i commenti
+  useEffect(() => { setCUser(ceresUser()); }, []);
+  const cErr = useRef("");
+  const syncCeres = useCallback(async () => {
+    const r = await pushCeres().catch(() => null); setCUser(ceresUser());
+    if (!r) return; if (r.sent) { await reloadLocal(); flash(t("Inviati nei commenti di Ceres: {n} ✓", { n: r.sent })); } else if (r.err && r.err !== cErr.current) flash(r.err); cErr.current = r.err ?? "";
+  }, [reloadLocal, flash, t]);
   const requestSync = useCallback(async () => {
+    syncCeres();
     const reg = regRef.current ?? (await navigator.serviceWorker?.ready.catch(() => null)) ?? null;
     if (!reg) return;
     setSyncing(true);
     try { await (reg as ServiceWorkerRegistration & { sync?: { register: (t: string) => Promise<void> } }).sync?.register("argus-field"); } catch { /* iPhone: niente Background Sync */ }
     (reg.active ?? navigator.serviceWorker.controller)?.postMessage({ type: "sync" });
-  }, []);
+  }, [syncCeres]);
 
   const refreshProject = useCallback(async (id: number, quiet = true) => {
     if (id < 0) return;   // non ancora in Argus
@@ -138,7 +147,7 @@ export default function CampoPage() {
           }
         });
       });
-      iv = window.setInterval(() => { if (navigator.onLine) Promise.all([fs.recs(), fs.projects()]).then(([r, ps]) => { if (r.some((x) => x.state === "pending") || ps.some((x) => x.draft)) requestSync(); }); }, 60_000);
+      iv = window.setInterval(() => { if (navigator.onLine) Promise.all([fs.recs(), fs.projects()]).then(([r, ps]) => { if (r.some((x) => x.state === "pending" || (x.state === "local" && ceresUser())) || ps.some((x) => x.draft)) requestSync(); }); }, 60_000);
     }
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("beforeinstallprompt", bip); window.clearInterval(iv); };
   }, [reloadLocal, requestSync, refreshProject]);
@@ -263,12 +272,17 @@ export default function CampoPage() {
     } catch { flash(t("Nessun terreno o punto valido nel file (GeoJSON, KML, KMZ).")); }
   }
   // progetto di Ceres: disegno in lettura e mappa offline; i rilievi restano sul telefono e si esportano in un file
-  async function takeCeres(d: CeresDoc, link?: string, old?: FieldProject) {
+  async function takeCeres(d: CeresDoc, link?: string, old?: FieldProject, from?: { vid: string; client?: string; name?: string }) {
     const id = old?.id ?? -Date.now(), close = (r: [number, number][]) => [...r, r[0]].map((q) => [q[1], q[0]]);
     const areas = d.fields.map((r, i) => { const geojson = { type: "Polygon" as const, coordinates: [close(r)] }; return { id: -(i + 1), project_id: id, parent_area_id: null, name: `${t("Campo")} ${i + 1}`, geojson, area_ha: +ringAreaHa(geojson.coordinates[0]).toFixed(2), kind: "field" } as unknown as api.Area; });
     const all = [...d.fields, ...d.items.map((x) => x.ll)].map((r) => r.map((q) => [q[1], q[0]])), box = boxRing(all, d.notes);
-    const fp = { ...(old ?? {}), id, name: old?.name ?? d.name.slice(0, 200), client: "", areas, src: "ceres" as const, ...(link ? { link } : {}), zone: box,
-      settings: { map_notes: d.notes.map((n, i) => ({ id: i + 1, lat: n.lat, lng: n.lng, title: n.text.slice(0, 80) || t("Punto"), note: n.text.length > 80 ? n.text : "", color: n.color ?? NOTE_COLORS[4] })) },
+    const was = ((old?.settings.map_notes as CeresNote[] | undefined) ?? []).filter((n) => n.fuid), ref = { ...(old ?? {}), id, src: "ceres", ...(link ? { link } : {}), ...(from?.vid ? { vid: from.vid } : {}) } as FieldProject;
+    const com = navigator.onLine ? await ceresComments(ref, old ? (await fs.recs()).filter((r) => r.pid === id) : [], was) : { notes: was, vid: ref.vid };
+    // link nuovo di un progetto che c'è già sul telefono: si aggiorna quello, senza doppioni
+    const twin = !old && com.vid ? (await fs.projects()).find((x) => x.vid === com.vid) : undefined;
+    if (twin && com.vid) return takeCeres(d, link ?? twin.link, twin, { vid: com.vid });
+    const fp = { ...(old ?? {}), id, name: old?.name ?? (from?.name || d.name).slice(0, 200), client: from?.client ?? old?.client ?? "", areas, src: "ceres" as const, ...(link ? { link } : {}), ...(com.vid ? { vid: com.vid } : {}), zone: box,
+      settings: { map_notes: [...d.notes.map((n, i) => ({ id: i + 1, lat: n.lat, lng: n.lng, title: n.text.slice(0, 80) || t("Punto"), note: n.text.length > 80 ? n.text : "", color: n.color ?? NOTE_COLORS[4] })), ...com.notes] },
       layers: [{ id: -1, project_id: id, kind: "ceres", name: "Ceres", data: { items: d.items }, created_at: "" }], tiles: old?.tiles ?? null, savedAt: new Date().toISOString() } as unknown as FieldProject;
     try { await fs.saveProject(fp); } catch { flash(t("Memoria del telefono piena: il progetto non è stato salvato")); return; }
     setCeresOn(false); setOpenId(null); window.scrollTo({ top: 0 }); await reloadLocal();
@@ -277,6 +291,10 @@ export default function CampoPage() {
     try { await saveTiles(fp, old?.tiles?.labels ?? true); } catch { flash(t("Scaricamento non riuscito: controlla la rete e riprova")); } finally { setDl(null); reloadLocal(); }
   }
   async function refreshCeres(p: FieldProject) {
+    await syncCeres();
+    if (p.vid && ceresUser()) try { const d = readCeresFile(await ceresVariant(p.vid)); if (d) { await takeCeres(d, p.link, { ...p, ...(await fs.project(p.id)) }, { vid: p.vid }); return; } }
+      catch (e) { setCUser(ceresUser()); if (!p.link) { flash(e instanceof CeresError && e.status === 404 ? t("Il progetto non è più in Ceres") : t("Progetto non raggiungibile: controlla la rete o chiedi un link nuovo.")); return; } }
+    if (p.vid && !p.link && !ceresUser()) { setCeresOn(true); return; }
     if (p.link) { const r = await readCeresLink(p.link); if (typeof r === "object") { await takeCeres(r.doc, p.link, p); return; } flash(t("Progetto non raggiungibile: controlla la rete o chiedi un link nuovo.")); }
     try { await saveTiles(p, p.tiles?.labels ?? true); } catch { flash(t("Scaricamento non riuscito: controlla la rete e riprova")); } finally { setDl(null); reloadLocal(); }
   }
@@ -308,7 +326,7 @@ export default function CampoPage() {
     reloadLocal();
   }
 
-  const pending = recs.filter((r) => r.state === "pending").length + local.filter((p) => p.draft).length;
+  const pending = recs.filter((r) => r.state === "pending").length + (cUser ? recs.filter((r) => r.state === "local" && local.some((p) => p.id === r.pid && canComment(p))).length : 0) + local.filter((p) => p.draft).length;
   const errors = recs.filter((r) => r.state === "error").length;
   const open = openId == null ? null : local.find((p) => p.id === openId || p.was === openId) ?? null;   // resta aperto anche quando il progetto riceve l'id di Argus
   const mb = (b: number) => (b >= 1e9 ? `${fmt(+(b / 1e9).toFixed(1))} GB` : `${fmt(Math.max(0.1, +(b / 1e6).toFixed(1)))} MB`);
@@ -325,7 +343,7 @@ export default function CampoPage() {
 
   const exp = exportId == null ? null : local.find((p) => p.id === exportId || p.was === exportId) ?? null;
   const overlays = (<>
-    {exp && <ExportSheet t={t} fmt={fmt} online={online} ceres={exp.src === "ceres"} photos={recsOf(exp).filter((r) => r.photos.length).map((r) => ({ uid: r.uid, photos: r.photos }))} x={exchangeOf(exp, recsOf(exp), t)} pend={recsOf(exp).filter((r) => r.state !== "sent").length + (exp.draft ? 1 : 0)} syncing={syncing}
+    {exp && <ExportSheet t={t} fmt={fmt} online={online} ceres={exp.src === "ceres"} toCeres={canComment(exp)} cUser={cUser} onCeres={() => { setExportId(null); setOpenId(null); setCeresOn(true); }} photos={recsOf(exp).filter((r) => r.photos.length).map((r) => ({ uid: r.uid, photos: r.photos }))} x={exchangeOf(exp, recsOf(exp), t)} pend={recsOf(exp).filter((r) => r.state !== "sent").length + (exp.draft ? 1 : 0)} syncing={syncing}
       onClose={() => setExportId(null)} onSync={requestSync} onOrigin={openOrigin} flash={flash} />}
     {originSeen && <OriginPage host="campo" open={originOn} onClose={closeOrigin} onLot={takeLot} sources={originSources} load={originLoad} evaluate={evaluate} />}
   </>);
@@ -401,7 +419,7 @@ export default function CampoPage() {
               </button>
               <button type="button" data-import-ceres onClick={() => setCeresOn(true)} className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-left shadow-widget active:opacity-90">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21V9M12 9c0-3 2-5 5-6 0 4-2 6-5 6ZM12 14c0-3-2-5-5-6 0 4 2 6 5 6ZM12 19c0-3 2-5 5-6 0 4-2 6-5 6Z" /></svg></span>
-                <span><span className="block font-brand text-[13.5px] font-bold leading-tight">Ceres</span><span className="mt-0.5 block text-[11px] leading-snug text-sage-dark">{t("Da un link o da un file .ceres")}</span></span>
+                <span><span className="block font-brand text-[13.5px] font-bold leading-tight">Ceres</span><span className="mt-0.5 block text-[11px] leading-snug text-sage-dark">{t("Progetti, link o file .ceres")}</span></span>
               </button>
               <button type="button" data-import-file onClick={() => fileIn.current?.click()} className="flex flex-col gap-2 rounded-2xl bg-white p-3 text-left shadow-widget active:opacity-90 disabled:opacity-55">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-panel text-nabu-accent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16" /></svg></span>
@@ -418,7 +436,7 @@ export default function CampoPage() {
           <div className="space-y-3">
             {local.map((p) => {
               const ha = p.areas.filter((a) => (a.kind ?? "field") === "field" && a.parent_area_id == null).reduce((s, a) => s + (a.area_ha ?? 0), 0);
-              const np = recs.filter((r) => r.pid === p.id && r.state === "pending").length;
+              const nc = canComment(p) ? recs.filter((r) => r.pid === p.id && r.state === "local").length : 0, np = recs.filter((r) => r.pid === p.id && r.state === "pending").length + (cUser ? nc : 0);
               return (
                 <div key={p.id} data-local-project={p.id} className="overflow-hidden rounded-2xl bg-white shadow-widget">
                   <button type="button" className="block w-full p-4 text-left" onClick={() => setOpenId(p.id)}>
@@ -444,6 +462,7 @@ export default function CampoPage() {
                     <button type="button" data-export={p.id} className="flex-1 border-l border-panel py-2.5 text-nabu-accent" onClick={() => setExportId(p.id)}>{t("Esporta")}</button>
                     <button type="button" className="flex-1 border-l border-panel py-2.5 text-rust" onClick={() => removeLocal(p)}>{t("Togli")}</button>
                   </div>
+                  {nc > 0 && !cUser && <button type="button" data-ceres-ask className="w-full border-t border-panel bg-amber/25 py-2.5 text-[13px] font-semibold text-nabu-green" onClick={() => setCeresOn(true)}>{t("Accedi a Ceres per inviare {n} rilievi", { n: fmt(nc) })}</button>}
                   {!p.tiles && online && !dl && <button type="button" data-map-pick className="w-full border-t border-panel py-2.5 text-[13px] font-semibold text-nabu-accent" onClick={() => setMapFor(p)}>{t("Scegli l'area e scarica la mappa")}</button>}
                   {dl && (dl.id === p.id || dl.id === p.was) && <Progress dl={dl} fmt={fmt} />}
                 </div>
@@ -459,7 +478,8 @@ export default function CampoPage() {
       </div>
       {mapFor && <CampoAreaPicker t={t} fmt={fmt} sat={SAT} labels={LABELS} title={mapFor.name} action={t("Scarica la mappa")} start={centerOf(mapFor)} onClose={() => setMapFor(null)} onPick={(r) => pickMap(mapFor, r)} />}
       {newOpen && <NewProjectSheet t={t} fmt={fmt} lang={lang} online={online} onClose={() => setNewOpen(false)} onCreate={createHere} />}
-      {ceresOn && <CeresSheet t={t} online={online} onClose={() => setCeresOn(false)} onDoc={takeCeres} />}
+      {ceresOn && <CeresSheet t={t} online={online} user={cUser} onUser={() => { setCUser(ceresUser()); syncCeres(); }} onClose={() => setCeresOn(false)} onDoc={(d, link) => takeCeres(d, link)}
+        onItem={async (x) => { const d = readCeresFile(await ceresVariant(x.vid)); if (!d) { flash(t("Questo file non contiene un disegno di Ceres.")); return; } await takeCeres(d, undefined, local.find((p) => p.vid === x.vid), { vid: x.vid, client: x.client, name: [x.name, x.variant].filter(Boolean).join(" · ") }); }} />}
       {totalOn && <TotalSheet t={t} fmt={fmt} online={online} list={remote} local={local} dl={dl} onClose={() => setTotalOn(false)} onGet={(p) => download(p, local.find((l) => l.id === p.id)?.tiles?.labels ?? true)} onOpen={(id) => { setTotalOn(false); setOpenId(id); }} />}
       {preset && <NewProjectSheet key={preset.name + preset.lands.length} t={t} fmt={fmt} lang={lang} online={online} preset={preset} onClose={() => setPreset(null)} onCreate={createHere} />}
       {overlays}
@@ -570,8 +590,18 @@ function NewProjectSheet({ t, fmt, lang, online, preset, onClose, onCreate }: { 
 
 // ====================================================================== importazione da Ceres
 
-function CeresSheet({ t, online, onClose, onDoc }: { t: (k: string, v?: Record<string, string | number>) => string; online: boolean; onClose: () => void; onDoc: (d: CeresDoc, link?: string) => Promise<void> }) {
+function CeresSheet({ t, online, user, onUser, onClose, onDoc, onItem }: { user: string; onUser: () => void; onItem: (x: CeresItem) => Promise<void>; t: (k: string, v?: Record<string, string | number>) => string; online: boolean; onClose: () => void; onDoc: (d: CeresDoc, link?: string) => Promise<void> }) {
   const [v, setV] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), file = useRef<HTMLInputElement>(null);
+  const [mail, setMail] = useState(""), [pwd, setPwd] = useState(""), [aErr, setAErr] = useState(""), [list, setList] = useState<CeresItem[] | null>(null), [q, setQ] = useState("");
+  useEffect(() => { if (!user || !online) { setList(null); return; } let on = true;
+    ceresProjects().then((l) => { if (on) setList(l); }).catch((e) => { if (!on) return; if (e instanceof CeresError && e.status === 401) onUser(); else setAErr(e instanceof CeresError && e.message ? e.message : t("Ceres non risponde: controlla la rete e riprova")); });
+    return () => { on = false; }; // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, online]);
+  async function signIn(e: React.FormEvent) { e.preventDefault(); setBusy(true); setAErr("");
+    try { await ceresLogin(mail, pwd); setPwd(""); onUser(); } catch (x) { setAErr(x instanceof CeresError ? x.message : t("Ceres non risponde: controlla la rete e riprova")); }
+    setBusy(false); }
+  async function take(x: CeresItem) { setBusy(true); setAErr(""); try { await onItem(x); } catch (e) { setAErr(e instanceof CeresError && e.message ? e.message : t("Ceres non risponde: controlla la rete e riprova")); } setBusy(false); }
+  const rows = (list ?? []).filter((x) => `${x.name} ${x.client} ${x.variant}`.toLowerCase().includes(q.trim().toLowerCase()));
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   async function link() {
     setBusy(true); setErr("");
@@ -588,7 +618,31 @@ function CeresSheet({ t, online, onClose, onDoc }: { t: (k: string, v?: Record<s
     <div data-ceres-sheet className="fixed inset-0 z-[1100] bg-nabu-green/50" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <SheetBox title={t("Importa da Ceres")} onClose={onClose}>
         <p className="text-justify text-[12.5px] text-sage-dark">{t("Arriva solo il disegno: campi, macchine, tubazioni, cavi, attrezzature, drenaggio e note. Prezzi e preventivo restano in Ceres.")}</p>
-        <label className="mt-4 block"><span className="campo-lb">{t("Link del progetto")}</span>
+        {user ? (
+          <div data-ceres-user className="mt-4">
+            <div className="mb-1.5 flex items-center gap-2"><span className="campo-lb !mb-0 min-w-0 flex-1 truncate">{t("Progetti di Ceres")} · {user}</span>
+              <button type="button" data-ceres-out className="text-[12px] font-semibold text-rust" onClick={async () => { await ceresLogout(); onUser(); }}>{t("Esci")}</button></div>
+            <input data-ceres-q value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Cerca per nome o cliente")} className="campo-in" />
+            <div className="mt-2 max-h-[34vh] space-y-1.5 overflow-y-auto">
+              {list === null && !aErr && <p className="text-[12.5px] text-sage-dark">{online ? t("Caricamento…") : t("Serve la rete")}</p>}
+              {list !== null && !rows.length && <p className="text-[12.5px] text-sage-dark">{t("Nessun progetto trovato")}</p>}
+              {rows.slice(0, 60).map((x) => (
+                <button key={x.vid} type="button" data-ceres-item={x.vid} disabled={busy || !online} onClick={() => take(x)} className="flex w-full items-center gap-2 rounded-xl border border-panel bg-white px-3 py-2.5 text-left disabled:opacity-55">
+                  <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-semibold">{x.name}{x.variant ? ` · ${x.variant}` : ""}</span><span className="block truncate text-[11.5px] text-sage-dark">{[x.client, x.at ? new Date(x.at).toLocaleDateString(document.documentElement.lang || undefined) : ""].filter(Boolean).join(" · ")}</span></span>
+                  <span className="text-[18px] text-nabu-accent">↓</span></button>))}
+            </div>
+          </div>
+        ) : (
+          <form data-ceres-login className="mt-4 space-y-2" onSubmit={signIn}>
+            <span className="campo-lb">{t("Accedi a Ceres")}</span>
+            <p className="text-justify text-[12px] text-sage-dark">{t("Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.")}</p>
+            <input data-ceres-mail type="email" autoComplete="username" required value={mail} onChange={(e) => setMail(e.target.value)} placeholder="Email" className="campo-in" />
+            <input data-ceres-pwd type="password" autoComplete="current-password" required value={pwd} onChange={(e) => setPwd(e.target.value)} placeholder="Password" className="campo-in" />
+            <button type="submit" data-ceres-in disabled={busy || !online} className="btn-primary w-full !py-3 text-[15px]">{!online ? t("Serve la rete") : busy ? t("Caricamento…") : t("Accedi")}</button>
+          </form>
+        )}
+        {aErr && <div data-ceres-aerr className="mt-2 text-[13px] font-semibold text-rust">{aErr}</div>}
+        <label className="mt-4 block border-t border-nabu-edge pt-4"><span className="campo-lb">{t("Link del progetto")}</span>
           <input data-ceres-link value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} placeholder="https://ceres.nabugroup.it/?p=…" inputMode="url" autoCapitalize="none" autoCorrect="off" className="campo-in" /></label>
         <p className="mt-1.5 text-justify text-[12px] text-sage-dark">{t("In Ceres usa «Link cliente» e incolla qui l'indirizzo.")}</p>
         <button type="button" data-ceres-ok disabled={busy || !v.trim() || !online} className="btn-primary mt-3 w-full !py-3 text-[15px]" onClick={link}>{!online ? t("Serve la rete") : busy ? t("Caricamento…") : t("Importa e scarica la mappa")}</button>
@@ -643,8 +697,8 @@ function TotalSheet({ t, fmt, online, list, local, dl, onClose, onGet, onOpen }:
 
 // ====================================================================== esportazione
 
-function ExportSheet({ t, fmt, online, ceres, photos, x, pend, syncing, onClose, onSync, onOrigin, flash }: {
-  t: (k: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; online: boolean; ceres?: boolean; photos: { uid: string; photos: string[] }[]; x: Exchange; pend: number; syncing: boolean;
+function ExportSheet({ t, fmt, online, ceres, toCeres, cUser, onCeres, photos, x, pend, syncing, onClose, onSync, onOrigin, flash }: {
+  t: (k: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; online: boolean; ceres?: boolean; toCeres?: boolean; cUser?: string; onCeres?: () => void; photos: { uid: string; photos: string[] }[]; x: Exchange; pend: number; syncing: boolean;
   onClose: () => void; onSync: () => void; onOrigin: (x: Exchange) => void; flash: (m: string) => void;
 }) {
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, [onClose]);
@@ -661,8 +715,9 @@ function ExportSheet({ t, fmt, online, ceres, photos, x, pend, syncing, onClose,
         <div className="space-y-3">
           <div className={box}>
             <div className={h}>{ceres ? "Ceres" : "Argus Total"}</div>
-            <p data-export-total className={p}>{ceres ? t("I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.") : <>{pend ? t("{n} da inviare", { n: fmt(pend) }) + ". " : t("Tutto inviato") + ". "}{t("I rilievi arrivano da soli nel progetto di Argus Total appena c'è rete.")}</>}</p>
-            {pend > 0 && !ceres && <button type="button" data-export-sync disabled={!online || syncing} className="btn-primary mt-2.5 w-full !py-2.5 text-[14px]" onClick={onSync}>{!online ? t("Serve la rete") : syncing ? t("Invio in corso…") : t("Invia ora")}</button>}
+            <p data-export-total className={p}>{toCeres ? <>{pend ? t("{n} da inviare", { n: fmt(pend) }) + ". " : t("Tutto inviato") + ". "}{t("I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.")}</> : ceres ? t("I rilievi di questo progetto restano su questo telefono: esportali in un file a fine giornata. Ceres legge i confini dal file KML.") : <>{pend ? t("{n} da inviare", { n: fmt(pend) }) + ". " : t("Tutto inviato") + ". "}{t("I rilievi arrivano da soli nel progetto di Argus Total appena c'è rete.")}</>}</p>
+            {toCeres && !cUser && <button type="button" data-export-login className="btn-primary mt-2.5 w-full !py-2.5 text-[14px]" onClick={onCeres}>{t("Accedi a Ceres")}</button>}
+            {pend > 0 && (!ceres || (toCeres && cUser)) && <button type="button" data-export-sync disabled={!online || syncing} className="btn-primary mt-2.5 w-full !py-2.5 text-[14px]" onClick={onSync}>{!online ? t("Serve la rete") : syncing ? t("Invio in corso…") : t("Invia ora")}</button>}
           </div>
           <div className={box}>
             <div className={h}>Argus Origin</div>
@@ -778,7 +833,9 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
         : L.circleMarker(d.ll[0] as [number, number], { radius: d.weight, color: "#fff", weight: d.weight > 5 ? 2 : 1.2, fillColor: d.color, fillOpacity: 1, bubblingMouseEvents: false, ...(cv ? { renderer: cv } : {}) });
       o.bindPopup(`<b>${esc(d.title)}</b>${d.info.length ? `<div style="margin-top:3px">${d.info.map(esc).join("<br>")}</div>` : ""}`).addTo(g);
     }
+    const mine = new Set(recs.filter((r) => !(r.state === "sent" && r.sentAt && r.sentAt < p.savedAt)).map((r) => r.uid));   // già disegnati qui sotto
     for (const n of (p.settings.map_notes as MapNote[] | undefined) ?? []) {
+      if (n.fuid && mine.has(n.fuid)) continue;
       if (!Number.isFinite(n.lat) || !Number.isFinite(n.lng)) continue;
       if (n.ring) { L.polygon([n.ring, ...(n.holes ?? [])].map((q) => q.map((c) => [c[1], c[0]] as [number, number])), { color: n.color || "#7c3aed", weight: 2.5, dashArray: "3 6", fillOpacity: 0.1 })
         .bindTooltip(n.title || t("Confine"), { direction: "center", className: "campo-lbl" })
@@ -911,7 +968,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
     if (!f) { flash(t("In attesa del GPS…")); return; }
     setTrk({ ...tr, pts: [...tr.pts, [f.lng, f.lat]], maxAcc: Math.max(tr.maxAcc, f.acc) });
   }
-  const toComments = p.src === "ceres" || (p.id > 0 && p.was == null);   // progetto arrivato dall'ufficio
+  const toComments = canComment(p) || (p.id > 0 && p.was == null);   // progetto arrivato dall'ufficio
   async function saveTrack() {
     const tr = trkRef.current; if (!tr || tr.pts.length < 3) { flash(t("Servono almeno 3 punti")); return; }
     await saveRec("boundary", { name: tName.trim() || t("Campo rilevato"), ring: tr.pts, area_ha: +ringAreaHa(tr.pts).toFixed(4), acc: Math.round(tr.maxAcc) }, []);
@@ -1063,7 +1120,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
                   <div className="truncate text-[11px] text-sage-dark">{fmtTime(r.created, lang)}{r.photos.length ? ` · ${t("{n} foto", { n: fmt(r.photos.length) })}` : ""}{r.kind === "boundary" && r.data.area_ha ? ` · ${fmt(Number(r.data.area_ha))} ha` : ""}</div>
                   {r.state === "error" && <div className="text-[11px] font-medium text-rust">{t("Non accettato")}: {r.err}</div>}
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.state === "sent" ? "bg-[#dcfce7] text-[#166534]" : r.state === "error" ? "bg-rust/15 text-rust" : "bg-amber/30"}`}>{r.state === "local" ? t("Sul telefono") : r.state === "sent" ? t("Inviato") : r.state === "error" ? t("Errore") : t("Da inviare")}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${r.state === "sent" ? "bg-[#dcfce7] text-[#166534]" : r.state === "error" ? "bg-rust/15 text-rust" : "bg-amber/30"}`}>{r.state === "local" ? (canComment(p) ? t("Da inviare") : t("Sul telefono")) : r.state === "sent" ? t("Inviato") : r.state === "error" ? t("Errore") : t("Da inviare")}</span>
                 {r.state !== "sent" && (
                   <button type="button" className="text-[18px] text-sage" aria-label={t("Elimina")} onClick={async () => {
                     if (!window.confirm(t("Eliminare questo rilievo dal telefono? Non è ancora stato inviato."))) return;

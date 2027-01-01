@@ -4146,6 +4146,17 @@ const EN: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Points and boundaries added in the field: they stay on a separate layer and the original project does not change. A boundary can become a field.",
   "Importati nei commenti: {n} ✓": "Imported into comments: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Boundary saved: it will go to the Comments layer, the original project does not change",
+  "Accedi a Ceres": "Sign in to Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Sign in to Ceres to send {n} surveys",
+  "Cerca per nome o cliente": "Search by name or client",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres is not responding: check the network and try again",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "With your Mercurius account you choose projects from the list and the surveys go to the Comments layer, without touching the drawing.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "The surveys go to the Comments layer of the project in Ceres: the original drawing does not change.",
+  "Il progetto non è più in Ceres": "The project is no longer in Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "Sent to Ceres comments: {n} ✓",
+  "Nessun progetto trovato": "No project found",
+  "Progetti di Ceres": "Ceres projects",
+  "Progetti, link o file .ceres": "Projects, link or .ceres file",
 };
 
 const FR: Dict = {
@@ -8254,6 +8265,17 @@ const FR: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Points et contours ajoutés sur le terrain : ils restent sur un calque séparé et le projet d'origine ne change pas. Un contour peut devenir une parcelle.",
   "Importati nei commenti: {n} ✓": "Importés dans les commentaires : {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Contour enregistré : il ira dans le calque Commentaires, le projet d'origine ne change pas",
+  "Accedi a Ceres": "Se connecter à Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Connectez-vous à Ceres pour envoyer {n} relevés",
+  "Cerca per nome o cliente": "Rechercher par nom ou client",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres ne répond pas : vérifiez le réseau et réessayez",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "Avec votre compte Mercurius, vous choisissez les projets dans la liste et les relevés arrivent dans le calque Commentaires, sans toucher au dessin.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Les relevés vont dans le calque Commentaires du projet dans Ceres : le dessin d'origine ne change pas.",
+  "Il progetto non è più in Ceres": "Le projet n'est plus dans Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "Envoyés dans les commentaires de Ceres : {n} ✓",
+  "Nessun progetto trovato": "Aucun projet trouvé",
+  "Progetti di Ceres": "Projets Ceres",
+  "Progetti, link o file .ceres": "Projets, lien ou fichier .ceres",
 };
 
 const ES: Dict = {
@@ -12362,6 +12384,17 @@ const ES: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Puntos y límites añadidos en el terreno: están en una capa separada y el proyecto original no cambia. Un límite puede convertirse en un campo.",
   "Importati nei commenti: {n} ✓": "Importados en los comentarios: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Límite guardado: irá a la capa Comentarios, el proyecto original no cambia",
+  "Accedi a Ceres": "Acceder a Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Accede a Ceres para enviar {n} levantamientos",
+  "Cerca per nome o cliente": "Buscar por nombre o cliente",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres no responde: comprueba la red e inténtalo de nuevo",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "Con la cuenta de Mercurius eliges los proyectos de la lista y los levantamientos llegan a la capa Comentarios, sin tocar el dibujo.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Los levantamientos van a la capa Comentarios del proyecto en Ceres: el dibujo original no cambia.",
+  "Il progetto non è più in Ceres": "El proyecto ya no está en Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "Enviados a los comentarios de Ceres: {n} ✓",
+  "Nessun progetto trovato": "Ningún proyecto encontrado",
+  "Progetti di Ceres": "Proyectos de Ceres",
+  "Progetti, link o file .ceres": "Proyectos, enlace o archivo .ceres",
 };
 
 const PT: Dict = {
@@ -16470,6 +16503,17 @@ const PT: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Pontos e limites adicionados no terreno: ficam numa camada separada e o projeto original não muda. Um limite pode tornar-se um campo.",
   "Importati nei commenti: {n} ✓": "Importados nos comentários: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Limite guardado: irá para a camada Comentários, o projeto original não muda",
+  "Accedi a Ceres": "Entrar no Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Entre no Ceres para enviar {n} levantamentos",
+  "Cerca per nome o cliente": "Procurar por nome ou cliente",
+  "Ceres non risponde: controlla la rete e riprova": "O Ceres não responde: verifique a rede e tente de novo",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "Com a conta do Mercurius escolhe os projetos da lista e os levantamentos chegam à camada Comentários, sem tocar no desenho.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Os levantamentos vão para a camada Comentários do projeto no Ceres: o desenho original não muda.",
+  "Il progetto non è più in Ceres": "O projeto já não está no Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "Enviados para os comentários do Ceres: {n} ✓",
+  "Nessun progetto trovato": "Nenhum projeto encontrado",
+  "Progetti di Ceres": "Projetos do Ceres",
+  "Progetti, link o file .ceres": "Projetos, link ou ficheiro .ceres",
 };
 
 const RO: Dict = {
@@ -20580,6 +20624,17 @@ const RO: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Puncte și limite adăugate pe teren: stau pe un strat separat, iar proiectul original nu se schimbă. O limită poate deveni un câmp.",
   "Importati nei commenti: {n} ✓": "Importate în comentarii: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Limită salvată: va merge în stratul Comentarii, proiectul original nu se schimbă",
+  "Accedi a Ceres": "Conectare la Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Conectați-vă la Ceres pentru a trimite {n} ridicări",
+  "Cerca per nome o cliente": "Căutați după nume sau client",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres nu răspunde: verificați rețeaua și încercați din nou",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "Cu contul Mercurius alegeți proiectele din listă, iar ridicările ajung în stratul Comentarii, fără a atinge desenul.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Ridicările merg în stratul Comentarii al proiectului din Ceres: desenul original nu se schimbă.",
+  "Il progetto non è più in Ceres": "Proiectul nu mai este în Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "Trimise în comentariile Ceres: {n} ✓",
+  "Nessun progetto trovato": "Niciun proiect găsit",
+  "Progetti di Ceres": "Proiecte Ceres",
+  "Progetti, link o file .ceres": "Proiecte, link sau fișier .ceres",
 };
 
 const KK: Dict = {
@@ -24690,6 +24745,17 @@ const KK: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Далада қосылған нүктелер мен шекаралар: олар бөлек қабатта тұрады, бастапқы жоба өзгермейді. Шекара танапқа айнала алады.",
   "Importati nei commenti: {n} ✓": "Пікірлерге импортталды: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Шекара сақталды: ол «Пікірлер» қабатына түседі, бастапқы жоба өзгермейді",
+  "Accedi a Ceres": "Ceres-ке кіру",
+  "Accedi a Ceres per inviare {n} rilievi": "{n} түсірілімді жіберу үшін Ceres-ке кіріңіз",
+  "Cerca per nome o cliente": "Атауы немесе клиент бойынша іздеу",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres жауап бермейді: желіні тексеріп, қайталаңыз",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "Mercurius тіркелгісімен жобаларды тізімнен таңдайсыз, ал түсірілімдер сызбаға тимей «Пікірлер» қабатына түседі.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Түсірілімдер Ceres жобасының «Пікірлер» қабатына барады: бастапқы сызба өзгермейді.",
+  "Il progetto non è più in Ceres": "Жоба енді Ceres-те жоқ",
+  "Inviati nei commenti di Ceres: {n} ✓": "Ceres пікірлеріне жіберілді: {n} ✓",
+  "Nessun progetto trovato": "Жоба табылмады",
+  "Progetti di Ceres": "Ceres жобалары",
+  "Progetti, link o file .ceres": "Жобалар, сілтеме немесе .ceres файлы",
 };
 
 const AR: Dict = {
@@ -28798,6 +28864,17 @@ const AR: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "النقاط والحدود المضافة في الميدان: تبقى في طبقة منفصلة ولا يتغير المشروع الأصلي. يمكن أن يصبح الحد حقلاً.",
   "Importati nei commenti: {n} ✓": "تم الاستيراد إلى التعليقات: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "تم حفظ الحد: سينتقل إلى طبقة التعليقات، والمشروع الأصلي لا يتغير",
+  "Accedi a Ceres": "تسجيل الدخول إلى Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "سجّل الدخول إلى Ceres لإرسال {n} من القياسات",
+  "Cerca per nome o cliente": "ابحث بالاسم أو العميل",
+  "Ceres non risponde: controlla la rete e riprova": "‏Ceres لا يستجيب: تحقق من الشبكة وأعد المحاولة",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "بحساب Mercurius تختار المشاريع من القائمة وتصل القياسات إلى طبقة التعليقات دون المساس بالرسم.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "تذهب القياسات إلى طبقة التعليقات للمشروع في Ceres: الرسم الأصلي لا يتغير.",
+  "Il progetto non è più in Ceres": "لم يعد المشروع موجودًا في Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "أُرسلت إلى تعليقات Ceres: {n} ✓",
+  "Nessun progetto trovato": "لم يُعثر على أي مشروع",
+  "Progetti di Ceres": "مشاريع Ceres",
+  "Progetti, link o file .ceres": "مشاريع أو رابط أو ملف ‎.ceres",
 };
 
 const ZH: Dict = {
@@ -32908,6 +32985,17 @@ const ZH: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "在现场添加的点和边界：位于单独的图层，原项目不变。边界可以转为地块。",
   "Importati nei commenti: {n} ✓": "已导入评论：{n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "边界已保存：将进入“评论”图层，原项目不变",
+  "Accedi a Ceres": "登录 Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "登录 Ceres 以发送 {n} 条测量记录",
+  "Cerca per nome o cliente": "按名称或客户搜索",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres 无响应：请检查网络后重试",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "使用 Mercurius 账户可从列表中选择项目，测量记录会进入“评论”图层，不影响图纸。",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "测量记录会进入 Ceres 项目的“评论”图层：原图纸不变。",
+  "Il progetto non è più in Ceres": "该项目已不在 Ceres 中",
+  "Inviati nei commenti di Ceres: {n} ✓": "已发送到 Ceres 评论：{n} ✓",
+  "Nessun progetto trovato": "未找到项目",
+  "Progetti di Ceres": "Ceres 项目",
+  "Progetti, link o file .ceres": "项目、链接或 .ceres 文件",
 };
 
 const HU: Dict = {
@@ -37018,6 +37106,17 @@ const HU: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "A terepen hozzáadott pontok és határok: külön rétegen vannak, az eredeti projekt nem változik. Egy határból tábla lehet.",
   "Importati nei commenti: {n} ✓": "Importálva a megjegyzések közé: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Határ mentve: a Megjegyzések rétegre kerül, az eredeti projekt nem változik",
+  "Accedi a Ceres": "Belépés a Ceresbe",
+  "Accedi a Ceres per inviare {n} rilievi": "Lépjen be a Ceresbe {n} felmérés küldéséhez",
+  "Cerca per nome o cliente": "Keresés név vagy ügyfél szerint",
+  "Ceres non risponde: controlla la rete e riprova": "A Ceres nem válaszol: ellenőrizze a hálózatot, és próbálja újra",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "A Mercurius-fiókkal a listából választhat projektet, a felmérések pedig a Megjegyzések rétegre kerülnek, a rajz érintése nélkül.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "A felmérések a Ceres-projekt Megjegyzések rétegére kerülnek: az eredeti rajz nem változik.",
+  "Il progetto non è più in Ceres": "A projekt már nincs a Ceresben",
+  "Inviati nei commenti di Ceres: {n} ✓": "Elküldve a Ceres megjegyzései közé: {n} ✓",
+  "Nessun progetto trovato": "Nincs találat",
+  "Progetti di Ceres": "Ceres-projektek",
+  "Progetti, link o file .ceres": "Projektek, link vagy .ceres fájl",
 };
 
 const ID: Dict = {
@@ -41128,6 +41227,17 @@ const ID: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Titik dan batas yang ditambahkan di lapangan: berada di lapisan terpisah dan proyek asli tidak berubah. Sebuah batas dapat menjadi lahan.",
   "Importati nei commenti: {n} ✓": "Diimpor ke komentar: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Batas tersimpan: akan masuk ke lapisan Komentar, proyek asli tidak berubah",
+  "Accedi a Ceres": "Masuk ke Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Masuk ke Ceres untuk mengirim {n} survei",
+  "Cerca per nome o cliente": "Cari menurut nama atau klien",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres tidak merespons: periksa jaringan lalu coba lagi",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "Dengan akun Mercurius Anda memilih proyek dari daftar dan survei masuk ke lapisan Komentar, tanpa menyentuh gambar.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Survei masuk ke lapisan Komentar proyek di Ceres: gambar asli tidak berubah.",
+  "Il progetto non è più in Ceres": "Proyek sudah tidak ada di Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "Terkirim ke komentar Ceres: {n} ✓",
+  "Nessun progetto trovato": "Proyek tidak ditemukan",
+  "Progetti di Ceres": "Proyek Ceres",
+  "Progetti, link o file .ceres": "Proyek, tautan, atau berkas .ceres",
 };
 
 const DE: Dict = {
@@ -45232,6 +45342,17 @@ const DE: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Im Gelände hinzugefügte Punkte und Grenzen: Sie liegen auf einer eigenen Ebene, das ursprüngliche Projekt bleibt unverändert. Eine Grenze kann zu einem Feld werden.",
   "Importati nei commenti: {n} ✓": "In die Kommentare importiert: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Grenze gespeichert: Sie kommt in die Ebene Kommentare, das ursprüngliche Projekt bleibt unverändert",
+  "Accedi a Ceres": "Bei Ceres anmelden",
+  "Accedi a Ceres per inviare {n} rilievi": "Bei Ceres anmelden, um {n} Aufnahmen zu senden",
+  "Cerca per nome o cliente": "Nach Name oder Kunde suchen",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres antwortet nicht: Netz prüfen und erneut versuchen",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "Mit dem Mercurius-Konto wählen Sie Projekte aus der Liste, und die Aufnahmen kommen in die Ebene Kommentare, ohne die Zeichnung zu verändern.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Die Aufnahmen kommen in die Ebene Kommentare des Projekts in Ceres: Die ursprüngliche Zeichnung bleibt unverändert.",
+  "Il progetto non è più in Ceres": "Das Projekt ist nicht mehr in Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "An die Ceres-Kommentare gesendet: {n} ✓",
+  "Nessun progetto trovato": "Kein Projekt gefunden",
+  "Progetti di Ceres": "Ceres-Projekte",
+  "Progetti, link o file .ceres": "Projekte, Link oder .ceres-Datei",
 };
 
 const PL: Dict = {
@@ -49338,6 +49459,17 @@ const PL: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Punkty i granice dodane w terenie: są na osobnej warstwie, a oryginalny projekt się nie zmienia. Granica może stać się polem.",
   "Importati nei commenti: {n} ✓": "Zaimportowano do komentarzy: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Granica zapisana: trafi na warstwę Komentarze, oryginalny projekt się nie zmienia",
+  "Accedi a Ceres": "Zaloguj się do Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Zaloguj się do Ceres, aby wysłać pomiary: {n}",
+  "Cerca per nome o cliente": "Szukaj po nazwie lub kliencie",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres nie odpowiada: sprawdź sieć i spróbuj ponownie",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "Z kontem Mercurius wybierasz projekty z listy, a pomiary trafiają na warstwę Komentarze, bez zmiany rysunku.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Pomiary trafiają na warstwę Komentarze projektu w Ceres: oryginalny rysunek się nie zmienia.",
+  "Il progetto non è più in Ceres": "Projektu nie ma już w Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "Wysłano do komentarzy Ceres: {n} ✓",
+  "Nessun progetto trovato": "Nie znaleziono projektu",
+  "Progetti di Ceres": "Projekty Ceres",
+  "Progetti, link o file .ceres": "Projekty, link lub plik .ceres",
 };
 
 const BG: Dict = {
@@ -53444,6 +53576,17 @@ const BG: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Точки и граници, добавени на терен: те са в отделен слой и оригиналният проект не се променя. Граница може да стане поле.",
   "Importati nei commenti: {n} ✓": "Импортирани в коментарите: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Границата е запазена: ще отиде в слоя Коментари, оригиналният проект не се променя",
+  "Accedi a Ceres": "Вход в Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Влезте в Ceres, за да изпратите {n} заснемания",
+  "Cerca per nome o cliente": "Търсене по име или клиент",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres не отговаря: проверете мрежата и опитайте пак",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "С акаунта в Mercurius избирате проекти от списъка, а заснеманията отиват в слоя Коментари, без да се променя чертежът.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Заснеманията отиват в слоя Коментари на проекта в Ceres: оригиналният чертеж не се променя.",
+  "Il progetto non è più in Ceres": "Проектът вече не е в Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "Изпратени в коментарите на Ceres: {n} ✓",
+  "Nessun progetto trovato": "Няма намерен проект",
+  "Progetti di Ceres": "Проекти в Ceres",
+  "Progetti, link o file .ceres": "Проекти, връзка или файл .ceres",
 };
 
 const RU: Dict = {
@@ -57550,6 +57693,17 @@ const RU: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Точки и границы, добавленные на местности: они на отдельном слое, исходный проект не меняется. Граница может стать полем.",
   "Importati nei commenti: {n} ✓": "Импортировано в комментарии: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Граница сохранена: она попадёт в слой «Комментарии», исходный проект не меняется",
+  "Accedi a Ceres": "Войти в Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Войдите в Ceres, чтобы отправить съёмки: {n}",
+  "Cerca per nome o cliente": "Поиск по названию или клиенту",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres не отвечает: проверьте сеть и повторите",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "С учётной записью Mercurius вы выбираете проекты из списка, а съёмки попадают в слой «Комментарии», не меняя чертёж.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Съёмки попадают в слой «Комментарии» проекта в Ceres: исходный чертёж не меняется.",
+  "Il progetto non è più in Ceres": "Проекта больше нет в Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "Отправлено в комментарии Ceres: {n} ✓",
+  "Nessun progetto trovato": "Проекты не найдены",
+  "Progetti di Ceres": "Проекты Ceres",
+  "Progetti, link o file .ceres": "Проекты, ссылка или файл .ceres",
 };
 
 const AF: Dict = {
@@ -61656,6 +61810,17 @@ const AF: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Punte en grense wat in die veld bygevoeg is: hulle bly op 'n aparte laag en die oorspronklike projek verander nie. 'n Grens kan 'n veld word.",
   "Importati nei commenti: {n} ✓": "Ingevoer in kommentaar: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Grens gestoor: dit gaan na die laag Kommentaar, die oorspronklike projek verander nie",
+  "Accedi a Ceres": "Meld aan by Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Meld aan by Ceres om {n} opmetings te stuur",
+  "Cerca per nome o cliente": "Soek volgens naam of kliënt",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres reageer nie: kontroleer die netwerk en probeer weer",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "Met die Mercurius-rekening kies jy projekte uit die lys en die opmetings gaan na die laag Kommentaar, sonder om die tekening te raak.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Die opmetings gaan na die laag Kommentaar van die projek in Ceres: die oorspronklike tekening verander nie.",
+  "Il progetto non è più in Ceres": "Die projek is nie meer in Ceres nie",
+  "Inviati nei commenti di Ceres: {n} ✓": "Gestuur na Ceres se kommentaar: {n} ✓",
+  "Nessun progetto trovato": "Geen projek gevind nie",
+  "Progetti di Ceres": "Ceres-projekte",
+  "Progetti, link o file .ceres": "Projekte, skakel of .ceres-lêer",
 };
 
 const MS: Dict = {
@@ -65762,6 +65927,17 @@ const MS: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Titik dan sempadan yang ditambah di lapangan: berada pada lapisan berasingan dan projek asal tidak berubah. Sempadan boleh menjadi ladang.",
   "Importati nei commenti: {n} ✓": "Diimport ke dalam komen: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Sempadan disimpan: akan masuk ke lapisan Komen, projek asal tidak berubah",
+  "Accedi a Ceres": "Log masuk ke Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Log masuk ke Ceres untuk menghantar {n} ukuran",
+  "Cerca per nome o cliente": "Cari mengikut nama atau pelanggan",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres tidak bertindak balas: semak rangkaian dan cuba lagi",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "Dengan akaun Mercurius anda memilih projek daripada senarai dan ukuran masuk ke lapisan Komen, tanpa menyentuh lukisan.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Ukuran masuk ke lapisan Komen projek dalam Ceres: lukisan asal tidak berubah.",
+  "Il progetto non è più in Ceres": "Projek tiada lagi dalam Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "Dihantar ke komen Ceres: {n} ✓",
+  "Nessun progetto trovato": "Tiada projek ditemui",
+  "Progetti di Ceres": "Projek Ceres",
+  "Progetti, link o file .ceres": "Projek, pautan atau fail .ceres",
 };
 
 const VI: Dict = {
@@ -69868,6 +70044,17 @@ const VI: Dict = {
   "Punti e confini aggiunti in campo: stanno in un livello separato e il progetto originale non cambia. Un confine può diventare un campo.": "Các điểm và ranh giới thêm tại thực địa: nằm ở lớp riêng và dự án gốc không thay đổi. Một ranh giới có thể trở thành thửa.",
   "Importati nei commenti: {n} ✓": "Đã nhập vào bình luận: {n} ✓",
   "Confine salvato: andrà nel livello Commenti, il progetto originale non cambia": "Đã lưu ranh giới: sẽ vào lớp Bình luận, dự án gốc không thay đổi",
+  "Accedi a Ceres": "Đăng nhập Ceres",
+  "Accedi a Ceres per inviare {n} rilievi": "Đăng nhập Ceres để gửi {n} khảo sát",
+  "Cerca per nome o cliente": "Tìm theo tên hoặc khách hàng",
+  "Ceres non risponde: controlla la rete e riprova": "Ceres không phản hồi: kiểm tra mạng và thử lại",
+  "Con l'account di Mercurius scegli i progetti dall'elenco e i rilievi arrivano nel livello Commenti, senza toccare il disegno.": "Với tài khoản Mercurius, bạn chọn dự án từ danh sách và các khảo sát vào lớp Bình luận, không ảnh hưởng đến bản vẽ.",
+  "I rilievi vanno nel livello Commenti del progetto in Ceres: il disegno originale non cambia.": "Các khảo sát vào lớp Bình luận của dự án trong Ceres: bản vẽ gốc không thay đổi.",
+  "Il progetto non è più in Ceres": "Dự án không còn trong Ceres",
+  "Inviati nei commenti di Ceres: {n} ✓": "Đã gửi vào bình luận Ceres: {n} ✓",
+  "Nessun progetto trovato": "Không tìm thấy dự án",
+  "Progetti di Ceres": "Dự án Ceres",
+  "Progetti, link o file .ceres": "Dự án, liên kết hoặc tệp .ceres",
 };
 
 const TR: Record<Exclude<Lang, "it">, Dict> = {
