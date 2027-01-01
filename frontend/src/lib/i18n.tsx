@@ -41,6 +41,12 @@ export const LOCALES: Record<Lang, string> = {
 type Dict = Record<string, string>;
 
 const EN: Dict = {
+  "Rettangolo": "Rectangle",
+  "Quadrato": "Square",
+  "Mano libera": "Freehand",
+  "Poligono a clic": "Click polygon",
+  "Scegli trascinando sulla mappa": "Choose by dragging on the map",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Drag on the map around the comments. Clicking a point adds or removes it; dragging with Alt removes a group.",
   "Cerchio attorno a ogni punto": "Circle around each point",
   "Come rilevati": "As surveyed",
   "Commenti scelti: {n}": "Comments chosen: {n}",
@@ -4185,6 +4191,12 @@ const EN: Dict = {
 };
 
 const FR: Dict = {
+  "Rettangolo": "Rectangle",
+  "Quadrato": "Carré",
+  "Mano libera": "Main levée",
+  "Poligono a clic": "Polygone par clics",
+  "Scegli trascinando sulla mappa": "Choisir en glissant sur la carte",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Glissez sur la carte autour des commentaires. Un clic sur un point l'ajoute ou le retire ; en glissant avec Alt, vous retirez un groupe.",
   "Cerchio attorno a ogni punto": "Cercle autour de chaque point",
   "Come rilevati": "Dans l'ordre du relevé",
   "Commenti scelti: {n}": "Commentaires choisis : {n}",
@@ -8329,6 +8341,12 @@ const FR: Dict = {
 };
 
 const ES: Dict = {
+  "Rettangolo": "Rectángulo",
+  "Quadrato": "Cuadrado",
+  "Mano libera": "Mano alzada",
+  "Poligono a clic": "Polígono con clics",
+  "Scegli trascinando sulla mappa": "Elegir arrastrando en el mapa",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Arrastra en el mapa alrededor de los comentarios. Un clic en un punto lo añade o lo quita; arrastrando con Alt quitas un grupo.",
   "Cerchio attorno a ogni punto": "Círculo alrededor de cada punto",
   "Come rilevati": "Como se levantaron",
   "Commenti scelti: {n}": "Comentarios elegidos: {n}",
@@ -12473,6 +12491,12 @@ const ES: Dict = {
 };
 
 const PT: Dict = {
+  "Rettangolo": "Retângulo",
+  "Quadrato": "Quadrado",
+  "Mano libera": "Mão livre",
+  "Poligono a clic": "Polígono por cliques",
+  "Scegli trascinando sulla mappa": "Escolher arrastando no mapa",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Arraste no mapa à volta dos comentários. Um clique num ponto adiciona-o ou retira-o; arrastando com Alt retira um grupo.",
   "Cerchio attorno a ogni punto": "Círculo à volta de cada ponto",
   "Come rilevati": "Como levantados",
   "Commenti scelti: {n}": "Comentários escolhidos: {n}",
@@ -16617,6 +16641,12 @@ const PT: Dict = {
 };
 
 const RO: Dict = {
+  "Rettangolo": "Dreptunghi",
+  "Quadrato": "Pătrat",
+  "Mano libera": "Mână liberă",
+  "Poligono a clic": "Poligon prin clic",
+  "Scegli trascinando sulla mappa": "Alege trăgând pe hartă",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Trageți pe hartă în jurul comentariilor. Un clic pe un punct îl adaugă sau îl scoate; trăgând cu Alt scoateți un grup.",
   "Cerchio attorno a ogni punto": "Cerc în jurul fiecărui punct",
   "Come rilevati": "În ordinea ridicării",
   "Commenti scelti: {n}": "Comentarii alese: {n}",
@@ -20763,6 +20793,12 @@ const RO: Dict = {
 };
 
 const KK: Dict = {
+  "Rettangolo": "Тіктөртбұрыш",
+  "Quadrato": "Шаршы",
+  "Mano libera": "Қолмен сызу",
+  "Poligono a clic": "Басу арқылы көпбұрыш",
+  "Scegli trascinando sulla mappa": "Картада сүйреп таңдау",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Пікірлердің айналасында картада сүйреңіз. Нүктені басу оны қосады не алып тастайды; Alt басып сүйресеңіз, топ алынады.",
   "Cerchio attorno a ogni punto": "Әр нүктенің айналасындағы шеңбер",
   "Come rilevati": "Түсірілген ретімен",
   "Commenti scelti: {n}": "Таңдалған пікірлер: {n}",
@@ -24909,6 +24945,12 @@ const KK: Dict = {
 };
 
 const AR: Dict = {
+  "Rettangolo": "مستطيل",
+  "Quadrato": "مربع",
+  "Mano libera": "رسم حر",
+  "Poligono a clic": "مضلع بالنقر",
+  "Scegli trascinando sulla mappa": "اختيار بالسحب على الخريطة",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "اسحب على الخريطة حول التعليقات. النقر على نقطة يضيفها أو يزيلها؛ والسحب مع Alt يزيل مجموعة.",
   "Cerchio attorno a ogni punto": "دائرة حول كل نقطة",
   "Come rilevati": "حسب ترتيب الرفع",
   "Commenti scelti: {n}": "التعليقات المختارة: {n}",
@@ -29053,6 +29095,12 @@ const AR: Dict = {
 };
 
 const ZH: Dict = {
+  "Rettangolo": "矩形",
+  "Quadrato": "正方形",
+  "Mano libera": "手绘",
+  "Poligono a clic": "点击多边形",
+  "Scegli trascinando sulla mappa": "在地图上拖动选择",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "在地图上围绕评论拖动。点击某个点可添加或移除；按住 Alt 拖动可移除一组。",
   "Cerchio attorno a ogni punto": "每个点周围画圆",
   "Come rilevati": "按测量顺序",
   "Commenti scelti: {n}": "已选评论：{n}",
@@ -33199,6 +33247,12 @@ const ZH: Dict = {
 };
 
 const HU: Dict = {
+  "Rettangolo": "Téglalap",
+  "Quadrato": "Négyzet",
+  "Mano libera": "Szabadkézi",
+  "Poligono a clic": "Sokszög kattintással",
+  "Scegli trascinando sulla mappa": "Kiválasztás húzással a térképen",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Húzza az egeret a térképen a megjegyzések köré. Egy pontra kattintva hozzáadja vagy elveszi; Alt-tal húzva egy csoportot vesz el.",
   "Cerchio attorno a ogni punto": "Kör minden pont körül",
   "Come rilevati": "Felmérés szerint",
   "Commenti scelti: {n}": "Kiválasztott megjegyzések: {n}",
@@ -37345,6 +37399,12 @@ const HU: Dict = {
 };
 
 const ID: Dict = {
+  "Rettangolo": "Persegi panjang",
+  "Quadrato": "Persegi",
+  "Mano libera": "Gambar bebas",
+  "Poligono a clic": "Poligon dengan klik",
+  "Scegli trascinando sulla mappa": "Pilih dengan menyeret di peta",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Seret di peta di sekitar komentar. Klik sebuah titik untuk menambah atau menghapusnya; seret dengan Alt untuk menghapus satu grup.",
   "Cerchio attorno a ogni punto": "Lingkaran di sekitar setiap titik",
   "Come rilevati": "Sesuai urutan survei",
   "Commenti scelti: {n}": "Komentar dipilih: {n}",
@@ -41491,6 +41551,12 @@ const ID: Dict = {
 };
 
 const DE: Dict = {
+  "Rettangolo": "Rechteck",
+  "Quadrato": "Quadrat",
+  "Mano libera": "Freihand",
+  "Poligono a clic": "Polygon per Klick",
+  "Scegli trascinando sulla mappa": "Durch Ziehen auf der Karte wählen",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Ziehen Sie auf der Karte um die Kommentare. Ein Klick auf einen Punkt fügt ihn hinzu oder entfernt ihn; Ziehen mit Alt entfernt eine Gruppe.",
   "Cerchio attorno a ogni punto": "Kreis um jeden Punkt",
   "Come rilevati": "Wie aufgenommen",
   "Commenti scelti: {n}": "Gewählte Kommentare: {n}",
@@ -45631,6 +45697,12 @@ const DE: Dict = {
 };
 
 const PL: Dict = {
+  "Rettangolo": "Prostokąt",
+  "Quadrato": "Kwadrat",
+  "Mano libera": "Odręcznie",
+  "Poligono a clic": "Wielokąt klikany",
+  "Scegli trascinando sulla mappa": "Wybierz, przeciągając po mapie",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Przeciągnij po mapie wokół komentarzy. Kliknięcie punktu dodaje go lub usuwa; przeciąganie z Alt usuwa grupę.",
   "Cerchio attorno a ogni punto": "Okrąg wokół każdego punktu",
   "Come rilevati": "W kolejności pomiaru",
   "Commenti scelti: {n}": "Wybrane komentarze: {n}",
@@ -49773,6 +49845,12 @@ const PL: Dict = {
 };
 
 const BG: Dict = {
+  "Rettangolo": "Правоъгълник",
+  "Quadrato": "Квадрат",
+  "Mano libera": "Свободна ръка",
+  "Poligono a clic": "Многоъгълник с щракване",
+  "Scegli trascinando sulla mappa": "Избор с влачене по картата",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Влачете по картата около коментарите. Щракване върху точка я добавя или маха; влачене с Alt маха група.",
   "Cerchio attorno a ogni punto": "Кръг около всяка точка",
   "Come rilevati": "По реда на заснемане",
   "Commenti scelti: {n}": "Избрани коментари: {n}",
@@ -53915,6 +53993,12 @@ const BG: Dict = {
 };
 
 const RU: Dict = {
+  "Rettangolo": "Прямоугольник",
+  "Quadrato": "Квадрат",
+  "Mano libera": "От руки",
+  "Poligono a clic": "Многоугольник по щелчкам",
+  "Scegli trascinando sulla mappa": "Выбор перетаскиванием по карте",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Проведите по карте вокруг комментариев. Щелчок по точке добавляет или убирает её; с клавишей Alt убирается группа.",
   "Cerchio attorno a ogni punto": "Круг вокруг каждой точки",
   "Come rilevati": "В порядке съёмки",
   "Commenti scelti: {n}": "Выбрано комментариев: {n}",
@@ -58057,6 +58141,12 @@ const RU: Dict = {
 };
 
 const AF: Dict = {
+  "Rettangolo": "Reghoek",
+  "Quadrato": "Vierkant",
+  "Mano libera": "Vryhand",
+  "Poligono a clic": "Veelhoek met klikke",
+  "Scegli trascinando sulla mappa": "Kies deur op die kaart te sleep",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Sleep op die kaart om die kommentaar. 'n Klik op 'n punt voeg dit by of verwyder dit; sleep met Alt om 'n groep te verwyder.",
   "Cerchio attorno a ogni punto": "Sirkel om elke punt",
   "Come rilevati": "Soos opgemeet",
   "Commenti scelti: {n}": "Gekose kommentaar: {n}",
@@ -62199,6 +62289,12 @@ const AF: Dict = {
 };
 
 const MS: Dict = {
+  "Rettangolo": "Segi empat tepat",
+  "Quadrato": "Segi empat sama",
+  "Mano libera": "Lukisan bebas",
+  "Poligono a clic": "Poligon dengan klik",
+  "Scegli trascinando sulla mappa": "Pilih dengan menyeret pada peta",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Seret pada peta di sekeliling komen. Klik satu titik untuk menambah atau membuangnya; seret dengan Alt untuk membuang satu kumpulan.",
   "Cerchio attorno a ogni punto": "Bulatan di sekeliling setiap titik",
   "Come rilevati": "Mengikut urutan ukuran",
   "Commenti scelti: {n}": "Komen dipilih: {n}",
@@ -66341,6 +66437,12 @@ const MS: Dict = {
 };
 
 const VI: Dict = {
+  "Rettangolo": "Hình chữ nhật",
+  "Quadrato": "Hình vuông",
+  "Mano libera": "Vẽ tự do",
+  "Poligono a clic": "Đa giác bằng nhấp",
+  "Scegli trascinando sulla mappa": "Chọn bằng cách kéo trên bản đồ",
+  "Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo.": "Kéo trên bản đồ quanh các bình luận. Nhấp vào một điểm để thêm hoặc bỏ; kéo cùng phím Alt để bỏ một nhóm.",
   "Cerchio attorno a ogni punto": "Vòng tròn quanh mỗi điểm",
   "Come rilevati": "Theo thứ tự đo",
   "Commenti scelti: {n}": "Bình luận đã chọn: {n}",

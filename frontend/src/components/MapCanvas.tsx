@@ -180,6 +180,8 @@ export type MapHandle = {
   enableNav: () => void;
   // link del cliente: pulsante per scegliere la mappa di base e le etichette dei luoghi
   addLayerSwitch: () => void;
+  // selezione trascinando: rettangolo, quadrato o mano libera tratteggiati; un clic senza trascinare dà onTap (raggio in gradi di 16 px)
+  marquee: (kind: "rect" | "square" | "free" | null, onShape?: (ring: number[][], remove: boolean) => void, onTap?: (lon: number, lat: number, tol: number) => void) => void;
   drawUndo: () => void;      // rimuove l'ultimo punto tracciato
   drawFinish: () => void;    // chiude/conclude il tracciato in corso
   drawCancel: () => void;    // annulla e chiude la modalità disegno
@@ -378,6 +380,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const imperialRef = useRef(false);
 
   // un comando della mappa in corso (scelta di un punto, misura, cerchi, profilo, disegno)
+  const marqueeOffRef = useRef<(() => void) | null>(null);   // spegne la selezione trascinando
   function _mapBusy(): boolean {
     return !!(pickRef.current || pickCbRef.current || measuringRef.current || circlingRef.current || elevingRef.current || drawModeRef.current);
   }
@@ -940,6 +943,45 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         const map = mapRef.current; if (!map) return;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (map as any).pm.enableDraw("Polygon", { allowSelfIntersection: false });
+      },
+      marquee(kind, onShape, onTap) {
+        const map = mapRef.current; if (!map) return;
+        marqueeOffRef.current?.(); marqueeOffRef.current = null;
+        if (!kind) return;
+        const el = map.getContainer(), pan = map.dragging.enabled(), box = map.boxZoom.enabled(); map.dragging.disable(); map.boxZoom.disable();
+        el.classList.add("argus-marquee");
+        let id: number | null = null, a: L.Point | null = null, pts: L.Point[] = [], ly: L.Polygon | null = null;
+        const ll = (p: L.Point) => map.containerPointToLatLng(p), ctl = (e: Event) => !!(e.target as HTMLElement | null)?.closest?.(".leaflet-control");
+        const stop = (e: Event) => { if (!ctl(e)) { e.stopPropagation(); if (e.cancelable && e.type !== "touchstart") e.preventDefault(); } };
+        const clear = () => { ly?.remove(); ly = null; id = null; a = null; pts = []; };
+        const shape = (b: L.Point): L.Point[] => {
+          if (kind === "free") return pts;
+          let dx = b.x - a!.x, dy = b.y - a!.y;
+          if (kind === "square") { const s = Math.max(Math.abs(dx), Math.abs(dy)); dx = (dx < 0 ? -1 : 1) * s; dy = (dy < 0 ? -1 : 1) * s; }
+          return [a!, L.point(a!.x + dx, a!.y), L.point(a!.x + dx, a!.y + dy), L.point(a!.x, a!.y + dy)];
+        };
+        const down = (e: PointerEvent) => { if (ctl(e) || e.button !== 0) return; stop(e); if (id != null) return; id = e.pointerId; a = map.mouseEventToContainerPoint(e as unknown as MouseEvent); pts = [a]; };
+        const move = (e: PointerEvent) => {
+          if (e.pointerId !== id || !a) return; e.stopPropagation();
+          const b = map.mouseEventToContainerPoint(e as unknown as MouseEvent); if (kind === "free" && b.distanceTo(pts[pts.length - 1]) >= 4) pts.push(b);
+          if (!ly && b.distanceTo(a) < 6) return;
+          const q = shape(b).map(ll); if (!ly) ly = L.polygon(q, { color: "#facc15", weight: 2.5, dashArray: "7 6", fillColor: "#facc15", fillOpacity: 0.14, interactive: false, className: "argus-marquee-shape" }).addTo(map); else ly.setLatLngs(q);
+        };
+        const up = (e: PointerEvent) => {
+          if (e.pointerId !== id || !a) return; e.stopPropagation();
+          const b = map.mouseEventToContainerPoint(e as unknown as MouseEvent), drawn = !!ly, q = shape(b), s = a; clear();
+          if (!drawn) { const c = ll(s), d = ll(L.point(s.x + 16, s.y)); onTap?.(c.lng, c.lat, Math.abs(d.lng - c.lng)); return; }
+          if (q.length >= 3) onShape?.(q.map((p) => { const c = ll(p); return [c.lng, c.lat]; }), e.altKey);
+        };
+        const early = ["mousedown", "touchstart", "click", "dblclick"];
+        el.addEventListener("pointerdown", down, true); early.forEach((t) => el.addEventListener(t, stop, { capture: true, passive: false }));
+        window.addEventListener("pointermove", move, true); window.addEventListener("pointerup", up, true); window.addEventListener("pointercancel", clear, true);
+        marqueeOffRef.current = () => {
+          clear(); el.classList.remove("argus-marquee");
+          el.removeEventListener("pointerdown", down, true); early.forEach((t) => el.removeEventListener(t, stop, true));
+          window.removeEventListener("pointermove", move, true); window.removeEventListener("pointerup", up, true); window.removeEventListener("pointercancel", clear, true);
+          if (pan) map.dragging.enable(); if (box) map.boxZoom.enable();
+        };
       },
       drawShape(kind, cb) {
         const map = mapRef.current; if (!map) return;

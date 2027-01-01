@@ -290,3 +290,6 @@ path.argus-me { filter: drop-shadow(0 0 3px rgba(37,99,235,.6)); }
 /* i nomi delle aree stanno sotto alle etichette degli elementi (pivot, dighe, punti) */
 .leaflet-tooltip-pane .leaflet-tooltip { z-index: 2; }
 .leaflet-tooltip-pane .leaflet-tooltip.field-label { z-index: 1; }
+
+/* selezione trascinando sulla mappa (Commenti → Converti) */
+.argus-marquee, .argus-marquee .leaflet-interactive, .argus-marquee .leaflet-marker-icon { cursor: crosshair !important; touch-action: none; }

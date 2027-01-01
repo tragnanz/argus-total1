@@ -48,7 +48,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.432";
+const REV = "v0.6.433";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -12410,10 +12410,28 @@ export default function Page() {
   }
   // i punti con nota o foto di norma si tengono: la forma nuova non le porta con sé
   const convKeepOn = convKeep ?? conv.pts.some((n) => !!n.note || !!n.photos?.length);
-  function lassoComments() {
-    setMsg(t("Disegna sulla mappa un'area attorno ai commenti da scegliere: clic sui vertici, clic sul primo punto per chiudere."));
-    mapApi.current?.drawShape("Polygon", (coords) => { const g = [[...coords, coords[0]]]; const hit = fieldCom.filter((n) => (n.ring ?? [[n.lng, n.lat]]).every((q) => pointInPolygon(q, g))).map((n) => n.id);
-      setConvSel((s) => [...new Set([...s, ...hit])]); setMsg(t("Commenti scelti: {n}", { n: fmt(hit.length) })); });
+  // scelta sulla mappa: il riquadro si aggiunge a ciò che è già scelto (con Alt lo toglie), il clic su un punto lo mette o lo toglie
+  const inShape = (g: number[][]) => fieldCom.filter((n) => (n.ring ?? [[n.lng, n.lat]]).every((q) => pointInPolygon(q, [[...g, g[0]]]))).map((n) => n.id);
+  const pickShape = (g: number[][], remove: boolean) => { const hit = inShape(g); setConvSel((s) => (remove ? s.filter((x) => !hit.includes(x)) : [...new Set([...s, ...hit])])); setMsg(t("Commenti scelti: {n}", { n: fmt(hit.length) })); };
+  const tapComment = (lon: number, lat: number, tol: number) => {
+    const k = Math.cos((lat * Math.PI) / 180) || 1, near = fieldCom.filter((n) => !n.ring).map((n) => ({ id: n.id, d: Math.hypot(n.lng - lon, (n.lat + (tol * k) - lat) / k) })).sort((a, b) => a.d - b.d)[0];   // il segnaposto sta sopra il punto
+    const id = near && near.d <= tol * 1.3 ? near.id : fieldCom.find((n) => n.ring && pointInPolygon([lon, lat], [[...n.ring, n.ring[0]]]))?.id;
+    if (id != null) setConvSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  };
+  const [convTool, setConvTool] = useState<"rect" | "square" | "free" | "poly" | null>(null);
+  const convFn = useRef({ pickShape, tapComment }); convFn.current = { pickShape, tapComment };
+  useEffect(() => {
+    if (!convOn) { if (convTool) setConvTool(null); return; }
+    if (!convTool) return;
+    if (convTool === "poly") { mapApi.current?.drawShape("Polygon", (coords) => { convFn.current.pickShape(coords, false); setConvTool(null); });
+      const k = (e: KeyboardEvent) => { if (e.key === "Escape") setConvTool(null); }; window.addEventListener("keydown", k); return () => { window.removeEventListener("keydown", k); mapApi.current?.drawCancel?.(); }; }
+    mapApi.current?.marquee?.(convTool, (g, rm) => convFn.current.pickShape(g, rm), (x, y, d) => convFn.current.tapComment(x, y, d));
+    return () => { mapApi.current?.marquee?.(null); };
+  }, [convOn, convTool]);
+  useEffect(() => { if (tab !== "commenti" || rightMin) setConvTool(null); }, [tab, rightMin]);   // fuori da questa pagina la mappa torna normale
+  function chooseTool(k: "rect" | "square" | "free" | "poly") {
+    const on = convTool === k ? null : k; setConvTool(on);
+    setMsg(!on ? "" : on === "poly" ? t("Disegna sulla mappa un'area attorno ai commenti da scegliere: clic sui vertici, clic sul primo punto per chiudere.") : t("Trascina sulla mappa attorno ai commenti. Un clic su un punto lo aggiunge o lo toglie; trascinando con Alt togli un gruppo."));
   }
   function renderConvert() {
     if (!convOn) return <button className="btn-primary w-full" onClick={() => { setNoteOpen(null); setConvOn(true); }} data-conv-open>{t("Converti in campi, aree, strade…")}</button>;
@@ -12424,9 +12442,15 @@ export default function Page() {
       <div className="space-y-2.5 rounded-xl border border-brand/25 bg-white/70 p-2.5" data-conv>
         <div className="flex items-center gap-2 text-[12px] font-semibold text-brand-darker"><span className="flex-1">{t("Converti")} · <span className="tabular-nums">{fmt(c.sel.length)}</span> {t("selezionati")}</span>
           <button className="text-[11px] font-normal text-brand" onClick={convEnd} data-conv-cancel>{t("Annulla")}</button></div>
+        <div className="space-y-1.5">
+          <div className="text-[11px] text-sage-dark">{t("Scegli trascinando sulla mappa")}</div>
+          <div className="grid grid-cols-4 gap-1.5">{([["rect", "Rettangolo", <rect key="i" x="3" y="6" width="18" height="12" />], ["square", "Quadrato", <rect key="i" x="5" y="5" width="14" height="14" />], ["free", "Mano libera", <path key="i" d="M5 15c-3-6 3-11 8-9s8 1 7 6-5 7-9 6-4-1-6-3Z" />], ["poly", "Poligono a clic", <path key="i" d="M4 9l8-5 8 6-3 9H7Z" />]] as const).map(([k, l, ic]) => (
+            <button key={k} className={"flex flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-[10.5px] transition " + (convTool === k ? "border-brand bg-brand/15 font-semibold text-brand-darker" : "border-black/10 bg-white text-brand-darker hover:bg-black/5")} onClick={() => chooseTool(k)} aria-pressed={convTool === k} data-conv-tool={k}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3.2 2.6" strokeLinejoin="round">{ic}</svg>{t(l)}</button>))}</div>
+        </div>
         <div className="flex gap-1.5">
           <button className="btn-ghost flex-1 text-[11px] py-1" onClick={() => setConvSel(convSel.length === fieldCom.length ? [] : fieldCom.map((n) => n.id))} data-conv-all>{convSel.length === fieldCom.length ? t("Deseleziona tutti") : t("Seleziona tutti")}</button>
-          <button className="btn-ghost flex-1 text-[11px] py-1" onClick={lassoComments} data-conv-lasso>{t("Scegli con un'area sulla mappa")}</button></div>
+          {convSel.length > 0 && convSel.length < fieldCom.length && <button className="btn-ghost flex-1 text-[11px] py-1" onClick={() => setConvSel([])} data-conv-none>{t("Deseleziona tutti")}</button>}</div>
         <div className="grid grid-cols-4 gap-1.5">{chip("campo", "Campo")}{chip("esclusa", "Area esclusa")}{chip("lago", "Lago")}{chip("invaso", "Invaso")}{chip("strada", "Strada")}{chip("canale", "Canale")}{chip("poligono", "Poligono")}{chip("punto", "Punto")}</div>
         {!c.isLine && !c.point && c.pts.length > 0 && (
           <div className="space-y-1.5 text-[11.5px]">
