@@ -420,6 +420,12 @@ def find_dam_sites(client, fields: list[dict], radius_m: float = 3000.0, max_h: 
             nbs = [(rr2 * wp + cc2) for rr2 in (r - 2, r, r + 2) for cc2 in (c - 2, c, c + 2) if 0 <= rr2 < hp and 0 <= cc2 < wp and (rr2, cc2) != (r, c)]
             nbs = [q for q in nbs if not bar[q // wp - r0, q % wp - c0]] if nbs else []
             su = max(nbs, key=lambda q: acc[q]) if nbs else i
+        if at:                                          # l'impluvio può cadere appena a valle dell'asse: si risale finché si esce dalla diga
+            for k in range(3, 9):
+                ra_, ca_ = su // wp - r0, su % wp - c0
+                if not (0 <= ra_ < bar.shape[0] and 0 <= ca_ < bar.shape[1]) or not bar[ra_, ca_]:
+                    break
+                su = walk(i, k, up)
         rs, cs = divmod(su, wp)
         rs -= r0; cs -= c0
         if not (0 <= rs < sub.shape[0] and 0 <= cs < sub.shape[1]) or lab[rs, cs] == 0:

@@ -226,6 +226,8 @@ Si apre dal pulsante «Origin» in alto; il lotto scelto diventa un campo del pr
 - Suolo e clima (`suolo.ts`): SoilGrids 250 m (mondo), iSDAsoil (Africa: P, K, S, Ca, Mg, Zn, Fe), NASA POWER. Fuori dall'Africa il criterio «Nutrienti e microelementi» non ha dati.
 - Falda, sale, diritti e prezzi (`fonti.ts`): WHYMAP (BGR, tipo di acquifero e ricarica, letta in linea) e profondità media di quattro modelli (Reinecke 2023, CC BY 4.0, 5'); salinità ISRIC/Ivushkin 2016 a 250 m con le soglie FAO-29 per coltura; terre comunitarie LandMark e grandi contratti Land Matrix; prezzi Eurostat `apri_lprc` per regione NUTS 2 (solo UE, l'ultimo anno pubblicato; l'Italia è ferma al 2020). Dove manca la mappa il voto è «n.d.», mai «libera» o «buona».
 - `public/origin/falda.bin` e `terre.json` si rifanno con `origin/dati/prepara.py`; la mappa di Fan et al. non si può usare: è libera solo per ricerca.
+- Invasi: stesso bilancio di Total (`simulate_reservoir`), con prelievo irriguo mese per mese. «Porta in Total con questa diga» la fa rivalutare da `/api/dams/assess` sullo stesso asse e apre la simulazione. Prova: `frontend/tests/e2e/origin-dam-check.mjs`.
+- Clima e colture in Excel (`clima.ts`, `excel.ts`): 30 anni mensili NASA POWER nel centro della zona o nel lotto, fabbisogno di ogni coltura nell'anno medio e in quello secco.
 - Catasto italiano: WMS dell'Agenzia delle Entrate (CC BY 4.0), visibile da zoom 15. I nomi dei proprietari non sono in nessuna fonte aperta.
 - Collegamento con Total: `frontend/src/components/OriginPage.tsx`. Prova: `frontend/tests/e2e/origin-check.mjs`.
 - `public/origin/idx.bin`: indice dei fiumi GEOGLOWS ricavato da `backend/analysis/data/geoglows_index.npz`.

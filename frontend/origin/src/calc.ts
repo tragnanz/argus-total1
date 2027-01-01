@@ -172,18 +172,20 @@ export function deflussoMese(rain: number, cn: number) {
   for (const g of GQ) { const P = d * g; if (P > ia) q += (P - ia) ** 2 / Math.max(P - ia + S, 1e-9) }
   return rain / d * q / GQ.length
 }
-export function invasoAnno(vmax: number, amax: number, inflow: number[], rain: number[], et: number[]) {
-  let V = 0, sp = 0, ev = 0, st: number[] = []
+/** simulate_reservoir di Total: tre anni da vuoto, si tiene il terzo; col prelievo irriguo mese per mese e il 10% di volume morto */
+export function invasoAnno(vmax: number, amax: number, inflow: number[], rain: number[], et: number[], draw: number[] | null = null, dead = 0.1) {
+  let V = 0, sp = 0, ev = 0, st: number[] = [], manca: number[] = []
   for (let y = 0; y < 3; y++) {
-    sp = ev = 0; st = []
+    sp = ev = 0; st = []; manca = []
     for (let m = 0; m < 12; m++) {
       const A = V > 0 ? amax * (V / vmax) ** (2 / 3) : 0
       V += inflow[m] + A * (rain[m] - et[m] * 1.05) / 1000; ev += A * et[m] * 1.05 / 1000
       V = Math.max(0, V); if (V > vmax) { sp += V - vmax; V = vmax }
+      const vuole = draw?.[m] ?? 0, w = Math.min(vuole, Math.max(0, V - dead * vmax)); V -= w; manca.push(vuole - w)
       st.push(V)
     }
   }
-  return { store: st, spill: sp, evap: ev }
+  return { store: st, spill: sp, evap: ev, manca }
 }
 
 /** Bilineare su un campo della griglia, NaN fuori */

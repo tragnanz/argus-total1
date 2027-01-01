@@ -47,10 +47,11 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.422";
+const REV = "v0.6.423";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
+import type { OriginLot } from "@/components/OriginPage";
 const OriginPage = dynamic(() => import("@/components/OriginPage"), { ssr: false });
 
 const INDICES: { id: string; label: string }[] = [
@@ -2769,20 +2770,38 @@ export default function Page() {
   // ---- Argus Origin: il lotto trovato diventa un campo del progetto aperto o di uno nuovo ----
   const [originOn, setOriginOn] = useState(false);
   const closeOrigin = useCallback(() => setOriginOn(false), []);
-  async function takeOrigin(lot: { nome: string; ha: number; geo: Polygon; nota: string; punti?: { lat: number; lng: number; nome: string; nota: string; colore?: string }[] }, newProject: string | null): Promise<boolean> {
+  // diga trovata in Origin: stesso asse e stessa acqua richiesta, valutata dal server come quelle disegnate a mano
+  async function originDam(lot: OriginLot) {
+    const d = lot.diga; if (!d || d.asse?.length !== 2) return null;
+    const months = d.mesi.flatMap((v, i) => (v > 0 ? [i + 1] : [])), tot = d.mesi.reduce((a, b) => a + b, 0);
+    const cfg: api.DamsCfg = { ...DAM_DEF, mode: "manual", src: "manual", ha: Math.round(d.ha), soil: d.suolo, max_h: Math.min(20, Math.max(10, Math.ceil(d.h))), max_catch_km2: 2000 };
+    setMsg(t("Valuto le dimensioni dal rilievo e dalla pioggia…"));
+    const nf = tot > 0 ? { need_m3: tot, need_months: months, need_peak_m3_day: Math.round(Math.max(...d.mesi) / 30), ha: d.ha, need_month_m3: d.mesi } : null;
+    const ask = (w: { axis?: number[][]; point?: number[]; snap?: boolean }) => api.assessDam([lot.geo], cfg, d.kc, d.ha, d.eff, nf, w), site = (r: api.DamAssess) => (r.kind === "dam" ? r.sites[0] : undefined);
+    let res = await ask({ axis: d.asse }), onAxis = true;
+    if (!site(res)) { res = await ask({ point: d.punto, snap: true }); onAxis = false; }   // col rilievo di Total quell'asse non regge: stesso impluvio, asse scelto dal server
+    const s0 = site(res); if (!s0) return null;
+    const top = Math.max(s0.h_m, ...(s0.curve ?? []).map((c) => c.h_m)), h = Math.min(d.h, top);   // mai oltre l'altezza che il rilievo di Total regge: sopra sarebbe un'estrapolazione
+    return { cfg: { ...cfg, sim_edit: { mine: { ...damBase(s0), h } } }, mine: { ...(onAxis ? { axis: d.asse } : { point: d.punto }), res } };
+  }
+  async function takeOrigin(lot: OriginLot, newProject: string | null): Promise<boolean> {
     try {
+      let dam: Awaited<ReturnType<typeof originDam>> = null, damErr = "";
+      if (lot.diga) { try { dam = await originDam(lot); } catch (e) { damErr = (e as Error).message; } }   // se la valutazione non riesce il lotto passa lo stesso
       if (newProject) {
         if (projectId && !(await saveAll(true))) return false;   // prima si mette al sicuro il progetto aperto
         const p = await api.createProject({ name: newProject, client_id: clientId, description: lot.nota });
         const a = await api.createArea({ project_id: p.id, name: lot.nome, geojson: lot.geo, area_ha: lot.ha, kind: "field" });
         // per Argus Campo: i punti da controllare sul posto; i confini tracciati nel lotto ne diventano i campi
-        await api.updateProject(p.id, { settings: { origin: { areas: [a.id] }, map_notes: (lot.punti ?? []).map((q, i) => ({ id: i + 1, lat: q.lat, lng: q.lng, title: q.nome, note: q.nota, color: q.colore ?? "#2563eb" })) } });
+        await api.updateProject(p.id, { settings: { origin: { areas: [a.id] }, map_notes: (lot.punti ?? []).map((q, i) => ({ id: i + 1, lat: q.lat, lng: q.lng, title: q.nome, note: q.nota, color: q.colore ?? "#2563eb" })), ...(dam ? { dams: { cfg: dam.cfg, res: null, mine: dam.mine } } : {}) } });
         await refreshProjects(clientId); setProjectId(p.id);
       } else {
         addField(lot.geo, lot.nome, true);
+        if (dam) { const D = dam; setDamCfg((c) => ({ ...c, ...D.cfg, sim_edit: { ...(c.sim_edit ?? {}), ...D.cfg.sim_edit } })); setDamMine(D.mine); setDamSel(0); }
       }
+      if (dam) { setDamPage("sim"); goTab("dighe"); }
       setTimeout(() => mapApi.current?.fitAll(), newProject ? 1200 : 30);
-      setMsg(t("{name}: portato nel progetto ✓", { name: `${lot.nome} · ${fmt(Math.round(lot.ha))} ha` }));
+      setMsg(t("{name}: portato nel progetto ✓", { name: `${lot.nome} · ${fmt(Math.round(lot.ha))} ha` }) + (lot.diga && !dam ? ` · ${t("Diga")}: ${damErr || "—"}` : ""));
       return true;
     } catch (e) { showErr(e); return false; }
   }

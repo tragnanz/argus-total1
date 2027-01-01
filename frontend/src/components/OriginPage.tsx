@@ -10,7 +10,9 @@ import type { Polygon } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { readExchange, toEvaluate, type Exchange, type Spot } from "@/lib/fieldExchange";
 
-export type OriginLot = { nome: string; ha: number; geo: Polygon; nota: string; punti?: Spot[] };
+export type OriginLot = { nome: string; ha: number; geo: Polygon; nota: string; punti?: Spot[]; diga?: OriginDam };
+/** diga trovata in Origin: Total la rivaluta sullo stesso asse; mesi = acqua per il lotto mese per mese (m³) */
+export type OriginDam = { nome: string; asse: number[][]; punto: number[]; h: number; ha: number; kc: number; eff: number; suolo: "sand" | "loam" | "clay"; mesi: number[] };
 export type OriginSource = { id: number; name: string; sub?: string };
 
 export default function OriginPage({ open, onClose, projectName = null, onTake, onLot, sources, load, evaluate, host = "total" }: {

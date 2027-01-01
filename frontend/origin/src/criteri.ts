@@ -30,13 +30,14 @@ export const COLT: Record<string, { n: string; mesi: number; kc: number; t: [num
   olivo: { n: 'Olivo', mesi: 12, kc: 0.65, t: [6, 15, 28, 36], ph: [5.8, 8.5] }, guscio: { n: 'Frutta a guscio', mesi: 8, kc: 1, t: [6, 14, 27, 35], ph: [6, 8] },
 }
 const tra = (v: number, [a, b, c, d]: number[]) => (v <= a || v >= d ? 0 : v < b ? (v - a) / (b - a) : v > c ? (d - v) / (d - c) : 1)
-/** Finestra di coltivazione col clima migliore: voto 0–1 e mese d'inizio (-1 se perenne) */
-export function stagione(T: ArrayLike<number>, tmin: ArrayLike<number>, col: string) {
+/** Finestra di coltivazione col clima migliore: voto 0–1 e mese d'inizio (-1 se perenne). Fra finestre quasi pari (5 punti) vince la piu' piovosa: serve meno irrigazione */
+export function stagione(T: ArrayLike<number>, tmin: ArrayLike<number>, col: string, pioggia?: ArrayLike<number>) {
   const c = COLT[col] || COLT.gen, m = Array.from({ length: 12 }, (_, i) => tra(T[i], c.t) * (tmin[i] < 0 ? 0.3 : tmin[i] < 2 ? 0.7 : 1))
   if (c.mesi >= 12) return { s: 0.5 * Math.min(...m) + 0.5 * m.reduce((a, b) => a + b, 0) / 12, da: -1, mesi: 12 }
-  let b = -1, da = 0
-  for (let i = 0; i < 12; i++) { let s = 0, lo = 1; for (let j = 0; j < c.mesi; j++) { const v = m[(i + j) % 12]; s += v; if (v < lo) lo = v } const q = 0.7 * s / c.mesi + 0.3 * lo; if (q > b + 0.02) { b = q; da = i } }
-  return { s: b, da, mesi: c.mesi }
+  const q = m.map((_, i) => { let s = 0, lo = 1; for (let j = 0; j < c.mesi; j++) { const v = m[(i + j) % 12]; s += v; if (v < lo) lo = v } return 0.7 * s / c.mesi + 0.3 * lo }), top = Math.max(...q)
+  const piove = (i: number) => { let s = 0; for (let j = 0; j < c.mesi; j++) s += pioggia?.[(i + j) % 12] ?? 0; return s }
+  let da = -1; for (let i = 0; i < 12; i++) if (q[i] >= top - (pioggia && top > 0 ? 0.05 : 0.0001) && (da < 0 || piove(i) > piove(da) + 1)) da = i
+  return { s: q[da], da, mesi: c.mesi }
 }
 /** Fabbisogno irriguo lordo mese per mese (mm), solo nella stagione: Kc che sale e scende attorno alla punta */
 export function bisogno(eto: number[], rain: number[], st: { da: number; mesi: number }, kc: number, eff: number, imposto = 0) {

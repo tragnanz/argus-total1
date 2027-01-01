@@ -482,8 +482,11 @@ async function dighe(geo: any, p: any) {
     return { ha: m, tr, no: m > p.bacMaxKm2 * 100 || (tr && fi) }
   }
   for (const [h, i] of ev) {
-    const { z0, lati, px, py } = prof.get(i), r = (i / nx) | 0, c = i % nx, fsl = z0 + h, cr = fsl + (h <= 6 ? 1 : 1.5), bar = new Set<number>([i]); let fill = 0; const capi: [number, number][] = []
-    lati.forEach((a: Float64Array, s: number) => { const e = a.findIndex((v) => v >= cr), sg = s ? -1 : 1, b0 = h < 6 ? 3 : 4; for (let q = 0; q <= e; q++) { const hh = Math.max(0, cr - a[q]), t = (q + 1) * passo * sg; fill += (b0 * hh + 2.75 * hh * hh) * passo * res; const rr = Math.round(r + py * t), cc = Math.round(c + px * t); if (rr >= 0 && cc >= 0 && rr < ny && cc < nx) bar.add(rr * nx + cc) } const t = (e + 1) * passo * sg; capi.push([c + px * t, r + py * t]) })
+    const { z0, lati, px, py } = prof.get(i), r = (i / nx) | 0, c = i % nx, fsl = z0 + h, cr = fsl + (h <= 6 ? 1 : 1.5), bar = new Set<number>([i]); let fill = 0; const capi: [number, number][] = [], lungo: [number, number][] = []
+    lati.forEach((a: Float64Array, s: number) => { const e = a.findIndex((v) => v >= cr), sg = s ? -1 : 1, b0 = h < 6 ? 3 : 4; for (let q = 0; q <= e; q++) { const hh = Math.max(0, cr - a[q]), t = (q + 1) * passo * sg; fill += (b0 * hh + 2.75 * hh * hh) * passo * res; const rr = Math.round(r + py * t), cc = Math.round(c + px * t); if (rr >= 0 && cc >= 0 && rr < ny && cc < nx) bar.add(rr * nx + cc) } const t = (e + 1) * passo * sg; capi.push([c + px * t, r + py * t])
+      // asse per Total: prosegue sul versante fino al punto piu' alto entro 250 m, perche' li' la griglia e' un'altra e la spalla deve reggere
+      let m = e; for (let q = e; q < Math.min(a.length, e + 250 / (passo * res)) && a[q] > z0 + 1; q++) if (a[q] > a[m]) m = q
+      lungo.push([c + px * (m + 1) * passo * sg, r + py * (m + 1) * passo * sg]) })
     const bv = vero(i); if (bv.no) continue
     const su = walk(i, 2, up); if (su === i || bar.has(su) || z[su] >= fsl) continue
     // invaso: celle sotto il massimo invaso collegate a monte dell'asse
@@ -494,7 +497,7 @@ async function dighe(geo: any, p: any) {
     let q = memo.get(cn); if (!q) memo.set(cn, q = rain.map((x) => C.deflussoMese(x, cn)))
     const inf = q.map((x) => x * cha * 10), sim = C.invasoAnno(vol, area, inf, rain, et), net = Math.max(0, Math.max(...sim.store) - 0.1 * vol), ratio = net / Math.max(fill, 1)
     const grav = z0 - 2 >= fMax ? 2 : z0 - 2 > fMin ? 1 : 0, dist = fd[i] * res, flHa = fl * cA / 1e4
-    found.push({ i, h, fsl, len: L.get(h)!.get(i), fill, vol, area, cha, cn, inflow: inf.reduce((a, b) => a + b, 0), evap: sim.evap, spill: sim.spill, net, ratio, grav, dist, flHa, capi, cel, tr: bv.tr, score: ratio / (1 + 5 * flHa / Math.max(fN * cA / 1e4, 1)) * [1, 1.15, 1.35][grav] / (1 + dist / 4000) })
+    found.push({ i, h, fsl, len: L.get(h)!.get(i), fill, vol, area, cha, cn, inf, inflow: inf.reduce((a, b) => a + b, 0), evap: sim.evap, spill: sim.spill, net, ratio, grav, dist, flHa, capi, lungo, cel, tr: bv.tr, score: ratio / (1 + 5 * flHa / Math.max(fN * cA / 1e4, 1)) * [1, 1.15, 1.35][grav] / (1 + dist / 4000) })
   }
   // «per volume» quando servono invasi grandi: a parita' di resa conta quanta acqua danno
   found.sort((a, b) => (p.perVolume ? b.net * Math.min(1, b.ratio / 5) - a.net * Math.min(1, a.ratio / 5) : b.score - a.score))
@@ -504,8 +507,8 @@ async function dighe(geo: any, p: any) {
     if (siti.some((s) => Math.hypot(s.r - ((d.i / nx) | 0), s.c - d.i % nx) * res < 250)) continue
     for (const k of d.cel) used[k] = 1
     const [la, lo] = latlngDi(g, d.i % nx, (d.i / nx) | 0)
-    siti.push({ r: (d.i / nx) | 0, c: d.i % nx, lat: la, lon: lo, h: d.h, len: d.len, fill: d.fill, vol: d.vol, ha: d.area / 1e4, km2: d.cha / 100, tr: d.tr, cn: d.cn, inflow: d.inflow, evap: d.evap, spill: d.spill, net: d.net, ratio: d.ratio, grav: d.grav, dist: d.dist, flHa: d.flHa, fsl: d.fsl,
-      asse: d.capi.map(([x, y]: number[]) => llv(g, x + 0.5, y + 0.5)), lago: C.contorni(d.cel, nx, 0.8, 1e9)[0].map(([x, y]) => llv(g, x, y)) })
+    siti.push({ afflusso: d.inf, m2: d.area, r: (d.i / nx) | 0, c: d.i % nx, lat: la, lon: lo, h: d.h, len: d.len, fill: d.fill, vol: d.vol, ha: d.area / 1e4, km2: d.cha / 100, tr: d.tr, cn: d.cn, inflow: d.inflow, evap: d.evap, spill: d.spill, net: d.net, ratio: d.ratio, grav: d.grav, dist: d.dist, flHa: d.flHa, fsl: d.fsl,
+      asse: d.capi.map(([x, y]: number[]) => llv(g, x + 0.5, y + 0.5)), asseL: d.lungo.map(([x, y]: number[]) => llv(g, x + 0.5, y + 0.5)), lago: C.contorni(d.cel, nx, 0.8, 1e9)[0].map(([x, y]) => llv(g, x, y)) })
     if (siti.length >= 6) break
   }
   post({ t: 'dighe', siti, cell: res, valutati: ev.length, pioggia: rY })
