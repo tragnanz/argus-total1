@@ -4,6 +4,7 @@ import * as C from './calc'
 import { geoglows } from './geoglows'
 import { serie, fileClima, colture, medie, annoSecco, type Serie } from './clima'
 import { capisci } from './assist'
+import { strumenti } from './strumenti'
 import { impacchetta, spacchetta, remoto, locale as nelBrowser, risposta, type Riga } from './archivio'
 import { CRIT, ORD0, ORD1, SALE, COLT, ELEM, TESS, pesi, punteggio, stagione, bisogno } from './criteri'
 declare const WORKER_SRC: string
@@ -16,7 +17,8 @@ const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;
 const loc = () => locale
 const nf = (x: number, d = 0) => (Number.isFinite(x) ? x.toLocaleString(loc(), { maximumFractionDigits: d, minimumFractionDigits: 0, useGrouping: 'always' as any }) : '—')
 const mt = (m: number) => (m === 0 ? t('adiacente') : m >= 1000 ? nf(m / 1000, 1) + ' km' : nf(m) + ' m')
-const store = { get(k: string) { try { return JSON.parse(localStorage.getItem(k) || localStorage.getItem(k.replace('origin', 'trova')) || 'null') } catch { return null } }, set(k: string, v: any) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* privato */ } } }
+const store = { get(k: string) { try { return JSON.parse(localStorage.getItem(k) || localStorage.getItem(k.replace('origin', 'trova')) || 'null') } catch { return null } }, set(k: string, v: any) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* privato */ } if (k === 'argus-origin' || k === 'argus-origin-zona') segna() } }
+let segna = () => {}   // criteri e zona passano tutti di qui: serve ad annulla e rifai
 
 // ---------- criteri
 const DEF: any = {
@@ -49,6 +51,7 @@ const SCHEMA: any[] = [
   ['Irrigazione', [['fabb', 'Fabbisogno imposto (0 = calcolato)', 'm³/ha', 0, 40000], ['raggio', 'Raggio pivot', 'm', 50, 1200], ['franco', 'Franco fra pivot', 'm', 0, 500], ['kc', 'Kc coltura', '', 0.2, 1.5], ['eff', 'Efficienza impianto', '%', 30, 100]], 1],
   ['Calcolo', [['idoneita', 'Idoneità minima', '', 0, 95], ['quanti', 'Lotti in elenco', '', 1, 300], ['dettaglio', 'seg', [[1024, 'Rapido'], [2048, 'Fine']]]], 1],
 ]
+const LIM: any = Object.fromEntries(SCHEMA.flatMap((s) => s[1]).filter((c: any) => c.length === 5).map((c: any) => [c[0], c]))
 const aperti = new Set<number>(store.get('argus-origin-ordine-chiuso') ? [] : [-1])   // -1: ordine di importanza, aperto finché non lo si chiude
 
 // ---------- mappa
@@ -56,8 +59,8 @@ const map = L.map('map', { zoomControl: false, preferCanvas: true, keyboard: fal
 map.attributionControl.setPrefix('')
 const ES = 'https://server.arcgisonline.com/ArcGIS/rest/services/'
 const CRED = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OSM</a> · OpenFreeMap · © OpenMapTiles · Land cover: Impact Observatory, Microsoft, Esri'
-const basi: any = { sat: L.tileLayer(ES + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri, Maxar · ' + CRED }), topo: L.tileLayer(ES + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri · ' + CRED }) }
-let sfondo = 'sat'; basi.sat.addTo(map)
+const basi: any = { sat: L.tileLayer(ES + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri, Maxar · ' + CRED }), street: L.tileLayer(ES + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri · ' + CRED }), topo: L.tileLayer(ES + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri · ' + CRED }) }
+let etich = true, sfondo = 'sat'; basi.sat.addTo(map)
 const nomi = L.tileLayer(ES + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, pane: 'overlayPane', opacity: 0.9 }).addTo(map)
 L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map)
 // catasto italiano: WMS in gradi (EPSG:4258), un'immagine per tassello
@@ -68,9 +71,10 @@ let ovl: L.ImageOverlay | null = null; const url: any = {}
 
 // ---------- disegno della zona
 let disegno: null | { a: L.LatLng | null; r: L.Rectangle | null } = null
-function avviaDisegno() { esci(); disegno = { a: null, r: null }; $('#map').classList.add('croce'); map.doubleClickZoom.disable(); avviso(t('Clicca il primo angolo, poi l’angolo opposto'), 0); if (innerWidth < 860) pannello('') }
+function avviaDisegno() { esci(); attrezzi.spegni(); disegno = { a: null, r: null }; $('#map').classList.add('croce'); map.doubleClickZoom.disable(); avviso(t('Clicca il primo angolo, poi l’angolo opposto'), 0); if (innerWidth < 860) pannello('') }
 function fineDisegno() { if (disegno?.r) disegno.r.remove(); disegno = null; $('#map').classList.remove('croce'); setTimeout(() => map.doubleClickZoom.enable(), 300); avviso('') }
 map.on('click', (e: any) => {
+  if (attrezzi.attivo) return
   if (!disegno) { if (sel >= 0) scegli(-1); return }
   if (!disegno.a) { disegno.a = e.latlng; disegno.r = L.rectangle([e.latlng, e.latlng] as any, { color: '#46d98a', weight: 2, dashArray: '6 5', fillOpacity: 0.08, interactive: false }).addTo(map) }
   else { const b = L.latLngBounds(disegno.a, e.latlng); fineDisegno(); metti(b); pannello('criteri') }
@@ -126,10 +130,17 @@ const nomeP = (i: number) => ris.lotti[i].nome || `${t('Lotto')} ${i + 1}`
 
 // ---------- avvisi
 let avT: any
-function avviso(s: string, ms = 5000) { const e = $('#avviso'); clearTimeout(avT); e.textContent = s; e.hidden = !s; if (s && ms) avT = setTimeout(() => { e.hidden = true }, ms) }
+/** registro degli avvisi, come la campanella di Total */
+const avvisi: { s: string; d: Date }[] = []; let visti = 0
+function avviso(s: string, ms = 5000) { if (s && ms) { avvisi.unshift({ s, d: new Date() }); avvisi.length = Math.min(50, avvisi.length); if (!$('#campana').hidden) { visti = avvisi.length; campana() } else visti = Math.min(visti, avvisi.length - 1); pallini() } const e = $('#avviso'); clearTimeout(avT); e.textContent = s; e.hidden = !s; if (s && ms) avT = setTimeout(() => { e.hidden = true }, ms) }
 
 // ---------- caselle numeriche con separatore delle migliaia mentre si scrive
 const SG = () => migliaia, SD = () => decimale
+// unita' imperiali, come in Total: superfici e lunghezze. I conti restano metrici, cambia solo cio' che si legge e si scrive
+const IMP: Record<string, [number, string]> = { ha: [2.47105, 'ac'], 'km²': [0.386102, 'mi²'], km: [0.621371, 'mi'], m: [3.28084, 'ft'] }
+let imperiale = store.get('argus-origin-unita') === 'i'
+const fatt = (k: string) => (imperiale && IMP[LIM[k]?.[2]]?.[0]) || 1
+const vista0 = (k: string) => { const f = fatt(k), v = P[k] * f; return scrivi(String(f === 1 ? Math.round(v * 1000) / 1000 : v >= 100 ? Math.round(v) : Math.round(v * 100) / 100)) }
 const scrivi = (js: string) => { const [a, b] = js.split('.'); return (a || '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, SG()) + (b !== undefined ? SD() + b : '') }
 const leggi = (s: string) => { let x = s.replace(/\s/g, '').split(SG()).join('').replace(SD(), '.').replace(/[^\d.]/g, ''); const i = x.indexOf('.'); if (i >= 0) x = x.slice(0, i + 1) + x.slice(i + 1).replace(/\./g, ''); return x }
 document.addEventListener('beforeinput', (e: any) => { // il punto del tastierino vale come virgola decimale
@@ -137,12 +148,12 @@ document.addEventListener('beforeinput', (e: any) => { // il punto del tastierin
 })
 document.addEventListener('input', (e: any) => {
   const i = e.target, k = i.dataset?.n
-  if (k) { const dx = i.value.length - i.selectionEnd, js = leggi(i.value); i.value = scrivi(js); const p = Math.max(0, i.value.length - dx); i.setSelectionRange(p, p); if (js !== '' && js !== '.') { const v = +js; i.classList.toggle('err', v < +i.min0 || v > +i.dataset.max || v < +i.dataset.min); cambia(k, Math.min(+i.dataset.max, Math.max(+i.dataset.min, v))) } }
+  if (k) { const dx = i.value.length - i.selectionEnd, js = leggi(i.value); i.value = scrivi(js); const p = Math.max(0, i.value.length - dx); i.setSelectionRange(p, p); if (js !== '' && js !== '.') { const v = +js / fatt(k); i.classList.toggle('err', v < +i.min0 || v > +i.dataset.max || v < +i.dataset.min); cambia(k, Math.min(+i.dataset.max, Math.max(+i.dataset.min, v))) } }
   if (i.dataset?.c) cambia(i.dataset.c, i.checked)
   if (i.dataset?.t) cambia('tess', P.tess.map((v: boolean, j: number) => (j === +i.dataset.t ? i.checked : v)))
   if (i.id === 'opac') { opac = +i.value / 100; ovl?.setOpacity(opac) }
 })
-document.addEventListener('focusout', (e: any) => { const k = e.target.dataset?.n; if (k) { e.target.value = scrivi(String(P[k])); e.target.classList.remove('err') } })
+document.addEventListener('focusout', (e: any) => { const k = e.target.dataset?.n; if (k) { e.target.value = vista0(k); e.target.classList.remove('err') } })
 document.addEventListener('focusin', (e: any) => { if (e.target.dataset?.n) { const v = e.target.value; setTimeout(() => { if (e.target.value === v) e.target.select() }, 0) } })
 function cambia(k: string, v: any) { if (P[k] === v) return; P[k] = v; store.set('argus-origin', P); if (pag === 'clima' && ['coltura', 'kc', 'eff'].includes(k)) paginaClima(); if (k === 'magraMin' && ris) ris.lotti.forEach(scegliFonte); if (ris && ['kc', 'eff', 'fabb', 'magraMin', 'prezzoMax', 'prezzoNoto'].includes(k)) riclassifica(); if (ris && !['kc', 'eff', 'hDiga', 'raggioInvasi', 'magraMin', 'fabb', 'prezzoMax', 'prezzoNoto'].includes(k)) { sporco = true; const s = $('#sporco'); if (s) s.hidden = false } }
 
@@ -160,7 +171,7 @@ function criteri() {
     if (c[1] === 'sel') return `<label class="riga"><span>${t(c[3])}</span><select data-s="${c[0]}">${c[2].map(([v, l]: any) => `<option value="${v}" ${P[c[0]] === v ? 'selected' : ''}>${t(l)}</option>`).join('')}</select></label>`
     if (c[0] === 'tes') return `<div class="chk">${TESS.map((l, k) => `<label><input type="checkbox" data-t="${k}" ${P.tess[k] ? 'checked' : ''}><span>${t(l)}</span></label>`).join('')}</div>`
     if (c[0] === 'lbl') return `<p class="lbl">${t(c[1])}</p>`
-    return `<label class="riga"><span>${t(c[1])}</span><span class="num"><input inputmode="decimal" data-n="${c[0]}" data-min="${c[3]}" data-max="${c[4]}" value="${scrivi(String(P[c[0]]))}"><i>${c[2]}</i></span></label>`
+    return `<label class="riga"><span>${t(c[1])}</span><span class="num"><input inputmode="decimal" data-n="${c[0]}" data-min="${c[3]}" data-max="${c[4]}" value="${vista0(c[0])}"><i>${IMP[c[2]] && imperiale ? IMP[c[2]][1] : c[2]}</i></span></label>`
   }).join('')}</div></details>`).join('')}
   <button class="testo" data-a="reset">${t('Ripristina')}</button></div>
   <div class="piede"><button class="b1" data-a="${occupato ? 'stop' : 'trova'}">${t(occupato ? 'Interrompi' : 'Trova terreni')}</button></div>`
@@ -411,7 +422,7 @@ function disegnaRisultati() {
   if (mostra.impluvi) for (const c of ris.impluvi) L.polyline(c.p, { color: '#a5e3ff', weight: 1 + Math.min(2, Math.log10(Math.max(1, c.a)) * 0.7), opacity: 0.8, dashArray: '2 5', interactive: false }).addTo(gImp)
   ris.lotti.forEach((x: any, i: number) => {
     const p = L.polygon(x.geo.coordinates.map((r: any) => r.map((q: any) => [q[1], q[0]])), stile(i)).addTo(gLotti)
-    p.on('click', (e: any) => { if (disegno) return; L.DomEvent.stop(e); scegli(i) }); p.bindTooltip(() => `<b>${nomeL(i)}</b> · ${nf(x.ha, x.ha < 100 ? 1 : 0)} ha · ${nf(x.score)}`, { sticky: true, className: 'tip' }); polLotti.push(p)
+    p.on('click', (e: any) => { if (disegno || attrezzi.attivo) return; L.DomEvent.stop(e); scegli(i) }); p.bindTooltip(() => `<b>${nomeL(i)}</b> · ${nf(x.ha, x.ha < 100 ? 1 : 0)} ha · ${nf(x.score)}`, { sticky: true, className: 'tip' }); polLotti.push(p)
   })
   disegnaSel()
 }
@@ -439,7 +450,8 @@ function legenda() {
 }
 function livelli() {
   const has = (k: string) => k === 'no' || (ris && url[k])
-  $('#livelli').innerHTML = `<h3>${t('Sfondo')}</h3><div class="seg"><button data-base="sat" aria-pressed="${sfondo === 'sat'}">${t('Satellite')}</button><button data-base="topo" aria-pressed="${sfondo === 'topo'}">${t('Topografica')}</button></div>
+  $('#livelli').innerHTML = `<h3>${t('Mappa di base')}</h3><div class="seg"><button data-base="sat" aria-pressed="${sfondo === 'sat'}">${t('Satellite')}</button><button data-base="street" aria-pressed="${sfondo === 'street'}">${t('Stradale')}</button><button data-base="topo" aria-pressed="${sfondo === 'topo'}">${t('Topografica')}</button></div>
+  <div class="chk uno"><label class="${sfondo === 'sat' ? '' : 'off'}"><input type="checkbox" id="etich" ${etich ? 'checked' : ''} ${sfondo === 'sat' ? '' : 'disabled'}><span>${t('Etichette (confini e nomi)')}</span></label></div><div class="seg solotel">${[['m', 'Metrico'], ['i', 'Imperiale']].map(([v, l]) => `<button data-uni="${v}" aria-pressed="${(v === 'i') === imperiale}">${t(l)}</button>`).join('')}</div>
   <h3>${t('Strato')}</h3><div class="rad">${[['no', 'Nessuno'], ['idoneita', 'Idoneità'], ['pendenze', 'Pendenze'], ['fertilita', 'Fertilità'], ['falda', 'Acqua di falda'], ['sale', 'Salinità del suolo'], ['diritti', 'Diritti sulla terra'], ['uso', 'Uso del suolo']].map(([v, l]) => `<label class="${has(v) ? '' : 'off'}"><input type="radio" name="str" value="${v}" ${strato === v ? 'checked' : ''} ${has(v) ? '' : 'disabled'}><span>${t(l)}</span></label>`).join('')}</div>
   <label class="op">${t('Opacità')}<input id="opac" type="range" min="10" max="100" value="${opac * 100}"></label>
   <div class="chk">${[['corsi', 'Corsi d’acqua'], ['impluvi', 'Impluvi'], ['pivot', 'Pivot'], ['catasto', 'Catasto (Italia, da vicino)']].map(([k, l]) => `<label><input type="checkbox" data-m="${k}" ${mostra[k] ? 'checked' : ''}><span>${t(l)}</span></label>`).join('')}</div>
@@ -566,6 +578,39 @@ async function scaricaClima(x: any) {
   } catch { avviso(t('Dati climatici non arrivati. Riprova.'), 8000) } finally { inClima = false }
 }
 
+// ---------- barra in alto: gli stessi tasti di Argus Total
+const TEND = ['#livelli', '#archivio', '#campana'], SCALA = () => +getComputedStyle(document.body).getPropertyValue('--ui-scale') || 1
+/** una tendina alla volta, sotto il suo tasto */
+function tendina(id: string, b?: HTMLElement) {
+  for (const x of TEND) { const e = $(x), si = x === id && e.hidden; e.hidden = !si; if (si && b) { const r = b.getBoundingClientRect(), s = SCALA(), W = e.offsetWidth; e.style.left = innerWidth < 860 ? '' : `${Math.max(16, Math.min(innerWidth / s - W - 16, r.left / s - 6))}px` } }
+  document.querySelectorAll('[data-a=livelli],[data-a=archivio],[data-a=avvisi]').forEach((q: any) => q.setAttribute('aria-expanded', String(!$(({ livelli: '#livelli', archivio: '#archivio', avvisi: '#campana' } as any)[q.dataset.a]).hidden)))
+}
+const attrezzi = strumenti(map, $('#misura'), nf, () => document.querySelectorAll('[data-att]').forEach((b: any) => b.setAttribute('aria-pressed', String(b.dataset.att === attrezzi.attivo))))
+function pallini() {
+  for (const [a, v] of [['avvisi', avvisi.length - visti], ['annulla', qui], ['rifai', passi.length - 1 - qui]] as [string, number][]) { const e = $(`[data-a=${a}] em`); e.hidden = a === 'avvisi' ? v < 1 : v < 2; e.textContent = v > 99 ? '99+' : String(v) }
+  $('[data-a=annulla]').disabled = qui < 1; $('[data-a=rifai]').disabled = qui >= passi.length - 1
+}
+function campana() { $('#campana').innerHTML = `<div class="corpo"><h2>${t('Avvisi')}</h2>${avvisi.length ? `<ul>${avvisi.map((a) => `<li><small>${a.d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' })}</small> ${esc(a.s)}</li>`).join('')}</ul><button class="b2 lar" data-a="svuota">${t('Svuota')}</button>` : `<p class="nota">${t('Nessun avviso.')}</p>`}</div>` }
+/** vista iniziale: i risultati o la zona scelta; senza zona, il mondo */
+function casa() { esci(); if (sel >= 0) scegli(-1); const z = ris ? zonaRic : zona; z ? map.fitBounds([[z.south, z.west], [z.north, z.east]], pad()) : map.setView([20, 15], 3) }
+function salvaSubito() { if (!ris) return avviso(t('Avvia una ricerca per poterla salvare.')); if (arcId) return void salvaArc(arcId); if ($('#archivio').hidden) tendina('#archivio', $('[data-a=archivio]')); elencoArc(); const n = $('#arcnome'); n?.focus(); n?.select() }
+
+// annulla e rifai: criteri, ordine e zona
+const foto = () => JSON.stringify({ P, zona }); let passi: string[] = [], qui = 0, tSegna: any, fermo = false
+function registra() { clearTimeout(tSegna); tSegna = 0; const f = foto(); if (!passi.length) passi = [f]; else if (f !== passi[qui]) { passi = [...passi.slice(Math.max(0, qui - 98), qui + 1), f]; qui = passi.length - 1 } pallini() }
+segna = () => { if (fermo) return; clearTimeout(tSegna); tSegna = setTimeout(registra, 500) }
+const SUBITO = ['kc', 'eff', 'hDiga', 'raggioInvasi', 'magraMin', 'fabb', 'prezzoMax', 'prezzoNoto', 'ord']
+function storia(d: number) {
+  if (tSegna) registra(); const j = qui + d; if (j < 0 || j >= passi.length) return
+  qui = j; const o = JSON.parse(passi[j]); P = o.P; zona = o.zona; fermo = true; store.set('argus-origin', P); store.set('argus-origin-zona', zona); fermo = false; disegnaZona(); criteri(); pallini()
+  if (ris) { sporco = Object.keys(P).some((k) => !SUBITO.includes(k) && JSON.stringify(P[k]) !== JSON.stringify(pRic[k])) || [...P.ord].sort().join() !== [...pRic.ord].sort().join() || JSON.stringify(zona) !== JSON.stringify(zonaRic); ris.nuovo = P.ord.join() !== pRic.ord.join(); ris.lotti.forEach(scegliFonte); riclassifica() }
+  if (pag === 'clima') paginaClima()
+}
+document.addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return; const k = e.key.toLowerCase(), i = e.target as any, scrive = /^(INPUT|TEXTAREA)$/.test(i.tagName) && !i.dataset.n && !/^(checkbox|radio|range)$/.test(i.type)
+  if (k === 's') { e.preventDefault(); salvaSubito() } else if (!scrive && (k === 'z' || k === 'y')) { e.preventDefault(); storia(k === 'y' || e.shiftKey ? 1 : -1) }
+})
+
 // ---------- archivio: salva, riapre, file .origin
 /** ultima ricerca salvata o riaperta, suo nome, luogo cercato (per proporre il nome) */
 let arc: Riga[] | null = null, arcKo = false, arcOcc = false, arcRin = 0, arcVia = 0, arcFiltro = '', arcScritto = ''
@@ -613,7 +658,7 @@ function archivio() {
   ${arc && arc.length > 6 ? `<input id="arccerca" autocomplete="off" placeholder="${t('Cerca')}" aria-label="${t('Cerca')}" value="${esc(arcFiltro)}">` : ''}
   ${arcKo ? `<p class="avv">${t('Archivio non raggiungibile: controlla la rete.')}</p><button class="b2" data-a="elencoarc">${t('Riprova')}</button>` : !arc ? '<p class="nota">…</p>' : !arc.length ? `<p class="nota">${t('Nessuna ricerca salvata.')}</p>` : `<ol class="arc">${L1.map((r) => { const i = r.info || ({} as any)
     if (arcRin === r.id) return `<li><form id="arcrin" data-id="${r.id}"><input maxlength="200" value="${esc(r.name)}" aria-label="${t('Nome della ricerca')}"><button class="b2">${t('Salva')}</button></form></li>`
-    return `<li class="${r.id === arcId ? 'qui' : ''}"><button class="tx" data-apri="${r.id}" ${arcOcc ? 'disabled' : ''}><b>${esc(r.name)}</b><small>${i.km ? `${nf(i.km[0])} × ${nf(i.km[1])} km · ` : ''}${i.n != null ? `${nf(i.n)} ${t('lotti')} · ${nf(i.ha)} ha` : ''}</small><small>${data(r.updated_at)}${r.author ? ` · ${esc(r.author)}` : ''}</small></button>${arcVia === r.id ? `<span class="via"><button class="mini rosso" data-elimsi="${r.id}">${t('Elimina')}</button><button class="mini" data-annulla="1">${t('Annulla')}</button></span>` : `<button class="ind" data-rin="${r.id}" title="${t('Rinomina')}" aria-label="${t('Rinomina')}: ${esc(r.name)}">${ic('M4 20h4L19 9l-4-4L4 16z')}</button><button class="ind" data-elim="${r.id}" title="${t('Elimina')}" aria-label="${t('Elimina')}: ${esc(r.name)}">${ic('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button>`}</li>` }).join('')}</ol>`}</div></div>`
+    return `<li class="${r.id === arcId ? 'qui' : ''}"><button class="tx" data-apri="${r.id}" ${arcOcc ? 'disabled' : ''}><b data-nc>${esc(r.name)}</b><small>${i.km ? `${nf(i.km[0])} × ${nf(i.km[1])} km · ` : ''}${i.n != null ? `${nf(i.n)} ${t('lotti')} · ${nf(i.ha)} ha` : ''}</small><small>${data(r.updated_at)}${r.author ? ` · ${esc(r.author)}` : ''}</small></button>${arcVia === r.id ? `<span class="via"><button class="mini rosso" data-elimsi="${r.id}">${t('Elimina')}</button><button class="mini" data-annulla="1">${t('Annulla')}</button></span>` : `<button class="ind" data-rin="${r.id}" title="${t('Rinomina')}" aria-label="${t('Rinomina')}: ${esc(r.name)}">${ic('M4 20h4L19 9l-4-4L4 16z')}</button><button class="ind" data-elim="${r.id}" title="${t('Elimina')}" aria-label="${t('Elimina')}: ${esc(r.name)}">${ic('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button>`}</li>` }).join('')}</ol>`}</div></div>`
   e.querySelector('.corpo')!.scrollTop = y
   const nm = $('#arcnome'); if (nm) nm.oninput = () => { arcScritto = nm.value }
   const ce = $('#arccerca'); if (ce) ce.oninput = () => { arcFiltro = ce.value; archivio() }
@@ -624,7 +669,6 @@ function archivio() {
 // ---------- informazioni e assistente (in basso a destra, come in Ceres)
 type Voce = { io?: string; righe?: () => string; prima?: { P: any; zona: Box | null } }
 const dialogo: Voce[] = []; let attesa = false
-const LIM: any = Object.fromEntries(SCHEMA.flatMap((s) => s[1]).filter((c: any) => c.length === 5).map((c: any) => [c[0], c]))
 function apri(id: string, si = $(id).hidden) { $(id).hidden = !si; document.querySelectorAll(`#aiuti [data-a=${id.slice(1)}]`).forEach((b) => b.setAttribute('aria-expanded', String(si))); if (si && id === '#assist') { scriviDialogo(); $('#fassist textarea').focus({ preventScroll: true }) } }
 function scriviDialogo() {
   const ult = dialogo.reduce((a, v, i) => (v.prima ? i : a), -1)
@@ -678,13 +722,14 @@ function primaAssist() {
 /** Menu a destra: una pagina alla volta, un secondo clic la chiude. Su telefono e' la barra in basso e comprende i criteri */
 function pannello(v: string) {
   vista = v; if (v !== 'criteri') pag = v; document.body.dataset.v = v; document.body.dataset.p = pag
-  document.querySelectorAll('[data-tab]').forEach((b: any) => b.setAttribute('aria-pressed', String(b.dataset.tab === (innerWidth < 860 ? vista : pag)))); if (pag === 'clima') paginaClima(); if (pag === 'archivio') elencoArc()
+  document.querySelectorAll('[data-tab]').forEach((b: any) => b.setAttribute('aria-pressed', String(b.dataset.tab === (innerWidth < 860 ? vista : pag)))); if (pag === 'clima') paginaClima()
 }
 function premiMenu(v: string) { if (innerWidth < 860) return pannello(vista === v ? '' : v); pannello(pag === v ? '' : v) }
-function esci() { if (disegno) fineDisegno(); $('#livelli').hidden = true; legenda(); $('#luoghi').innerHTML = '' }
-document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const c = disegno || !$('#livelli').hidden || $('#luoghi').innerHTML || !$('#assist').hidden || !$('#info').hidden; apri('#assist', false); apri('#info', false); esci(); (document.activeElement as any)?.blur?.(); if (!c) { if (sel >= 0) scegli(-1); else if (pag && innerWidth >= 860) pannello('') } })
+function esci() { if (disegno) fineDisegno(); tendina(''); legenda(); $('#luoghi').innerHTML = '' }
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const c = disegno || attrezzi.attivo || TEND.some((x) => !$(x).hidden) || $('#luoghi').innerHTML || !$('#assist').hidden || !$('#info').hidden; apri('#assist', false); apri('#info', false); esci(); attrezzi.spegni(); (document.activeElement as any)?.blur?.(); if (!c) { if (sel >= 0) scegli(-1); else if (pag && innerWidth >= 860) pannello('') } })
 document.addEventListener('click', (e: any) => {
   if (!e.target.closest('#fcerca')) $('#luoghi').innerHTML = ''
+  if (e.target.id !== 'filearc' && e.target.isConnected && !TEND.some((x) => e.target.closest(x)) && !e.target.closest('[data-a=livelli],[data-a=archivio],[data-a=avvisi],[data-a=salvasubito]') && TEND.some((x) => !$(x).hidden)) { tendina(''); legenda() }
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset
   if (d.seg) { cambia(d.seg, d.seg === 'dettaglio' ? +d.v : d.v); b.parentNode.querySelectorAll('button').forEach((q: any) => q.setAttribute('aria-pressed', String(q === b))) }
   if (d.l) scegli(+d.l)
@@ -700,7 +745,9 @@ document.addEventListener('click', (e: any) => {
   if (d.elimsi) eliminaArc(+d.elimsi)
   if (d.d) { const x = ris.lotti[sel], q = x.dg[+d.d]; x.dgs = x.dgs === +d.d ? -1 : +d.d; $('#dighe').innerHTML = invasi(x); $(`[data-d="${d.d}"]`)?.focus(); map.fitBounds(L.latLngBounds([...q.lago, ...q.asse].map((z: any) => [z[1], z[0]])).pad(0.5), pad()) }
   if (d.esp) esportaFile(d.esp, !!d.solo)
-  if (d.base) { map.removeLayer(basi[sfondo]); sfondo = d.base; basi[sfondo].addTo(map).bringToBack(); sfondo === 'sat' ? nomi.addTo(map) : nomi.remove(); livelli() }
+  if (d.base) { map.removeLayer(basi[sfondo]); sfondo = d.base; basi[sfondo].addTo(map).bringToBack(); sfondo === 'sat' && etich ? nomi.addTo(map) : nomi.remove(); livelli() }
+  if (d.att) { if (disegno) fineDisegno(); attrezzi.metti(d.att as any); if (innerWidth < 860 && attrezzi.attivo) pannello('') }
+  if (d.uni) unita(d.uni === 'i')
   if (d.tab) premiMenu(d.tab)
   switch (d.a) {
     case 'disegna': avviaDisegno(); break
@@ -725,26 +772,52 @@ document.addEventListener('click', (e: any) => {
     case 'riprova': paginaClima(); break
     case 'indietro': scegli(-1); break
     case 'dighe': cercaDighe(); break
-    case 'livelli': $('#livelli').hidden = !$('#livelli').hidden; legenda(); break
+    case 'livelli': tendina('#livelli', b); legenda(); break
+    case 'archivio': tendina('#archivio', b); if (!$('#archivio').hidden) elencoArc(); break
+    case 'avvisi': tendina('#campana', b); if (!$('#campana').hidden) { visti = avvisi.length; campana(); pallini() } break
+    case 'svuota': avvisi.length = visti = 0; campana(); pallini(); break
+    case 'salvasubito': salvaSubito(); break
+    case 'casa': casa(); break
+    case 'annulla': storia(-1); break
+    case 'rifai': storia(1); break
+    case 'cancmis': attrezzi.cancella(); break
     case 'piu': map.zoomIn(); break
     case 'meno': map.zoomOut(); break
   }
 })
-document.addEventListener('change', (e: any) => { if (e.target.dataset?.s) { cambia(e.target.dataset.s, e.target.value); if (e.target.dataset.s === 'coltura') { cambia('kc', COLT[P.coltura].kc); const k = $('[data-n=kc]'); if (k) k.value = scrivi(String(P.kc)) } } if (e.target.name === 'str') { strato = e.target.value; metteStrato() } const m = e.target.dataset?.m; if (m) { mostra[m] = e.target.checked; if (m === 'catasto') e.target.checked ? catasto.addTo(map) : catasto.remove(); else disegnaRisultati() } })
+document.addEventListener('change', (e: any) => { if (e.target.id === 'etich') { etich = e.target.checked; etich ? nomi.addTo(map) : nomi.remove() } if (e.target.dataset?.s) { cambia(e.target.dataset.s, e.target.value); if (e.target.dataset.s === 'coltura') { cambia('kc', COLT[P.coltura].kc); const k = $('[data-n=kc]'); if (k) k.value = scrivi(String(P.kc)) } } if (e.target.name === 'str') { strato = e.target.value; metteStrato() } const m = e.target.dataset?.m; if (m) { mostra[m] = e.target.checked; if (m === 'catasto') e.target.checked ? catasto.addTo(map) : catasto.remove(); else disegnaRisultati() } })
 function tutto() {
   document.documentElement.lang = lang; criteri(); risultati(); livelli(); legenda(); archivio(); if (pag === 'clima') paginaClima()
-  for (const [k, n] of [['criteri', 'Criteri'], ['risultati', 'Info campi'], ['clima', 'Clima e colture'], ['archivio', 'Archivio']]) $(`[data-tab=${k}] span`).textContent = t(n); for (const e of ['#fcerca', '#info', '#assist', '#criteri', '#risultati', '#climap', '#archivio', '#menu', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; const et = (s: string, v: string) => document.querySelectorAll(s).forEach((x: any) => { x.title = v; x.setAttribute('aria-label', v) })
+  for (const [k, n] of [['criteri', 'Criteri'], ['risultati', 'Info campi'], ['clima', 'Clima e colture']]) $(`[data-tab=${k}] span`).textContent = t(n); for (const e of ['#fcerca', '#info', '#assist', '#criteri', '#risultati', '#climap', '#archivio', '#menu', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; etBarra(); const et = (s: string, v: string) => document.querySelectorAll(s).forEach((x: any) => { x.title = v; x.setAttribute('aria-label', v) })
   et('#aiuti [data-a=info]', t('Informazioni')); et('#aiuti [data-a=assist], #assist', t('Assistente di ricerca')); $('#assist').title = ''; et('#assist header button', t('Chiudi')); $('#assist header b').textContent = t('Assistente di ricerca')
   $('#info span').textContent = t('I risultati sono stime a scopo di progettazione preliminare e non sostituiscono la verifica di un tecnico qualificato. Dati da confermare sul campo.'); $('#fassist .b1').textContent = t('Trova terreni'); const ta = $('#fassist textarea'); ta.placeholder = t('es. mais vicino a Parakou, almeno 500 ha, fiume entro 3 km, pendenza max 2%, prima acqua e fertilità'); ta.setAttribute('aria-label', t('Assistente di ricerca')); scriviDialogo()
   const q = $('#q'); q.placeholder = t('Cerca un luogo o scrivi lat, lon'); q.setAttribute('aria-label', q.placeholder); $('#vai').textContent = t('Cerca'); const g = $('[data-a=gps]'); g.title = t('Usa la mia posizione (GPS)'); g.setAttribute('aria-label', g.title)
   const bl = $('#lingua'); bl.setAttribute('aria-label', t('Lingua')); bl.innerHTML = LINGUE.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${n}</option>`).join(''); bl.onchange = () => { setLang(bl.value); tutto(); if (INTERNA) aTotal({ t: 'lingua', lang: bl.value }); else store.set('argus-origin-lingua', bl.value) }
-  const bt = $('.tot'); if (bt) bt.textContent = t(CAMPO ? 'Torna a Campo' : 'Torna a Total'); $('[data-a=livelli]').setAttribute('aria-label', t('Strato'))
+  const bt = $('.tot'); if (bt) bt.textContent = t(CAMPO ? 'Torna a Campo' : 'Torna a Total')
 }
 // Arabo: numero e unita' restano uniti e da sinistra a destra dentro il testo da destra a sinistra
-const N1 = '-?\\d+(?:[.,\\u00a0\\u202f]\\d+)*', MIS = new RegExp(`\\u2066?(${N1}(?:,? ?[–×]? ?${N1})*(?:\\s?(?:m³\\/s|m³\\/ha|€\\/ha|dS\\/m|MJ\\/m²|m\\/s|°C|Mm³|km²|m³|mm|km|ha|m(?!\\p{L})|%))?)\\u2069?`, 'gu')
+const N1 = '-?\\d+(?:[.,\\u00a0\\u202f]\\d+)*', MIS = new RegExp(`\\u2066?(${N1}(?:,? ?[–×]? ?${N1})*(?:\\s?(?:m³\\/s|m³\\/ha|€\\/ha|dS\\/m|MJ\\/m²|m\\/s|°C|Mm³|mi²|km²|m³|mm|km|ha|ac|ft|mi|m(?!\\p{L})|%))?)\\u2069?`, 'gu')
 const isola = (n: Node) => { if (n.nodeType === 3) { const v = n.nodeValue!, w = v.replace(MIS, (_, q) => `\u2066${q.replace(/\s(?=\D+$)/, '\u00a0')}\u2069`); if (w !== v) n.nodeValue = w } else if (!/^(SELECT|INPUT|SCRIPT)$/.test(n.nodeName)) n.childNodes.forEach(isola) }
-new MutationObserver((l) => { if (rtl) l.forEach((m) => m.addedNodes.forEach(isola)) }).observe(document.body, { childList: true, subtree: true })
+const NUM = '-?\\d+(?:[.,\\u00a0\\u202f]\\d+)*', CONV = new RegExp(`(${NUM})(?:(\\s?[–×]\\s?)(${NUM}))?(\\s?)(km²|km|ha|m)(?![\\p{L}²³/])`, 'gu')
+const numero = (x: string) => +x.split(SG()).join('').replace(/[\u00a0\u202f]/g, '').replace(SD(), '.')
+/** «1.350 ha» diventa «3.336 ac»: si lavora sul testo mostrato. Restano com'erano i nomi dati dall'utente e cio' che ha scritto */
+function converti(n: Node) {
+  if (n.nodeType === 3) {
+    const v = n.nodeValue!; if (!/\d/.test(v) || n.parentElement?.closest('.io,[data-nc]')) return
+    const c = (x: string, u: string) => { const q = numero(x) * IMP[u][0]; return Number.isFinite(q) ? nf(q, Math.abs(q) < 10 || (x.includes(SD()) && Math.abs(q) < 1000) ? 1 : 0) : x }
+    const w1 = v.replace(CONV, (_, a, sep, b, sp, u) => c(a, u) + (b ? sep + c(b, u) : '') + (sp || ' ') + IMP[u][1]); if (w1 !== v) n.nodeValue = w1
+  } else if (!/^(SELECT|INPUT|TEXTAREA|SCRIPT)$/.test(n.nodeName)) n.childNodes.forEach(converti)
+}
+function unita(i: boolean) { if (i === imperiale) return; imperiale = i; store.set('argus-origin-unita', i ? 'i' : 'm'); const y = $('#criteri .corpo').scrollTop, r = $('#risultati .corpo')?.scrollTop || 0; tutto(); disegnaRisultati(); $('#criteri .corpo').scrollTop = y; $('#risultati .corpo')?.scrollTo(0, r) }
+function etBarra() {
+  const mac = /Mac|iP/.test(navigator.platform), e = (q: string, v: string) => document.querySelectorAll(q).forEach((b: any) => { b.title = v; b.setAttribute('aria-label', v) })
+  e('#cima [data-a=casa]', t('Vista iniziale')); e('[data-a=annulla]', `${t("Annulla l'ultima operazione")} (${mac ? '⌘Z' : 'Ctrl+Z'})`); e('[data-a=rifai]', `${t("Rifai l'operazione annullata")} (${mac ? '⇧⌘Z' : 'Ctrl+Y'})`); e('[data-a=avvisi]', t('Avvisi')); e('#cima [data-a=livelli]', t('Livelli e mappa di base'))
+  e('[data-att=righello]', t('Misura distanze/aree')); e('[data-att=cerchi]', t('Simula pivot: cerchi dal centro')); e('[data-att=quote]', t('Profilo altimetrico / dislivelli (polilinea)')); e('[data-a=salvasubito]', `${t('Salva la ricerca')} (${mac ? '⌘S' : 'Ctrl+S'})`); e('[data-a=archivio]', t('Archivio')); $('[data-a=archivio] span').textContent = t('Archivio')
+  $('.unita').setAttribute('aria-label', t('Unità di misura')); for (const [v, l] of [['m', 'Metrico'], ['i', 'Imperiale']]) { const b = $(`#cima [data-uni=${v}]`); b.textContent = t(l); b.setAttribute('aria-pressed', String((v === 'i') === imperiale)) } attrezzi.ridisegna(); pallini()
+}
+new MutationObserver((l) => { if (imperiale) l.forEach((m) => m.addedNodes.forEach(converti)); if (rtl) l.forEach((m) => m.addedNodes.forEach(isola)) }).observe(document.body, { childList: true, subtree: true })
 setLang(INTERNA ? (new URLSearchParams(location.search).get('lang') || 'it') : store.get('argus-origin-lingua') || 'it'); motore(); tutto()
 if (INTERNA) addEventListener('message', (e) => { if (e.origin !== location.origin || e.source !== window.parent || e.data?.app !== 'argus-total') return; if (e.data.t === 'lingua' && e.data.lang !== lang) { setLang(e.data.lang); tutto() } if (e.data.t === 'campi') importa(e.data); if (e.data.t === 'archivio') risposta(e.data) })
 ; pannello('criteri')
 const z0 = store.get('argus-origin-zona'); if (z0 && Number.isFinite(z0.west)) { zona = z0; disegnaZona(); testoZona(); map.fitBounds([[z0.south, z0.west], [z0.north, z0.east]], pad()) }
+registra()
