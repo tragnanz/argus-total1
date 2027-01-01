@@ -49,7 +49,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.438";
+const REV = "v0.6.439";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -16810,11 +16810,11 @@ export default function Page() {
 
           <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3">
             <div className="flex gap-2 items-center">
-              <div className="shrink-0"><SectionHead mb="mb-0" title={t("Quota (DEM)")} help={t("Il rilievo ombreggiato mostra i sensi delle pendenze; le isoipse ravvicinate = terreno più ripido.")} /></div>
-              <button className="btn-primary flex-1 basis-0 min-w-0 whitespace-nowrap" disabled={busy === "dem" || !activeGeom} onClick={showDem}>
+              <div className="flex-1 min-w-0"><SectionHead mb="mb-0" title={t("Quota (DEM)")} help={t("Il rilievo ombreggiato mostra i sensi delle pendenze; le isoipse ravvicinate = terreno più ripido.")} /></div>
+              <button className="btn-primary w-[124px] min-h-[34px] shrink-0 px-1.5 leading-tight" disabled={busy === "dem" || !activeGeom} onClick={showDem} data-an-btn>
                 {busy === "dem" ? t("Ricompongo…") : t("Mostra")}
               </button>
-              <button className="btn-ghost flex-1 basis-0 min-w-0 whitespace-nowrap" onClick={clearDem}>{t("Rimuovi")}</button>
+              <button className="btn-ghost w-[124px] min-h-[34px] shrink-0 px-1.5 leading-tight" onClick={clearDem} data-an-btn>{t("Rimuovi")}</button>
             </div>
             {demInfo && (
               <div className="mt-2">
@@ -16841,7 +16841,7 @@ export default function Page() {
           <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3" data-soil-panel>
             <div className="flex gap-2 items-center">
               <div className="flex-1 min-w-0"><SectionHead mb="mb-0" title={t("Suolo: pH, nutrienti, tessitura")} help={t("Stima senza campioni dalle banche dati globali del suolo: iSDAsoil (30 m) in Africa, SoilGrids (250 m) altrove. Utile per orientare concimazione e progetto; per le dosi serve l'analisi di laboratorio.")} /></div>
-              <button className="btn-primary shrink-0 whitespace-nowrap" disabled={busy === "soilprops" || !activeGeom} onClick={readSoilProps} data-soil-read>
+              <button data-an-btn className="btn-primary w-[124px] min-h-[34px] shrink-0 px-1.5 leading-tight" disabled={busy === "soilprops" || !activeGeom} onClick={readSoilProps} data-soil-read>
                 {busy === "soilprops" ? t("Leggo…") : t("Leggi il suolo")}
               </button>
             </div>
@@ -16911,7 +16911,7 @@ export default function Page() {
               <select className="field-input w-24 shrink-0 text-xs" value={soilAreaMode} onChange={(e) => { const m = e.target.value as "assoluta" | "relativa"; setSoilAreaMode(m); if (soilArea && soilArea.key === geomKey(activeGeom)) calcSoilArea(m); }} data-soilmap-mode>
                 <option value="assoluta">{t("assoluta")}</option><option value="relativa">{t("relativa")}</option>
               </select>
-              <button className="btn-primary shrink-0 whitespace-nowrap" disabled={busy === "soilmap" || !activeGeom} onClick={() => calcSoilArea()} data-soilmap-calc>
+              <button data-an-btn className="btn-primary w-[124px] min-h-[34px] shrink-0 px-1.5 leading-tight" disabled={busy === "soilmap" || !activeGeom} onClick={() => calcSoilArea()} data-soilmap-calc>
                 {busy === "soilmap" ? t("Calcolo…") : t("Carta del suolo")}
               </button>
             </div>
@@ -16961,10 +16961,10 @@ export default function Page() {
           <section hidden={tab !== "analisi"} className="border-t border-black/5 pt-3" data-zones-panel>
             <div className="flex gap-2 items-center">
               <div className="flex-1 min-w-0"><SectionHead mb="mb-0" title={t("Zone omogenee")} help={t("Senza campioni: suolo nudo visto da Sentinel-2 negli ultimi 3 anni (più chiaro = in genere più sabbioso o meno organico), resa relativa della coltura anno per anno e rilievo dal DEM. Servono per campionare in modo mirato, per la concimazione e l'irrigazione a rateo variabile.")} /></div>
-              <select className="field-input w-16 shrink-0 text-xs" value={zonesK} onChange={(e) => { const k = Number(e.target.value); setZonesK(k); if (soilZones && soilZones.key === geomKey(activeGeom)) calcZones(k); }} data-zones-k title={t("Numero di zone")}>
+              <select className="field-input w-24 shrink-0 text-xs" value={zonesK} onChange={(e) => { const k = Number(e.target.value); setZonesK(k); if (soilZones && soilZones.key === geomKey(activeGeom)) calcZones(k); }} data-zones-k title={t("Numero di zone")}>
                 {[2, 3, 4, 5].map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
-              <button className="btn-primary shrink-0 whitespace-nowrap" disabled={busy === "zones" || !activeGeom} onClick={() => calcZones()} data-zones-calc>
+              <button data-an-btn className="btn-primary w-[124px] min-h-[34px] shrink-0 px-1.5 leading-tight" disabled={busy === "zones" || !activeGeom} onClick={() => calcZones()} data-zones-calc>
                 {busy === "zones" ? t("Calcolo…") : t("Calcola zone")}
               </button>
             </div>
