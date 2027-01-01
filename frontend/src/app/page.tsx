@@ -39,6 +39,7 @@ import { Dxf, toUtm, utmZone } from "@/lib/dxf";
 import { designCanal, canalEarthworks, LININGS, lining, pivotUniformity, cuGrade, SPRINKLERS, solarMonths, solarDesignWorstMonth, pvPerf, riverBalance, type LiningId, type CanalSection, type CuResult } from "@/lib/hydro";
 import type { LL, RGB, TvSheet, TvCommon, TvPivot, TvLine, TvPoint, TvColItem, TvTrenchItem, TvDraw, TvTech } from "@/lib/tavole";
 import { linearLayout, reelLayout, dripLayout, windbreakGrid, type LL as SysLL } from "@/lib/systems";
+import { orderPoints, circleAround, lineM, type PtOrder } from "@/lib/pointShape";
 import { splitByLine, splitEqualPlan, ringCentroid, pointInRing, ringAreaM2, type LL as GLL } from "@/lib/geomsplit";
 import { localFrame, capSectors, stationSpot, sectorNet, primTree, treeFlows, pipeSize as pipeSizeLib, type SPivot } from "@/lib/sectors";
 import type {
@@ -47,7 +48,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.431";
+const REV = "v0.6.432";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -335,6 +336,7 @@ type Field = {
 
 // Wrapper front-end con visibilità per-oggetto e proprietario (campo) per il
 // pannello Livelli stile Photoshop: owner = id del campo a cui l'oggetto appartiene.
+type ConvTo = "campo" | "esclusa" | "lago" | "invaso" | "strada" | "canale" | "poligono" | "punto";   // destinazioni dei commenti
 type CanalL = Canal & { hidden?: boolean; uid?: number; owner?: number; exist?: boolean; srcTrunk?: boolean };   // srcTrunk: canale principale dalla fonte (distribuzione mista)   // exist: canale esistente (non entra nel computo)
 type WaterL = Watercourse & { hidden?: boolean; uid?: number; owner?: number; folder?: string; pending?: boolean;
   // come era registrato (OpenStreetMap / rilevamento) prima che l'utente forzasse nome o tipo
@@ -4558,6 +4560,7 @@ export default function Page() {
       if (drawing || measuring || circling) return false;   // Esc chiude prima il disegno o il righello
       let any = false;
       if (noteOpen != null) { setNoteOpen(null); any = true; }
+      if (convOn) { convEnd(); any = true; }
       if (waterSplitting != null) { mapApi.current?.pickPoint(null); setWaterSplitting(null); setMsg(""); any = true; }
       if (waterSelRef.current.idx != null || waterCheck.size) { setWaterCheck(new Set()); selectWater({ kind: null, idx: null }); any = true; }
       if (blockSel != null) { setBlockSel(null); any = true; }
@@ -11483,6 +11486,21 @@ export default function Page() {
   const [noteOpen, setNoteOpen] = useState<number | null>(null);
   const [commentsOff, setCommentsOff] = useState(false);   // livello «Commenti» nascosto
   const fieldCom = useMemo(() => mapNotes.filter((n) => n.fuid), [mapNotes]);
+  // conversione dei commenti in oggetti del progetto: scelta, destinazione, forma
+  const [convOn, setConvOn] = useState(false), [convSel, setConvSel] = useState<number[]>([]), [convTo, setConvTo] = useState<ConvTo>("campo"), [convOrd, setConvOrd] = useState<PtOrder>("auto");
+  const [convRound, setConvRound] = useState(false), [convR, setConvR] = useState(50), [convName, setConvName] = useState(""), [convKeep, setConvKeep] = useState<boolean | null>(null), [convBusy, setConvBusy] = useState(false);
+  const convEnd = () => { setConvOn(false); setConvSel([]); setConvName(""); setConvKeep(null); };
+  const conv = useMemo(() => {
+    const sel = fieldCom.filter((n) => convSel.includes(n.id)).sort((a, b) => String(a.at ?? "").localeCompare(String(b.at ?? "")) || a.id - b.id);
+    const pts = sel.filter((n) => !n.ring), polys = sel.filter((n) => n.ring), P = pts.map((n) => [n.lng, n.lat]), line = convTo === "strada" || convTo === "canale", point = convTo === "punto";
+    const round = !line && !point && pts.length > 0 && (convRound || pts.length < 3);
+    const merged = !line && !point && !round && pts.length >= 3 ? orderPoints(P, convOrd, true) : null;
+    const rings = line || point ? [] : [...polys.map((n) => ({ ring: n.ring!, holes: n.holes, name: n.title, from: [n] })), ...(round ? pts.map((n) => ({ ring: circleAround([n.lng, n.lat], convR), holes: undefined as number[][][] | undefined, name: n.title, from: [n] })) : []),
+      ...(merged && merged.length >= 3 ? [{ ring: merged, holes: undefined as number[][][] | undefined, name: "", from: pts }] : [])];
+    const ln = line && pts.length >= 2 ? orderPoints(P, convOrd === "hull" ? "auto" : convOrd, false) : null;
+    const used = point || ln ? pts : rings.flatMap((r) => r.from);
+    return { sel, pts, polys, rings, line: ln && ln.length >= 2 ? ln : null, isLine: line, point, round, used, ok: point ? pts.length > 0 : line ? !!ln : rings.length > 0 };
+  }, [fieldCom, convSel, convTo, convOrd, convRound, convR]);
   // punti dell'app da campo eliminati qui: il server non li rimette (vedi keep_field_data)
   const [fieldRemoved, setFieldRemoved] = useState<string[]>([]);
   const delNote = (n: MapNote) => { if (n.fuid) setFieldRemoved((x) => (x.includes(n.fuid!) ? x : [...x, n.fuid!])); setMapNotes((ns) => ns.filter((x) => x.id !== n.id)); };
@@ -11496,9 +11514,8 @@ export default function Page() {
   }
   const setNote = (id: number, patch: Partial<MapNote>) => setMapNotes((ns) => ns.map((n) => (n.id === id ? { ...n, ...patch } : n)));
   useEffect(() => {
-    mapApi.current?.setNotes?.(commentsOff ? mapNotes.filter((n) => !n.fuid) : mapNotes, { onMove: (id, lat, lng) => setNote(id, { lat, lng }), onClick: (id) => { setNoteOpen(id); setTab(mapNotes.some((n) => n.id === id && n.fuid) ? "commenti" : "geometria"); setRightMin(false); } });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapNotes, commentsOff]);
+    mapApi.current?.setNotes?.(commentsOff && !convOn ? mapNotes.filter((n) => !n.fuid) : mapNotes, { onMove: (id, lat, lng) => setNote(id, { lat, lng }), onClick: (id) => { if (convOn) { if (fieldCom.some((n) => n.id === id)) setConvSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id])); return; } setNoteOpen(id); setTab(mapNotes.some((n) => n.id === id && n.fuid) ? "commenti" : "geometria"); setRightMin(false); }  }, convOn ? { sel: convSel, rings: conv.rings.map((r) => r.ring), lines: conv.line ? [conv.line] : [] } : null);    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapNotes, commentsOff, convOn, conv]);
   // ---- INFRASTRUTTURE: edifici del centro aziendale (magazzini, celle, uffici…) da colture e superfici ----
   const infraAuto = useMemo(() => {
     const m = new Map<string, number>(); const put = (k: string, ha: number) => m.set(k, (m.get(k) ?? 0) + ha);
@@ -12342,13 +12359,100 @@ export default function Page() {
     delNote(n); setNoteOpen(null);
     setMsg(host ? t("«{n}» è ora un campo dentro «{a}» ✓", { n: n.title, a: host.name }) : t("«{n}» è ora un campo del progetto ✓", { n: n.title }));
   }
+  // Commenti scelti → oggetti veri del progetto
+  async function runConvert() {
+    const c = conv; if (!c.ok || convBusy) return;
+    const r7 = (r: number[][]) => r.map((q) => [+q[0].toFixed(7), +q[1].toFixed(7)]), many = c.rings.length > 1;
+    const nameOf = (own: string, def: string, i: number) => (convName.trim() ? (many ? `${convName.trim()} ${i + 1}` : convName.trim()) : own || def);
+    const haOf = (x: { ring: number[][]; holes?: number[][][] }) => polyAreaM2([x.ring, ...(x.holes ?? [])].map((r) => [...r, r[0]])) / 1e4;
+    const hostOf = (ring: number[][], min: number) => fields.filter((f) => ring.filter((q) => pointInPolygon(q, f.geom.coordinates as number[][][])).length >= min * ring.length).sort((a, b) => polyAreaM2(a.geom.coordinates) - polyAreaM2(b.geom.coordinates));
+    let done = 0, label = "", used = c.used;
+    if (c.point) {
+      // restano punti, ma del progetto: nota, colore e foto li seguono
+      const ids = new Set(c.pts.map((n) => n.id)); label = t("Punti e note"); done = c.pts.length;
+      setFieldRemoved((x) => [...new Set([...x, ...c.pts.map((n) => n.fuid!)])]);
+      setMapNotes((ns) => ns.map((n) => (ids.has(n.id) ? { ...n, fuid: undefined } : n)));
+      setMsg(t("Convertiti: {n} → {k} ✓", { n: fmt(done), k: label })); convEnd(); return;
+    }
+    if (c.line) {
+      const coords = r7(c.line); done = 1; label = t(convTo === "strada" ? "Strada" : "Canale");
+      if (convTo === "strada") setRoads((rs) => [...rs, { id: rid(), coords, width_m: roadWidth }]);
+      else {
+        setConvBusy(true);
+        try { const nc = await api.fetchCanal(_bboxPoly(coords), canalPermille, null, null, null, coords, false); setCanals((cs) => { const arr = [...cs, nc as CanalL]; renderCanals(arr); return arr; }); }
+        catch (e) { showErr(e); return; } finally { setConvBusy(false); }
+      }
+    } else if (convTo === "campo") {
+      label = t("Campo");
+      c.rings.forEach((x, i) => { const ring = r7(x.ring), ha = haOf(x), host = hostOf(ring, 0.75).filter((f) => polyAreaM2(f.geom.coordinates) / 1e4 > ha)[0];
+        addField({ type: "Polygon", coordinates: [ring, ...(x.holes ?? [])].map((r) => [...r, r[0]]) }, nameOf(x.name, "", i) || undefined, i === c.rings.length - 1, undefined, host?.id); done++; });
+    } else if (convTo === "esclusa") {
+      label = t("Area esclusa"); const add: { fid: number; name: string; geom: Polygon }[] = []; used = [];
+      c.rings.forEach((x, i) => { const ring = r7(x.ring), host = hostOf(ring, 0.5)[0]; if (!host) return;
+        add.push({ fid: host.id, name: nameOf(x.name, `${t("Esclusa")} ${(host.excl?.length ?? 0) + add.filter((a) => a.fid === host.id).length + 1}`, i), geom: { type: "Polygon", coordinates: [[...ring, ring[0]]] } }); used.push(...x.from); });
+      if (!add.length) { setMsg(t("Un'area esclusa deve stare dentro un campo: qui non ce n'è nessuno.")); return; }
+      done = add.length; setFields((fs) => fs.map((f) => { const a = add.filter((y) => y.fid === f.id); return a.length ? { ...f, excl: [...(f.excl ?? []), ...a.map(({ name, geom }) => ({ name, geom }))] } : f; }));
+    } else if (convTo === "lago" || convTo === "invaso") {
+      const role = convTo === "lago" ? "lake" as const : "pond" as const; label = t(convTo === "lago" ? "Lago" : "Invaso"); done = c.rings.length;
+      setWatercourses((cur) => { const arr: WaterL[] = [...cur];
+        c.rings.forEach((x, i) => { const ring = r7(x.ring), own = hostOf(ring, 0.5)[0]?.id, k = arr.filter((w) => w.role === role).length + 1;
+          arr.push({ geojson: { type: "Polygon", coordinates: [[...ring, ring[0]]] }, kind: "basin", area_ha: Math.round(haOf(x) * 100) / 100, source: "manual", name: nameOf(x.name, `${label} ${k}`, i), role, depth_m: role === "lake" ? 2 : 3, ...(own != null ? { owner: own } : {}) }); });
+        renderWater(arr); wcRef.current = arr; return arr; });
+    } else {
+      // poligono: resta fra i commenti, pronto per essere convertito più avanti
+      label = t("Poligono"); const fresh = c.rings.filter((x) => !(x.from.length === 1 && x.from[0].ring)); used = fresh.flatMap((x) => x.from); done = fresh.length;
+      if (!done) { setMsg(t("Sono già poligoni: scegli un'altra destinazione.")); return; }
+      setMapNotes((ns) => { let m = ns.reduce((a, n) => Math.max(a, n.id), 0); return [...ns, ...fresh.map((x, i) => { const ring = r7(x.ring), c0 = ringCentroid(ring as GLL[]);
+        return { id: ++m, lng: c0[0], lat: c0[1], title: nameOf(x.name, `${label} ${i + 1}`, i), note: "", color: "#7c3aed", fuid: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(""), at: new Date().toISOString(), ring, ha: +haOf(x).toFixed(4) }; })]; });
+    }
+    if (!convKeepOn) { const ids = new Set(used.map((n) => n.id)); setFieldRemoved((x) => [...new Set([...x, ...used.map((n) => n.fuid!)])]); setMapNotes((ns) => ns.filter((n) => !ids.has(n.id))); }
+    setNoteOpen(null); convEnd(); setMsg(t("Convertiti: {n} → {k} ✓", { n: fmt(used.length), k: done > 1 ? `${label} × ${fmt(done)}` : label }));
+  }
+  // i punti con nota o foto di norma si tengono: la forma nuova non le porta con sé
+  const convKeepOn = convKeep ?? conv.pts.some((n) => !!n.note || !!n.photos?.length);
+  function lassoComments() {
+    setMsg(t("Disegna sulla mappa un'area attorno ai commenti da scegliere: clic sui vertici, clic sul primo punto per chiudere."));
+    mapApi.current?.drawShape("Polygon", (coords) => { const g = [[...coords, coords[0]]]; const hit = fieldCom.filter((n) => (n.ring ?? [[n.lng, n.lat]]).every((q) => pointInPolygon(q, g))).map((n) => n.id);
+      setConvSel((s) => [...new Set([...s, ...hit])]); setMsg(t("Commenti scelti: {n}", { n: fmt(hit.length) })); });
+  }
+  function renderConvert() {
+    if (!convOn) return <button className="btn-primary w-full" onClick={() => { setNoteOpen(null); setConvOn(true); }} data-conv-open>{t("Converti in campi, aree, strade…")}</button>;
+    const c = conv, chip = (k: ConvTo, l: string) => <button key={k} className={"rounded-lg border px-2 py-1.5 text-[11.5px] font-medium transition " + (convTo === k ? "border-brand bg-brand text-white" : "border-black/10 bg-white text-brand-darker hover:bg-black/5")} onClick={() => setConvTo(k)} data-conv-to={k}>{t(l)}</button>;
+    const ha = c.rings.reduce((a, x) => a + polyAreaM2([x.ring, ...(x.holes ?? [])].map((r) => [...r, r[0]])) / 1e4, 0);
+    const need = !c.sel.length ? t("Scegli i commenti qui sotto o cliccandoli sulla mappa.") : c.ok ? "" : c.isLine ? t("Per una linea servono almeno 2 punti.") : c.point ? t("Scegli almeno un punto.") : t("Per un contorno servono almeno 3 punti.");
+    return (
+      <div className="space-y-2.5 rounded-xl border border-brand/25 bg-white/70 p-2.5" data-conv>
+        <div className="flex items-center gap-2 text-[12px] font-semibold text-brand-darker"><span className="flex-1">{t("Converti")} · <span className="tabular-nums">{fmt(c.sel.length)}</span> {t("selezionati")}</span>
+          <button className="text-[11px] font-normal text-brand" onClick={convEnd} data-conv-cancel>{t("Annulla")}</button></div>
+        <div className="flex gap-1.5">
+          <button className="btn-ghost flex-1 text-[11px] py-1" onClick={() => setConvSel(convSel.length === fieldCom.length ? [] : fieldCom.map((n) => n.id))} data-conv-all>{convSel.length === fieldCom.length ? t("Deseleziona tutti") : t("Seleziona tutti")}</button>
+          <button className="btn-ghost flex-1 text-[11px] py-1" onClick={lassoComments} data-conv-lasso>{t("Scegli con un'area sulla mappa")}</button></div>
+        <div className="grid grid-cols-4 gap-1.5">{chip("campo", "Campo")}{chip("esclusa", "Area esclusa")}{chip("lago", "Lago")}{chip("invaso", "Invaso")}{chip("strada", "Strada")}{chip("canale", "Canale")}{chip("poligono", "Poligono")}{chip("punto", "Punto")}</div>
+        {!c.isLine && !c.point && c.pts.length > 0 && (
+          <div className="space-y-1.5 text-[11.5px]">
+            <div className="flex gap-3">
+              <label className={"flex items-center gap-1.5 " + (c.pts.length < 3 ? "opacity-50" : "")}><input type="radio" checked={!c.round} disabled={c.pts.length < 3} onChange={() => setConvRound(false)} data-conv-join />{t("Unisci i punti")}</label>
+              <label className="flex items-center gap-1.5"><input type="radio" checked={c.round} onChange={() => setConvRound(true)} data-conv-round />{t("Cerchio attorno a ogni punto")}</label></div>
+            {c.round && <label className="flex items-center gap-2"><span className="flex-1">{t("Raggio")} (m)</span><input className="field-input w-24 py-1 text-right text-sm tabular-nums" inputMode="numeric" value={convR ? fmt(convR) : ""} onChange={(e) => setConvR(Math.min(5000, Number(e.target.value.replace(/\D/g, "")) || 0))} data-conv-r /></label>}
+          </div>)}
+        {!c.point && !c.round && c.pts.length >= 3 && (
+          <label className="flex items-center gap-2 text-[11.5px]"><span className="flex-1">{t("Ordine dei punti")}</span>
+            <select className="field-input w-44 py-1 text-sm" value={c.isLine && convOrd === "hull" ? "auto" : convOrd} onChange={(e) => setConvOrd(e.target.value as PtOrder)} data-conv-order>
+              <option value="auto">{t("Automatico")}</option><option value="time">{t("Come rilevati")}</option>{!c.isLine && <option value="hull">{t("Solo il contorno esterno")}</option>}</select></label>)}
+        {c.ok && !c.point && convTo !== "strada" && convTo !== "canale" && <input className="field-input py-1 text-sm" value={convName} maxLength={80} placeholder={t("Nome (facoltativo)")} onChange={(e) => setConvName(e.target.value)} data-conv-name />}
+        {c.ok && !c.point && <label className="flex items-start gap-1.5 text-[11px] text-sage-dark"><input type="checkbox" className="mt-0.5" checked={convKeepOn} onChange={(e) => setConvKeep(e.target.checked)} data-conv-keep />{t("Tieni anche i commenti originali, con note e foto")}</label>}
+        <p className="text-[11px] text-sage-dark tabular-nums" data-conv-info>{need || (c.point ? t("Passano fra i punti del progetto con nota e foto.") : c.line ? `${t("Lunghezza")} ${uM(Math.round(lineM(c.line)))}` : `${t("Superficie")} ${uHa(ha, 2)}${c.rings.length > 1 ? ` · ${fmt(c.rings.length)}` : ""}`)}</p>
+        <button className="btn-primary w-full" disabled={!c.ok || convBusy || (c.round && !(convR > 0))} onClick={runConvert} data-conv-run>{convBusy ? t("Caricamento…") : t("Converti")}</button>
+      </div>);
+  }
   const noteRow = (n: MapNote) => {
     const c5 = (x: number) => x.toFixed(5);
     return (
               <li key={n.id} className="bg-panel rounded-lg px-2 py-1 text-[12px]" data-geo-note={n.id}>
                 <div className="flex items-center gap-2">
+                  {convOn && n.fuid && <input type="checkbox" checked={convSel.includes(n.id)} onChange={() => setConvSel((s) => (s.includes(n.id) ? s.filter((x) => x !== n.id) : [...s, n.id]))} data-conv-pick={n.id} aria-label={n.title || t("Punto")} />}
                   <span className={"inline-block w-3 h-3 shrink-0 " + (n.ring ? "rounded-sm border-2 border-dashed" : "rounded-full")} style={n.ring ? { borderColor: n.color } : { background: n.color }} />
-                  <button className="flex-1 min-w-0 truncate text-left text-brand-darker" onClick={() => setNoteOpen(noteOpen === n.id ? null : n.id)}>{n.title || t("Punto")}{n.ha ? <span className="text-sage-dark"> · {uHa(n.ha, 2)}</span> : null}</button>
+                  <button className="flex-1 min-w-0 truncate text-left text-brand-darker" onClick={() => (convOn && n.fuid ? setConvSel((s) => (s.includes(n.id) ? s.filter((x) => x !== n.id) : [...s, n.id])) : setNoteOpen(noteOpen === n.id ? null : n.id))}>{n.title || t("Punto")}{n.ha ? <span className="text-sage-dark"> · {uHa(n.ha, 2)}</span> : null}</button>
                   <button className="text-brand-mid shrink-0 px-1" title={t("Centra sulla mappa")} onClick={() => (n.ring ? zoomToCoords(n.ring) : mapApi.current?.flyTo(n.lat, n.lng, 17))}>⌖</button>
                   <button className="text-danger shrink-0 px-1" title={t("Rimuovi")} onClick={() => delNote(n)} data-geo-note-del>✕</button>
                 </div>
@@ -12366,7 +12470,9 @@ export default function Page() {
                         <div className="text-[10px] text-sage-dark">{t("Dall'app da campo")}{n.by ? ` · ${n.by}` : ""}{n.at ? ` · ${new Date(n.at).toLocaleString(lang)}` : ""}{n.acc != null ? ` · GPS ±${fmt(n.acc)} m` : ""}</div>
                         <FieldPhotos pid={projectId} uids={n.photos} />
                         {n.ring && <button className="btn-ghost w-full text-[11px] py-1" onClick={() => commentToField(n)} data-comment-field>{t("Trasforma in campo del progetto")}</button>}
+                        <button className="btn-ghost w-full text-[11px] py-1" onClick={() => { setNoteOpen(null); setConvSel([n.id]); setConvOn(true); }} data-comment-conv>{t("Converti in altro…")}</button>
                       </div>)}
+                    {!n.fuid && projectId != null && !!n.photos?.length && <FieldPhotos pid={projectId} uids={n.photos} />}
                   </div>)}
               </li>);
   };
@@ -12378,7 +12484,8 @@ export default function Page() {
         {!fieldCom.length && <p className="text-[12px] text-sage-dark bg-panel rounded-lg px-3 py-4 text-center" data-comments-empty>{t("Nessun commento: qui arrivano i punti, le foto e i confini rilevati con Argus Campo.")}</p>}
         {fieldCom.length > 0 && <div className="flex items-center text-[11px] text-sage-dark"><span className="flex-1 tabular-nums">{t("{n} commenti", { n: fmt(fieldCom.length) })}</span>
           <button className="text-[11px] font-normal text-brand" onClick={() => setCommentsOff(!commentsOff)} data-comments-toggle>{commentsOff ? t("Mostra") : t("Nascondi")}</button></div>}
-        <ul className={"space-y-1 " + (commentsOff ? "opacity-60" : "")}>{[...fieldCom].sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? ""))).map(noteRow)}</ul>
+        {fieldCom.length > 0 && renderConvert()}
+        <ul className={"space-y-1 " + (commentsOff && !convOn ? "opacity-60" : "")}>{[...fieldCom].sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? ""))).map(noteRow)}</ul>
       </div>);
   }
   function renderNotes() {
@@ -13307,7 +13414,7 @@ export default function Page() {
     const mn = (st as { map_notes?: MapNote[] }).map_notes;
     setMapNotes(Array.isArray(mn) ? mn.filter((n) => n && Number.isFinite(n.lat) && Number.isFinite(n.lng)).map((n) => ({ id: n.id, lat: n.lat, lng: n.lng, title: String(n.title ?? ""), note: String(n.note ?? ""), color: n.color || "#dc2626",
       ...(n.fuid ? { fuid: String(n.fuid), photos: Array.isArray(n.photos) ? n.photos.filter((x) => typeof x === "string") : [], at: n.at, by: n.by, acc: n.acc,
-        ...(Array.isArray(n.ring) && n.ring.length >= 3 ? { ring: n.ring, ha: n.ha, ...(Array.isArray(n.holes) ? { holes: n.holes } : {}) } : {}) } : {}) })) : []);
+        ...(Array.isArray(n.ring) && n.ring.length >= 3 ? { ring: n.ring, ha: n.ha, ...(Array.isArray(n.holes) ? { holes: n.holes } : {}) } : {}) } : Array.isArray(n.photos) && n.photos.length ? { photos: n.photos.filter((x) => typeof x === "string") } : {}) })) : []);
     setCommentsOff((st as { comments_off?: boolean }).comments_off === true);
     { const fr = (st as { field_removed?: string[] }).field_removed; setFieldRemoved(Array.isArray(fr) ? fr.filter((x) => typeof x === "string").slice(-500) : []); }
     { const inf = (st as { infra?: Partial<InfraState> }).infra; setInfraSel(null);

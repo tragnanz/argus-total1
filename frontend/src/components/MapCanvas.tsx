@@ -172,7 +172,7 @@ export type MapHandle = {
   // edifici del centro aziendale: clic = seleziona, il pallino al centro si trascina
   setBuildings: (items: { id: string; ring: number[][]; lat: number; lng: number; label: string; color: string; sel?: boolean }[], cbs?: { onMove?: (id: string, lat: number, lng: number) => void; onClick?: (id: string) => void }, groupLabel?: string) => void;
   setNotes: (notes: { id: number; lat: number; lng: number; title: string; note: string; color: string; ring?: number[][]; holes?: number[][][]; ha?: number }[],
-    cbs?: { onMove?: (id: number, lat: number, lng: number) => void; onClick?: (id: number) => void }) => void;
+    cbs?: { onMove?: (id: number, lat: number, lng: number) => void; onClick?: (id: number) => void }, draft?: { sel: number[]; rings: number[][][]; lines: number[][][] } | null) => void;
   // siti consigliati per dighe: invaso (azzurro), asse della diga (rosso) e impluvi (tratteggio)
   setDams: (sites: { id: number; axis: number[][]; lake: number[][]; label: string; spill?: { line: number[][]; tip: string } }[], streams: number[][][], sel: number | null,
     onClick?: (id: number) => void) => void;
@@ -1003,16 +1003,20 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           }
         }
       },
-      setNotes(notes, cbs) {
+      setNotes(notes, cbs, draft) {
         const g = notesRef.current; if (!g) return;
         g.clearLayers();
         const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+        // anteprima della conversione: il contorno o la linea che nascerà dai punti scelti
+        for (const r of draft?.rings ?? []) g.addLayer(L.polygon(r.map((c) => [c[1], c[0]] as [number, number]), { color: "#facc15", weight: 3.5, fillColor: "#facc15", fillOpacity: 0.22, interactive: false, className: "argus-conv-shape" }));
+        for (const r of draft?.lines ?? []) g.addLayer(L.polyline(r.map((c) => [c[1], c[0]] as [number, number]), { color: "#facc15", weight: 4.5, interactive: false, className: "argus-conv-shape" }));
+        for (const n of notes) if (draft?.sel.includes(n.id) && !n.ring) g.addLayer(L.circleMarker([n.lat, n.lng], { radius: 9, color: "#facc15", weight: 3, fillColor: "#fff", fillOpacity: 0.9, interactive: false }));
         for (const n of notes) {
           // commento con una forma (confine rilevato in campo): poligono tratteggiato, il nome al centro
           if (n.ring) {
             const pl = L.polygon([n.ring, ...(n.holes ?? [])].map((r) => r.map((c) => [c[1], c[0]] as [number, number])), { color: n.color, weight: 2.5, dashArray: "3 6", fillColor: n.color, fillOpacity: 0.1, className: "argus-comment-shape" });
             pl.bindTooltip(`<b>${esc(n.title)}</b>${n.ha ? `<br>${n.ha.toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 2 })} ha` : ""}`, { permanent: true, direction: "center", className: "argus-note-label" });
-            if (cbs?.onClick) pl.on("click", (e) => { L.DomEvent.stopPropagation(e); cbs.onClick!(n.id); });
+            if (cbs?.onClick) pl.on("click", (e) => { if (_mapBusy()) return; L.DomEvent.stopPropagation(e); cbs.onClick!(n.id); });
             g.addLayer(pl); continue;
           }
           const icon = L.divIcon({ className: "argus-note-icon", iconSize: [22, 30], iconAnchor: [11, 29],
@@ -1021,7 +1025,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           const short = n.note.length > 80 ? n.note.slice(0, 78) + "…" : n.note;
           m.bindTooltip(`<b>${esc(n.title)}</b>${short ? `<br>${esc(short).replace(/\n/g, "<br>")}` : ""}`, { permanent: true, direction: "right", offset: [10, -16], className: "argus-note-label" });
           if (cbs?.onMove) m.on("dragend", () => { const ll = m.getLatLng(); cbs.onMove!(n.id, ll.lat, ll.lng); });
-          if (cbs?.onClick) m.on("click", () => cbs.onClick!(n.id));
+          if (cbs?.onClick) m.on("click", () => { if (!_mapBusy()) cbs.onClick!(n.id); });
           g.addLayer(m);
         }
       },
@@ -1075,7 +1079,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
           if (hide.has(f.id)) continue;                 // campo spento: non disegnare
           if (f.id === activeId) { placeActive(f); if (editLayerRef.current) drawn.push(editLayerRef.current as unknown as L.Polygon); continue; }
           const ly = L.polygon(toLatLng(f.geom.coordinates[0]), resolveFieldStyle(f));
-          ly.on("click", () => cbRef.current.onSelect?.(f.id));
+          ly.on("click", () => { if (!_mapBusy()) cbRef.current.onSelect?.(f.id); });   // disegnando, il clic va al disegno
           if (f.name) ly.bindTooltip(f.name, { permanent: true, direction: "center", className: "field-label" });
           grp.addLayer(ly); drawn.push(ly);
         }
