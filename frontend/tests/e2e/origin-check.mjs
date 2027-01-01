@@ -17,6 +17,8 @@ await o.locator("[data-a=trova]").click(); await o.locator("body.con").waitFor({
 await pg.waitForTimeout(9000);
 ok(await o.locator(".lista button").count() > 3, "lotti trovati");
 if (SHOT) await pg.screenshot({ path: SHOT + "-1.png" });
+const prima = await o.locator(".ordn li").first().getAttribute("data-k"); await o.locator(`[data-giu=${prima}]`).click(); await pg.waitForTimeout(400);
+ok((await o.locator(".ordn li").nth(1).getAttribute("data-k")) === prima && (await o.locator("#sporco").isHidden()), "riordinare i criteri aggiorna la classifica senza rilanciare");
 await o.locator(".lista button").nth(0).click(); await pg.waitForTimeout(2500); await o.locator("[data-a=porta]").click();
 ok(!(await pg.locator("[data-origin-current]").count()), "senza progetto aperto si propone solo quello nuovo");
 await pg.waitForTimeout(500); if (SHOT) await pg.screenshot({ path: SHOT + "-2.png" });
