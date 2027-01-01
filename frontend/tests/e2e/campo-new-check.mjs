@@ -11,11 +11,11 @@ async function call(p, body, tok, method = "POST") {
   if (!r.ok) throw new Error(`${p} ${r.status} ${await r.text()}`); return r.status === 204 ? null : r.json();
 }
 const tok = (await call("/auth/login", { email: process.env.ARGUS_EMAIL || "quick-check@argus.test", password: "Password123!" })).access_token;
-const RUN = String(Date.now() % 100000), CN = `Coop ${RUN}`, P1 = `Nuovo ${RUN}`, P2 = `Con rete ${RUN}`, la = 9.35, lo = 2.62;
+const RUN = String(Date.now() % 100000), CN = `Coop ${RUN}`, P1 = `Nuovo ${RUN}`, P2 = `Con rete ${RUN}`, P3 = `Con area ${RUN}`, la = 9.35, lo = 2.62;
 const cl = await call("/clients", { name: CN }, tok);
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, geolocation: { latitude: la, longitude: lo, accuracy: 5 }, permissions: ["geolocation"], serviceWorkers: "allow" });
-const errors = [], mine = async () => (await call("/projects", null, tok, "GET")).filter((p) => p.name === P1 || p.name === P2);
+const errors = [], mine = async () => (await call("/projects", null, tok, "GET")).filter((p) => [P1, P2, P3].includes(p.name));
 const go = async (a, b) => { await ctx.setGeolocation({ latitude: la + a, longitude: lo + b, accuracy: 5 }); await pg.waitForTimeout(700); };
 let pg = await ctx.newPage(); pg.on("pageerror", (e) => errors.push(e.message)); pg.on("dialog", (d) => d.accept());
 try {
@@ -55,6 +55,21 @@ try {
   for (let i = 0; i < 20 && (await mine()).length < 2; i++) await pg.waitForTimeout(500); L = await mine(); const c2 = (await call("/clients", null, tok, "GET")).find((x) => x.name === `Nuovo cli ${RUN}`);
   ok(L.length === 2 && c2 && L.some((x) => x.client_id === c2.id), "Con la rete: progetto e cliente nuovi subito in Argus"); await pg.waitForFunction(() => !/solo con la rete/.test(document.body.innerText), null, { timeout: 120000 }).catch(() => {});
   ok(/Mappa offline/.test(await pg.locator("main").innerText()), "Mappa attorno scaricata da sola"); await pg.screenshot({ path: path.join(SH, "new_online.png") });
+  // area di intervento scelta con la rete, mappa scaricata, poi in campo senza connessione
+  await pg.locator("[data-back]").click(); await pg.waitForTimeout(600); await pg.locator("[data-new-project]").click(); await pg.waitForTimeout(600);
+  await pg.locator("[data-new-name]").fill(P3); await pg.locator("[data-new-client]").selectOption({ label: CN }); await pg.screenshot({ path: path.join(SH, "area_form.png") });
+  await pg.locator("[data-new-area]").click(); await pg.locator("[data-area-frame]").waitFor(); await pg.waitForTimeout(1500);
+  await pg.locator("[data-area-search]").fill("9.2, 2.5"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(2500); const info = await pg.locator("[data-area-info]").innerText(); ok(/ha/.test(info) && /MB/.test(info), `Riquadro: ${info.replace(/\s+/g, " ")}`); await pg.screenshot({ path: path.join(SH, "area_frame.png") });
+  await pg.evaluate(() => window.__pickMap.setZoom(8, { animate: false })); await pg.waitForTimeout(700); ok(await pg.locator("[data-area-big]").count() === 1 && await pg.locator("[data-area-ok]").isDisabled(), "Area troppo grande: avviso e pulsante spento"); await pg.evaluate(() => window.__pickMap.setView([9.2, 2.5], 15, { animate: false })); await pg.waitForTimeout(900);
+  await pg.locator('[data-area-mode="draw"]').click(); for (const [x, y] of [[90, 250], [300, 250], [310, 480], [80, 470]]) { await pg.mouse.click(x, y); await pg.waitForTimeout(350); } ok(/ha/.test(await pg.locator("[data-area-info]").innerText()), `Area disegnata: ${(await pg.locator("[data-area-info]").innerText()).replace(/\s+/g, " ")}`); await pg.screenshot({ path: path.join(SH, "area_draw.png") });
+  await pg.locator("[data-area-ok]").click(); await pg.waitForTimeout(1500); await pg.screenshot({ path: path.join(SH, "area_dl.png") });
+  for (let i = 0; i < 20 && (await mine()).length < 3; i++) await pg.waitForTimeout(500); const p3 = (await mine()).find((x) => x.name === P3), card = pg.locator(`[data-local-project="${p3.id}"]`); await card.locator("[data-map-ok]").waitFor({ timeout: 180000 }); ok(true, `Mappa pronta: ${(await card.locator("[data-map-ok]").innerText())}`); await pg.screenshot({ path: path.join(SH, "area_ready.png") });
+  await ctx.setOffline(true); await ctx.setGeolocation({ latitude: 9.2, longitude: 2.5, accuracy: 5 }); await pg.reload(); await pg.waitForTimeout(2500); await card.locator("button").first().click(); await pg.waitForTimeout(3000);
+  const im = await pg.evaluate(() => [...document.querySelectorAll("img.leaflet-tile")].map((i) => i.complete && i.naturalWidth > 0)); ok(im.length > 4 && im.filter(Boolean).length >= im.length * 0.95, `Senza connessione la mappa dell'area c'è tutta: ${im.filter(Boolean).length}/${im.length}`);
+  await pg.locator('[data-action="track"]').click(); for (const [a, b] of [[0, 0], [0, 0.002], [0.002, 0.002], [0.002, 0]]) { await ctx.setGeolocation({ latitude: 9.2 + a, longitude: 2.5 + b, accuracy: 5 }); await pg.waitForTimeout(700); }
+  await pg.locator("[data-track-name]").fill("Campo dentro"); await pg.locator("[data-save-track]").click(); await pg.waitForTimeout(800); await pg.locator("[data-locate-me]").click(); await pg.waitForTimeout(900); await pg.screenshot({ path: path.join(SH, "area_offline.png") });
+  await ctx.setOffline(false); let A3 = []; for (let i = 0; i < 40 && A3.length < 2; i++) { await pg.waitForTimeout(500); A3 = await call(`/projects/${p3.id}/areas`, null, tok, "GET"); }
+  const zn = A3.find((x) => x.name === "Area di intervento"), ins = A3.find((x) => x.name === "Campo dentro"); ok(zn && ins?.parent_area_id === zn.id, `In Argus: area di ${zn?.area_ha} ha con dentro il campo di ${ins?.area_ha} ha`);
   ok(!errors.length, `Nessun errore in pagina ${errors.slice(0, 2).join(" | ")}`);
 } catch (e) { ok(false, e.message); await pg.screenshot({ path: path.join(SH, "new_ko.png") }); } finally {
   await browser.close(); const cs = await call("/clients", null, tok, "GET").catch(() => []);

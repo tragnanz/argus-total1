@@ -4,7 +4,8 @@ Ogni foto e ogni rilievo porta un codice unico (uid) generato sul telefono: un i
 (rete che cade a metà, app riaperta) non crea doppioni. I rilievi finiscono nel progetto:
 - punto con nota e foto  → settings.map_notes (le note della mappa, con fuid e foto)
 - campione di suolo      → settings.soil_study[…].samples[i].field (osservazioni di campo)
-- confine col GPS        → nuova area (campo) del progetto
+- area di intervento     → area del progetto, scelta prima di partire per scaricarne la mappa
+- confine col GPS        → nuova area (campo) del progetto; se cade nell'area di intervento, ne diventa un campo
 """
 from __future__ import annotations
 
@@ -230,6 +231,27 @@ def _apply_sample(s: dict, r: RecIn, user: User) -> dict:
     return {**out, "sample": sid, "as_note": True}
 
 
+def _inside(x: float, y: float, ring: list) -> bool:
+    c = False
+    for i in range(len(ring)):
+        (x1, y1), (x2, y2) = ring[i][:2], ring[i - 1][:2]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def _zone_of(db: Session, project_id: int, ring: list[list[float]], ha: float) -> int | None:
+    """Area di intervento scelta dal telefono che contiene il confine (almeno 3 vertici su 4): il campo ne diventa figlio."""
+    for z in db.scalars(select(FieldRecord).where(FieldRecord.project_id == project_id, FieldRecord.kind == "zone").order_by(FieldRecord.id.desc())):
+        a = db.get(Area, json.loads(z.result or "{}").get("area_id") or 0)
+        if not a or a.project_id != project_id or (a.area_ha or 0) < ha:
+            continue
+        out = json.loads(a.geojson)["coordinates"][0]
+        if sum(_inside(p[0], p[1], out) for p in ring) >= 0.75 * len(ring):
+            return a.id
+    return None
+
+
 def _apply_boundary(db: Session, project_id: int, r: RecIn) -> dict:
     d = r.data
     ring = []
@@ -244,8 +266,9 @@ def _apply_boundary(db: Session, project_id: int, r: RecIn) -> dict:
         raise ValueError("confine con meno di 3 punti")
     ring = ring[:5000]
     ha = round(ring_area_ha(ring), 4)
-    a = Area(project_id=project_id, name=_txt(d.get("name"), 200) or "Campo rilevato",
-             geojson=json.dumps({"type": "Polygon", "coordinates": [ring + [ring[0]]]}), area_ha=ha, kind="field")
+    par = _zone_of(db, project_id, ring, ha) if r.kind == "boundary" else None
+    a = Area(project_id=project_id, parent_area_id=par, name=_txt(d.get("name"), 200) or ("Campo rilevato" if r.kind == "boundary" else "Area di intervento"),
+             geojson=json.dumps({"type": "Polygon", "coordinates": [ring + [ring[0]]]}), area_ha=ha, kind="field-child" if par else "field")
     db.add(a); db.flush()
     return {"area_id": a.id, "area_ha": ha}
 
@@ -257,7 +280,7 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
     out = []
     changed = False
     new: dict[str, int] = {}
-    for r in body.records:
+    for r in sorted(body.records, key=lambda r: r.kind != "zone"):        # prima l'area, poi i campi che ci stanno dentro
         _uid(r.uid)
         old = db.scalar(select(FieldRecord).where(FieldRecord.uid == r.uid))
         if old:
@@ -268,7 +291,7 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
                 res = _apply_note(s, r, user); changed = True
             elif r.kind == "sample":
                 res = _apply_sample(s, r, user); changed = True
-            elif r.kind == "boundary":
+            elif r.kind in ("boundary", "zone"):
                 res = _apply_boundary(db, project_id, r)
             else:
                 raise ValueError("tipo di rilievo sconosciuto")
@@ -277,9 +300,11 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
             continue
         db.add(FieldRecord(uid=r.uid, project_id=project_id, user_id=user.id, kind=r.kind,
                            data=json.dumps(r.data, ensure_ascii=False)[:100_000], result=json.dumps(res)))
+        db.flush()
         out.append({"uid": r.uid, "ok": True, **res})
-        w = {"note": "points", "sample": "samples", "boundary": "bounds"}[r.kind]
-        new[w] = new.get(w, 0) + 1
+        w = {"note": "points", "sample": "samples", "boundary": "bounds"}.get(r.kind)
+        if w:                                  # l'area arriva insieme al progetto nuovo, già annunciato
+            new[w] = new.get(w, 0) + 1
     if changed:
         _save_settings(p, s)
     push.queue(db, project_id, user.id, "field", new)

@@ -92,3 +92,16 @@ def test_project_created_in_the_field():
     rec = {"uid": uuid.uuid4().hex, "kind": "boundary", "data": {"name": "N", "ring": [[2.6, 9.3], [2.6 + d2, 9.3], [2.6 + d2, 9.3 + d2]]}}
     assert c.post(f"/api/projects/{a['id']}/field/records", json={"records": [rec]}, headers=h).json()["results"][0]["ok"]
     assert len(c.get(f"/api/projects/{a['id']}/areas", headers=h).json()) == 1
+
+
+def test_intervention_area_holds_the_traced_fields():
+    h = _login()
+    pid = c.post("/api/field/projects", json={"uid": uuid.uuid4().hex, "name": "Z", "client_name": "C"}, headers=h).json()["id"]
+    sq = lambda x, y, d: [[x, y], [x + d, y], [x + d, y + d], [x, y + d]]
+    rec = lambda k, n, ring: {"uid": uuid.uuid4().hex, "kind": k, "data": {"name": n, "ring": ring}}
+    # il campo arriva prima dell'area nello stesso invio: finisce comunque dentro
+    r = c.post(f"/api/projects/{pid}/field/records", json={"records": [rec("boundary", "Dentro", sq(2.605, 9.305, .004)), rec("zone", "Area", sq(2.6, 9.3, .02)), rec("boundary", "Fuori", sq(2.7, 9.3, .004))]}, headers=h)
+    assert all(x["ok"] for x in r.json()["results"]), r.text
+    a = {x["name"]: x for x in c.get(f"/api/projects/{pid}/areas", headers=h).json()}
+    assert a["Area"]["parent_area_id"] is None and a["Dentro"]["parent_area_id"] == a["Area"]["id"] and a["Dentro"]["kind"] == "field-child"
+    assert a["Fuori"]["parent_area_id"] is None

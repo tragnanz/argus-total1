@@ -3,6 +3,7 @@
 // Progetti e mappa scaricati sul telefono; punti con note e foto, campioni di suolo e confini col GPS
 // salvati sul telefono anche senza rete e inviati al progetto quando la rete torna.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import CampoAreaPicker from "@/components/CampoAreaPicker";
 import PushToggle from "@/components/PushToggle";
 import { pushRefresh } from "@/lib/pushclient";
 import type * as Leaflet from "leaflet";
@@ -10,14 +11,13 @@ import * as api from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { esriMaxNative } from "@/lib/esri";
 import {
-  fs, newUid, projectFrom, shrinkPhoto, tilesFor, projectBbox, ringAreaHa, distM, pathLenM,
+  fs, newUid, projectFrom, shrinkPhoto, planTiles, projectBbox, ringAreaHa, distM, pathLenM,
   type FieldProject, type FieldRec, type RecKind,
 } from "@/lib/fieldstore";
 
 const SAT = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const LABELS = "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
 const NOTE_COLORS = ["#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#2563eb", "#7c3aed"];
-const MAX_TILES = 6000;
 const TEXTURES = ["Sabbioso", "Franco", "Limoso", "Argilloso", "Sassoso"];
 const MOIST = ["Secco", "Umido", "Bagnato"];
 
@@ -58,6 +58,7 @@ export default function CampoPage() {
   const [standalone, setStandalone] = useState(true);
   const [ios, setIos] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
+  const [mapFor, setMapFor] = useState<FieldProject | null>(null);
   const [autoTrack, setAutoTrack] = useState<number | null>(null);
   const regRef = useRef<ServiceWorkerRegistration | null>(null);
 
@@ -178,13 +179,9 @@ export default function CampoPage() {
       const p = fp, bb = projectBbox(fp);
       if (bb) {
         const native = await esriMaxNative((bb[1] + bb[3]) / 2, (bb[0] + bb[2]) / 2).catch(() => 18);
-        // più si allarga la vista, più ampio il contorno scaricato: 3 km ai livelli bassi, 800 m ai medi, 300 m al dettaglio
-        const zmin = 12;
-        const wide = projectBbox(fp, 3000) ?? bb, mid = projectBbox(fp, 800) ?? bb;
-        const plan = (zx: number) => [...tilesFor(wide, zmin, 14), ...tilesFor(mid, 15, Math.min(16, zx)), ...(zx >= 17 ? tilesFor(bb, 17, zx) : [])];
-        let zmax = Math.min(18, native);
-        while (zmax > 15 && plan(zmax).length > MAX_TILES) zmax--;
-        const list = plan(zmax);
+        const { zmin, zmax, list } = planTiles(fp, native)!;
+        // schermo acceso finché scarica: con il telefono bloccato lo scaricamento si ferma
+        const wake = await (navigator as unknown as { wakeLock?: { request: (k: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen").catch(() => null);
         const urls = list.map(({ z, x, y }) => SAT.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)));
         if (withLabels) for (const { z, x, y } of list) urls.push(LABELS.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)));
         const cache = await caches.open("argus-tiles");
@@ -207,24 +204,38 @@ export default function CampoPage() {
           }
         };
         await Promise.all(Array.from({ length: 8 }, worker));
+        wake?.release().catch(() => {});
         // il progetto può essere cambiato intanto (rilievi inviati, creato in Argus): si aggiorna solo la mappa
         const cur = (await fs.projects()).find((x) => x.id === fp.id || x.was === fp.id) ?? fp;
-        await fs.saveProject({ ...cur, tiles: { n: urls.length - fail, bytes, zmin, zmax, native, bbox: bb, at: new Date().toISOString(), labels: withLabels } });
+        await fs.saveProject({ ...cur, tiles: { n: urls.length - fail, bytes, zmin, zmax, native, bbox: bb, at: new Date().toISOString(), labels: withLabels, want: urls.length } });
         flash(fail > urls.length * 0.05 ? t("Scaricato, ma {n} piastrelle della mappa non sono arrivate: riprova con una rete migliore", { n: fmt(fail) }) : t("Pronto per il campo"));
       } else flash(t("Pronto per il campo"));
   }
 
   // ---- progetto nuovo creato in campo: nasce sul telefono e arriva in Argus con la rete
   async function createHere(v: NewProject) {
+    const zone = v.zone;
     const fp: FieldProject = { id: -Date.now(), name: v.name, client: v.client_name, settings: {}, areas: [], layers: [], savedAt: new Date().toISOString(),
-      draft: { uid: newUid(), client_name: v.client_name, ...(v.client_id ? { client_id: v.client_id } : {}) }, ...(v.start ? { start: v.start } : {}) };
-    try { await fs.saveProject(fp); await fs.setMeta("lastClient", { name: v.client_name }); } catch { flash(t("Spazio sul telefono non disponibile: il progetto non è stato salvato")); return; }
+      draft: { uid: newUid(), client_name: v.client_name, ...(v.client_id ? { client_id: v.client_id } : {}) }, ...(v.start && !zone ? { start: v.start } : {}), ...(zone ? { zone } : {}) };
+    try { await fs.saveProject(fp);
+      // l'area di intervento entra nel progetto di Argus; i confini tracciati dentro diventano suoi campi
+      if (zone) await fs.saveRec({ uid: newUid(), pid: fp.id, kind: "zone", data: { name: t("Area di intervento"), ring: zone, area_ha: +ringAreaHa(zone).toFixed(2), at: new Date().toISOString() }, photos: [], created: new Date().toISOString(), state: "pending" });
+      await fs.setMeta("lastClient", { name: v.client_name }); } catch { flash(t("Spazio sul telefono non disponibile: il progetto non è stato salvato")); return; }
     navigator.storage?.persist?.().catch(() => {});
     await reloadLocal();
-    setNewOpen(false); setAutoTrack(v.track ? fp.id : null); setOpenId(fp.id);
+    setNewOpen(false);
+    if (!zone) { setAutoTrack(v.track ? fp.id : null); setOpenId(fp.id); } else window.scrollTo({ top: 0 });
     if (!navigator.onLine) return;
     requestSync();
-    if (fp.start) { try { await saveTiles(fp, true); } catch { /* la mappa si può scaricare dopo */ } finally { setDl(null); reloadLocal(); } }
+    if (fp.start || zone) { try { await saveTiles(fp, true); } catch { /* la mappa si può scaricare dopo */ } finally { setDl(null); reloadLocal(); } }
+  }
+
+  // mappa di un'area a scelta per un progetto già sul telefono
+  async function pickMap(p: FieldProject, ring: number[][]) {
+    setMapFor(null);
+    const cur = (await fs.projects()).find((x) => x.id === p.id || x.was === p.id) ?? p, fp = { ...cur, zone: ring };
+    await fs.saveProject(fp); await reloadLocal();
+    try { await saveTiles(fp, true); } catch { flash(t("Scaricamento non riuscito: controlla la rete e riprova")); } finally { setDl(null); reloadLocal(); }
   }
 
   async function removeLocal(p: FieldProject) {
@@ -307,7 +318,7 @@ export default function CampoPage() {
         {authed && (
           <button type="button" data-new-project onClick={() => setNewOpen(true)} className="flex w-full items-center gap-3 rounded-2xl bg-nabu-accent p-4 text-left text-white shadow-widget active:opacity-90">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/20"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></span>
-            <span className="min-w-0"><span className="block font-brand text-[16px] font-bold">{t("Nuovo progetto qui")}</span><span className="block text-[12px] text-white/90">{t("Parti da dove sei, anche senza rete")}</span></span>
+            <span className="min-w-0"><span className="block font-brand text-[16px] font-bold">{t("Nuovo progetto")}</span><span className="block text-[12px] text-white/90">{online ? t("Scegli l'area, scarica la mappa e vai in campo anche senza rete") : t("Parti da dove sei, anche senza rete")}</span></span>
           </button>
         )}
 
@@ -316,7 +327,7 @@ export default function CampoPage() {
           {!local.length && <div className="rounded-2xl border border-dashed border-nabu-edge bg-white/60 p-4 text-justify text-[13px] text-sage-dark">{t("Nessun progetto ancora. Prima di partire, con la rete, scarica i progetti su cui lavorerai.")}</div>}
           <div className="space-y-3">
             {local.map((p) => {
-              const ha = p.areas.filter((a) => (a.kind ?? "field") === "field").reduce((s, a) => s + (a.area_ha ?? 0), 0);
+              const ha = p.areas.filter((a) => (a.kind ?? "field") === "field" && a.parent_area_id == null).reduce((s, a) => s + (a.area_ha ?? 0), 0);
               const np = recs.filter((r) => r.pid === p.id && r.state === "pending").length;
               return (
                 <div key={p.id} data-local-project={p.id} className="overflow-hidden rounded-2xl bg-white shadow-widget">
@@ -330,8 +341,8 @@ export default function CampoPage() {
                       {np > 0 && <span className="rounded-full bg-amber px-2 py-0.5 text-[11px] font-bold">{t("{n} da inviare", { n: fmt(np) })}</span>}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-sage-dark">
-                      <span>{t("{n} campi", { n: fmt(p.areas.filter((a) => (a.kind ?? "field") === "field").length) })} · {fmt(Math.round(ha))} ha</span>
-                      {p.tiles ? <span>{t("Mappa offline {s}", { s: mb(p.tiles.bytes) })}</span> : <span className="text-rust">{t("Mappa non scaricata")}</span>}
+                      <span>{t("{n} campi", { n: fmt(p.areas.filter((a) => a.kind !== "macro" && !recs.some((r) => r.kind === "zone" && Number(r.result?.area_id) === a.id)).length) })} · {fmt(Math.round(ha))} ha</span>
+                      {!p.tiles ? <span className="text-rust">{t("Mappa non scaricata")}</span> : (p.tiles.want ?? 0) * 0.95 > p.tiles.n ? <span data-map-part className="text-rust">{t("Mappa incompleta: tocca Aggiorna")}</span> : <span data-map-ok className="font-semibold text-nabu-accent">✓ {t("Mappa offline {s}", { s: mb(p.tiles.bytes) })}</span>}
                       <span>{t("Aggiornato {d}", { d: fmtTime(p.savedAt, lang) })}</span>
                     </div>
                   </button>
@@ -341,6 +352,7 @@ export default function CampoPage() {
                       onClick={() => download({ id: p.id, name: p.name, crop: p.crop, client_id: null, created_at: "", settings: p.settings, client: p.client }, p.tiles?.labels ?? true)}>{t("Aggiorna")}</button>
                     <button type="button" className="flex-1 border-l border-panel py-2.5 text-rust" onClick={() => removeLocal(p)}>{t("Togli")}</button>
                   </div>
+                  {!p.tiles && online && !dl && <button type="button" data-map-pick className="w-full border-t border-panel py-2.5 text-[13px] font-semibold text-nabu-accent" onClick={() => setMapFor(p)}>{t("Scegli l'area e scarica la mappa")}</button>}
                   {dl && (dl.id === p.id || dl.id === p.was) && <Progress dl={dl} fmt={fmt} />}
                 </div>
               );
@@ -377,6 +389,7 @@ export default function CampoPage() {
         )}
         <div className="text-center text-[11px] text-sage"><a href="/" className="underline">{t("Apri il programma completo")}</a></div>
       </div>
+      {mapFor && <CampoAreaPicker t={t} fmt={fmt} sat={SAT} labels={LABELS} title={mapFor.name} action={t("Scarica la mappa")} start={centerOf(mapFor)} onClose={() => setMapFor(null)} onPick={(r) => pickMap(mapFor, r)} />}
       {newOpen && <NewProjectSheet t={t} fmt={fmt} lang={lang} online={online} onClose={() => setNewOpen(false)} onCreate={createHere} />}
       {msg && <Toast msg={msg} />}
     </main>
@@ -398,7 +411,8 @@ function Toast({ msg }: { msg: string }) {
 
 // ====================================================================== progetto nuovo
 
-type NewProject = { name: string; client_id?: number; client_name: string; start?: { lat: number; lng: number }; track: boolean };
+const centerOf = (p: FieldProject) => { const b = projectBbox(p, 0); return b ? { lat: (b[1] + b[3]) / 2, lng: (b[0] + b[2]) / 2, z: 14 } : undefined; };
+type NewProject = { zone?: number[][]; name: string; client_id?: number; client_name: string; start?: { lat: number; lng: number }; track: boolean };
 function NewProjectSheet({ t, fmt, lang, online, onClose, onCreate }: { t: (k: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; lang: string; online: boolean; onClose: () => void; onCreate: (v: NewProject) => Promise<void> }) {
   const [name, setName] = useState(() => t("Rilievo del {d}", { d: new Date().toLocaleDateString(lang, { day: "2-digit", month: "2-digit", year: "numeric" }) }));
   const [clients, setClients] = useState<{ id: number; name: string }[]>([]);
@@ -421,13 +435,17 @@ function NewProjectSheet({ t, fmt, lang, online, onClose, onCreate }: { t: (k: s
     return () => { window.removeEventListener("keydown", k); if (id) navigator.geolocation.clearWatch(id); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  async function go(track: boolean) {
+  const [pick, setPick] = useState(false);
+  async function go(track: boolean, zone?: number[][] | "pick") {
     const c = clients.find((x) => String(x.id) === cid), cn = c?.name ?? (cid === "new" ? cname.trim() : "");
     if (!name.trim()) { setErr(t("Scrivi il nome del progetto")); return; }
     if (!cn) { setErr(t("Scegli il cliente o scrivine uno nuovo")); return; }
-    setBusy(true); setErr("");
-    try { await onCreate({ name: name.trim().slice(0, 200), client_id: c?.id, client_name: cn.slice(0, 200), ...(fix ? { start: { lat: fix.lat, lng: fix.lng } } : {}), track }); } finally { setBusy(false); }
+    setErr("");
+    if (zone === "pick") { setPick(true); return; }
+    setBusy(true);
+    try { await onCreate({ ...(zone ? { zone } : {}), name: name.trim().slice(0, 200), client_id: c?.id, client_name: cn.slice(0, 200), ...(fix ? { start: { lat: fix.lat, lng: fix.lng } } : {}), track }); } finally { setBusy(false); }
   }
+  if (pick) return <CampoAreaPicker t={t} fmt={fmt} sat={SAT} labels={LABELS} title={t("Area di intervento")} action={t("Crea il progetto e scarica la mappa")} start={fix ? { lat: fix.lat, lng: fix.lng } : undefined} onClose={() => setPick(false)} onPick={(r) => go(false, r)} />;
   return (
     <div data-new-sheet className="fixed inset-0 z-[1100] bg-nabu-green/50" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <SheetBox title={t("Nuovo progetto")} onClose={onClose}>
@@ -441,11 +459,16 @@ function NewProjectSheet({ t, fmt, lang, online, onClose, onCreate }: { t: (k: s
             <option value="new">＋ {t("Nuovo cliente")}</option>
           </select>)}
         {cid === "new" && <input data-new-client-name value={cname} maxLength={200} onChange={(e) => setCname(e.target.value)} placeholder={t("Nome del cliente")} className={`campo-in ${clients.length ? "mt-2" : ""}`} />}
+        {online && <>
+          <button type="button" data-new-area disabled={busy} className="btn-primary mt-4 w-full !py-3 text-[15px]" onClick={() => go(false, "pick")}>{t("Scegli l'area e scarica la mappa")}</button>
+          <p className="mt-1.5 text-justify text-[12px] text-sage-dark">{t("Poi in campo tracci confini, punti e campioni anche senza connessione.")}</p>
+          <div className="mt-4 border-t border-nabu-edge pt-3 text-[11px] font-bold uppercase tracking-[0.08em] text-sage-dark">{t("Sei già sul posto?")}</div>
+        </>}
         <div data-new-gps className={`mt-3 rounded-xl px-3 py-2 text-[12px] ${fix ? (fix.acc <= 25 ? "bg-[#dcfce7]" : "bg-amber/20") : gps ? "bg-rust/15" : "bg-panel"}`}>
           {fix ? t("Posizione trovata, precisione ±{a} m: il progetto parte da qui.", { a: fmt(Math.round(fix.acc)) }) : gps || t("Cerco la tua posizione…")}</div>
         {!online && <p className="mt-2 text-justify text-[12px] text-sage-dark">{t("Senza rete il progetto nasce sul telefono e arriva in Argus quando torna il segnale. La mappa satellitare qui può mancare, ma GPS, punti, foto e confini funzionano.")}</p>}
         {err && <div data-new-err className="mt-2 text-[13px] font-semibold text-rust">{err}</div>}
-        <button type="button" data-new-track disabled={busy} className="btn-primary mt-4 w-full !py-3 text-[15px]" onClick={() => go(true)}>{t("Crea e traccia il confine")}</button>
+        <button type="button" data-new-track disabled={busy} className={online ? "btn-ghost mt-2 w-full !py-2.5 text-[14px]" : "btn-primary mt-4 w-full !py-3 text-[15px]"} onClick={() => go(true)}>{t("Crea e traccia il confine")}</button>
         <button type="button" data-new-map disabled={busy} className="btn-ghost mt-2 w-full !py-3 text-[14px]" onClick={() => go(false)}>{t("Crea e apri la mappa")}</button>
       </SheetBox>
     </div>
@@ -486,6 +509,8 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
   const [tName, setTName] = useState("");
   const wakeRef = useRef<{ release: () => Promise<void> } | null>(null);
 
+  // aree che contengono altri campi, o scelte come area di intervento: solo il contorno
+  const zoneIds = useMemo(() => new Set<number>([...p.areas.map((a) => a.parent_area_id).filter((x): x is number => x != null), ...recs.filter((r) => r.kind === "zone").map((r) => Number(r.result?.area_id)).filter(Number.isFinite)]), [p.areas, recs]);
   const doneIds = useMemo(() => new Set([
     ...samples.filter((s) => s.field).map((s) => `${s.key}|${s.id}`),
     ...recs.filter((r) => r.kind === "sample").map((r) => `${r.data.key}|${r.data.sample_id}`)]), [samples, recs]);
@@ -507,7 +532,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
       map.attributionControl.setPrefix("");
       dataRef.current = L.layerGroup().addTo(map);
       const bb = projectBbox(p, 60);
-      const blank = !p.areas.length && !(p.settings.map_notes as unknown[] | undefined)?.length;
+      const blank = !p.areas.length && !p.zone && !(p.settings.map_notes as unknown[] | undefined)?.length;
       if (viewRef.current) map.setView(viewRef.current.c, viewRef.current.z);
       else if (blank && p.start) map.setView([p.start.lat, p.start.lng], 17);
       else if (bb) map.fitBounds([[bb[1], bb[0]], [bb[3], bb[2]]]); else map.setView([41.9, 12.5], 6);
@@ -529,7 +554,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
     if (!ready || !L || !g) return;
     g.clearLayers();
     for (const a of p.areas) {
-      const macro = a.kind === "macro";
+      const macro = a.kind === "macro" || zoneIds.has(a.id);
       const ll = (a.geojson?.coordinates ?? []).map((r) => r.map((c) => [c[1], c[0]] as [number, number]));
       if (!ll.length) continue;
       const pg = L.polygon(ll, macro ? { color: "#e8973d", weight: 2, fillOpacity: 0.05, dashArray: "6,5" } : { color: "#46d98a", weight: 2.5, fillColor: "#038037", fillOpacity: 0.12 }).addTo(g);
@@ -566,13 +591,16 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
         L.circleMarker([lat, lng], { radius: 8, color: pend ? "#f0b429" : "#fff", weight: 3, dashArray: pend ? "3,3" : undefined, fillColor: r.kind === "note" ? String(r.data.color || "#2563eb") : "#bbf7d0", fillOpacity: 1 })
           .bindPopup(`<b>${esc(String(r.data.title || (r.kind === "sample" ? `${t("Campione")} ${r.data.sample_id ?? ""}` : t("Punto"))))}</b><div style="font-size:11px;color:#5b6b60">${esc(pend ? t("Sul telefono, da inviare") : t("Inviato"))}</div>`).addTo(g);
+      } else if (r.kind === "zone") {
+        const ring = (r.data.ring as number[][] | undefined) ?? [];
+        if (pend && ring.length >= 3) L.polygon(ring.map((c) => [c[1], c[0]] as [number, number]), { color: "#e8973d", weight: 2, fillOpacity: 0.05, dashArray: "6,5" }).addTo(g);
       } else if (r.kind === "boundary") {
         const ring = (r.data.ring as number[][] | undefined) ?? [];
         if (ring.length >= 3) L.polygon(ring.map((c) => [c[1], c[0]] as [number, number]), { color: pend ? "#f0b429" : "#46d98a", weight: 2.5, dashArray: pend ? "6,4" : undefined, fillOpacity: 0.1 })
           .bindTooltip(String(r.data.name || t("Confine")), { direction: "center", className: "campo-lbl" }).addTo(g);
       }
     }
-  }, [ready, p, recs, samples, doneIds, fmt, t]);
+  }, [ready, p, recs, samples, doneIds, zoneIds, fmt, t]);
 
   // ---- GPS
   useEffect(() => {
@@ -815,7 +843,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
           <div className="max-h-[48vh] space-y-1.5 overflow-y-auto">
             {[...recs].sort((a, b) => b.created.localeCompare(a.created)).map((r) => (
               <div key={r.uid} data-rec={r.state} className="flex items-center gap-3 rounded-xl border border-panel bg-white px-3 py-2">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-panel text-[15px]">{r.kind === "note" ? "📍" : r.kind === "sample" ? "🧪" : "🗺️"}</span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-panel text-[15px]">{r.kind === "note" ? "📍" : r.kind === "sample" ? "🧪" : r.kind === "zone" ? "🔶" : "🗺️"}</span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[13px] font-semibold">{String(r.data.title || r.data.name || (r.kind === "boundary" ? t("Confine") : t("Punto")))}</div>
                   <div className="truncate text-[11px] text-sage-dark">{fmtTime(r.created, lang)}{r.photos.length ? ` · ${t("{n} foto", { n: fmt(r.photos.length) })}` : ""}{r.kind === "boundary" && r.data.area_ha ? ` · ${fmt(Number(r.data.area_ha))} ha` : ""}</div>

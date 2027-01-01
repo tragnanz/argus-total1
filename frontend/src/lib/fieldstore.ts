@@ -6,12 +6,13 @@ export type FieldProject = {
   id: number; name: string; crop?: string | null; client?: string;
   settings: Record<string, unknown>; areas: Area[]; layers: ProjectLayer[];
   savedAt: string;
-  tiles?: { n: number; bytes: number; zmin: number; zmax: number; native: number; bbox: number[]; at: string; labels: boolean };
+  tiles?: { n: number; bytes: number; zmin: number; zmax: number; native: number; bbox: number[]; at: string; labels: boolean; want?: number };
+  zone?: number[][];   // area di intervento scelta per scaricare la mappa (anello lon/lat)
   // progetto nato sul telefono: finché non è in Argus ha un id negativo e «draft»; poi «was» ricorda il vecchio id
   draft?: { uid: string; client_id?: number; client_name: string; err?: string }; was?: number;
   start?: { lat: number; lng: number };
 };
-export type RecKind = "note" | "sample" | "boundary";
+export type RecKind = "note" | "sample" | "boundary" | "zone";
 export type FieldRec = {
   uid: string; pid: number; kind: RecKind; data: Record<string, unknown>; photos: string[];
   created: string; state: "pending" | "sent" | "error"; sentAt?: string; err?: string | null; result?: Record<string, unknown>;
@@ -71,7 +72,7 @@ export function newUid(): string {
 }
 
 export function projectFrom(p: Project, client: string | undefined, areas: Area[], layers: ProjectLayer[], old?: FieldProject): FieldProject {
-  return { id: p.id, name: p.name, crop: p.crop, client, settings: (p.settings ?? {}) as Record<string, unknown>, areas, layers, savedAt: new Date().toISOString(), tiles: old?.tiles, was: old?.was, start: old?.start };
+  return { id: p.id, name: p.name, crop: p.crop, client, settings: (p.settings ?? {}) as Record<string, unknown>, areas, layers, savedAt: new Date().toISOString(), tiles: old?.tiles, was: old?.was, start: old?.start, zone: old?.zone };
 }
 
 // Foto ridotta a max 1920 px (JPEG 0,82): ~300–600 kB invece dei 3–5 MB dell'originale.
@@ -104,16 +105,31 @@ export function tilesFor(bbox: number[], zmin: number, zmax: number): { z: numbe
   return out;
 }
 // riquadro dei campi del progetto con un margine (m)
-export function projectBbox(p: FieldProject, marginM = 300): number[] | null {
+export type Boxed = Pick<FieldProject, "areas" | "settings" | "start" | "zone">;
+export function projectBbox(p: Boxed, marginM = 300): number[] | null {
   let w = 180, s = 90, e = -180, n = -90;
   const add = (lng: number, lat: number) => { if (!Number.isFinite(lng) || !Number.isFinite(lat)) return; w = Math.min(w, lng); e = Math.max(e, lng); s = Math.min(s, lat); n = Math.max(n, lat); };
   for (const a of p.areas) for (const ring of a.geojson?.coordinates ?? []) for (const c of ring) add(c[0], c[1]);
   for (const nt of (p.settings.map_notes as { lat: number; lng: number }[] | undefined) ?? []) add(nt.lng, nt.lat);
+  for (const c of p.zone ?? []) add(c[0], c[1]);
   // progetto appena creato, ancora vuoto: 700 m attorno al punto di partenza
   if (w > e && p.start) { const k = 700 / 111_320; add(p.start.lng - k / Math.cos((p.start.lat * Math.PI) / 180), p.start.lat - k); add(p.start.lng + k / Math.cos((p.start.lat * Math.PI) / 180), p.start.lat + k); }
   if (w > e) return null;
   const dLat = marginM / 111_320, dLng = marginM / (111_320 * Math.cos((((s + n) / 2) * Math.PI) / 180));
   return [w - dLng, s - dLat, e + dLng, n + dLat];
+}
+
+// Piastrelle da scaricare: più si allarga la vista, più ampio il contorno (3 km ai livelli bassi, 800 m ai medi, 300 m al
+// dettaglio). Se sono troppe si rinuncia ai livelli più fitti. onlyCount: solo il numero, per la stima.
+export const MAX_TILES = 6000;
+export function planTiles(p: Boxed, native: number, onlyCount = false): { zmin: number; zmax: number; count: number; list: { z: number; x: number; y: number }[] } | null {
+  const bb = projectBbox(p); if (!bb) return null;
+  const zmin = 12, wide = projectBbox(p, 3000) ?? bb, mid = projectBbox(p, 800) ?? bb;
+  const parts = (zx: number): [number[], number, number][] => [[wide, zmin, 14], [mid, 15, Math.min(16, zx)], ...(zx >= 17 ? [[bb, 17, zx] as [number[], number, number]] : [])];
+  const num = (zx: number) => parts(zx).reduce((a, [b, z0, z1]) => { for (let z = z0; z <= z1; z++) { const [x0, y0] = tileXY(b[3], b[0], z), [x1, y1] = tileXY(b[1], b[2], z); a += (x1 - x0 + 1) * (y1 - y0 + 1); } return a; }, 0);
+  let zmax = Math.max(15, Math.min(18, native));
+  while (zmax > 15 && num(zmax) > MAX_TILES) zmax--;
+  return { zmin, zmax, count: num(zmax), list: onlyCount ? [] : parts(zmax).flatMap(([b, z0, z1]) => tilesFor(b, z0, z1)) };
 }
 
 // ---------------------------------------------------------------- geometria

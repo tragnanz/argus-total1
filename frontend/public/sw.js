@@ -154,7 +154,7 @@ async function doSync() {
     if (cur && cur.pid < 0) await put(d, "outbox", { ...cur, pid: m.to });
   }
   if (error === "auth") { await notify({ type: "synced", sent, created, pending: pend.length, error }); return; }
-  pend = (await all(d, "outbox")).filter((r) => r.state !== "sent" && r.pid > 0);
+  pend = (await all(d, "outbox")).filter((r) => r.state !== "sent" && r.pid > 0).sort((a, b) => (b.kind === "zone") - (a.kind === "zone") || String(a.created).localeCompare(String(b.created)));
   const byP = new Map();
   for (const r of pend) { if (!byP.has(r.pid)) byP.set(r.pid, []); byP.get(r.pid).push(r); }
   for (const [pid, recs] of byP) {
