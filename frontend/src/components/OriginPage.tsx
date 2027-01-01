@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Polygon } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
+import { LANGS, useI18n } from "@/lib/i18n";
 import { readExchange, toEvaluate, type Exchange, type Spot } from "@/lib/fieldExchange";
 
 export type OriginLot = { nome: string; ha: number; geo: Polygon; nota: string; punti?: Spot[]; diga?: OriginDam };
@@ -25,7 +25,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
   /** terreni da valutare all'apertura (un oggetto nuovo = un invio) */
   evaluate?: Exchange | null;
 }) {
-  const { t, lang, fmt } = useI18n();
+  const { t, lang, setLang, fmt } = useI18n();
   const fr = useRef<HTMLIFrameElement>(null), file = useRef<HTMLInputElement>(null), loaded = useRef(false), sent = useRef<Exchange | null>(null);
   const [seen, setSeen] = useState(false);
   const [lot, setLot] = useState<OriginLot | null>(null);
@@ -49,11 +49,12 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
       if (e.origin !== window.location.origin || e.source !== fr.current?.contentWindow || e.data?.app !== "argus-origin") return;
       if (e.data.t === "chiudi") onClose();
       if (e.data.t === "importa") openImport();
+      if (e.data.t === "lingua" && LANGS.some((l) => l.code === e.data.lang)) setLang(e.data.lang);   // scelta in Origin: vale per tutto Argus
       if (e.data.t === "lotto" && e.data.geo?.type === "Polygon") { if (onLot) onLot(e.data as OriginLot); else { setLot(e.data as OriginLot); setName(`Origin · ${e.data.nome}`); } }
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
-  }, [onClose, onLot, openImport]);
+  }, [onClose, onLot, openImport, setLang]);
   // la tastiera passa dalla mappa (iframe) alla finestra: così Esc la chiude subito
   const grab = useCallback((e: HTMLDivElement | null) => { if (e && !e.contains(document.activeElement)) e.focus(); }, []);
   const dialog = !!lot || imp !== false;

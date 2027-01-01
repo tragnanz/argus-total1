@@ -84,6 +84,11 @@ function metti(b: L.LatLngBounds) {
 function disegnaZona() { gZona.clearLayers(); if (zona) L.rectangle([[zona.south, zona.west], [zona.north, zona.east]], { color: '#fff', weight: 2, dashArray: '7 6', fill: false, interactive: false }).addTo(gZona) }
 function testoZona() { const e = $('#zonatxt'); if (!e) return; if (!zona) { e.textContent = t('Nessuna zona scelta'); return } const [w, h] = lati(zona); e.innerHTML = `<b>${nf(w)} × ${nf(h)} km</b> · ${nf(w * h * 100)} ha` }
 
+$('#fcerca').onsubmit = (e: Event) => { e.preventDefault(); const q = $('#q').value; if (q.trim()) { if (innerWidth < 860) $('#q').blur(); vaiA(q) } }
+function dove() {
+  if (!navigator.geolocation) return avviso(t('Luogo non trovato'))
+  navigator.geolocation.getCurrentPosition((p) => map.setView([p.coords.latitude, p.coords.longitude], 12), () => avviso(t('Luogo non trovato')), { enableHighAccuracy: true, timeout: 15000 })
+}
 async function vaiA(q: string) {
   const m = q.trim().match(/^(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)$/)
   if (m) { const a = +m[1].replace(',', '.'), b = +m[2].replace(',', '.'); if (Math.abs(a) <= 85 && Math.abs(b) <= 180) { map.setView([a, b], 10); return } }
@@ -141,7 +146,6 @@ const frec = '<svg viewBox="0 0 24 24" class="fr"><path d="m6 9 6 6 6-6"/></svg>
 function criteri() {
   $('#criteri').innerHTML = `<div class="corpo">
   <section class="zona"><h2>${t('Zona di ricerca')}</h2>
-    <form id="fcerca"><input id="q" autocomplete="off" placeholder="${t('Cerca un luogo o scrivi lat, lon')}" aria-label="${t('Cerca un luogo o scrivi lat, lon')}"><button class="b2">${t('Vai')}</button></form><div id="luoghi"></div>
     <div class="due"><button class="b2" data-a="disegna">${t('Disegna riquadro')}</button><button class="b2" data-a="vista">${t('Usa la vista')}</button></div><p id="zonatxt" class="nota"></p>${INTERNA ? `<button class="b2 lar imp" data-a="importa">${t('Importa terreni')}</button>` : ''}</section>
   <details class="imp-ord" ${aperti.has(-1) ? 'open' : ''} data-i="-1"><summary>${t('Ordine di importanza')}${frec}</summary><div><p class="nota">${t('Trascina o usa le frecce: il primo criterio pesa di più.')}</p><div id="ordine"></div></div></details>
   <h2 class="lim">${t('Limiti e dettagli')}</h2>
@@ -155,7 +159,6 @@ function criteri() {
   }).join('')}</div></details>`).join('')}
   <button class="testo" data-a="reset">${t('Ripristina')}</button></div>
   <div class="piede"><button class="b1" data-a="${occupato ? 'stop' : 'trova'}">${t(occupato ? 'Interrompi' : 'Trova terreni')}</button></div>`
-  $('#fcerca').onsubmit = (e: Event) => { e.preventDefault(); const q = $('#q').value; if (q.trim()) vaiA(q) }
   document.querySelectorAll('#criteri details').forEach((d: any) => (d.ontoggle = () => { d.open ? aperti.add(+d.dataset.i) : aperti.delete(+d.dataset.i); if (d.dataset.i === '-1') store.set('argus-origin-ordine-chiuso', !d.open) }))
   testoZona(); ordine()
 }
@@ -418,7 +421,7 @@ function disegnaSel() {
     L.marker([d.lat, d.lon], { icon: L.divIcon({ className: 'dl', html: String.fromCharCode(65 + i), iconSize: [22, 22] }), interactive: false }).addTo(gDighe)
   })
 }
-const pad = () => (innerWidth < 860 ? { paddingTopLeft: [20, 70] as any, paddingBottomRight: [20, innerHeight * 0.55] as any } : { paddingTopLeft: [360, 70] as any, paddingBottomRight: [pag ? 430 : 100, 40] as any })
+const pad = () => (innerWidth < 860 ? { paddingTopLeft: [20, 120] as any, paddingBottomRight: [20, innerHeight * 0.55] as any } : { paddingTopLeft: [360, 70] as any, paddingBottomRight: [pag ? 430 : 100, 40] as any })
 function scegli(i: number, volo = true) {
   sel = i; ambito = i >= 0 ? 'lotto' : 'zona'; polLotti.forEach((p, j) => p.setStyle(stile(j))); disegnaSel(); risultati(); $('#risultati .corpo')?.scrollTo(0, 0)
   if (i >= 0) { if (volo) map.fitBounds(polLotti[i].getBounds().pad(0.35), { ...pad(), maxZoom: 14 }); pannello(pag === 'clima' && (innerWidth >= 860 || vista === 'clima') ? 'clima' : 'risultati'); arricchisci(ris.lotti[i]) } else if (pag === 'clima') paginaClima()
@@ -559,9 +562,10 @@ function pannello(v: string) {
   document.querySelectorAll('[data-tab]').forEach((b: any) => b.setAttribute('aria-pressed', String(b.dataset.tab === (innerWidth < 860 ? vista : pag)))); if (pag === 'clima') paginaClima()
 }
 function premiMenu(v: string) { if (innerWidth < 860) return pannello(vista === v ? '' : v); pannello(pag === v ? '' : v) }
-function esci() { if (disegno) fineDisegno(); $('#livelli').hidden = true; legenda(); if ($('#luoghi')) $('#luoghi').innerHTML = '' }
-document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const c = disegno || !$('#livelli').hidden; esci(); (document.activeElement as any)?.blur?.(); if (!c) { if (sel >= 0) scegli(-1); else if (pag && innerWidth >= 860) pannello('') } })
+function esci() { if (disegno) fineDisegno(); $('#livelli').hidden = true; legenda(); $('#luoghi').innerHTML = '' }
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const c = disegno || !$('#livelli').hidden || $('#luoghi').innerHTML; esci(); (document.activeElement as any)?.blur?.(); if (!c) { if (sel >= 0) scegli(-1); else if (pag && innerWidth >= 860) pannello('') } })
 document.addEventListener('click', (e: any) => {
+  if (!e.target.closest('#fcerca')) $('#luoghi').innerHTML = ''
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset
   if (d.seg) { cambia(d.seg, d.seg === 'dettaglio' ? +d.v : d.v); b.parentNode.querySelectorAll('button').forEach((q: any) => q.setAttribute('aria-pressed', String(q === b))) }
   if (d.l) scegli(+d.l)
@@ -577,6 +581,7 @@ document.addEventListener('click', (e: any) => {
   if (d.tab) premiMenu(d.tab)
   switch (d.a) {
     case 'disegna': avviaDisegno(); break
+    case 'gps': dove(); break
     case 'vista': metti(map.getBounds()); break
     case 'trova': trova(); break
     case 'stop': w.terminate(); motore(); if (lottoDg) { lottoDg.dg = undefined; lottoDg = null } libera(); break
@@ -597,13 +602,15 @@ document.addEventListener('click', (e: any) => {
 document.addEventListener('change', (e: any) => { if (e.target.dataset?.s) { cambia(e.target.dataset.s, e.target.value); if (e.target.dataset.s === 'coltura') { cambia('kc', COLT[P.coltura].kc); const k = $('[data-n=kc]'); if (k) k.value = scrivi(String(P.kc)) } } if (e.target.name === 'str') { strato = e.target.value; metteStrato() } const m = e.target.dataset?.m; if (m) { mostra[m] = e.target.checked; if (m === 'catasto') e.target.checked ? catasto.addTo(map) : catasto.remove(); else disegnaRisultati() } })
 function tutto() {
   document.documentElement.lang = lang; criteri(); risultati(); livelli(); legenda(); if (pag === 'clima') paginaClima()
-  for (const [k, n] of [['criteri', 'Criteri'], ['risultati', 'Info campi'], ['clima', 'Clima e colture']]) $(`[data-tab=${k}] span`).textContent = t(n); for (const e of ['#criteri', '#risultati', '#climap', '#menu', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; const bl = $('#lingua'); if (bl) { bl.innerHTML = LINGUE.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${n}</option>`).join(''); bl.onchange = () => { setLang(bl.value); store.set('argus-origin-lingua', bl.value); tutto() } } const bt = $('.tot'); if (bt) bt.textContent = t(CAMPO ? 'Torna a Campo' : 'Torna a Total'); $('[data-a=livelli]').setAttribute('aria-label', t('Strato'))
+  for (const [k, n] of [['criteri', 'Criteri'], ['risultati', 'Info campi'], ['clima', 'Clima e colture']]) $(`[data-tab=${k}] span`).textContent = t(n); for (const e of ['#fcerca', '#criteri', '#risultati', '#climap', '#menu', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; const q = $('#q'); q.placeholder = t('Cerca un luogo o scrivi lat, lon'); q.setAttribute('aria-label', q.placeholder); $('#vai').textContent = t('Cerca'); const g = $('[data-a=gps]'); g.title = t('Usa la mia posizione (GPS)'); g.setAttribute('aria-label', g.title)
+  const bl = $('#lingua'); bl.setAttribute('aria-label', t('Lingua')); bl.innerHTML = LINGUE.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${n}</option>`).join(''); bl.onchange = () => { setLang(bl.value); tutto(); if (INTERNA) aTotal({ t: 'lingua', lang: bl.value }); else store.set('argus-origin-lingua', bl.value) }
+  const bt = $('.tot'); if (bt) bt.textContent = t(CAMPO ? 'Torna a Campo' : 'Torna a Total'); $('[data-a=livelli]').setAttribute('aria-label', t('Strato'))
 }
 // Arabo: numero e unita' restano uniti e da sinistra a destra dentro il testo da destra a sinistra
 const N1 = '-?\\d+(?:[.,\\u00a0\\u202f]\\d+)*', MIS = new RegExp(`\\u2066?(${N1}(?:,? ?[–×]? ?${N1})*(?:\\s?(?:m³\\/s|m³\\/ha|€\\/ha|dS\\/m|MJ\\/m²|m\\/s|°C|Mm³|km²|m³|mm|km|ha|m(?!\\p{L})|%))?)\\u2069?`, 'gu')
 const isola = (n: Node) => { if (n.nodeType === 3) { const v = n.nodeValue!, w = v.replace(MIS, (_, q) => `\u2066${q.replace(/\s(?=\D+$)/, '\u00a0')}\u2069`); if (w !== v) n.nodeValue = w } else if (!/^(SELECT|INPUT|SCRIPT)$/.test(n.nodeName)) n.childNodes.forEach(isola) }
 new MutationObserver((l) => { if (rtl) l.forEach((m) => m.addedNodes.forEach(isola)) }).observe(document.body, { childList: true, subtree: true })
 setLang(INTERNA ? (new URLSearchParams(location.search).get('lang') || 'it') : store.get('argus-origin-lingua') || 'it'); motore(); tutto()
-if (INTERNA) addEventListener('message', (e) => { if (e.origin !== location.origin || e.source !== window.parent || e.data?.app !== 'argus-total') return; if (e.data.t === 'lingua') { setLang(e.data.lang); tutto() } if (e.data.t === 'campi') importa(e.data) })
+if (INTERNA) addEventListener('message', (e) => { if (e.origin !== location.origin || e.source !== window.parent || e.data?.app !== 'argus-total') return; if (e.data.t === 'lingua' && e.data.lang !== lang) { setLang(e.data.lang); tutto() } if (e.data.t === 'campi') importa(e.data) })
 ; pannello('criteri')
 const z0 = store.get('argus-origin-zona'); if (z0 && Number.isFinite(z0.west)) { zona = z0; disegnaZona(); testoZona(); map.fitBounds([[z0.south, z0.west], [z0.north, z0.east]], pad()) }
