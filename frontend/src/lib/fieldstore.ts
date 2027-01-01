@@ -7,6 +7,9 @@ export type FieldProject = {
   settings: Record<string, unknown>; areas: Area[]; layers: ProjectLayer[];
   savedAt: string;
   tiles?: { n: number; bytes: number; zmin: number; zmax: number; native: number; bbox: number[]; at: string; labels: boolean };
+  // progetto nato sul telefono: finché non è in Argus ha un id negativo e «draft»; poi «was» ricorda il vecchio id
+  draft?: { uid: string; client_id?: number; client_name: string; err?: string }; was?: number;
+  start?: { lat: number; lng: number };
 };
 export type RecKind = "note" | "sample" | "boundary";
 export type FieldRec = {
@@ -68,7 +71,7 @@ export function newUid(): string {
 }
 
 export function projectFrom(p: Project, client: string | undefined, areas: Area[], layers: ProjectLayer[], old?: FieldProject): FieldProject {
-  return { id: p.id, name: p.name, crop: p.crop, client, settings: (p.settings ?? {}) as Record<string, unknown>, areas, layers, savedAt: new Date().toISOString(), tiles: old?.tiles };
+  return { id: p.id, name: p.name, crop: p.crop, client, settings: (p.settings ?? {}) as Record<string, unknown>, areas, layers, savedAt: new Date().toISOString(), tiles: old?.tiles, was: old?.was, start: old?.start };
 }
 
 // Foto ridotta a max 1920 px (JPEG 0,82): ~300–600 kB invece dei 3–5 MB dell'originale.
@@ -106,6 +109,8 @@ export function projectBbox(p: FieldProject, marginM = 300): number[] | null {
   const add = (lng: number, lat: number) => { if (!Number.isFinite(lng) || !Number.isFinite(lat)) return; w = Math.min(w, lng); e = Math.max(e, lng); s = Math.min(s, lat); n = Math.max(n, lat); };
   for (const a of p.areas) for (const ring of a.geojson?.coordinates ?? []) for (const c of ring) add(c[0], c[1]);
   for (const nt of (p.settings.map_notes as { lat: number; lng: number }[] | undefined) ?? []) add(nt.lng, nt.lat);
+  // progetto appena creato, ancora vuoto: 700 m attorno al punto di partenza
+  if (w > e && p.start) { const k = 700 / 111_320; add(p.start.lng - k / Math.cos((p.start.lat * Math.PI) / 180), p.start.lat - k); add(p.start.lng + k / Math.cos((p.start.lat * Math.PI) / 180), p.start.lat + k); }
   if (w > e) return null;
   const dLat = marginM / 111_320, dLng = marginM / (111_320 * Math.cos((((s + n) / 2) * Math.PI) / 180));
   return [w - dLng, s - dLat, e + dLng, n + dLat];

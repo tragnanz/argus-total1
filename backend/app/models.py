@@ -297,6 +297,18 @@ class FieldRecord(Base):
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
 
 
+class FieldProject(Base):
+    """Progetto nato sul telefono in campo: uid → progetto creato, così un invio ripetuto non lo duplica.
+    Tabella nuova → create_all la crea senza migrazioni."""
+    __tablename__ = "field_projects"
+
+    uid: Mapped[str] = mapped_column(String(64), primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class AppKey(Base):
     """Chiavi generate dal server una volta sola (es. la coppia che firma le notifiche push).
     Tabella nuova → create_all la crea senza migrazioni."""

@@ -15,13 +15,14 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..access import own_project
+from ..access import own_client, own_project
 from .. import push
 from ..db import get_db
-from ..models import Area, FieldPhoto, FieldRecord, User
+from ..models import Area, Client, FieldPhoto, FieldProject, FieldRecord, Project, User
 from ..security import get_current_user
 
 router = APIRouter(prefix="/api", tags=["field"])
@@ -79,6 +80,60 @@ def ring_area_ha(ring: list[list[float]]) -> float:
         lon2, lat2 = ring[(i + 1) % n]
         tot += math.radians(lon2 - lon1) * (2 + math.sin(math.radians(lat1)) + math.sin(math.radians(lat2)))
     return abs(tot * R * R / 2) / 10_000
+
+
+# ---------------------------------------------------------------- progetto creato in campo
+
+class NewProjectIn(BaseModel):
+    uid: str
+    name: str = Field(min_length=1, max_length=200)
+    client_id: int | None = None
+    client_name: str | None = Field(default=None, max_length=200)
+
+
+def _project_out(db: Session, p: Project, dup: bool) -> dict:
+    cl = db.get(Client, p.client_id) if p.client_id else None
+    return {"id": p.id, "name": p.name, "client_id": p.client_id, "client": cl.name if cl else None, "dup": dup}
+
+
+@router.post("/field/projects")
+def create_field_project(body: NewProjectIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Progetto creato sul telefono, anche senza rete: stesso uid = stesso progetto. Se il cliente scelto non
+    c'è più si usa (o si crea) quello con lo stesso nome: il lavoro fatto in campo non resta mai bloccato."""
+    _uid(body.uid)
+
+    def known():
+        x = db.get(FieldProject, body.uid)
+        return _project_out(db, own_project(db, user, x.project_id), True) if x else None
+    if (old := known()):
+        return old
+    cl = None
+    if body.client_id is not None:
+        try:
+            cl = own_client(db, user, body.client_id)
+        except HTTPException:
+            cl = None
+    name = _txt(body.client_name, 200)
+    if not cl and name:
+        cl = db.scalar(select(Client).where(Client.organization_id == user.organization_id, func.lower(Client.name) == name.lower()).order_by(Client.id))
+        if not cl:
+            cl = Client(name=name, organization_id=user.organization_id)
+            db.add(cl); db.flush()
+    if not cl:
+        raise HTTPException(400, "Serve il cliente del progetto")
+    p = Project(name=_txt(body.name, 200) or "Campo", client_id=cl.id, organization_id=user.organization_id)
+    db.add(p); db.flush()
+    db.add(FieldProject(uid=body.uid, project_id=p.id, user_id=user.id))
+    try:
+        db.flush()
+    except IntegrityError:                     # stesso invio arrivato due volte insieme
+        db.rollback()
+        if (old := known()):
+            return old
+        raise HTTPException(409, "Progetto già in creazione") from None
+    push.queue(db, p.id, user.id, "field", {"newproject": 1})
+    db.commit()
+    return _project_out(db, p, False)
 
 
 # ---------------------------------------------------------------- foto

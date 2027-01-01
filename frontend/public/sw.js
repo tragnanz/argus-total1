@@ -104,10 +104,32 @@ const all = (d, store) => tx(d, store, "readonly", (s) => s.getAll());
 const get = (d, store, k) => tx(d, store, "readonly", (s) => s.get(k));
 const put = (d, store, v) => tx(d, store, "readwrite", (s) => s.put(v));
 
-let running = null;
+let running = null, again = false;
 function syncAll() {
-  if (!running) running = doSync().finally(() => { running = null; });
+  if (running) { again = true; return running; }              // chiesto durante un invio: si ripassa alla fine
+  running = (async () => { do { again = false; await doSync(); } while (again); })().finally(() => { running = null; });
   return running;
+}
+
+// Progetti creati in campo (id negativo): prima si creano in Argus, poi i loro rilievi prendono l'id vero.
+// Il codice uid fa sì che un invio ripetuto restituisca lo stesso progetto.
+async function promote(d, p, auth, H) {
+  const r = await fetch(`${auth.api}/api/field/projects`, { method: "POST", headers: { ...H, "Content-Type": "application/json" },
+    body: JSON.stringify({ uid: p.draft.uid, name: p.name, client_id: p.draft.client_id ?? null, client_name: p.draft.client_name || null }) });
+  if (r.status === 401) throw new Error("auth");
+  if (!r.ok) throw new Error(`progetto ${r.status}`);
+  const js = await r.json();
+  await new Promise((res, rej) => {
+    const t = d.transaction(["projects", "outbox", "photos", "meta"], "readwrite"), ps = t.objectStore("projects");
+    const q = ps.get(p.id);
+    q.onsuccess = () => {
+      const cur = { ...(q.result || p) }; delete cur.draft;
+      ps.delete(p.id); ps.put({ ...cur, id: js.id, name: js.name, client: js.client || cur.client, was: p.id });
+      t.objectStore("meta").put({ k: `moved:${p.id}`, to: js.id });
+      for (const s of ["outbox", "photos"]) t.objectStore(s).index("pid").openCursor(IDBKeyRange.only(p.id)).onsuccess = (e) => { const c = e.target.result; if (c) { c.update({ ...c.value, pid: js.id }); c.continue(); } };
+    };
+    t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  });
 }
 
 async function notify(msg) {
@@ -117,11 +139,22 @@ async function notify(msg) {
 async function doSync() {
   const d = await db();
   const auth = await get(d, "meta", "auth");
-  const pend = (await all(d, "outbox")).filter((r) => r.state !== "sent");
-  if (!pend.length) { await notify({ type: "synced", sent: 0, pending: 0 }); return; }
+  const drafts = (await all(d, "projects")).filter((p) => p.id < 0 && p.draft);
+  let pend = (await all(d, "outbox")).filter((r) => r.state !== "sent");
+  if (!pend.length && !drafts.length) { await notify({ type: "synced", sent: 0, pending: 0 }); return; }
   if (!auth || !auth.token || !auth.api) { await notify({ type: "synced", sent: 0, pending: pend.length, error: "auth" }); return; }
   const H = { Authorization: `Bearer ${auth.token}` };
-  let sent = 0, error = null;
+  let sent = 0, error = null, created = 0;
+  for (const p of drafts) {
+    try { await promote(d, p, auth, H); created++; } catch (err) { error = String(err && err.message || err); if (error === "auth") break; }
+  }
+  // rilievi salvati con il vecchio id mentre il progetto veniva creato
+  for (const r of pend.filter((x) => x.pid < 0)) {
+    const m = await get(d, "meta", `moved:${r.pid}`), cur = m && await get(d, "outbox", r.uid);
+    if (cur && cur.pid < 0) await put(d, "outbox", { ...cur, pid: m.to });
+  }
+  if (error === "auth") { await notify({ type: "synced", sent, created, pending: pend.length, error }); return; }
+  pend = (await all(d, "outbox")).filter((r) => r.state !== "sent" && r.pid > 0);
   const byP = new Map();
   for (const r of pend) { if (!byP.has(r.pid)) byP.set(r.pid, []); byP.get(r.pid).push(r); }
   for (const [pid, recs] of byP) {
@@ -159,5 +192,5 @@ async function doSync() {
     }
   }
   const left = (await all(d, "outbox")).filter((r) => r.state === "pending").length;
-  await notify({ type: "synced", sent, pending: left, error });
+  await notify({ type: "synced", sent, created, pending: left, error });
 }

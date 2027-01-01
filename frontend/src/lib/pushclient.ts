@@ -30,7 +30,7 @@ export async function pushState(scope: PushScope): Promise<PushState> {
 const texts = (t: T): Record<string, string> => ({
   changed: t("Progetto aggiornato da {by}: {what}"), field: t("Nuovi rilievi da {by}: {what}"), test: t("Le notifiche funzionano su questo dispositivo."),
   fields: t("campi"), pivots: t("pivot"), water: t("acqua e invasi"), roads: t("strade"), canals: t("canali"), points: t("punti sulla mappa"), samples: t("campioni di suolo"),
-  rows: t("filari"), crops: t("colture"), irrigation: t("impianti"), buildings: t("edifici"), bounds: t("confini"),
+  rows: t("filari"), crops: t("colture"), irrigation: t("impianti"), buildings: t("edifici"), bounds: t("confini"), newproject: t("nuovo progetto"),
 });
 
 function b64(s: string): BufferSource {

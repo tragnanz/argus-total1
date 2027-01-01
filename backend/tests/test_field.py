@@ -68,3 +68,27 @@ def test_field_sync_idempotent_and_merge():
     # altro utente: niente accesso
     h2 = _login()
     assert c.get(f"/api/projects/{pid}/field/photos/{ph}", headers=h2).status_code == 404
+
+
+def test_project_created_in_the_field():
+    h = _login(); other = _login()
+    uid = uuid.uuid4().hex
+    b = {"uid": uid, "name": "Rilievo Parakou", "client_name": "Coop Nord"}
+    a = c.post("/api/field/projects", json=b, headers=h).json()
+    assert a["client"] == "Coop Nord" and not a["dup"]
+    r = c.post("/api/field/projects", json=b, headers=h).json()                 # invio ripetuto
+    assert r["id"] == a["id"] and r["dup"]
+    assert len(c.get("/api/projects", headers=h).json()) == 1 and len(c.get("/api/clients", headers=h).json()) == 1
+    assert c.post("/api/field/projects", json=b, headers=other).status_code in (403, 404)
+    # cliente per nome senza doppioni; cliente eliminato o di altri → vale il nome
+    d = c.post("/api/field/projects", json={"uid": uuid.uuid4().hex, "name": "B", "client_id": 999999, "client_name": "coop nord"}, headers=h).json()
+    assert d["client_id"] == a["client_id"]
+    e = c.post("/api/field/projects", json={"uid": uuid.uuid4().hex, "name": "C", "client_id": a["client_id"], "client_name": "Altro"}, headers=other).json()
+    assert e["client"] == "Altro" and e["client_id"] != a["client_id"]
+    assert c.post("/api/field/projects", json={"uid": uuid.uuid4().hex, "name": "D"}, headers=h).status_code == 400
+    assert c.post("/api/field/projects", json=b).status_code == 401
+    # i rilievi entrano nel progetto appena nato
+    d2 = 0.004
+    rec = {"uid": uuid.uuid4().hex, "kind": "boundary", "data": {"name": "N", "ring": [[2.6, 9.3], [2.6 + d2, 9.3], [2.6 + d2, 9.3 + d2]]}}
+    assert c.post(f"/api/projects/{a['id']}/field/records", json={"records": [rec]}, headers=h).json()["results"][0]["ok"]
+    assert len(c.get(f"/api/projects/{a['id']}/areas", headers=h).json()) == 1

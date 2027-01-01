@@ -57,6 +57,8 @@ export default function CampoPage() {
   const [install, setInstall] = useState<{ prompt: () => Promise<void> } | null>(null);
   const [standalone, setStandalone] = useState(true);
   const [ios, setIos] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
+  const [autoTrack, setAutoTrack] = useState<number | null>(null);
   const regRef = useRef<ServiceWorkerRegistration | null>(null);
 
   const flash = useCallback((m: string) => { setMsg(m); window.setTimeout(() => setMsg((x) => (x === m ? "" : x)), 3500); }, []);
@@ -75,6 +77,7 @@ export default function CampoPage() {
   }, []);
 
   const refreshProject = useCallback(async (id: number, quiet = true) => {
+    if (id < 0) return;   // non ancora in Argus
     try {
       const [p, areas, layers] = await Promise.all([
         api.listProjects().then((ps) => ps.find((x) => x.id === id)), api.listAreas(id), api.listLayers(id)]);
@@ -117,18 +120,18 @@ export default function CampoPage() {
         setSyncing(false);
         if (d.error === "auth") setAuthErr(true);
         reloadLocal().then(async () => {
-          if (d.sent > 0 && navigator.onLine) {
+          if ((d.sent > 0 || d.created > 0) && navigator.onLine) {
             for (const p of await fs.projects()) await refreshProject(p.id);
           }
         });
       });
-      iv = window.setInterval(() => { if (navigator.onLine) fs.recs().then((r) => { if (r.some((x) => x.state === "pending")) requestSync(); }); }, 60_000);
+      iv = window.setInterval(() => { if (navigator.onLine) Promise.all([fs.recs(), fs.projects()]).then(([r, ps]) => { if (r.some((x) => x.state === "pending") || ps.some((x) => x.draft)) requestSync(); }); }, 60_000);
     }
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); window.removeEventListener("beforeinstallprompt", bip); window.clearInterval(iv); };
   }, [reloadLocal, requestSync, refreshProject]);
 
   // ---- notifiche: il server sa quali progetti ha questo telefono; al tocco si apre il progetto già aggiornato
-  const localIds = local.map((p) => p.id).join(",");
+  const localIds = local.filter((p) => p.id > 0).map((p) => p.id).join(",");
   useEffect(() => { if (authed && online) pushRefresh("campo", t, localIds ? localIds.split(",").map(Number) : []).catch(() => {}); }, [authed, online, localIds, t]);
   useEffect(() => {
     const go = async (url: string) => {
@@ -151,7 +154,7 @@ export default function CampoPage() {
   useEffect(() => {
     if (!authed || !online) return;
     Promise.all([api.listProjects(), api.listClients().catch(() => [] as api.Client[])])
-      .then(([ps, cs]) => setRemote(ps.map((p) => ({ ...p, client: cs.find((c) => c.id === p.client_id)?.name }))))
+      .then(([ps, cs]) => { fs.setMeta("clients", { list: cs.map((c) => ({ id: c.id, name: c.name })) }).catch(() => {}); setRemote(ps.map((p) => ({ ...p, client: cs.find((c) => c.id === p.client_id)?.name }))); })
       .catch((e) => { if (e instanceof api.ApiError && e.status === 401) setAuthErr(true); });
   }, [authed, online]);
 
@@ -163,7 +166,16 @@ export default function CampoPage() {
       const old = await fs.project(p.id);
       const fp = projectFrom(fresh, p.client, areas, layers, old);
       await fs.saveProject(fp);
-      const bb = projectBbox(fp);
+      await saveTiles(fp, withLabels);
+    } catch (e) {
+      if (e instanceof api.ApiError && e.status === 401) setAuthErr(true);
+      flash(t("Scaricamento non riuscito: controlla la rete e riprova"));
+    } finally { setDl(null); reloadLocal(); }
+  }
+
+  // piastrelle della mappa attorno al progetto
+  async function saveTiles(fp: FieldProject, withLabels: boolean) {
+      const p = fp, bb = projectBbox(fp);
       if (bb) {
         const native = await esriMaxNative((bb[1] + bb[3]) / 2, (bb[0] + bb[2]) / 2).catch(() => 18);
         // più si allarga la vista, più ampio il contorno scaricato: 3 km ai livelli bassi, 800 m ai medi, 300 m al dettaglio
@@ -195,28 +207,38 @@ export default function CampoPage() {
           }
         };
         await Promise.all(Array.from({ length: 8 }, worker));
-        fp.tiles = { n: urls.length - fail, bytes, zmin, zmax, native, bbox: bb, at: new Date().toISOString(), labels: withLabels };
-        await fs.saveProject(fp);
+        // il progetto può essere cambiato intanto (rilievi inviati, creato in Argus): si aggiorna solo la mappa
+        const cur = (await fs.projects()).find((x) => x.id === fp.id || x.was === fp.id) ?? fp;
+        await fs.saveProject({ ...cur, tiles: { n: urls.length - fail, bytes, zmin, zmax, native, bbox: bb, at: new Date().toISOString(), labels: withLabels } });
         flash(fail > urls.length * 0.05 ? t("Scaricato, ma {n} piastrelle della mappa non sono arrivate: riprova con una rete migliore", { n: fmt(fail) }) : t("Pronto per il campo"));
       } else flash(t("Pronto per il campo"));
-    } catch (e) {
-      if (e instanceof api.ApiError && e.status === 401) setAuthErr(true);
-      flash(t("Scaricamento non riuscito: controlla la rete e riprova"));
-    } finally { setDl(null); reloadLocal(); }
+  }
+
+  // ---- progetto nuovo creato in campo: nasce sul telefono e arriva in Argus con la rete
+  async function createHere(v: NewProject) {
+    const fp: FieldProject = { id: -Date.now(), name: v.name, client: v.client_name, settings: {}, areas: [], layers: [], savedAt: new Date().toISOString(),
+      draft: { uid: newUid(), client_name: v.client_name, ...(v.client_id ? { client_id: v.client_id } : {}) }, ...(v.start ? { start: v.start } : {}) };
+    try { await fs.saveProject(fp); await fs.setMeta("lastClient", { name: v.client_name }); } catch { flash(t("Spazio sul telefono non disponibile: il progetto non è stato salvato")); return; }
+    navigator.storage?.persist?.().catch(() => {});
+    await reloadLocal();
+    setNewOpen(false); setAutoTrack(v.track ? fp.id : null); setOpenId(fp.id);
+    if (!navigator.onLine) return;
+    requestSync();
+    if (fp.start) { try { await saveTiles(fp, true); } catch { /* la mappa si può scaricare dopo */ } finally { setDl(null); reloadLocal(); } }
   }
 
   async function removeLocal(p: FieldProject) {
     const pend = recs.filter((r) => r.pid === p.id && r.state !== "sent");
     if (pend.length) { flash(t("Ci sono rilievi non ancora inviati: inviali prima di togliere il progetto dal telefono")); return; }
-    if (!window.confirm(t("Togliere «{n}» dal telefono? Il progetto resta in Argus.", { n: p.name }))) return;
+    if (!window.confirm(p.draft ? t("Eliminare «{n}»? Non è ancora arrivato in Argus.", { n: p.name }) : t("Togliere «{n}» dal telefono? Il progetto resta in Argus.", { n: p.name }))) return;
     await fs.dropProject(p.id);
     for (const r of recs.filter((x) => x.pid === p.id)) { for (const ph of r.photos) await fs.dropPhoto(ph); await fs.dropRec(r.uid); }
     reloadLocal();
   }
 
-  const pending = recs.filter((r) => r.state === "pending").length;
+  const pending = recs.filter((r) => r.state === "pending").length + local.filter((p) => p.draft).length;
   const errors = recs.filter((r) => r.state === "error").length;
-  const open = local.find((p) => p.id === openId) ?? null;
+  const open = openId == null ? null : local.find((p) => p.id === openId || p.was === openId) ?? null;   // resta aperto anche quando il progetto riceve l'id di Argus
   const mb = (b: number) => (b >= 1e9 ? `${fmt(+(b / 1e9).toFixed(1))} GB` : `${fmt(Math.max(0.1, +(b / 1e6).toFixed(1)))} MB`);
 
   const syncPill = (
@@ -229,8 +251,8 @@ export default function CampoPage() {
     </button>
   );
 
-  if (open) return <ProjectMap key={open.id} p={open} recs={recs.filter((r) => r.pid === open.id)} online={online} syncPill={syncPill}
-    onBack={() => { setOpenId(null); reloadLocal(); }} onSaved={async () => { await reloadLocal(); if (navigator.onLine) requestSync(); }} reload={reloadLocal}
+  if (open) return <ProjectMap key={open.was ?? open.id} p={open} autoTrack={autoTrack != null && autoTrack === (open.was ?? open.id)} recs={recs.filter((r) => r.pid === open.id || r.pid === open.was)} online={online} syncPill={syncPill}
+    onBack={() => { setOpenId(null); setAutoTrack(null); reloadLocal(); }} onSaved={async () => { await reloadLocal(); if (navigator.onLine) requestSync(); }} reload={reloadLocal}
     onRefresh={() => refreshProject(open.id, false)} flash={flash} msg={msg} />;
 
   const others = (remote ?? []).filter((p) => !local.some((l) => l.id === p.id));
@@ -282,6 +304,13 @@ export default function CampoPage() {
           <div className="rounded-2xl bg-white p-4 shadow-widget"><PushToggle scope="campo" t={t} projects={local.map((p) => p.id)} needInstall={ios && !standalone} onMsg={flash} /></div>
         )}
 
+        {authed && (
+          <button type="button" data-new-project onClick={() => setNewOpen(true)} className="flex w-full items-center gap-3 rounded-2xl bg-nabu-accent p-4 text-left text-white shadow-widget active:opacity-90">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/20"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></span>
+            <span className="min-w-0"><span className="block font-brand text-[16px] font-bold">{t("Nuovo progetto qui")}</span><span className="block text-[12px] text-white/90">{t("Parti da dove sei, anche senza rete")}</span></span>
+          </button>
+        )}
+
         <section>
           <h2 className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-sage-dark">{t("Sul telefono")}</h2>
           {!local.length && <div className="rounded-2xl border border-dashed border-nabu-edge bg-white/60 p-4 text-justify text-[13px] text-sage-dark">{t("Nessun progetto ancora. Prima di partire, con la rete, scarica i progetti su cui lavorerai.")}</div>}
@@ -297,6 +326,7 @@ export default function CampoPage() {
                         <div className="truncate font-brand text-[16px] font-bold">{p.name}</div>
                         <div className="truncate text-[12px] text-sage-dark">{[p.client, p.crop].filter(Boolean).join(" · ")}</div>
                       </div>
+                      {p.draft && <span data-draft className="rounded-full bg-amber px-2 py-0.5 text-[11px] font-bold">{t("Nuovo, da inviare")}</span>}
                       {np > 0 && <span className="rounded-full bg-amber px-2 py-0.5 text-[11px] font-bold">{t("{n} da inviare", { n: fmt(np) })}</span>}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-sage-dark">
@@ -307,11 +337,11 @@ export default function CampoPage() {
                   </button>
                   <div className="flex border-t border-panel text-[13px] font-semibold">
                     <button type="button" className="flex-1 py-2.5 text-nabu-accent" onClick={() => setOpenId(p.id)}>{t("Apri")}</button>
-                    <button type="button" className="flex-1 border-l border-panel py-2.5 text-nabu-accent disabled:text-sage-light" disabled={!online || !!dl}
+                    <button type="button" className="flex-1 border-l border-panel py-2.5 text-nabu-accent disabled:text-sage-light" disabled={!online || !!dl || p.id < 0}
                       onClick={() => download({ id: p.id, name: p.name, crop: p.crop, client_id: null, created_at: "", settings: p.settings, client: p.client }, p.tiles?.labels ?? true)}>{t("Aggiorna")}</button>
                     <button type="button" className="flex-1 border-l border-panel py-2.5 text-rust" onClick={() => removeLocal(p)}>{t("Togli")}</button>
                   </div>
-                  {dl?.id === p.id && <Progress dl={dl} fmt={fmt} />}
+                  {dl && (dl.id === p.id || dl.id === p.was) && <Progress dl={dl} fmt={fmt} />}
                 </div>
               );
             })}
@@ -347,6 +377,7 @@ export default function CampoPage() {
         )}
         <div className="text-center text-[11px] text-sage"><a href="/" className="underline">{t("Apri il programma completo")}</a></div>
       </div>
+      {newOpen && <NewProjectSheet t={t} fmt={fmt} lang={lang} online={online} onClose={() => setNewOpen(false)} onCreate={createHere} />}
       {msg && <Toast msg={msg} />}
     </main>
   );
@@ -365,10 +396,66 @@ function Toast({ msg }: { msg: string }) {
   return <div data-toast className="pointer-events-none fixed inset-x-4 z-[1200] mx-auto max-w-md rounded-xl bg-nabu-green px-4 py-3 text-center text-[13px] font-medium text-nabu-cream shadow-cluster" style={{ bottom: "calc(96px + env(safe-area-inset-bottom))" }}>{msg}</div>;
 }
 
+// ====================================================================== progetto nuovo
+
+type NewProject = { name: string; client_id?: number; client_name: string; start?: { lat: number; lng: number }; track: boolean };
+function NewProjectSheet({ t, fmt, lang, online, onClose, onCreate }: { t: (k: string, v?: Record<string, string | number>) => string; fmt: (n: number) => string; lang: string; online: boolean; onClose: () => void; onCreate: (v: NewProject) => Promise<void> }) {
+  const [name, setName] = useState(() => t("Rilievo del {d}", { d: new Date().toLocaleDateString(lang, { day: "2-digit", month: "2-digit", year: "numeric" }) }));
+  const [clients, setClients] = useState<{ id: number; name: string }[]>([]);
+  const [cid, setCid] = useState("new"), [cname, setCname] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const [fix, setFix] = useState<Fix | null>(null), [gps, setGps] = useState("");
+  useEffect(() => {
+    (async () => {
+      const list = [...((await fs.getMeta<{ list: { id: number; name: string }[] }>("clients").catch(() => undefined))?.list ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+      const last = (await fs.getMeta<{ name: string }>("lastClient").catch(() => undefined))?.name;
+      setClients(list);
+      const hit = list.find((c) => c.name === last);
+      if (hit) setCid(String(hit.id)); else if (last) setCname(last); else if (list.length) setCid("");
+    })();
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", k);
+    let id = 0;
+    if ("geolocation" in navigator) id = navigator.geolocation.watchPosition((pos) => { setFix({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, at: pos.timestamp }); setGps(""); },
+      (e) => setGps(e.code === 1 ? t("Permesso di posizione negato: attivalo nelle impostazioni del telefono") : t("Segnale GPS assente")), { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    else setGps(t("GPS non disponibile su questo dispositivo"));
+    return () => { window.removeEventListener("keydown", k); if (id) navigator.geolocation.clearWatch(id); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  async function go(track: boolean) {
+    const c = clients.find((x) => String(x.id) === cid), cn = c?.name ?? (cid === "new" ? cname.trim() : "");
+    if (!name.trim()) { setErr(t("Scrivi il nome del progetto")); return; }
+    if (!cn) { setErr(t("Scegli il cliente o scrivine uno nuovo")); return; }
+    setBusy(true); setErr("");
+    try { await onCreate({ name: name.trim().slice(0, 200), client_id: c?.id, client_name: cn.slice(0, 200), ...(fix ? { start: { lat: fix.lat, lng: fix.lng } } : {}), track }); } finally { setBusy(false); }
+  }
+  return (
+    <div data-new-sheet className="fixed inset-0 z-[1100] bg-nabu-green/50" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <SheetBox title={t("Nuovo progetto")} onClose={onClose}>
+        <label className="campo-lb">{t("Nome del progetto")}</label>
+        <input data-new-name value={name} maxLength={200} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()} className="campo-in" />
+        <label className="campo-lb mt-3">{t("Cliente")}</label>
+        {clients.length > 0 && (
+          <select data-new-client value={cid} onChange={(e) => setCid(e.target.value)} className="campo-in">
+            <option value="" disabled>{t("Scegli il cliente")}</option>
+            {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            <option value="new">＋ {t("Nuovo cliente")}</option>
+          </select>)}
+        {cid === "new" && <input data-new-client-name value={cname} maxLength={200} onChange={(e) => setCname(e.target.value)} placeholder={t("Nome del cliente")} className={`campo-in ${clients.length ? "mt-2" : ""}`} />}
+        <div data-new-gps className={`mt-3 rounded-xl px-3 py-2 text-[12px] ${fix ? (fix.acc <= 25 ? "bg-[#dcfce7]" : "bg-amber/20") : gps ? "bg-rust/15" : "bg-panel"}`}>
+          {fix ? t("Posizione trovata, precisione ±{a} m: il progetto parte da qui.", { a: fmt(Math.round(fix.acc)) }) : gps || t("Cerco la tua posizione…")}</div>
+        {!online && <p className="mt-2 text-justify text-[12px] text-sage-dark">{t("Senza rete il progetto nasce sul telefono e arriva in Argus quando torna il segnale. La mappa satellitare qui può mancare, ma GPS, punti, foto e confini funzionano.")}</p>}
+        {err && <div data-new-err className="mt-2 text-[13px] font-semibold text-rust">{err}</div>}
+        <button type="button" data-new-track disabled={busy} className="btn-primary mt-4 w-full !py-3 text-[15px]" onClick={() => go(true)}>{t("Crea e traccia il confine")}</button>
+        <button type="button" data-new-map disabled={busy} className="btn-ghost mt-2 w-full !py-3 text-[14px]" onClick={() => go(false)}>{t("Crea e apri la mappa")}</button>
+      </SheetBox>
+    </div>
+  );
+}
+
 // ====================================================================== mappa del progetto
 
-function ProjectMap({ p, recs, online, syncPill, onBack, onSaved, reload, onRefresh, flash, msg }: {
-  p: FieldProject; recs: FieldRec[]; online: boolean; syncPill: React.ReactNode; onBack: () => void; onSaved: () => Promise<void>;
+function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, reload, onRefresh, flash, msg }: {
+  p: FieldProject; autoTrack: boolean; recs: FieldRec[]; online: boolean; syncPill: React.ReactNode; onBack: () => void; onSaved: () => Promise<void>;
   reload: () => Promise<void>; onRefresh: () => void; flash: (m: string) => void; msg: string;
 }) {
   const { t, fmt, lang } = useI18n();
@@ -403,7 +490,9 @@ function ProjectMap({ p, recs, online, syncPill, onBack, onSaved, reload, onRefr
     ...samples.filter((s) => s.field).map((s) => `${s.key}|${s.id}`),
     ...recs.filter((r) => r.kind === "sample").map((r) => `${r.data.key}|${r.data.sample_id}`)]), [samples, recs]);
 
-  // ---- mappa
+  // ---- mappa: si rifà solo se cambiano le piastrelle; inquadratura, tracciato e posizione restano
+  const viewRef = useRef<{ c: Leaflet.LatLng; z: number } | null>(null);
+  const tk = p.tiles ? `${p.tiles.native}|${p.tiles.zmax}|${p.tiles.labels}` : "";
   useEffect(() => {
     let dead = false;
     (async () => {
@@ -418,13 +507,21 @@ function ProjectMap({ p, recs, online, syncPill, onBack, onSaved, reload, onRefr
       map.attributionControl.setPrefix("");
       dataRef.current = L.layerGroup().addTo(map);
       const bb = projectBbox(p, 60);
-      if (bb) map.fitBounds([[bb[1], bb[0]], [bb[3], bb[2]]]); else map.setView([41.9, 12.5], 6);
+      const blank = !p.areas.length && !(p.settings.map_notes as unknown[] | undefined)?.length;
+      if (viewRef.current) map.setView(viewRef.current.c, viewRef.current.z);
+      else if (blank && p.start) map.setView([p.start.lat, p.start.lng], 17);
+      else if (bb) map.fitBounds([[bb[1], bb[0]], [bb[3], bb[2]]]); else map.setView([41.9, 12.5], 6);
       map.on("dragstart", () => setFollow(false));
+      map.on("moveend", () => { viewRef.current = { c: map.getCenter(), z: map.getZoom() }; });
       mapRef.current = map;
       setReady(true);
     })();
-    return () => { dead = true; mapRef.current?.remove(); mapRef.current = null; };
-  }, [p]);
+    return () => { dead = true; setReady(false); mapRef.current?.remove(); mapRef.current = null; dataRef.current = null; meRef.current = null; trackLine.current = null; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tk]);
+
+  // torna la rete: le piastrelle mancanti si richiedono subito, senza dover spostare la mappa
+  useEffect(() => { if (online && ready) mapRef.current?.eachLayer((l) => { if ("redraw" in l && "getTileSize" in l) (l as Leaflet.TileLayer).redraw(); }); }, [online, ready]);
 
   // ---- disegno di campi, impianti, note e campioni
   useEffect(() => {
@@ -507,7 +604,7 @@ function ProjectMap({ p, recs, online, syncPill, onBack, onSaved, reload, onRefr
     const ll = trk.pts.map((c) => [c[1], c[0]] as [number, number]);
     if (!trackLine.current) trackLine.current = L.polyline(ll, { color: "#f0b429", weight: 4 }).addTo(map);
     else trackLine.current.setLatLngs(ll);
-  }, [trk]);
+  }, [trk, ready]);
 
   const locate = () => { const f = fixRef.current; if (f && mapRef.current) { setFollow(true); mapRef.current.setView([f.lat, f.lng], Math.max(mapRef.current.getZoom(), 17)); } else flash(gpsErr || t("In attesa del GPS…")); };
 
@@ -561,6 +658,8 @@ function ProjectMap({ p, recs, online, syncPill, onBack, onSaved, reload, onRefr
     setTrk({ pts: [], paused: false, maxAcc: 0 }); setSheet("track"); setFollow(true);
     try { wakeRef.current = await (navigator as unknown as { wakeLock?: { request: (k: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request("screen") ?? null; } catch { /* */ }
   }
+  const autoDone = useRef(false);
+  useEffect(() => { if (autoTrack && ready && !autoDone.current) { autoDone.current = true; startTrack(); } });   // creato con «traccia il confine»
   const stopWake = () => { wakeRef.current?.release().catch(() => {}); wakeRef.current = null; };
   useEffect(() => {
     // lo schermo che si riaccende fa perdere il blocco: si richiede di nuovo
@@ -734,7 +833,7 @@ function ProjectMap({ p, recs, online, syncPill, onBack, onSaved, reload, onRefr
             ))}
           </div>
           <div className="mt-3 flex gap-2">
-            <button type="button" className="btn-ghost flex-1" disabled={!online} onClick={onRefresh}>{t("Aggiorna dal server")}</button>
+            <button type="button" className="btn-ghost flex-1" disabled={!online || p.id < 0} onClick={onRefresh}>{t("Aggiorna dal server")}</button>
           </div>
         </SheetBox>
       )}
