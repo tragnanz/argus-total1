@@ -128,6 +128,23 @@ class ProjectLayer(Base):
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
 
 
+class OriginSearch(Base):
+    """Ricerca di Argus Origin salvata in archivio: visibile a tutta l'organizzazione.
+    `data` è il file .origin (JSON compresso gzip), opaco per il server; `info` un riassunto
+    JSON per l'elenco. Tabella nuova → create_all la crea senza migrazioni."""
+    __tablename__ = "origin_searches"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    organization_id: Mapped[int] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    author: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    info: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    size: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class Share(Base):
     """Link pubblico di sola lettura per un progetto: un token opaco mappa a un
     progetto e permette la visualizzazione (mappa + informazioni) senza modifica.

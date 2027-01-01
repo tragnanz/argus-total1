@@ -803,3 +803,17 @@ export async function solarSheet(doc: Record<string, unknown>): Promise<Blob> {
   if (!res.ok) throw new ApiError(res.status, res.statusText);
   return res.blob();
 }
+
+// ---------- archivio delle ricerche di Argus Origin (il file .origin è già compresso)
+export type OriginSaved = { id: number; name: string; author: string | null; info: Record<string, unknown>; size: number; updated_at: string };
+export async function originArchive(op: string, a: { id?: number; name?: string; info?: unknown; data?: ArrayBuffer }): Promise<unknown> {
+  const u = "/api/origin/searches";
+  if (op === "elenco") return req<OriginSaved[]>(u);
+  if (op === "elimina") return req<void>(`${u}/${a.id}`, { method: "DELETE" });
+  if (op === "rinomina") return req<OriginSaved>(`${u}/${a.id}`, { method: "PATCH", body: JSON.stringify({ name: a.name }) });
+  if (op === "salva") return req<OriginSaved>(`${u}${a.id ? `/${a.id}` : ""}?${new URLSearchParams({ name: a.name || "", info: JSON.stringify(a.info || {}) })}`,
+    { method: a.id ? "PUT" : "POST", body: a.data, headers: { "Content-Type": "application/octet-stream" } });
+  const tok = getToken(), r = await fetch(`${API_BASE}${u}/${a.id}/data`, { headers: tok ? { Authorization: `Bearer ${tok}` } : {} });
+  if (!r.ok) throw new ApiError(r.status, r.statusText);
+  return r.arrayBuffer();
+}

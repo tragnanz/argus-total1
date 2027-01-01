@@ -4,6 +4,7 @@ import * as C from './calc'
 import { geoglows } from './geoglows'
 import { serie, fileClima, colture, medie, annoSecco, type Serie } from './clima'
 import { capisci } from './assist'
+import { impacchetta, spacchetta, remoto, locale as nelBrowser, risposta, type Riga } from './archivio'
 import { CRIT, ORD0, ORD1, SALE, COLT, ELEM, TESS, pesi, punteggio, stagione, bisogno } from './criteri'
 declare const WORKER_SRC: string
 const INTERNA = !document.getElementById('idx')   // pagina interna di Argus Total (iframe) o file unico
@@ -93,11 +94,11 @@ function dove() {
 async function vaiA(q: string) {
   const m = q.trim().match(/^(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)$/)
   if (m) { const a = +m[1].replace(',', '.'), b = +m[2].replace(',', '.'); if (Math.abs(a) <= 85 && Math.abs(b) <= 180) { map.setView([a, b], 10); return } }
-  const box = $('#luoghi')
+  const box = $('#luoghi'); arcLuogo = null
   try {
     const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=${lang}`)).json()
     if (!r.results?.length) return avviso(t('Luogo non trovato'))
-    const vai = (x: any) => { box.innerHTML = ''; map.setView([x.latitude, x.longitude], /^PCL/.test(x.feature_code) ? 6 : /^ADM/.test(x.feature_code) ? 8 : 10) }
+    const vai = (x: any) => { box.innerHTML = ''; arcLuogo = { n: x.name, la: x.latitude, lo: x.longitude }; map.setView([x.latitude, x.longitude], /^PCL/.test(x.feature_code) ? 6 : /^ADM/.test(x.feature_code) ? 8 : 10) }
     if (r.results.length === 1) return vai(r.results[0])
     box.innerHTML = r.results.map((x: any, i: number) => `<button data-i="${i}">${esc(x.name)}<small>${esc([x.admin1, x.country].filter(Boolean).join(', '))}</small></button>`).join('')
     box.onclick = (e: any) => { const b = e.target.closest('button'); if (b) vai(r.results[+b.dataset.i]) }
@@ -106,6 +107,10 @@ async function vaiA(q: string) {
 
 // ---------- terreni rilevati in campo, di un progetto o di un file: si valutano con gli stessi criteri
 let punti: any[] = []
+function mettePunti(l: any[]) {
+  punti = l; gPunti.clearLayers()
+  for (const q of punti) L.circleMarker([q.lat, q.lng], { radius: 6, color: '#fff', weight: 2, fillColor: /^#[0-9a-f]{6}$/i.test(q.colore) ? q.colore : '#2563eb', fillOpacity: 1 }).bindTooltip(`<b>${esc(q.nome)}</b>${q.nota ? '<br>' + esc(q.nota) : ''}`, { className: 'tip' }).addTo(gPunti)
+}
 function importa(m: any) {
   const C0 = (m.campi || []).filter((f: any) => f?.geo?.coordinates?.[0]?.length > 3).slice(0, 300); if (!C0.length) return
   if (occupato) { w.terminate(); motore(); libera() }
@@ -113,8 +118,7 @@ function importa(m: any) {
   const mx = Math.max(1.5, (8 - (b.getEast() - b.getWest()) * kx) / 2) / kx, my = Math.max(1.5, (8 - (b.getNorth() - b.getSouth()) * 110.57) / 2) / 110.57   // almeno 8 km per lato attorno ai terreni
   const z = { west: b.getWest() - mx, east: b.getEast() + mx, south: b.getSouth() - my, north: b.getNorth() + my }, [lx, ly] = lati(z)
   if (lx > 400 || ly > 400) return avviso(t('Zona troppo grande: massimo 400 km per lato.'))
-  punti = m.punti || []; gPunti.clearLayers()
-  for (const q of punti) L.circleMarker([q.lat, q.lng], { radius: 6, color: '#fff', weight: 2, fillColor: /^#[0-9a-f]{6}$/i.test(q.colore) ? q.colore : '#2563eb', fillOpacity: 1 }).bindTooltip(`<b>${esc(q.nome)}</b>${q.nota ? '<br>' + esc(q.nota) : ''}`, { className: 'tip' }).addTo(gPunti)
+  mettePunti(m.punti || [])
   zona = z; store.set('argus-origin-zona', z); disegnaZona(); testoZona(); trova(C0)
 }
 const nomeL = (i: number) => (ris.lotti[i].nome ? esc(ris.lotti[i].nome) : `${t('Lotto')} ${i + 1}`)
@@ -378,8 +382,9 @@ function unici(F: any[]) {
   for (const x of v) if (v.some((y) => y.f.nome !== x.f.nome && Math.abs(Math.log(y.a / x.a)) < 0.08 && y.l > 3 * x.l && Math.abs(y.f.glat - x.f.glat) + Math.abs(y.f.glon - x.f.glon) < 0.5)) x.f.fl = null
 }
 async function portate() {
-  const g = ++giro, R = ris, jobs: any[] = R.lotti.flatMap((x: any) => x.fonti || []), gr = new Map<string, any[]>(); let i = 0, fatte = 0
-  for (const f of jobs) { const k = chiaveF(f); gr.has(k) ? gr.get(k)!.push(f) : gr.set(k, [f]) }
+  const g = ++giro, R = ris, jobs: any[] = R.lotti.flatMap((x: any) => x.fonti || []), daFare = jobs.filter((f) => f.fl === undefined), gr = new Map<string, any[]>(); let i = 0, fatte = 0
+  if (!daFare.length) { R.pf = ''; return }   // ricerca riaperta dall'archivio: le portate ci sono gia'
+  for (const f of daFare) { const k = chiaveF(f); gr.has(k) ? gr.get(k)!.push(f) : gr.set(k, [f]) }
   const L1 = [...gr.values()], msg = () => { const e = $('#portate'); if (e) { e.hidden = fatte >= L1.length } R.pf = fatte >= L1.length ? '' : `${t('Portate dei fiumi in calcolo')}: ${fatte} / ${L1.length}`; if (e) { e.textContent = R.pf } }
   msg()
   await Promise.all([0, 1, 2].map(async () => { while (i < L1.length && g === giro) {
@@ -442,6 +447,7 @@ function livelli() {
 }
 
 // ---------- motore
+let arcId = 0, arcNome = '', arcLuogo: { n: string; la: number; lo: number } | null = null
 let w: Worker, zonaRic: Box, pRic: any, lottoDg: any = null
 /** File preparati (falda e grandi contratti): incorporati nel file unico, accanto alla pagina in Argus Total */
 const preparati = (async () => {
@@ -458,13 +464,17 @@ function motore() {
     if (m.t === 'fase') { $('#fase').hidden = false; $('#fase b').textContent = t(m.testo); $('#fase i').style.width = m.p * 100 + '%' }
     if (m.t === 'errore') { libera(); if (lottoDg) { lottoDg.dg = undefined; if (ris?.lotti[sel] === lottoDg) $('#dighe').innerHTML = invasi(lottoDg); lottoDg = null } console.error(m.msg); avviso(t(/RETE|DEM|fetch|network|HTTP|timed? ?out/i.test(m.msg) ? 'Connessione assente o servizio dati non raggiungibile. Riprova.' : 'Calcolo non riuscito'), 9000) }
     if (m.t === 'fine') {
-      libera(); sel = -1; sporco = false; giro++; ris = { ...m, raggio: pRic.raggio }
-      for (const k in url) { URL.revokeObjectURL(url[k]); delete url[k] } for (const k in m.im) if (m.im[k]) url[k] = URL.createObjectURL(m.im[k])
-      if (strato !== 'no' && !url[strato]) strato = 'no'
-      document.body.classList.add('con'); disegnaRisultati(); metteStrato(); livelli(); risultati(); pannello('risultati'); map.fitBounds([[zonaRic.south, zonaRic.west], [zonaRic.north, zonaRic.east]], pad()); ris.lotti.forEach(scegliFonte); ris.lotti.forEach(valuta); risultati(); portate(); esitoAssist()
+      libera(); sporco = false; ris = { ...m, raggio: pRic.raggio }; arcId = 0; arcNome = ''; mostraRis(); ris.lotti.forEach(valuta); risultati(); portate(); esitoAssist(); archivio()
     }
     if (m.t === 'dighe') { $('#fase').hidden = true; if (lottoDg) { const x = lottoDg; lottoDg = null; x.dg = m.siti; x.dgs = m.siti.length ? 0 : -1; if (ris?.lotti[sel] === x) { $('#dighe').innerHTML = invasi(x); disegnaSel() } } }
   }
+}
+/** Porta a schermo i risultati, appena calcolati o riaperti dall'archivio */
+function mostraRis() {
+  const m = ris; sel = -1; giro++
+      for (const k in url) { URL.revokeObjectURL(url[k]); delete url[k] } for (const k in m.im) if (m.im[k]) url[k] = URL.createObjectURL(m.im[k])
+      if (strato !== 'no' && !url[strato]) strato = 'no'
+      document.body.classList.add('con'); disegnaRisultati(); metteStrato(); livelli(); risultati(); pannello('risultati'); map.fitBounds([[zonaRic.south, zonaRic.west], [zonaRic.north, zonaRic.east]], pad()); ris.lotti.forEach(scegliFonte);
 }
 function libera() { occupato = false; $('#fase').hidden = true; criteriBtn() }
 function criteriBtn() { const b = $('#criteri .b1'); if (b) { b.dataset.a = occupato ? 'stop' : 'trova'; b.textContent = t(occupato ? 'Interrompi' : 'Trova terreni') } }
@@ -556,6 +566,61 @@ async function scaricaClima(x: any) {
   } catch { avviso(t('Dati climatici non arrivati. Riprova.'), 8000) } finally { inClima = false }
 }
 
+// ---------- archivio: salva, riapre, file .origin
+/** ultima ricerca salvata o riaperta, suo nome, luogo cercato (per proporre il nome) */
+let arc: Riga[] | null = null, arcKo = false, arcOcc = false, arcRin = 0, arcVia = 0, arcFiltro = '', arcScritto = ''
+const magazzino = INTERNA ? remoto(aTotal) : nelBrowser
+function nomeProposto() {
+  if (arcNome) return arcNome; if (!zonaRic) return ''
+  const z = zonaRic, l = arcLuogo, dentro = l && l.la > z.south && l.la < z.north && l.lo > z.west && l.lo < z.east
+  return `${dentro ? l!.n : `${((z.north + z.south) / 2).toFixed(2)}, ${((z.east + z.west) / 2).toFixed(2)}`}${pRic.coltura !== 'gen' ? ` · ${t(COLT[pRic.coltura].n)}` : ''}`
+}
+const pacco = (nome: string) => impacchetta({ nome, quando: new Date().toISOString(), zona: zonaRic, P, pRic, ordina, sporco, punti, luogo: arcLuogo, ris: { ...ris, pf: undefined } })
+const nomeScritto = () => $('#arcnome')?.value.trim() || nomeProposto()
+async function salvaArc(id: number) {
+  if (!ris || arcOcc || occupato) return; const nome = nomeScritto().slice(0, 200), R0 = ris; arcOcc = true; archivio()
+  try {
+    const [a, b] = lati(zonaRic), r = await magazzino('salva', { id: id || undefined, name: nome, data: await pacco(nome), info: { lat: +((zonaRic.north + zonaRic.south) / 2).toFixed(4), lon: +((zonaRic.east + zonaRic.west) / 2).toFixed(4), km: [Math.round(a), Math.round(b)], n: ris.trovati, ha: Math.round(ris.haTot), col: pRic.coltura } })
+    if (ris === R0) { arcId = r.id; arcNome = r.name } avviso(t('Ricerca salvata.'))
+  } catch (e) { console.error(e); avviso(t('Salvataggio non riuscito. Scarica il file per non perdere i risultati.'), 9000) } finally { arcOcc = false; arcScritto = ''; elencoArc() }
+}
+async function fileArc() { if (!ris) return; const n = nomeScritto(); try { scarica(`${n.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'ricerca'}.origin`, new Blob([await pacco(n)]), 'application/octet-stream') } catch (e) { console.error(e); avviso(t('Calcolo non riuscito')) } }
+async function elencoArc() { arcKo = false; archivio(); try { arc = await magazzino('elenco') } catch { arcKo = true } archivio() }
+async function apriArc(id: number) {
+  if (arcOcc) return; const r = arc?.find((x) => x.id === id); arcOcc = true; archivio(); avviso(t('Apro la ricerca') + '…', 0)
+  try { riapri(await spacchetta(await magazzino('apri', { id }))); arcId = id; arcNome = r?.name || ''; avviso('') } catch (e) { console.error(e); avviso(t('Archivio non raggiungibile: controlla la rete.'), 8000) } finally { arcOcc = false; archivio() }
+}
+async function eliminaArc(id: number) { arcVia = 0; try { await magazzino('elimina', { id }); if (arcId === id) arcId = 0 } catch { avviso(t('Archivio non raggiungibile: controlla la rete.'), 8000) } elencoArc() }
+async function rinominaArc(id: number, name: string) { arcRin = 0; if (name.trim()) try { const r = await magazzino('rinomina', { id, name: name.trim().slice(0, 200) }); if (arcId === id) arcNome = r.name } catch { avviso(t('Archivio non raggiungibile: controlla la rete.'), 8000) } elencoArc() }
+function riapri(d: any) {
+  if (occupato || lottoDg) { w.terminate(); motore(); lottoDg = null; libera() } attesa = false; esci()
+  const ok = (p: any) => ({ ...DEF, ...p, ord: Array.isArray(p?.ord) ? p.ord.filter((k: string) => CRIT.some((c) => c[0] === k)) : [...ORD0], coltura: COLT[p?.coltura] ? p.coltura : 'gen' })
+  P = ok(d.P); pRic = ok(d.pRic || d.P); if (!P.ord.length) P.ord = [...ORD0]; zona = zonaRic = d.zona; ordina = d.ordina || 'score'; sporco = !!d.sporco; ris = d.ris; arcLuogo = d.luogo || null; arcId = 0; arcNome = d.nome || ''; arcScritto = ''; ambito = 'zona'
+  store.set('argus-origin', P); store.set('argus-origin-zona', zona); mettePunti(d.punti || []); disegnaZona(); criteri(); mostraRis(); portate()
+}
+$('#filearc').onchange = async (e: any) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return
+  try { const d = await spacchetta(await f.arrayBuffer()); d.nome ||= f.name.replace(/\.origin$/i, ''); riapri(d); archivio() } catch (x) { console.error(x); avviso(t('File non valido: serve una ricerca di Argus Origin (.origin).'), 8000) }
+}
+function archivio() {
+  const e = $('#archivio'), at = document.activeElement as any, fuoco = at && e.contains(at) ? at.id : '', y = e.querySelector('.corpo')?.scrollTop || 0, q = arcFiltro.toLowerCase(), L1 = (arc || []).filter((r) => r.name.toLowerCase().includes(q)), dis = arcOcc || occupato ? 'disabled' : ''
+  const data = (s: string) => new Date(s).toLocaleString(loc(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }), ic = (p: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`
+  e.innerHTML = `<div class="corpo"><h2>${t('Archivio')}</h2>
+  ${ris ? `<label class="lbl" for="arcnome">${t('Nome della ricerca')}</label><input id="arcnome" maxlength="200" autocomplete="off" value="${esc(arcScritto || nomeProposto())}"><button class="b1" data-a="salva" ${dis}>${t(arcId ? 'Aggiorna la ricerca salvata' : 'Salva la ricerca')}</button>
+  <div class="due">${arcId ? `<button class="b2" data-a="salvanuova" ${dis}>${t('Salva come nuova')}</button>` : ''}<button class="b2" data-a="salvafile">${t('Scarica il file')}</button></div>` : `<p class="nota">${t('Avvia una ricerca per poterla salvare.')}</p>`}
+  <button class="b2 lar" data-a="aprifile" ${arcOcc ? 'disabled' : ''}>${t('Apri un file')} (.origin)</button>
+  <div class="fin"><h2>${t('Ricerche salvate')}</h2><p class="nota">${t(INTERNA ? 'Le vede tutta la tua organizzazione, da qualunque dispositivo.' : 'Restano in questo browser: scarica il file per averne una copia.')}</p>
+  ${arc && arc.length > 6 ? `<input id="arccerca" autocomplete="off" placeholder="${t('Cerca')}" aria-label="${t('Cerca')}" value="${esc(arcFiltro)}">` : ''}
+  ${arcKo ? `<p class="avv">${t('Archivio non raggiungibile: controlla la rete.')}</p><button class="b2" data-a="elencoarc">${t('Riprova')}</button>` : !arc ? '<p class="nota">…</p>' : !arc.length ? `<p class="nota">${t('Nessuna ricerca salvata.')}</p>` : `<ol class="arc">${L1.map((r) => { const i = r.info || ({} as any)
+    if (arcRin === r.id) return `<li><form id="arcrin" data-id="${r.id}"><input maxlength="200" value="${esc(r.name)}" aria-label="${t('Nome della ricerca')}"><button class="b2">${t('Salva')}</button></form></li>`
+    return `<li class="${r.id === arcId ? 'qui' : ''}"><button class="tx" data-apri="${r.id}" ${arcOcc ? 'disabled' : ''}><b>${esc(r.name)}</b><small>${i.km ? `${nf(i.km[0])} × ${nf(i.km[1])} km · ` : ''}${i.n != null ? `${nf(i.n)} ${t('lotti')} · ${nf(i.ha)} ha` : ''}</small><small>${data(r.updated_at)}${r.author ? ` · ${esc(r.author)}` : ''}</small></button>${arcVia === r.id ? `<span class="via"><button class="mini rosso" data-elimsi="${r.id}">${t('Elimina')}</button><button class="mini" data-annulla="1">${t('Annulla')}</button></span>` : `<button class="ind" data-rin="${r.id}" title="${t('Rinomina')}" aria-label="${t('Rinomina')}: ${esc(r.name)}">${ic('M4 20h4L19 9l-4-4L4 16z')}</button><button class="ind" data-elim="${r.id}" title="${t('Elimina')}" aria-label="${t('Elimina')}: ${esc(r.name)}">${ic('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button>`}</li>` }).join('')}</ol>`}</div></div>`
+  e.querySelector('.corpo')!.scrollTop = y
+  const nm = $('#arcnome'); if (nm) nm.oninput = () => { arcScritto = nm.value }
+  const ce = $('#arccerca'); if (ce) ce.oninput = () => { arcFiltro = ce.value; archivio() }
+  const rn = $('#arcrin'); if (rn) { rn.onsubmit = (v: Event) => { v.preventDefault(); rinominaArc(+rn.dataset.id, rn.querySelector('input').value) } }
+  if (fuoco) { const f = document.getElementById(fuoco) as any; f?.focus({ preventScroll: true }); if (f?.value) f.setSelectionRange?.(f.value.length, f.value.length) }
+}
+
 // ---------- informazioni e assistente (in basso a destra, come in Ceres)
 type Voce = { io?: string; righe?: () => string; prima?: { P: any; zona: Box | null } }
 const dialogo: Voce[] = []; let attesa = false
@@ -583,7 +648,7 @@ async function assisti(s: string) {
     if (!posto && paese) { grande = true; map.setView([paese.latitude, paese.longitude], 6) }
     if (posto) {
       const l = Math.min(390, Math.max(4, c.lato || 60)), dy = l / 2 / 110.57, dx = l / 2 / (111.32 * Math.cos(posto.latitude * Math.PI / 180)), b = L.latLngBounds([[posto.latitude - dy, posto.longitude - dx], [posto.latitude + dy, posto.longitude + dx]])
-      metti(b); map.fitBounds(b, pad()); voce('Zona di ricerca', () => `${esc([posto.name, posto.country].filter(Boolean).join(', '))} · ${nf(l)} × ${nf(l)} km`)
+      arcLuogo = { n: posto.name, la: posto.latitude, lo: posto.longitude }; metti(b); map.fitBounds(b, pad()); voce('Zona di ricerca', () => `${esc([posto.name, posto.country].filter(Boolean).join(', '))} · ${nf(l)} × ${nf(l)} km`)
     }
     if (c.coltura) { const k = c.coltura; P.coltura = k; P.kc = COLT[k].kc; voce('Coltura di riferimento', () => t(COLT[k].n)) }
     for (const k in c.val) { const q = LIM[k], v = Math.min(q[4], Math.max(q[3], c.val[k])); P[k] = v; r.push(() => `<li><span>${t(k === 'distAcqua' ? 'Vicinanza all’acqua' : k === 'distImpluvi' ? 'Impluvi e bacini' : q[1]).replace(/\s*[（(].*/, '')}</span> <b>${nf(v, v % 1 ? 1 : 0)} ${q[2]}</b></li>`) }
@@ -613,7 +678,7 @@ function primaAssist() {
 /** Menu a destra: una pagina alla volta, un secondo clic la chiude. Su telefono e' la barra in basso e comprende i criteri */
 function pannello(v: string) {
   vista = v; if (v !== 'criteri') pag = v; document.body.dataset.v = v; document.body.dataset.p = pag
-  document.querySelectorAll('[data-tab]').forEach((b: any) => b.setAttribute('aria-pressed', String(b.dataset.tab === (innerWidth < 860 ? vista : pag)))); if (pag === 'clima') paginaClima()
+  document.querySelectorAll('[data-tab]').forEach((b: any) => b.setAttribute('aria-pressed', String(b.dataset.tab === (innerWidth < 860 ? vista : pag)))); if (pag === 'clima') paginaClima(); if (pag === 'archivio') elencoArc()
 }
 function premiMenu(v: string) { if (innerWidth < 860) return pannello(vista === v ? '' : v); pannello(pag === v ? '' : v) }
 function esci() { if (disegno) fineDisegno(); $('#livelli').hidden = true; legenda(); $('#luoghi').innerHTML = '' }
@@ -629,6 +694,10 @@ document.addEventListener('click', (e: any) => {
   if (d.amb) { ambito = d.amb; paginaClima() }
   if (d.col) { colAp = colAp === d.col ? '' : d.col; paginaClima().then(() => $(`[data-col="${d.col}"]`)?.focus({ preventScroll: true })) }
   if (d.usa) usaColtura(d.usa)
+  if (d.apri) apriArc(+d.apri)
+  if (d.rin) { arcRin = +d.rin; arcVia = 0; archivio(); const q = $('#arcrin input'); q.focus(); q.select() } if (d.annulla) { arcRin = arcVia = 0; archivio() }
+  if (d.elim) { arcVia = +d.elim; arcRin = 0; archivio(); $(`[data-elimsi]`)?.focus() }
+  if (d.elimsi) eliminaArc(+d.elimsi)
   if (d.d) { const x = ris.lotti[sel], q = x.dg[+d.d]; x.dgs = x.dgs === +d.d ? -1 : +d.d; $('#dighe').innerHTML = invasi(x); $(`[data-d="${d.d}"]`)?.focus(); map.fitBounds(L.latLngBounds([...q.lago, ...q.asse].map((z: any) => [z[1], z[0]])).pad(0.5), pad()) }
   if (d.esp) esportaFile(d.esp, !!d.solo)
   if (d.base) { map.removeLayer(basi[sfondo]); sfondo = d.base; basi[sfondo].addTo(map).bringToBack(); sfondo === 'sat' ? nomi.addTo(map) : nomi.remove(); livelli() }
@@ -636,6 +705,11 @@ document.addEventListener('click', (e: any) => {
   switch (d.a) {
     case 'disegna': avviaDisegno(); break
     case 'gps': dove(); break
+    case 'salva': salvaArc(arcId); break
+    case 'salvanuova': salvaArc(0); break
+    case 'salvafile': fileArc(); break
+    case 'aprifile': $('#filearc').click(); break
+    case 'elencoarc': elencoArc(); break
     case 'info': apri('#info'); break
     case 'assist': apri('#assist'); break
     case 'prima': primaAssist(); break
@@ -658,8 +732,8 @@ document.addEventListener('click', (e: any) => {
 })
 document.addEventListener('change', (e: any) => { if (e.target.dataset?.s) { cambia(e.target.dataset.s, e.target.value); if (e.target.dataset.s === 'coltura') { cambia('kc', COLT[P.coltura].kc); const k = $('[data-n=kc]'); if (k) k.value = scrivi(String(P.kc)) } } if (e.target.name === 'str') { strato = e.target.value; metteStrato() } const m = e.target.dataset?.m; if (m) { mostra[m] = e.target.checked; if (m === 'catasto') e.target.checked ? catasto.addTo(map) : catasto.remove(); else disegnaRisultati() } })
 function tutto() {
-  document.documentElement.lang = lang; criteri(); risultati(); livelli(); legenda(); if (pag === 'clima') paginaClima()
-  for (const [k, n] of [['criteri', 'Criteri'], ['risultati', 'Info campi'], ['clima', 'Clima e colture']]) $(`[data-tab=${k}] span`).textContent = t(n); for (const e of ['#fcerca', '#info', '#assist', '#criteri', '#risultati', '#climap', '#menu', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; const et = (s: string, v: string) => document.querySelectorAll(s).forEach((x: any) => { x.title = v; x.setAttribute('aria-label', v) })
+  document.documentElement.lang = lang; criteri(); risultati(); livelli(); legenda(); archivio(); if (pag === 'clima') paginaClima()
+  for (const [k, n] of [['criteri', 'Criteri'], ['risultati', 'Info campi'], ['clima', 'Clima e colture'], ['archivio', 'Archivio']]) $(`[data-tab=${k}] span`).textContent = t(n); for (const e of ['#fcerca', '#info', '#assist', '#criteri', '#risultati', '#climap', '#archivio', '#menu', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; const et = (s: string, v: string) => document.querySelectorAll(s).forEach((x: any) => { x.title = v; x.setAttribute('aria-label', v) })
   et('#aiuti [data-a=info]', t('Informazioni')); et('#aiuti [data-a=assist], #assist', t('Assistente di ricerca')); $('#assist').title = ''; et('#assist header button', t('Chiudi')); $('#assist header b').textContent = t('Assistente di ricerca')
   $('#info span').textContent = t('I risultati sono stime a scopo di progettazione preliminare e non sostituiscono la verifica di un tecnico qualificato. Dati da confermare sul campo.'); $('#fassist .b1').textContent = t('Trova terreni'); const ta = $('#fassist textarea'); ta.placeholder = t('es. mais vicino a Parakou, almeno 500 ha, fiume entro 3 km, pendenza max 2%, prima acqua e fertilità'); ta.setAttribute('aria-label', t('Assistente di ricerca')); scriviDialogo()
   const q = $('#q'); q.placeholder = t('Cerca un luogo o scrivi lat, lon'); q.setAttribute('aria-label', q.placeholder); $('#vai').textContent = t('Cerca'); const g = $('[data-a=gps]'); g.title = t('Usa la mia posizione (GPS)'); g.setAttribute('aria-label', g.title)
@@ -671,6 +745,6 @@ const N1 = '-?\\d+(?:[.,\\u00a0\\u202f]\\d+)*', MIS = new RegExp(`\\u2066?(${N1}
 const isola = (n: Node) => { if (n.nodeType === 3) { const v = n.nodeValue!, w = v.replace(MIS, (_, q) => `\u2066${q.replace(/\s(?=\D+$)/, '\u00a0')}\u2069`); if (w !== v) n.nodeValue = w } else if (!/^(SELECT|INPUT|SCRIPT)$/.test(n.nodeName)) n.childNodes.forEach(isola) }
 new MutationObserver((l) => { if (rtl) l.forEach((m) => m.addedNodes.forEach(isola)) }).observe(document.body, { childList: true, subtree: true })
 setLang(INTERNA ? (new URLSearchParams(location.search).get('lang') || 'it') : store.get('argus-origin-lingua') || 'it'); motore(); tutto()
-if (INTERNA) addEventListener('message', (e) => { if (e.origin !== location.origin || e.source !== window.parent || e.data?.app !== 'argus-total') return; if (e.data.t === 'lingua' && e.data.lang !== lang) { setLang(e.data.lang); tutto() } if (e.data.t === 'campi') importa(e.data) })
+if (INTERNA) addEventListener('message', (e) => { if (e.origin !== location.origin || e.source !== window.parent || e.data?.app !== 'argus-total') return; if (e.data.t === 'lingua' && e.data.lang !== lang) { setLang(e.data.lang); tutto() } if (e.data.t === 'campi') importa(e.data); if (e.data.t === 'archivio') risposta(e.data) })
 ; pannello('criteri')
 const z0 = store.get('argus-origin-zona'); if (z0 && Number.isFinite(z0.west)) { zona = z0; disegnaZona(); testoZona(); map.fitBounds([[z0.south, z0.west], [z0.north, z0.east]], pad()) }

@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from .config import cors_origin_list, settings
 from .db import init_db
 from .push import start_worker
-from .routers import (admin, auth, canal, dams, field, elevation, guided, layers, layout,
+from .routers import (admin, auth, canal, dams, field, elevation, guided, layers, layout, origin,
                       macroareas, projects, push, report, satellite, share, suitability,
                       terrain, usage)
 from .schemas import HealthOut
@@ -89,6 +89,7 @@ app.include_router(terrain.router)
 app.include_router(dams.router)
 app.include_router(field.router)
 app.include_router(push.router)
+app.include_router(origin.router)
 app.include_router(elevation.router)
 app.include_router(share.router)
 app.include_router(report.router)

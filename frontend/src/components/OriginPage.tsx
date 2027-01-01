@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Polygon } from "@/lib/api";
+import { originArchive, type Polygon } from "@/lib/api";
 import { LANGS, useI18n } from "@/lib/i18n";
 import { readExchange, toEvaluate, type Exchange, type Spot } from "@/lib/fieldExchange";
 
@@ -50,11 +50,12 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
       if (e.data.t === "chiudi") onClose();
       if (e.data.t === "importa") openImport();
       if (e.data.t === "lingua" && LANGS.some((l) => l.code === e.data.lang)) setLang(e.data.lang);   // scelta in Origin: vale per tutto Argus
+      if (e.data.t === "archivio") originArchive(String(e.data.op), e.data).then((r) => post({ t: "archivio", n: e.data.n, r }), () => post({ t: "archivio", n: e.data.n, ko: true }));
       if (e.data.t === "lotto" && e.data.geo?.type === "Polygon") { if (onLot) onLot(e.data as OriginLot); else { setLot(e.data as OriginLot); setName(`Origin · ${e.data.nome}`); } }
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
-  }, [onClose, onLot, openImport, setLang]);
+  }, [onClose, onLot, openImport, setLang, post]);
   // la tastiera passa dalla mappa (iframe) alla finestra: così Esc la chiude subito
   const grab = useCallback((e: HTMLDivElement | null) => { if (e && !e.contains(document.activeElement)) e.focus(); }, []);
   const dialog = !!lot || imp !== false;
