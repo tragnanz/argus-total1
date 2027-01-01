@@ -61,6 +61,9 @@ def _ensure_columns() -> None:
             stmts.append("ALTER TABLE projects ADD COLUMN organization_id INTEGER")
         if "settings_json" not in pcols:
             stmts.append("ALTER TABLE projects ADD COLUMN settings_json TEXT")
+        for col, typ in (("created_by_id", "INTEGER"), ("updated_by_id", "INTEGER"), ("updated_at", "TIMESTAMP")):
+            if col not in pcols:
+                stmts.append(f"ALTER TABLE projects ADD COLUMN {col} {typ}")
     if "organizations" in tables:
         ocols = {c["name"] for c in insp.get_columns("organizations")}
         if "parent_id" not in ocols:
@@ -97,7 +100,31 @@ def _ensure_columns() -> None:
             pass
 
 
+def _backfill_updated() -> None:
+    """Progetti precedenti: la data dell'ultima modifica è quella dell'ultimo salvataggio di campi, livelli o
+    rilievi; l'autore si conosce solo per quelli nati sul telefono. Idempotente: tocca solo le righe vuote."""
+    from sqlalchemy import func, select
+    from .models import Area, FieldProject, FieldRecord, Project, ProjectLayer
+    try:
+        with SessionLocal() as db:
+            rows = db.scalars(select(Project).where(Project.updated_at.is_(None))).all()
+            if not rows:
+                return
+            last = [dict(db.execute(select(m.project_id, func.max(m.created_at)).group_by(m.project_id)).all())
+                    for m in (Area, ProjectLayer, FieldRecord)]
+            born = {f.project_id: f for f in db.scalars(select(FieldProject)).all()}
+            for p in rows:
+                p.updated_at = max([p.created_at, *(d[p.id] for d in last if d.get(p.id))])
+                f = born.get(p.id)
+                if f and p.created_by_id is None and f.created_at >= p.created_at:
+                    p.created_by_id = f.user_id
+            db.commit()
+    except Exception:  # noqa: BLE001  (un'altra istanza sta già facendo lo stesso)
+        pass
+
+
 def init_db() -> None:
     from . import models  # noqa: F401  (registra le tabelle)
     Base.metadata.create_all(bind=engine)
     _ensure_columns()
+    _backfill_updated()

@@ -80,6 +80,9 @@ export function FileDialog({ t, lang, dlg, all, clients, current, currentClient,
   useEffect(() => { setHi(0); }, [q, cli]);
   useEffect(() => { list.current?.querySelector(`[data-row="${hi}"]`)?.scrollIntoView({ block: "nearest" }); }, [hi]);
   const keys = (e: React.KeyboardEvent) => { if (e.key === "ArrowDown") { e.preventDefault(); setHi((h) => Math.min(rows.length - 1, h + 1)); } else if (e.key === "ArrowUp") { e.preventDefault(); setHi((h) => Math.max(0, h - 1)); } else if (e.key === "Enter" && rows[hi]) { e.preventDefault(); onOpen(rows[hi]); } };
+  // le date del server sono in UTC senza fuso
+  const when = (d?: string | null, time = false) => { if (!d) return "—"; const x = new Date(/Z|[+-]\d\d:\d\d$/.test(d) ? d : d + "Z"), o = { day: "2-digit", month: "2-digit", year: "numeric" } as const; return time ? x.toLocaleString(lang, { ...o, hour: "2-digit", minute: "2-digit" }) : x.toLocaleDateString(lang, o); };
+  const info = (k: string, cls: string, d: string, by?: string | null) => <span data-file-col={k} className={cls}><span className="block truncate text-[12.5px] text-brand-darker" title={by ?? undefined}>{by || "—"}</span><span className="block truncate text-[11.5px] tabular-nums text-sage-dark">{d}</span></span>;
   const count = (c: number | "none") => (all ?? []).filter((p) => (c === "none" ? p.client_id == null : p.client_id === c)).length;
   const title = dlg.k === "open" ? t("Apri un progetto") : dlg.k === "new" ? t("Nuovo progetto") : dlg.what === "client" ? t("Rinomina cliente") : t("Rinomina progetto");
   const valid = dlg.k === "new" ? !!name.trim() && (cid !== "new" || !!cname.trim()) : !!name.trim();
@@ -96,7 +99,7 @@ export function FileDialog({ t, lang, dlg, all, clients, current, currentClient,
     </div>);
   return (
     <div className="fixed inset-0 z-[3000] flex items-center justify-center bg-nabu-green/45 p-4 font-sans" data-file-dialog={dlg.k} onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={"flex max-h-[84vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl " + (dlg.k === "open" ? "max-w-3xl" : "max-w-md")}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={"flex max-h-[84vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl " + (dlg.k === "open" ? "max-w-5xl" : "max-w-md")}>
         <div className="flex items-center gap-3 border-b border-black/5 px-5 py-3.5"><h2 className="flex-1 font-brand text-[17px] font-bold text-brand-darker">{title}</h2>
           <button type="button" onClick={close} aria-label={t("Chiudi")} className="grid h-8 w-8 place-items-center rounded-full text-sage-dark hover:bg-black/5">✕</button></div>
         {dlg.k === "open" ? (<>
@@ -105,14 +108,17 @@ export function FileDialog({ t, lang, dlg, all, clients, current, currentClient,
           <div className="grid min-h-[320px] flex-1 grid-cols-[220px_minmax(0,1fr)] gap-3 overflow-hidden px-5 py-3.5 max-sm:grid-cols-1">
             <div className="scroll-soft space-y-0.5 overflow-auto border-r border-black/5 pr-3 max-sm:max-h-36 max-sm:border-0">
               {cRow("all", t("Tutti i clienti"), (all ?? []).length)}{clients.map((c) => cRow(c.id, c.name, count(c.id)))}{count("none") > 0 && cRow("none", t("Senza cliente"), count("none"))}</div>
-            <div ref={list} className="scroll-soft space-y-0.5 overflow-auto">
+            <div className="flex min-h-0 flex-col">
+              <div data-file-head className="flex items-center gap-3 border-b border-black/5 px-3 pb-1.5 text-[11px] font-semibold text-sage-dark"><span className="w-2 shrink-0" /><span className="min-w-0 flex-1">{t("Progetto")}</span><span className="hidden w-[150px] shrink-0 md:block">{t("Creato da")}</span><span className="w-[170px] shrink-0 max-sm:w-[112px]">{t("Ultima modifica")}</span></div>
+            <div ref={list} className="scroll-soft min-h-0 flex-1 space-y-0.5 overflow-auto pt-1">
               {all === null && <p className="p-3 text-[13px] text-sage-dark">{t("Caricamento…")}</p>}
               {all !== null && !rows.length && <p className="p-3 text-[13px] text-sage-dark">{t("Nessun progetto trovato")}</p>}
               {rows.map((p, i) => (
                 <button key={p.id} type="button" data-row={i} data-file-project={p.id} onClick={() => onOpen(p)} onMouseMove={() => setHi(i)} className={"flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition " + (i === hi ? "bg-brand/10" : "")}>
                   <span className={"h-2 w-2 shrink-0 rounded-full " + (p.id === current ? "bg-brand" : "bg-black/10")} />
                   <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-medium text-brand-darker" data-file-project-name>{p.name}</span><span className="block truncate text-[11.5px] text-sage-dark">{[cn(p) || t("Senza cliente"), p.crop ? t(p.crop) : ""].filter(Boolean).join(" · ")}</span></span>
-                  <span className="shrink-0 text-[11.5px] tabular-nums text-sage-dark">{new Date(p.created_at).toLocaleDateString(lang)}</span></button>))}
+                  {info("created", "hidden w-[150px] shrink-0 md:block", when(p.created_at), p.created_by)}{info("updated", "w-[170px] shrink-0 max-sm:w-[112px]", when(p.updated_at, true), p.updated_by)}</button>))}
+            </div>
             </div>
           </div>
         </>) : (

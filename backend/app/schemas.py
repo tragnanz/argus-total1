@@ -59,6 +59,9 @@ class ProjectOut(BaseModel):
     crop: str | None = None
     settings: dict[str, Any] = Field(default_factory=dict)
     created_at: dt.datetime
+    created_by: str | None = None
+    updated_at: dt.datetime | None = None
+    updated_by: str | None = None
 
 
 # ---------- Area ----------

@@ -14,6 +14,7 @@ from ..db import get_db
 from ..models import Project, ProjectLayer, User
 from ..security import get_current_user
 from ..access import own_layer, own_project
+from ..authorship import touch
 from ..schemas import LayerIn, LayerOut, LayerPatch
 
 router = APIRouter(prefix="/api", tags=["layers"])
@@ -37,11 +38,12 @@ def list_layers(project_id: int, db: Session = Depends(get_db), user: User = Dep
 @router.post("/layers", response_model=LayerOut, status_code=201)
 def create_layer(body: LayerIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     try:
-        own_project(db, user, body.project_id)
+        p = own_project(db, user, body.project_id)
     except HTTPException:
         raise HTTPException(400, "Progetto inesistente") from None
     x = ProjectLayer(project_id=body.project_id, kind=body.kind, name=body.name,
                      data=json.dumps(body.data))
+    touch(p, user)
     db.add(x); db.commit(); db.refresh(x)
     return _out(x)
 
@@ -53,6 +55,7 @@ def update_layer(layer_id: int, body: LayerPatch, db: Session = Depends(get_db),
         x.name = body.name
     if body.data is not None:
         x.data = json.dumps(body.data)
+    touch(db.get(Project, x.project_id), user)
     db.commit(); db.refresh(x)
     return _out(x)
 
@@ -60,4 +63,5 @@ def update_layer(layer_id: int, body: LayerPatch, db: Session = Depends(get_db),
 @router.delete("/layers/{layer_id}", status_code=204)
 def delete_layer(layer_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     x = own_layer(db, user, layer_id)
+    touch(db.get(Project, x.project_id), user)
     db.delete(x); db.commit()

@@ -76,6 +76,10 @@ class Project(Base):
     # d'acqua e schema d'impianto, ecc. Chiavi libere, unite a ogni PATCH.
     settings_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
+    # Chi l'ha creato e chi ha fatto l'ultima modifica vera, vedi app/authorship.py (NULL = non registrato).
+    created_by_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    updated_by_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    updated_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
 
     client: Mapped["Client | None"] = relationship(back_populates="projects")
     areas: Mapped[list["Area"]] = relationship(

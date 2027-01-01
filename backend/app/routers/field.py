@@ -22,6 +22,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..access import own_client, own_project
+from ..authorship import born, touch
 from .. import push
 from ..db import get_db
 from ..models import Area, Client, FieldPhoto, FieldProject, FieldRecord, Project, User
@@ -124,6 +125,7 @@ def create_field_project(body: NewProjectIn, db: Session = Depends(get_db), user
     if not cl:
         raise HTTPException(400, "Serve il cliente del progetto")
     p = Project(name=_txt(body.name, 200) or "Campo", client_id=cl.id, organization_id=user.organization_id)
+    born(p, user)
     db.add(p); db.flush()
     db.add(FieldProject(uid=body.uid, project_id=p.id, user_id=user.id))
     try:
@@ -311,7 +313,7 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
     new: dict[str, int] = {}
     # nato sul telefono: i confini sono i suoi campi. Arrivato da Total: vanno nel livello «Commenti»
     fp = db.scalar(select(FieldProject).where(FieldProject.project_id == project_id).order_by(FieldProject.created_at.desc()).limit(1))
-    born = fp is not None and fp.created_at >= p.created_at      # (SQLite riusa gli id dei progetti eliminati)
+    from_field = fp is not None and fp.created_at >= p.created_at      # (SQLite riusa gli id dei progetti eliminati)
     for r in sorted(body.records, key=lambda r: r.kind != "zone"):        # prima l'area, poi i campi che ci stanno dentro
         _uid(r.uid)
         old = db.scalar(select(FieldRecord).where(FieldRecord.uid == r.uid))
@@ -323,7 +325,7 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
                 res = _apply_note(s, r, user); changed = True
             elif r.kind == "sample":
                 res = _apply_sample(s, r, user); changed = True
-            elif r.kind == "boundary" and not born:
+            elif r.kind == "boundary" and not from_field:
                 res = _apply_comment(s, r, user); changed = True
             elif r.kind in ("boundary", "zone"):
                 res = _apply_boundary(db, p, r)
@@ -342,6 +344,8 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
     if changed:
         _save_settings(p, s)
     push.queue(db, project_id, user.id, "field", new)
+    if new:
+        touch(p, user)
     db.commit()
     return {"results": out}
 

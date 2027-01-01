@@ -12,6 +12,7 @@ from ..models import Area, Client, Project, ProjectLayer, User
 from ..security import get_current_user
 from .field import keep_field_data
 from .. import push
+from ..authorship import born, named, settings_changed, touch
 from ..access import own_area, own_client, own_project, visible_projects_query
 from ..schemas import (TreeIn, TreeOut, AreaIn, AreaOut, AreaPatch, ClientIn, ClientOut,
                        ClientPatch, ProjectIn, ProjectOut, ProjectPatch)
@@ -68,7 +69,7 @@ def list_projects(client_id: int | None = None, db: Session = Depends(get_db), u
     if client_id is not None:
         own_client(db, user, client_id)
         q = q.where(Project.client_id == client_id)
-    return db.scalars(q).all()
+    return named(db, list(db.scalars(q).all()))
 
 
 @router.post("/projects", response_model=ProjectOut, status_code=201)
@@ -80,14 +81,14 @@ def create_project(body: ProjectIn, db: Session = Depends(get_db), user: User = 
             raise HTTPException(400, "Cliente inesistente") from None
     p = Project(name=body.name, client_id=body.client_id, organization_id=user.organization_id,
                 description=body.description, crop=body.crop)
+    born(p, user)
     db.add(p); db.commit(); db.refresh(p)
-    return p
+    return named(db, [p])[0]
 
 
 @router.get("/projects/{project_id}", response_model=ProjectOut)
 def get_project(project_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    p = own_project(db, user, project_id)
-    return p
+    return named(db, [own_project(db, user, project_id)])[0]
 
 
 def project_settings(p: Project) -> dict:
@@ -104,6 +105,8 @@ def update_project(project_id: int, body: ProjectPatch, db: Session = Depends(ge
         except HTTPException:
             raise HTTPException(400, "Cliente inesistente") from None
     patch_settings = data.pop("settings", None)
+    if any(getattr(p, k) != v for k, v in data.items()):
+        touch(p, user)
     for k, v in data.items():
         setattr(p, k, v)
     if patch_settings is not None:
@@ -120,8 +123,10 @@ def update_project(project_id: int, body: ProjectPatch, db: Session = Depends(ge
             raise HTTPException(413, "Impostazioni di progetto troppo grandi")
         p.settings_json = raw
         push.queue(db, p.id, user.id, "changed", {k: 1 for k in sorted(push.settings_diff(old, cur))})
+        if settings_changed(old, cur):
+            touch(p, user)
     db.commit(); db.refresh(p)
-    return p
+    return named(db, [p])[0]
 
 
 @router.delete("/projects/{project_id}", status_code=204)
@@ -143,7 +148,7 @@ def list_areas(project_id: int, db: Session = Depends(get_db), user: User = Depe
 @router.post("/areas", response_model=AreaOut, status_code=201)
 def create_area(body: AreaIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     try:
-        own_project(db, user, body.project_id)
+        p = own_project(db, user, body.project_id)
     except HTTPException:
         raise HTTPException(400, "Progetto inesistente") from None
     if body.parent_area_id is not None:
@@ -153,6 +158,7 @@ def create_area(body: AreaIn, db: Session = Depends(get_db), user: User = Depend
     a = Area(project_id=body.project_id, name=body.name,
              geojson=body.geojson.model_dump_json(), area_ha=body.area_ha,
              parent_area_id=body.parent_area_id, kind=body.kind or "field")
+    touch(p, user)
     db.add(a); db.commit(); db.refresh(a)
     return _area_out(a)
 
@@ -184,7 +190,7 @@ def save_tree(project_id: int, body: TreeIn, db: Session = Depends(get_db), user
 
     I campi già salvati si aggiornano tenendo il loro id: un salvataggio interrotto
     o due finestre aperte non possono più lasciare due copie degli stessi campi."""
-    own_project(db, user, project_id)
+    p = own_project(db, user, project_id)
     # un salvataggio alla volta per progetto
     db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
     if len({a.ref for a in body.areas}) != len(body.areas):
@@ -234,6 +240,8 @@ def save_tree(project_id: int, body: TreeIn, db: Session = Depends(get_db), user
     db.flush()
     what = push.diff(before, push.snapshot(db.scalars(areas_of).all(), db.scalars(layers_of).all()))
     push.queue(db, project_id, user.id, "changed", {k: 1 for k in sorted(what)})
+    if what:
+        touch(p, user)
     db.commit()
     return TreeOut(ids=ids)
 
@@ -254,6 +262,7 @@ def update_area(area_id: int, body: AreaPatch, db: Session = Depends(get_db), us
         a.area_ha = data["area_ha"]
     if body.geojson is not None:
         a.geojson = body.geojson.model_dump_json()
+    touch(a.project, user)
     db.commit(); db.refresh(a)
     return _area_out(a)
 
@@ -265,4 +274,5 @@ def delete_area(area_id: int, db: Session = Depends(get_db), user: User = Depend
     # tutti i backend, es. SQLite senza PRAGMA foreign_keys).
     for child in db.scalars(select(Area).where(Area.parent_area_id == area_id)).all():
         db.delete(child)
+    touch(a.project, user)
     db.delete(a); db.commit()

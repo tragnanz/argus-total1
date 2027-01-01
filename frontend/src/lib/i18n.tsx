@@ -41,6 +41,8 @@ export const LOCALES: Record<Lang, string> = {
 type Dict = Record<string, string>;
 
 const EN: Dict = {
+  "Creato da": "Created by",
+  "Ultima modifica": "Last modified",
   "Recenti": "Recent",
   "Rinomina progetto": "Rename project",
   "Rinomina cliente": "Rename client",
@@ -4201,6 +4203,8 @@ const EN: Dict = {
 };
 
 const FR: Dict = {
+  "Creato da": "Créé par",
+  "Ultima modifica": "Dernière modification",
   "Recenti": "Récents",
   "Rinomina progetto": "Renommer le projet",
   "Rinomina cliente": "Renommer le client",
@@ -8361,6 +8365,8 @@ const FR: Dict = {
 };
 
 const ES: Dict = {
+  "Creato da": "Creado por",
+  "Ultima modifica": "Última modificación",
   "Recenti": "Recientes",
   "Rinomina progetto": "Cambiar nombre del proyecto",
   "Rinomina cliente": "Cambiar nombre del cliente",
@@ -12521,6 +12527,8 @@ const ES: Dict = {
 };
 
 const PT: Dict = {
+  "Creato da": "Criado por",
+  "Ultima modifica": "Última modificação",
   "Recenti": "Recentes",
   "Rinomina progetto": "Mudar o nome do projeto",
   "Rinomina cliente": "Mudar o nome do cliente",
@@ -16681,6 +16689,8 @@ const PT: Dict = {
 };
 
 const RO: Dict = {
+  "Creato da": "Creat de",
+  "Ultima modifica": "Ultima modificare",
   "Recenti": "Recente",
   "Rinomina progetto": "Redenumește proiectul",
   "Rinomina cliente": "Redenumește clientul",
@@ -20843,6 +20853,8 @@ const RO: Dict = {
 };
 
 const KK: Dict = {
+  "Creato da": "Жасаған",
+  "Ultima modifica": "Соңғы өзгеріс",
   "Recenti": "Соңғылары",
   "Rinomina progetto": "Жобаның атын өзгерту",
   "Rinomina cliente": "Клиенттің атын өзгерту",
@@ -25005,6 +25017,8 @@ const KK: Dict = {
 };
 
 const AR: Dict = {
+  "Creato da": "أنشأه",
+  "Ultima modifica": "آخر تعديل",
   "Recenti": "الأخيرة",
   "Rinomina progetto": "إعادة تسمية المشروع",
   "Rinomina cliente": "إعادة تسمية العميل",
@@ -29165,6 +29179,8 @@ const AR: Dict = {
 };
 
 const ZH: Dict = {
+  "Creato da": "创建者",
+  "Ultima modifica": "上次修改",
   "Recenti": "最近使用",
   "Rinomina progetto": "重命名项目",
   "Rinomina cliente": "重命名客户",
@@ -33327,6 +33343,8 @@ const ZH: Dict = {
 };
 
 const HU: Dict = {
+  "Creato da": "Létrehozta",
+  "Ultima modifica": "Utolsó módosítás",
   "Recenti": "Legutóbbiak",
   "Rinomina progetto": "Projekt átnevezése",
   "Rinomina cliente": "Ügyfél átnevezése",
@@ -37489,6 +37507,8 @@ const HU: Dict = {
 };
 
 const ID: Dict = {
+  "Creato da": "Dibuat oleh",
+  "Ultima modifica": "Terakhir diubah",
   "Recenti": "Terbaru",
   "Rinomina progetto": "Ganti nama proyek",
   "Rinomina cliente": "Ganti nama klien",
@@ -41651,6 +41671,8 @@ const ID: Dict = {
 };
 
 const DE: Dict = {
+  "Creato da": "Erstellt von",
+  "Ultima modifica": "Letzte Änderung",
   "Recenti": "Zuletzt verwendet",
   "Rinomina progetto": "Projekt umbenennen",
   "Rinomina cliente": "Kunden umbenennen",
@@ -45807,6 +45829,8 @@ const DE: Dict = {
 };
 
 const PL: Dict = {
+  "Creato da": "Utworzył(a)",
+  "Ultima modifica": "Ostatnia zmiana",
   "Recenti": "Ostatnie",
   "Rinomina progetto": "Zmień nazwę projektu",
   "Rinomina cliente": "Zmień nazwę klienta",
@@ -49965,6 +49989,8 @@ const PL: Dict = {
 };
 
 const BG: Dict = {
+  "Creato da": "Създаден от",
+  "Ultima modifica": "Последна промяна",
   "Recenti": "Последни",
   "Rinomina progetto": "Преименувай проекта",
   "Rinomina cliente": "Преименувай клиента",
@@ -54123,6 +54149,8 @@ const BG: Dict = {
 };
 
 const RU: Dict = {
+  "Creato da": "Создал",
+  "Ultima modifica": "Последнее изменение",
   "Recenti": "Недавние",
   "Rinomina progetto": "Переименовать проект",
   "Rinomina cliente": "Переименовать клиента",
@@ -58281,6 +58309,8 @@ const RU: Dict = {
 };
 
 const AF: Dict = {
+  "Creato da": "Geskep deur",
+  "Ultima modifica": "Laas gewysig",
   "Recenti": "Onlangs",
   "Rinomina progetto": "Hernoem projek",
   "Rinomina cliente": "Hernoem kliënt",
@@ -62439,6 +62469,8 @@ const AF: Dict = {
 };
 
 const MS: Dict = {
+  "Creato da": "Dicipta oleh",
+  "Ultima modifica": "Terakhir diubah suai",
   "Recenti": "Terkini",
   "Rinomina progetto": "Namakan semula projek",
   "Rinomina cliente": "Namakan semula pelanggan",
@@ -66597,6 +66629,8 @@ const MS: Dict = {
 };
 
 const VI: Dict = {
+  "Creato da": "Người tạo",
+  "Ultima modifica": "Sửa đổi lần cuối",
   "Recenti": "Gần đây",
   "Rinomina progetto": "Đổi tên dự án",
   "Rinomina cliente": "Đổi tên khách hàng",
