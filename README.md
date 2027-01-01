@@ -228,6 +228,7 @@ Si apre dal pulsante «Origin» in alto; il lotto scelto diventa un campo del pr
 - `public/origin/falda.bin` e `terre.json` si rifanno con `origin/dati/prepara.py`; la mappa di Fan et al. non si può usare: è libera solo per ricerca.
 - Bacini delle dighe (`outside_catchment` in `backend/analysis/dams.py`): l'acqua che entra da fuori dalla finestra attorno ai campi si legge su un rilievo più largo (50 km, poi 160 km); se non basta il bacino resta «almeno». Il bacino massimo scelto vale sul bacino intero.
 - Invasi: stesso bilancio di Total (`simulate_reservoir`), con prelievo irriguo mese per mese. «Porta in Total con questa diga» la fa rivalutare da `/api/dams/assess` sullo stesso asse e apre la simulazione. Prova: `frontend/tests/e2e/origin-dam-check.mjs`.
+- Menù a destra (barra in basso su telefono): «Info campi» (lotti e scheda) e «Clima e colture» (grafici, colture, Excel), per la zona o per il lotto scelto.
 - Clima e colture in Excel (`clima.ts`, `excel.ts`): 30 anni mensili NASA POWER nel centro della zona o nel lotto, fabbisogno di ogni coltura nell'anno medio e in quello secco.
 - Catasto italiano: WMS dell'Agenzia delle Entrate (CC BY 4.0), visibile da zoom 15. I nomi dei proprietari non sono in nessuna fonte aperta.
 - Collegamento con Total: `frontend/src/components/OriginPage.tsx`. Prova: `frontend/tests/e2e/origin-check.mjs`.

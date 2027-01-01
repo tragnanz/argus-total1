@@ -23,6 +23,8 @@ export async function serie(lat: number, lon: number): Promise<Serie> {
 const som = (a: number[]) => a.reduce((x, y) => x + y, 0), med = (L: number[][]) => Array.from({ length: 12 }, (_, i) => som(L.map((a) => a[i])) / L.length)
 /** Quantile con interpolazione */
 const quant = (a: number[], f: number) => { const s = [...a].sort((x, y) => x - y), p = f * (s.length - 1), i = Math.floor(p); return s[i] + ((s[i + 1] ?? s[i]) - s[i]) * (p - i) }
+export const medie = (s: Serie) => ({ T: med(s.T), tmin: med(s.tmin), tmax: med(s.tmax), rh: med(s.rh), vento: med(s.vento), rs: med(s.rs), pioggia: med(s.pioggia), eto: med(s.eto) })
+export const annoSecco = (a: number[]) => quant(a, 0.2)
 /** Una riga per coltura: idoneita', stagione e fabbisogno dell'anno medio e di quello secco (superato un anno su cinque) */
 export function colture(s: Serie, eff: number, scelta: string, kcScelta: number) {
   const T = med(s.T), tmin = med(s.tmin), et = med(s.eto), pg = med(s.pioggia)
