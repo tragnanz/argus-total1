@@ -49,7 +49,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.434";
+const REV = "v0.6.435";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -16703,8 +16703,10 @@ export default function Page() {
                       </div>
                     );
                   })()}
-                  <button className="btn-primary w-full text-[11.5px] py-1.5" data-elem-pdf="field" disabled={busy === "elem"} onClick={() => downloadElem({ k: "field", id: active.id })}>{busy === "elem" ? t("Preparo la tavola…") : `⬇ ${t("Tavola dell'area PDF")}`}</button>
-                  <button className="btn-ghost w-full text-[11px]" onClick={resetFieldStyle}>{t("Ripristina colori predefiniti")}</button>
+                  <div className="flex items-stretch gap-2">
+                  <button className="btn-primary flex-1 basis-0 min-w-0 px-2 py-1.5 text-[11px] leading-tight" data-elem-pdf="field" disabled={busy === "elem"} onClick={() => downloadElem({ k: "field", id: active.id })}>{busy === "elem" ? t("Preparo la tavola…") : `⬇ ${t("Tavola dell'area PDF")}`}</button>
+                  <button className="btn-ghost flex-1 basis-0 min-w-0 px-2 py-1.5 text-[11px] leading-tight" data-style-reset onClick={resetFieldStyle}>{t("Ripristina colori predefiniti")}</button>
+                  </div>
                 </div>
               ) : (
                 <div>
