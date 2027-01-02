@@ -52,7 +52,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.444";
+const REV = "v0.6.445";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -5386,13 +5386,13 @@ export default function Page() {
   // ==== TERRAFORMING: movimenti di terra prima di montare i pivot ===============
   // termitai (Sentinel-2 stagione secca, o a mano), carreggiate delle torri troppo ripide
   // (DEM) e canali o fossi da spianare sotto i pivot. Volumi per pivot e totali, nel computo.
-  type Mound = { lon: number; lat: number; d: number; man?: boolean };
+  type Mound = { lon: number; lat: number; d: number; man?: boolean; keep?: boolean };   // keep: scelta del singolo termitaio, diversa da quella generale
   const [mounds, setMounds] = useState<Mound[]>([]);
-  const [termCfg, setTermCfg] = useState({ h: 2.5, dig: 1.0, sens: 3, trackMax: 10, trackW: 4, buf: 0 });
+  const [termCfg, setTermCfg] = useState({ h: 2.5, dig: 1.0, sens: 3, trackMax: 10, trackW: 4, buf: 0, keep: false });   // keep: i termitai si lasciano dove sono
   const [landPrep, setLandPrep] = useState<LandPrepState>(PREP_DEF);   // da coltivato o no, grado, passaggi
   const [termMeta, setTermMeta] = useState<{ date: string; n: number } | null>(null);
   const [trackRes, setTrackRes] = useState<Record<string, { max: number; over: number; vol: number }> | null>(null);
-  const [moundMode, setMoundMode] = useState<"" | "add" | "del">("");
+  const [moundMode, setMoundMode] = useState<"" | "add" | "del" | "keep">("");
   // aree saline, ristagni, alberi e arbusti, acqua: griglie per campo dal backend
   const [ground, setGround] = useState<GroundL[]>([]);
   const [groundHide, setGroundHide] = useState<Record<string, boolean>>({});
@@ -5419,6 +5419,13 @@ export default function Page() {
   // impronta di un termitaio (m²): cerchio del diametro rilevato più la fascia di bonifica intorno
   const moundFoot = (m: Mound) => Math.PI * (m.d / 2 + (termCfg.buf ?? 0)) ** 2;
   const moundVol = (m: Mound) => ({ cone: (Math.PI * (m.d / 2) ** 2 * termCfg.h) / 3, nest: Math.PI * (m.d / 4) ** 2 * termCfg.dig });
+  const moundKept = (m: Mound) => m.keep ?? termCfg.keep;
+  // termitai lasciati che toccano il percorso di una torre: lì il pivot non passa
+  const keptOnTracks = () => {
+    const K = mounds.filter(moundKept); if (!K.length) return 0;
+    const W = pivots.map((p) => { let r = 0; return { p, t: (pivotStruct(p)?.spans ?? [p.r]).map((x) => (r += x)) }; });
+    return K.filter((m) => W.some(({ p, t: tr }) => { const q = geoDist([p.lng, p.lat], [m.lon, m.lat]); return q < p.r + m.d / 2 && tr.some((r) => Math.abs(q - r) < m.d / 2 + termCfg.trackW / 2); })).length;
+  };
   async function detectMounds() {
     // un'analisi per poligono visibile (non i figli di un poligono già analizzato)
     const vis = fields.filter((f) => !f.hidden);
@@ -5482,13 +5489,13 @@ export default function Page() {
   }
   // riepilogo per pivot: termitai sotto il cerchio, canali da spianare, carreggiate
   const terraPerPivot = useMemo(() => {
-    const rows = pivots.map((p, i) => ({ i, p, nM: 0, aM: 0, aP: pvAreaM2(p), vCone: 0, vNest: 0, mCan: 0, vCan: 0, slope: 0, vTrack: 0 }));
+    const rows = pivots.map((p, i) => ({ i, p, nM: 0, aM: 0, nK: 0, aK: 0, aP: pvAreaM2(p), vCone: 0, vNest: 0, mCan: 0, vCan: 0, slope: 0, vTrack: 0 }));
     const kx = (lat: number) => 111320 * Math.cos((lat * Math.PI) / 180);
     const inPiv = (lon: number, lat: number) => rows.find(({ p }) => Math.abs(p.lat - lat) * 110540 <= p.r && Math.hypot((p.lng - lon) * kx(lat), (p.lat - lat) * 110540) <= p.r);
     const moundIn: boolean[] = [];
     for (const m of mounds) {
       const r = inPiv(m.lon, m.lat); moundIn.push(!!r);
-      if (r) { const v = moundVol(m); r.nM++; r.aM += moundFoot(m); r.vCone += v.cone; r.vNest += v.nest; }
+      if (r) { const v = moundVol(m); r.nM++; r.aM += moundFoot(m); if (moundKept(m)) { r.nK++; r.aK += moundFoot(m); } else { r.vCone += v.cone; r.vNest += v.nest; } }
     }
     watercourses.forEach((w) => {
       if (w.hidden || !waterMovable(w) || w.geojson.type !== "LineString" || w.kind === "drainage") return;
@@ -5502,9 +5509,9 @@ export default function Page() {
       }
     });
     if (trackRes) for (const r of rows) { const x = trackRes[pivKey(r.p)]; if (x) { r.slope = x.max; r.vTrack = x.vol; } }
-    rows.forEach((r) => { r.aM = Math.min(r.aM, r.aP); });
-    const tot = rows.reduce((a, r) => ({ nM: a.nM + r.nM, aM: a.aM + r.aM, aP: a.aP + r.aP, vCone: a.vCone + r.vCone, vNest: a.vNest + r.vNest, mCan: a.mCan + r.mCan, vCan: a.vCan + r.vCan, vTrack: a.vTrack + r.vTrack }),
-      { nM: 0, aM: 0, aP: 0, vCone: 0, vNest: 0, mCan: 0, vCan: 0, vTrack: 0 });
+    rows.forEach((r) => { r.aM = Math.min(r.aM, r.aP); r.aK = Math.min(r.aK, r.aM); });
+    const tot = rows.reduce((a, r) => ({ nM: a.nM + r.nM, aM: a.aM + r.aM, nK: a.nK + r.nK, aK: a.aK + r.aK, aP: a.aP + r.aP, vCone: a.vCone + r.vCone, vNest: a.vNest + r.vNest, mCan: a.mCan + r.mCan, vCan: a.vCan + r.vCan, vTrack: a.vTrack + r.vTrack }),
+      { nM: 0, aM: 0, nK: 0, aK: 0, aP: 0, vCone: 0, vNest: 0, mCan: 0, vCan: 0, vTrack: 0 });
     return { rows, tot, moundIn };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pivots, mounds, watercourses, trackRes, termCfg]);
@@ -5560,11 +5567,13 @@ export default function Page() {
       const sub = vis.filter((x) => up(x) === f), gross = polyAreaM2(f.geom.coordinates as number[][][]) / 1e4;
       const ex = sub.reduce((a, x) => a + (x.excl ?? []).reduce((b, e) => b + polyAreaM2(e.geom.coordinates as number[][][]) / 1e4, 0), 0);
       const pv = pivots.filter((p) => sub.some((x) => x.id === p.field)).reduce((a, p) => a + pvAreaM2(p) / 1e4, 0);
-      const g = terraGround?.fld.find((x) => x.f.id === f.id), ha = landPrep.base === "pivot" && pivots.length ? pv : Math.max(0, gross - fieldLakeHa(f) - ex);
+      const g = terraGround?.fld.find((x) => x.f.id === f.id), piv = landPrep.base === "pivot" && pivots.length > 0;
+      const left = mounds.reduce((a, m, i) => a + (moundKept(m) && (!piv || terraPerPivot.moundIn[i]) && pointInPolygon([m.lon, m.lat], f.geom.coordinates as number[][][]) ? moundFoot(m) / 1e4 : 0), 0);
+      const ha = Math.max(0, (piv ? pv : gross - fieldLakeHa(f) - ex) - left);
       return { key: f.savedId != null ? `a${f.savedId}` : `f${f.id}`, name: f.name, ha, wood: g ? (g.a.wood / 1e4) * Math.min(1, gross > 0 ? ha / gross : 1) : null };
     }).filter((f) => f.ha > 0.05);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields, pivots, terraGround, watercourses, landPrep.base]);
+  }, [fields, pivots, terraGround, watercourses, landPrep.base, mounds, termCfg, terraPerPivot]);
   const prepG = useMemo(() => prepGroups(landPrep, prepFields), [landPrep, prepFields]);
   // griglie sulla mappa, una tinta per origine; si accendono e spengono dall'elenco a sinistra
   useEffect(() => {
@@ -5675,11 +5684,11 @@ export default function Page() {
   // termitai sulla mappa: nella pagina Terraforming (o se ce ne sono) — rossi quelli sotto un pivot
   useEffect(() => {
     if ((!mounds.length && tab !== "terra") || (groundHide.term && !moundMode)) { mapApi.current?.showMounds(null); return; }
-    mapApi.current?.showMounds(mounds.map((m, i) => ({ ...m, inPivot: terraPerPivot.moundIn[i] })), {
-      mode: tab === "terra" ? moundMode : "",
+    mapApi.current?.showMounds(mounds.map((m, i) => ({ ...m, keep: moundKept(m), inPivot: terraPerPivot.moundIn[i] })), {
+      mode: tab !== "terra" ? "" : moundMode === "keep" ? "del" : moundMode,
       onAdd: (lon, lat) => setMounds((ms) => [...ms, { lon: Math.round(lon * 1e6) / 1e6, lat: Math.round(lat * 1e6) / 1e6, d: 15, man: true }]),
-      onRemove: (i) => setMounds((ms) => ms.filter((_, k) => k !== i)),
-      tip: (i) => { const m = mounds[i], v = moundVol(m); return `${t("Termitaio")} ⌀ ${fmt(m.d, { maximumFractionDigits: 0 })} m · ${fmt(Math.round(v.cone + v.nest))} m³${m.man ? " · " + t("a mano") : ""}`; },
+      onRemove: (i) => setMounds((ms) => (moundMode === "keep" ? ms.map((m, k) => (k === i ? { ...m, keep: !moundKept(m) } : m)) : ms.filter((_, k) => k !== i))),
+      tip: (i) => { const m = mounds[i], v = moundVol(m); return `${t("Termitaio")} ⌀ ${fmt(m.d, { maximumFractionDigits: 0 })} m · ${moundKept(m) ? t("da lasciare") : `${fmt(Math.round(v.cone + v.nest))} m³`}${m.man ? " · " + t("a mano") : ""}`; },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mounds, moundMode, tab, terraPerPivot, termCfg, groundHide.term]);
@@ -7601,8 +7610,8 @@ export default function Page() {
     // TERRAFORMING: termitai e carreggiate sotto i pivot
     if (common) {
       const TT = terraPerPivot.tot, cT = tx("Movimenti di terra");
-      if (TT.nM) {
-        R.push({ cat: cT, item: tx("Spianamento dei termitai sotto i pivot"), qty: TT.nM, unit: tx("n."), note: tx("altezza media {h} m", { h: fx(termCfg.h, { maximumFractionDigits: 1 }) }) + " · " + tx("{p}% della superficie dei pivot", { p: fx(TT.aP ? (100 * TT.aM) / TT.aP : 0, { maximumFractionDigits: 1 }) }) });
+      if (TT.nM > TT.nK) {
+        R.push({ cat: cT, item: tx("Spianamento dei termitai sotto i pivot"), qty: TT.nM - TT.nK, unit: tx("n."), note: tx("altezza media {h} m", { h: fx(termCfg.h, { maximumFractionDigits: 1 }) }) + " · " + tx("{p}% della superficie dei pivot", { p: fx(TT.aP ? (100 * (TT.aM - TT.aK)) / TT.aP : 0, { maximumFractionDigits: 1 }) }) });
         R.push({ cat: cT, item: tx("Terra dei cumuli da spianare"), qty: Math.round(TT.vCone), unit: "m³" });
         if (TT.vNest > 0) R.push({ cat: cT, item: tx("Scavo e riempimento dei nidi"), qty: Math.round(TT.vNest), unit: "m³", note: tx("profondità {d} m", { d: fx(termCfg.dig, { maximumFractionDigits: 1 }) }) });
       }
@@ -8961,13 +8970,13 @@ export default function Page() {
         {   // TERRAFORMING: movimenti di terra prima di montare i pivot
           const TT = terraPerPivot.tot, vT = TT.vCone + TT.vNest + TT.vCan + TT.vTrack, GG = terraGround?.tot;
           const gAny = !!GG && GROUND_CLS.some((c) => GG[c.k] >= 500);
-          if (vT > 0 || gAny) {
+          if (vT > 0 || gAny || TT.nK > 0) {
             const tb: Record<string, unknown>[] = [];
-            tb.push({ p: tx("Prima del montaggio dei pivot il terreno sotto le macchine va liberato e reso percorribile dalle torri. In totale si stimano {v} m³ di movimenti di terra.", { v: n0(vT) }) });
+            if (vT > 0 || gAny) tb.push({ p: tx("Prima del montaggio dei pivot il terreno sotto le macchine va liberato e reso percorribile dalle torri. In totale si stimano {v} m³ di movimenti di terra.", { v: n0(vT) }) });
             // tabella per origine
             const oRows: string[][] = [];
             const pctS = (a: number) => (TT.aP ? n1((100 * a) / TT.aP) : "–");
-            if (TT.nM) oRows.push([tx("Termitai"), n1(TT.aM / 10000), pctS(TT.aM), `${fx(TT.nM)} · ${n0(TT.vCone + TT.vNest)} m³`]);
+            if (TT.nM) oRows.push([tx("Termitai"), n1(TT.aM / 10000), pctS(TT.aM), `${fx(TT.nM)} · ${n0(TT.vCone + TT.vNest)} m³` + (TT.nK ? ` · ${tx("{n} da lasciare", { n: fx(TT.nK) })}` : "")]);
             if (GG) GROUND_CLS.forEach((c) => { if (GG[c.k] >= 500) oRows.push([tx(c.label), n1(GG[c.k] / 10000), pctS(GG[c.k]), `${n1(GG[c.k] / 10000)} ha`]); });
             if (TT.vTrack > 0) oRows.push([tx("Pendenze delle carreggiate"), "–", "–", `${n0(TT.vTrack)} m³`]);
             if (TT.vCan > 0) oRows.push([tx("Canali e fossi da spianare"), "–", "–", `${n0(TT.vCan)} m³`]);
@@ -8979,7 +8988,8 @@ export default function Page() {
               if (GG.wet >= 500) tb.push({ p: tx("Ristagni stagionali: {a} ha sotto i pivot ({p}%), acqua o suolo saturo nella scena più bagnata dell'anno; servono drenaggi o livellamento.", { a: n1(GG.wet / 10000), p: pctS(GG.wet) }) });
               if (GG.water >= 500) tb.push({ p: tx("Specchi d'acqua permanenti: {a} ha sotto i pivot ({p}%), da riempire o da escludere spostando i pivot.", { a: n1(GG.water / 10000), p: pctS(GG.water) }) });
             }
-            if (TT.nM) tb.push({ p: tx("Termitai: {n} sotto i pivot, rilevati dalle immagini Sentinel-2 della stagione secca (macchie di vegetazione isolate su terreno aperto) e verificati a mano. Con un'altezza media di {h} m i cumuli da spianare sono {c} m³, a cui si aggiungono {s} m³ di scavo e riempimento dei nidi.", { n: fx(TT.nM), h: n1(termCfg.h), c: n0(TT.vCone), s: n0(TT.vNest) }) });
+            if (TT.nK) { const kt = keptOnTracks(); tb.push({ p: tx("Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.", { n: fx(TT.nK), a: n1(TT.aK / 10000) }) + (kt ? " " + tx("{n} sul percorso delle torri: vanno tolti o va spostato il pivot.", { n: fx(kt) }) : "") }); }
+            if (TT.nM > TT.nK) tb.push({ p: tx("Termitai: {n} sotto i pivot, rilevati dalle immagini Sentinel-2 della stagione secca (macchie di vegetazione isolate su terreno aperto) e verificati a mano. Con un'altezza media di {h} m i cumuli da spianare sono {c} m³, a cui si aggiungono {s} m³ di scavo e riempimento dei nidi.", { n: fx(TT.nM - TT.nK), h: n1(termCfg.h), c: n0(TT.vCone), s: n0(TT.vNest) }) });
             if (TT.nM && TT.aP) tb.push({ p: tx("I termitai occupano {a} ha, il {p}% della superficie irrigata dai pivot (impronta del termitaio più una fascia di {b} m intorno).", { a: fx(TT.aM / 10000, { maximumFractionDigits: 1 }), p: n1((100 * TT.aM) / TT.aP), b: fx(termCfg.buf ?? 0, { maximumFractionDigits: 1 }) }) });
             if (TT.vCan > 0) tb.push({ p: tx("Canali e fossi esistenti sotto i pivot: {m} m da riempire, {v} m³.", { m: n0(TT.mCan), v: n0(TT.vCan) }) });
             if (TT.vTrack > 0) tb.push({ p: tx("Carreggiate delle torri: tratti oltre il {s}% di pendenza da addolcire, {v} m³ su una larghezza di {w} m.", { s: fx(termCfg.trackMax), v: n0(TT.vTrack), w: fx(termCfg.trackW) }) });
@@ -13524,9 +13534,9 @@ export default function Page() {
       const ip = (st as { irr_prog?: { root?: number; p?: number; v100?: number } }).irr_prog ?? {};
       setRootDepth(num(ip.root, 0.8)); setRawP(num(ip.p, 0.5)); setV100(num(ip.v100, 2.3)); }
     { const tr = (st as { terra?: { mounds?: number[][]; cfg?: Partial<typeof termCfg>; meta?: { date: string; n: number } | null; track?: Record<string, { max: number; over: number; vol: number }> | null; ground?: api.GroundLayer[] } }).terra ?? {};
-      setMounds(Array.isArray(tr.mounds) ? tr.mounds.filter((q) => Array.isArray(q) && q.length >= 3).map((q) => ({ lon: q[0], lat: q[1], d: q[2], man: q[3] === 1 })) : []);
+      setMounds(Array.isArray(tr.mounds) ? tr.mounds.filter((q) => Array.isArray(q) && q.length >= 3).map((q) => ({ lon: q[0], lat: q[1], d: q[2], man: q[3] === 1, ...(q.length > 4 ? { keep: q[4] === 1 } : {}) })) : []);
       const c2 = tr.cfg ?? {};
-      setTermCfg({ h: num(c2.h, 2.5), dig: num(c2.dig, 1), sens: num(c2.sens, 3), trackMax: num(c2.trackMax, 10), trackW: num(c2.trackW, 4), buf: num(c2.buf, 0) });
+      setTermCfg({ h: num(c2.h, 2.5), dig: num(c2.dig, 1), sens: num(c2.sens, 3), trackMax: num(c2.trackMax, 10), trackW: num(c2.trackW, 4), buf: num(c2.buf, 0), keep: !!c2.keep });
       setLandPrep(readPrep((tr as { prep?: unknown }).prep));
       setTermMeta(tr.meta ?? null); setTrackRes(tr.track ?? null);
       setGround(Array.isArray(tr.ground) ? tr.ground.filter((L) => L && L.b64 && L.w && L.h) : []); }
@@ -13581,7 +13591,7 @@ export default function Page() {
     const slimC = (keepLake: boolean) => damRes ? { ...damRes, streams: strS as typeof damRes.streams, sites: damRes.sites.map((x) => ({ ...x, curve: x.curve?.map(({ evap_m: _e, draw_m: _d, spill_m: _s, rain_lake_m: _r, short_m: _h, lake, ...c }) => (keepLake ? { ...c, lake } : c)) })) } : damRes;
     const sitesLen = (x: typeof damRes) => JSON.stringify(x?.sites ?? []).length;   // il limite vale per i siti: gli impluvi pesano da soli più di 100 kB
     const damResSaved = !damRes ? damRes : sitesLen(slimC(true)) <= 120_000 ? slimC(true) : sitesLen(slimC(false)) <= 120_000 ? slimC(false) : { ...damRes, streams: strS as typeof damRes.streams, sites: damRes.sites.map(({ curve: _c, ...x }) => x) };
-    const payload = { pivot_brand: pivotBrand, span_vmax: spanVmax, water_rules: waterRules, pivot_slope: pivSlope, free_layout: freeLayout, fonte: fonteState(), terra: { mounds: mounds.map((m) => [m.lon, m.lat, m.d, m.man ? 1 : 0]), cfg: termCfg, ...(landPrep.start ? { prep: landPrep } : {}), meta: termMeta, track: trackRes, ground: ground.map(({ flags: _f, ...L }) => L) }, terrain: { dem: demModel, smooth: demSmooth },
+    const payload = { pivot_brand: pivotBrand, span_vmax: spanVmax, water_rules: waterRules, pivot_slope: pivSlope, free_layout: freeLayout, fonte: fonteState(), terra: { mounds: mounds.map((m) => [m.lon, m.lat, m.d, m.man ? 1 : 0, ...(m.keep == null ? [] : [m.keep ? 1 : 0])]), cfg: termCfg, ...(landPrep.start ? { prep: landPrep } : {}), meta: termMeta, track: trackRes, ground: ground.map(({ flags: _f, ...L }) => L) }, terrain: { dem: demModel, smooth: demSmooth },
       crops: { base: farmCrops, fields: fieldCrops }, solar_pv: solarCfg, canal_design: { lin: canalLin, q: canalQ, fb: canalFb }, cu_model: cuModel, fert, ndvi, drain: { on: drainOn, c: drainC, s: drainS, b: drainB, prof: Object.fromEntries(Object.entries(drainProf).map(([k, v]) => { const sid = fields.find((f) => String(f.id) === k)?.savedId; return [sid != null ? `a${sid}` : k, v]; })) }, soil_sat: soilSat, irr_prog: { root: rootDepth, p: rawP, v100 },
       systems: Object.fromEntries(Object.entries(sysDesigns).filter(([k]) => k.startsWith("a"))),
       field_plans: Object.fromEntries(Object.entries(fieldPlans).filter(([k]) => k.startsWith("a"))),
@@ -17660,6 +17670,16 @@ export default function Page() {
                         − {moundMode === "del" ? t("Clic su un termitaio… (fine)") : t("Togli")}</button>
                       <button className="text-[11px] px-2 py-1 rounded-lg text-danger hover:bg-danger/10" disabled={!mounds.length} onClick={() => { setMounds([]); setTermMeta(null); setMoundMode(""); }}>{t("Rimuovi tutti")}</button>
                     </div>
+                    {mounds.length > 0 && (() => { const nKeep = mounds.filter(moundKept).length, kt = keptOnTracks(); return (
+                      <div className="space-y-1">
+                        <div className="text-[11px] text-sage-dark">{t("Cosa fare dei termitai")}</div>
+                        <div className="seg !bg-white/70">{([[false, "Elimina tutti"], [true, "Lascia tutti"]] as const).map(([k, l]) => (
+                          <button key={l} className="seg-item" data-active={nKeep === (k ? mounds.length : 0)} data-mound-all={k ? "keep" : "remove"} onClick={() => { setTermCfg((c) => ({ ...c, keep: k })); setMounds((ms) => ms.map(({ keep: _k, ...m }) => m)); }}>{t(l)}</button>))}</div>
+                        <button className={"w-full text-[11px] px-2 py-1 rounded-lg " + (moundMode === "keep" ? "bg-brand text-white" : "btn-ghost")} data-mound-one onClick={() => setMoundMode(moundMode === "keep" ? "" : "keep")}>
+                          {moundMode === "keep" ? t("Clic su un termitaio… (fine)") : t("Scegli uno per uno sulla mappa")}</button>
+                        <div className="text-[11px] flex gap-3" data-mound-count><span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#b91c1c]" />{t("{n} da eliminare", { n: fmt(mounds.length - nKeep) })}</span><span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#15803d]" />{t("{n} da lasciare", { n: fmt(nKeep) })}</span></div>
+                        {kt > 0 && <div className="text-[11px] text-rust font-medium leading-snug" data-mound-tracks>⚠ {t("{n} sul percorso delle torri: vanno tolti o va spostato il pivot.", { n: fmt(kt) })}</div>}
+                      </div>); })()}
                     {mounds.length > 0 && (
                       <div className="text-[11px] leading-snug" data-terra-mound-sum>
                         {t("{n} termitai ({m} a mano), {p} sotto i pivot e {o} fuori.", { n: fmt(mounds.length), m: fmt(mounds.filter((x) => x.man).length), p: fmt(T.nM), o: fmt(nOut) })}

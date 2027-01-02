@@ -41,6 +41,15 @@ export const LOCALES: Record<Lang, string> = {
 type Dict = Record<string, string>;
 
 const EN: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Termite mounds left in place: {n} under the pivots, {a} ha not cultivated.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} touch the tower tracks: remove them or move the pivot.",
+  "da lasciare": "to keep",
+  "{n} da lasciare": "{n} to keep",
+  "{n} da eliminare": "{n} to remove",
+  "Scegli uno per uno sulla mappa": "Choose one by one on the map",
+  "Lascia tutti": "Keep all",
+  "Elimina tutti": "Remove all",
+  "Cosa fare dei termitai": "What to do with termite mounds",
   "Intensità dell'intervento": "Intensity of the work",
   "Resa oraria": "Output per hour",
   "Abbattimento ed estirpazione delle ceppaie": "Felling and stump removal",
@@ -4309,6 +4318,15 @@ const EN: Dict = {
 };
 
 const FR: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Termitières laissées en place : {n} sous les pivots, {a} ha non cultivés.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} touchent le passage des tours : à éliminer, ou déplacer le pivot.",
+  "da lasciare": "à laisser",
+  "{n} da lasciare": "{n} à laisser",
+  "{n} da eliminare": "{n} à éliminer",
+  "Scegli uno per uno sulla mappa": "Choisir un par un sur la carte",
+  "Lascia tutti": "Tout laisser",
+  "Elimina tutti": "Tout éliminer",
+  "Cosa fare dei termitai": "Que faire des termitières",
   "Intensità dell'intervento": "Intensité de l'intervention",
   "Resa oraria": "Débit de chantier",
   "Abbattimento ed estirpazione delle ceppaie": "Abattage et dessouchage",
@@ -8577,6 +8595,15 @@ const FR: Dict = {
 };
 
 const ES: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Termiteros dejados en su sitio: {n} bajo los pivotes, {a} ha sin cultivar.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} tocan el recorrido de las torres: hay que quitarlos o mover el pivote.",
+  "da lasciare": "se deja",
+  "{n} da lasciare": "{n} por dejar",
+  "{n} da eliminare": "{n} por eliminar",
+  "Scegli uno per uno sulla mappa": "Elegir uno a uno en el mapa",
+  "Lascia tutti": "Dejar todos",
+  "Elimina tutti": "Eliminar todos",
+  "Cosa fare dei termitai": "Qué hacer con los termiteros",
   "Intensità dell'intervento": "Intensidad de la intervención",
   "Resa oraria": "Rendimiento por hora",
   "Abbattimento ed estirpazione delle ceppaie": "Tala y destoconado",
@@ -12845,6 +12872,15 @@ const ES: Dict = {
 };
 
 const PT: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Termiteiros deixados no local: {n} sob os pivôs, {a} ha não cultivados.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} tocam o percurso das torres: é preciso retirá-los ou deslocar o pivô.",
+  "da lasciare": "a deixar",
+  "{n} da lasciare": "{n} a deixar",
+  "{n} da eliminare": "{n} a eliminar",
+  "Scegli uno per uno sulla mappa": "Escolher um a um no mapa",
+  "Lascia tutti": "Deixar todos",
+  "Elimina tutti": "Eliminar todos",
+  "Cosa fare dei termitai": "O que fazer com os termiteiros",
   "Intensità dell'intervento": "Intensidade da intervenção",
   "Resa oraria": "Rendimento por hora",
   "Abbattimento ed estirpazione delle ceppaie": "Abate e destoca",
@@ -17113,6 +17149,15 @@ const PT: Dict = {
 };
 
 const RO: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Termitiere lăsate pe loc: {n} sub pivoți, {a} ha necultivate.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} ating traseul turnurilor: trebuie eliminate sau mutat pivotul.",
+  "da lasciare": "de lăsat",
+  "{n} da lasciare": "{n} de lăsat",
+  "{n} da eliminare": "{n} de eliminat",
+  "Scegli uno per uno sulla mappa": "Alege unul câte unul pe hartă",
+  "Lascia tutti": "Lasă toate",
+  "Elimina tutti": "Elimină toate",
+  "Cosa fare dei termitai": "Ce facem cu termitierele",
   "Intensità dell'intervento": "Intensitatea intervenției",
   "Resa oraria": "Randament pe oră",
   "Abbattimento ed estirpazione delle ceppaie": "Doborâre și scoaterea cioatelor",
@@ -21383,6 +21428,15 @@ const RO: Dict = {
 };
 
 const KK: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Орнында қалдырылған термит илеулері: пивоттар астында {n}, {a} га егілмейді.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} мұнара жолына тиеді: оларды жою немесе пивотты жылжыту керек.",
+  "da lasciare": "қалдырылады",
+  "{n} da lasciare": "{n} қалдырылады",
+  "{n} da eliminare": "{n} жойылады",
+  "Scegli uno per uno sulla mappa": "Картадан бір-бірлеп таңдау",
+  "Lascia tutti": "Барлығын қалдыру",
+  "Elimina tutti": "Барлығын жою",
+  "Cosa fare dei termitai": "Термит илеулерімен не істеу керек",
   "Intensità dell'intervento": "Жұмыс қарқындылығы",
   "Resa oraria": "Сағаттық өнім",
   "Abbattimento ed estirpazione delle ceppaie": "Ағаш кесу және түбірін қопару",
@@ -25653,6 +25707,15 @@ const KK: Dict = {
 };
 
 const AR: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "تلال نمل أبيض متروكة في مكانها: {n} تحت المحاور، {a} هكتار غير مزروعة.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} تلامس مسار الأبراج: يجب إزالتها أو نقل المحور.",
+  "da lasciare": "يُترك",
+  "{n} da lasciare": "{n} للترك",
+  "{n} da eliminare": "{n} للإزالة",
+  "Scegli uno per uno sulla mappa": "اختر واحداً تلو الآخر على الخريطة",
+  "Lascia tutti": "ترك الكل",
+  "Elimina tutti": "إزالة الكل",
+  "Cosa fare dei termitai": "ماذا نفعل بتلال النمل الأبيض",
   "Intensità dell'intervento": "شدة التدخل",
   "Resa oraria": "الإنتاجية بالساعة",
   "Abbattimento ed estirpazione delle ceppaie": "قطع الأشجار واقتلاع الجذوع",
@@ -29921,6 +29984,15 @@ const AR: Dict = {
 };
 
 const ZH: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "原地保留的白蚁丘：中心支轴下 {n} 个，{a} 公顷不耕种。",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} 个位于塔架轨迹上：须清除或移动中心支轴。",
+  "da lasciare": "保留",
+  "{n} da lasciare": "{n} 个保留",
+  "{n} da eliminare": "{n} 个清除",
+  "Scegli uno per uno sulla mappa": "在地图上逐个选择",
+  "Lascia tutti": "全部保留",
+  "Elimina tutti": "全部清除",
+  "Cosa fare dei termitai": "如何处理白蚁丘",
   "Intensità dell'intervento": "作业强度",
   "Resa oraria": "每小时作业量",
   "Abbattimento ed estirpazione delle ceppaie": "伐木并清除树桩",
@@ -34191,6 +34263,15 @@ const ZH: Dict = {
 };
 
 const HU: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Helyben hagyott termeszvárak: {n} a pivotok alatt, {a} ha műveletlen.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} a tornyok útjába esik: el kell távolítani, vagy a pivotot áthelyezni.",
+  "da lasciare": "megmarad",
+  "{n} da lasciare": "{n} megmarad",
+  "{n} da eliminare": "{n} eltávolítandó",
+  "Scegli uno per uno sulla mappa": "Egyenként a térképen",
+  "Lascia tutti": "Mind marad",
+  "Elimina tutti": "Mind eltávolítása",
+  "Cosa fare dei termitai": "Mi legyen a termeszvárakkal",
   "Intensità dell'intervento": "A beavatkozás intenzitása",
   "Resa oraria": "Óránkénti teljesítmény",
   "Abbattimento ed estirpazione delle ceppaie": "Fakivágás és tuskózás",
@@ -38461,6 +38542,15 @@ const HU: Dict = {
 };
 
 const ID: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Gundukan rayap yang dibiarkan: {n} di bawah pivot, {a} ha tidak ditanami.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} mengenai jalur menara: harus dihilangkan atau pivot digeser.",
+  "da lasciare": "dibiarkan",
+  "{n} da lasciare": "{n} dibiarkan",
+  "{n} da eliminare": "{n} dihilangkan",
+  "Scegli uno per uno sulla mappa": "Pilih satu per satu di peta",
+  "Lascia tutti": "Biarkan semua",
+  "Elimina tutti": "Hilangkan semua",
+  "Cosa fare dei termitai": "Apa yang dilakukan pada gundukan rayap",
   "Intensità dell'intervento": "Intensitas pekerjaan",
   "Resa oraria": "Hasil per jam",
   "Abbattimento ed estirpazione delle ceppaie": "Penebangan dan pencabutan tunggul",
@@ -42731,6 +42821,15 @@ const ID: Dict = {
 };
 
 const DE: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Belassene Termitenhügel: {n} unter den Pivots, {a} ha nicht bewirtschaftet.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} berühren die Turmspuren: entfernen oder den Pivot versetzen.",
+  "da lasciare": "belassen",
+  "{n} da lasciare": "{n} zu belassen",
+  "{n} da eliminare": "{n} zu entfernen",
+  "Scegli uno per uno sulla mappa": "Einzeln auf der Karte wählen",
+  "Lascia tutti": "Alle belassen",
+  "Elimina tutti": "Alle entfernen",
+  "Cosa fare dei termitai": "Umgang mit Termitenhügeln",
   "Intensità dell'intervento": "Intensität des Eingriffs",
   "Resa oraria": "Stundenleistung",
   "Abbattimento ed estirpazione delle ceppaie": "Rodung und Stubbenentfernung",
@@ -46995,6 +47094,15 @@ const DE: Dict = {
 };
 
 const PL: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Termitiery pozostawione: {n} pod pivotami, {a} ha nieuprawianych.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} leży na torze wież: trzeba je usunąć lub przesunąć pivot.",
+  "da lasciare": "zostaje",
+  "{n} da lasciare": "{n} do zostawienia",
+  "{n} da eliminare": "{n} do usunięcia",
+  "Scegli uno per uno sulla mappa": "Wybierz pojedynczo na mapie",
+  "Lascia tutti": "Zostaw wszystkie",
+  "Elimina tutti": "Usuń wszystkie",
+  "Cosa fare dei termitai": "Co zrobić z termitierami",
   "Intensità dell'intervento": "Intensywność prac",
   "Resa oraria": "Wydajność na godzinę",
   "Abbattimento ed estirpazione delle ceppaie": "Wycinka i karczowanie pni",
@@ -51261,6 +51369,15 @@ const PL: Dict = {
 };
 
 const BG: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Оставени термитници: {n} под пивотите, {a} ha необработвани.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} засягат пътя на кулите: да се премахнат или да се премести пивотът.",
+  "da lasciare": "остава",
+  "{n} da lasciare": "{n} за оставяне",
+  "{n} da eliminare": "{n} за премахване",
+  "Scegli uno per uno sulla mappa": "Избери един по един на картата",
+  "Lascia tutti": "Остави всички",
+  "Elimina tutti": "Премахни всички",
+  "Cosa fare dei termitai": "Какво да се прави с термитниците",
   "Intensità dell'intervento": "Интензивност на намесата",
   "Resa oraria": "Часова производителност",
   "Abbattimento ed estirpazione delle ceppaie": "Отсичане и изкореняване на пъновете",
@@ -55527,6 +55644,15 @@ const BG: Dict = {
 };
 
 const RU: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Оставленные термитники: {n} под пивотами, {a} га не возделываются.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} на пути опор: нужно убрать их или сдвинуть пивот.",
+  "da lasciare": "оставить",
+  "{n} da lasciare": "{n} оставить",
+  "{n} da eliminare": "{n} убрать",
+  "Scegli uno per uno sulla mappa": "Выбрать по одному на карте",
+  "Lascia tutti": "Оставить все",
+  "Elimina tutti": "Убрать все",
+  "Cosa fare dei termitai": "Что делать с термитниками",
   "Intensità dell'intervento": "Интенсивность работ",
   "Resa oraria": "Часовая производительность",
   "Abbattimento ed estirpazione delle ceppaie": "Валка и корчевание пней",
@@ -59793,6 +59919,15 @@ const RU: Dict = {
 };
 
 const AF: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Termiethope wat bly: {n} onder die spilpunte, {a} ha nie bewerk nie.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} raak die toringspore: verwyder hulle of skuif die spilpunt.",
+  "da lasciare": "bly staan",
+  "{n} da lasciare": "{n} om te los",
+  "{n} da eliminare": "{n} om te verwyder",
+  "Scegli uno per uno sulla mappa": "Kies een vir een op die kaart",
+  "Lascia tutti": "Los almal",
+  "Elimina tutti": "Verwyder almal",
+  "Cosa fare dei termitai": "Wat om met termiethope te doen",
   "Intensità dell'intervento": "Intensiteit van die werk",
   "Resa oraria": "Uitset per uur",
   "Abbattimento ed estirpazione delle ceppaie": "Boomkap en stompverwydering",
@@ -64059,6 +64194,15 @@ const AF: Dict = {
 };
 
 const MS: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Busut anai-anai dikekalkan: {n} di bawah pivot, {a} ha tidak ditanam.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} menyentuh laluan menara: perlu dibuang atau pivot dialih.",
+  "da lasciare": "dikekalkan",
+  "{n} da lasciare": "{n} dikekalkan",
+  "{n} da eliminare": "{n} untuk dibuang",
+  "Scegli uno per uno sulla mappa": "Pilih satu demi satu pada peta",
+  "Lascia tutti": "Kekalkan semua",
+  "Elimina tutti": "Buang semua",
+  "Cosa fare dei termitai": "Apa dibuat dengan busut anai-anai",
   "Intensità dell'intervento": "Keamatan kerja",
   "Resa oraria": "Hasil sejam",
   "Abbattimento ed estirpazione delle ceppaie": "Penebangan dan cabut tunggul",
@@ -68325,6 +68469,15 @@ const MS: Dict = {
 };
 
 const VI: Dict = {
+  "Termitai lasciati sul posto: {n} sotto i pivot, {a} ha che non si coltivano.": "Ụ mối giữ lại: {n} dưới pivot, {a} ha không canh tác.",
+  "{n} sul percorso delle torri: vanno tolti o va spostato il pivot.": "{n} chạm đường chạy của tháp: cần loại bỏ hoặc dời pivot.",
+  "da lasciare": "giữ lại",
+  "{n} da lasciare": "{n} giữ lại",
+  "{n} da eliminare": "{n} cần loại bỏ",
+  "Scegli uno per uno sulla mappa": "Chọn từng ụ trên bản đồ",
+  "Lascia tutti": "Giữ lại tất cả",
+  "Elimina tutti": "Loại bỏ tất cả",
+  "Cosa fare dei termitai": "Xử lý các ụ mối thế nào",
   "Intensità dell'intervento": "Cường độ can thiệp",
   "Resa oraria": "Năng suất mỗi giờ",
   "Abbattimento ed estirpazione delle ceppaie": "Chặt cây và đào gốc",

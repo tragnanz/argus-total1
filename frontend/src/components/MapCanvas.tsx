@@ -88,7 +88,7 @@ export type MapHandle = {
   waterPreviewHide: (kinds: string[]) => void;
   // termitai (terraforming): punti marroni; mode «add» = clic sulla mappa per aggiungerne, «del» = clic su un termitaio per toglierlo
   showGround: (imgs: { url: string; bounds: [[number, number], [number, number]] }[] | null) => void;
-  showMounds: (list: { lon: number; lat: number; d: number; man?: boolean; inPivot?: boolean }[] | null, opts?: { mode?: "" | "add" | "del"; onAdd?: (lon: number, lat: number) => void; onRemove?: (i: number) => void; tip?: (i: number) => string }) => void;
+  showMounds: (list: { lon: number; lat: number; d: number; man?: boolean; keep?: boolean; inPivot?: boolean }[] | null, opts?: { mode?: "" | "add" | "del"; onAdd?: (lon: number, lat: number) => void; onRemove?: (i: number) => void; tip?: (i: number) => string }) => void;
   // metri per pixel al centro della vista (tolleranza dei clic)
   mPerPx: () => number;
   clearAll: () => void;
@@ -1938,9 +1938,9 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
         try { map.getContainer().style.cursor = opts?.mode === "add" ? "crosshair" : ""; } catch { /* */ }
         if (!list) return;
         list.forEach((m, i) => {
-          const col = m.inPivot ? "#b91c1c" : "#92400e";
+          const col = m.keep ? "#15803d" : m.inPivot ? "#b91c1c" : "#92400e";
           // cerchio vero (diametro del termitaio) + punto di dimensione fissa, visibile a ogni zoom
-          g.addLayer(L.circle([m.lat, m.lon], { radius: m.d / 2, color: col, weight: 1, fillColor: "#d97706", fillOpacity: 0.35, interactive: false }));
+          g.addLayer(L.circle([m.lat, m.lon], { radius: m.d / 2, color: col, weight: 1, fillColor: m.keep ? "#22c55e" : "#d97706", fillOpacity: 0.35, interactive: false }));
           const dot = L.circleMarker([m.lat, m.lon], { radius: 3.5, color: "#fff", weight: 1, fillColor: col, fillOpacity: 1, bubblingMouseEvents: false });
           if (opts?.tip) dot.bindTooltip(opts.tip(i), { direction: "top" });
           dot.on("click", (e: L.LeafletMouseEvent) => {
