@@ -10,7 +10,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROME, args: ["--
 const errs = [], watch = (p) => p.on("pageerror", (e) => errs.push(e.message)), shot = (p, n) => p.screenshot({ path: path.join(SH, `ex_${n}.png`) });
 const ctx = await b.newContext({ viewport: { width: 412, height: 892 }, hasTouch: true, geolocation: { latitude: 11.7, longitude: 3.1, accuracy: 5 }, permissions: ["geolocation"], acceptDownloads: true });
 const pg = await ctx.newPage(); watch(pg);
-await pg.goto(URL + "/campo"); await pg.evaluate((t) => { localStorage.setItem("argus-total-token", t); localStorage.setItem("argus-origin-zona", JSON.stringify({ west: 2.8, south: 11.5, east: 3.4, north: 12.0 })); }, tok); await pg.reload(); await pg.waitForTimeout(2500); await shot(pg, "home");
+await pg.goto(URL + "/campo"); await pg.evaluate((t) => { localStorage.setItem("argus-total-token", t); sessionStorage.setItem("argus-origin-zona", JSON.stringify({ west: 2.8, south: 11.5, east: 3.4, north: 12.0 })); }, tok); await pg.reload(); await pg.waitForTimeout(2500); await shot(pg, "home");
 // 1) file, senza rete: campo + isola + punto
 const sq = (x, y, d) => [[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]];
 const gj = path.join(TMP, "Terreno prova.geojson"); fsx.writeFileSync(gj, JSON.stringify({ type: "FeatureCollection", features: [

@@ -9,7 +9,7 @@ const b = await chromium.launch({ executablePath: process.env.CHROME, args: ["--
 const pg = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage(); pg.on("pageerror", (e) => ok(false, "errore in pagina: " + e.message));
 let chieste = 0; const risp = async (r) => { chieste++; if (process.env.DAM_FAIL) return r.fulfill({ status: 502, contentType: "application/json", body: '{"detail":"Quote non disponibili"}' }); writeFileSync("/tmp/dam-req.json", r.request().postData()); if (chieste === 1) writeFileSync("/tmp/dam-req1.json", r.request().postData()); r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: execFileSync("python3", [process.env.DAM_SERVER, "/tmp/dam-req.json"], { maxBuffer: 1e8 }) }); };
 await pg.route("**/api/dams/assess", risp);
-await pg.goto(URL + "/login"); await pg.evaluate((t) => { localStorage.setItem("argus-total-token", t); localStorage.setItem("argus-origin-zona", JSON.stringify({ west: 2.6, south: 11.3, east: 3.6, north: 12.1 })); }, tok);
+await pg.goto(URL + "/login"); await pg.evaluate((t) => { localStorage.setItem("argus-total-token", t); sessionStorage.setItem("argus-origin-zona", JSON.stringify({ west: 2.6, south: 11.3, east: 3.6, north: 12.1 })); }, tok);
 await pg.goto(URL + "/"); await pg.click("[data-open-origin]"); const o = pg.frameLocator("[data-origin-page] iframe");
 await o.locator("[data-a=trova]").click(); await o.locator("body.con").waitFor({ timeout: 120000 }); await pg.waitForTimeout(9000);
 await o.locator(".lista button").nth(+(process.env.LOTTO || 1)).click(); await pg.waitForTimeout(2500); await o.locator("[data-a=dighe]").click(); await o.locator(".ges [data-porta]").waitFor({ timeout: 90000 });

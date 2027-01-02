@@ -17,8 +17,8 @@ const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;
 const loc = () => locale
 const nf = (x: number, d = 0) => (Number.isFinite(x) ? x.toLocaleString(loc(), { maximumFractionDigits: d, minimumFractionDigits: 0, useGrouping: 'always' as any }) : '—')
 const mt = (m: number) => (m === 0 ? t('adiacente') : m >= 1000 ? nf(m / 1000, 1) + ' km' : nf(m) + ' m')
-const store = { get(k: string) { try { return JSON.parse(localStorage.getItem(k) || localStorage.getItem(k.replace('origin', 'trova')) || 'null') } catch { return null } }, set(k: string, v: any) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* privato */ } if (k === 'argus-origin' || k === 'argus-origin-zona') segna() } }
-let segna = () => {}   // criteri e zona passano tutti di qui: serve ad annulla e rifai
+const store = { get(k: string) { try { return JSON.parse(localStorage.getItem(k) || localStorage.getItem(k.replace('origin', 'trova')) || 'null') } catch { return null } }, set(k: string, v: any) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* privato */ } if (k === 'argus-origin') segna() } }
+let segna = () => {}   // ogni cambio di criteri o zona passa di qui: serve ad annulla e rifai
 
 // ---------- criteri
 const DEF: any = {
@@ -71,11 +71,11 @@ let ovl: L.ImageOverlay | null = null; const url: any = {}
 
 // ---------- disegno della zona
 let disegno: null | { a: L.LatLng | null; r: L.Rectangle | null } = null
-function avviaDisegno() { esci(); attrezzi.spegni(); disegno = { a: null, r: null }; $('#map').classList.add('croce'); map.doubleClickZoom.disable(); avviso(t('Clicca il primo angolo, poi l’angolo opposto'), 0); if (innerWidth < 860) pannello('') }
+function avviaDisegno() { scegliZona(false); esci(); attrezzi.spegni(); disegno = { a: null, r: null }; $('#map').classList.add('croce'); map.doubleClickZoom.disable(); avviso(t('Clicca il primo angolo, poi l’angolo opposto'), 0); if (innerWidth < 860) pannello('') }
 function fineDisegno() { if (disegno?.r) disegno.r.remove(); disegno = null; $('#map').classList.remove('croce'); setTimeout(() => map.doubleClickZoom.enable(), 300); avviso('') }
 map.on('click', (e: any) => {
   if (attrezzi.attivo) return
-  if (!disegno) { if (sel >= 0) scegli(-1); return }
+  if (!disegno) { if (zonaSel) scegliZona(false); else if (sel >= 0) scegli(-1); return }
   if (!disegno.a) { disegno.a = e.latlng; disegno.r = L.rectangle([e.latlng, e.latlng] as any, { color: '#46d98a', weight: 2, dashArray: '6 5', fillOpacity: 0.08, interactive: false }).addTo(map) }
   else { const b = L.latLngBounds(disegno.a, e.latlng); fineDisegno(); metti(b); pannello('criteri') }
 })
@@ -85,10 +85,52 @@ function metti(b: L.LatLngBounds) {
   const z = { west: Math.max(-180, b.getWest()), south: Math.max(-80, b.getSouth()), east: Math.min(180, b.getEast()), north: Math.min(80, b.getNorth()) }, [w, h] = lati(z)
   if (w > 400 || h > 400) return avviso(t('Zona troppo grande: massimo 400 km per lato.'))
   if (w < 3 || h < 3) return avviso(t('Zona troppo piccola: almeno 3 km per lato.'))
-  zona = z; store.set('argus-origin-zona', z); disegnaZona(); testoZona(); ambito = 'zona'; if (pag === 'clima') paginaClima()
+  zona = z; segna(); disegnaZona(); testoZona(); ambito = 'zona'; if (pag === 'clima') paginaClima()
 }
-function disegnaZona() { gZona.clearLayers(); if (zona) L.rectangle([[zona.south, zona.west], [zona.north, zona.east]], { color: '#fff', weight: 2, dashArray: '7 6', fill: false, interactive: false }).addTo(gZona) }
-function testoZona() { const e = $('#zonatxt'); if (!e) return; if (!zona) { e.textContent = t('Nessuna zona scelta'); return } const [w, h] = lati(zona); e.innerHTML = `<b>${nf(w)} × ${nf(h)} km</b> · ${nf(w * h * 100)} ha` }
+/** il riquadro si clicca: si ridimensiona dai punti, si sposta dal centro, si elimina */
+let zonaSel = false
+const quadro = (z: Box) => [[z.south, z.west], [z.north, z.east]] as any
+function disegnaZona() {
+  gZona.clearLayers(); if (!zona) zonaSel = false; barraZona(zona); if (!zona) return
+  const r = L.rectangle(quadro(zona), zonaSel ? { color: '#46d98a', weight: 3, fillColor: '#46d98a', fillOpacity: 0.1 } : { color: '#fff', weight: 2, dashArray: '7 6', fillOpacity: 0 }).addTo(gZona); r.bringToBack()
+  r.on('click', (e: any) => { if (disegno || attrezzi.attivo || occupato || sel >= 0) return; L.DomEvent.stop(e); if (!zonaSel) scegliZona(true) })
+  if (!zonaSel) return
+  const punti0 = [[1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [0, 0]], dove0 = (z: Box, a: number, b: number): [number, number] => [(z.north + z.south) / 2 + a * (z.north - z.south) / 2, (z.east + z.west) / 2 + b * (z.east - z.west) / 2]
+  const M = punti0.map(([a, b]) => {
+    const m = L.marker(dove0(zona!, a, b), { draggable: true, autoPan: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'presa' + (a || b ? '' : ' cen'), iconSize: a || b ? [18, 18] : [34, 34], html: a || b ? '' : '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg>' }) }).addTo(gZona)
+    let da: Box, ora: Box; const el = m.getElement(); if (el) { el.style.cursor = !a && !b ? 'move' : !a ? 'ew-resize' : !b ? 'ns-resize' : a * b > 0 ? 'nesw-resize' : 'nwse-resize' }
+    m.on('click', (e: any) => L.DomEvent.stop(e)); m.on('dragstart', () => { da = ora = { ...zona! } })
+    m.on('drag', () => {
+      const q = m.getLatLng(), z = { ...da }
+      if (!a && !b) { const dy = Math.max(-80 - da.south, Math.min(80 - da.north, q.lat - (da.north + da.south) / 2)), dx = Math.max(-180 - da.west, Math.min(180 - da.east, q.lng - (da.east + da.west) / 2)); z.north += dy; z.south += dy; z.east += dx; z.west += dx }
+      if (a > 0) z.north = Math.min(80, q.lat); if (a < 0) z.south = Math.max(-80, q.lat); if (b > 0) z.east = Math.min(180, q.lng); if (b < 0) z.west = Math.max(-180, q.lng)
+      const [w1, h1] = lati(z); if (z.north > z.south && z.east > z.west && w1 >= 3 && h1 >= 3 && w1 <= 400 && h1 <= 400) ora = z   // oltre i limiti il riquadro si ferma
+      r.setBounds(quadro(ora)); M.forEach((n, i) => { if (n !== m) n.setLatLng(dove0(ora, punti0[i][0], punti0[i][1])) }); barraZona(ora)
+    })
+    m.on('dragend', () => { zona = ora; registra(); testoZona(); ambito = 'zona'; if (ris) { sporco = JSON.stringify(zona) !== JSON.stringify(zonaRic) || sporco; risultati() } if (pag === 'clima') paginaClima(); disegnaZona() })
+    return m
+  })
+}
+function barraZona(z: Box | null) { const e = $('#zonabar'); e.hidden = !zonaSel || !z; if (e.hidden) return; const [w1, h1] = lati(z!); e.innerHTML = `<span><b>${nf(w1)} × ${nf(h1)} km</b> · ${nf(w1 * h1 * 100)} ha<small>${t('Trascina i punti per ridimensionare, il centro per spostare.')}</small></span><button class="mini rosso" data-a="eliminazona">${t('Elimina')}</button><button class="mini" data-a="finezona">${t('Fine')}</button>` }
+function scegliZona(si: boolean) { if (si && (!zona || occupato)) return; if (si) { if (disegno) fineDisegno(); attrezzi.spegni(); if (sel >= 0) scegli(-1); if (innerWidth < 860) pannello('') } if (zonaSel === si) return; zonaSel = si; disegnaZona() }
+function eliminaZona() { if (occupato) return; zonaSel = false; if (ris) { ultima = stato(); svuotaRis(); if (pag === 'risultati') { pag = ''; pannello('criteri') } } zona = null; registra(); ambito = 'zona'; disegnaZona(); criteri(); if (pag === 'clima') paginaClima() }
+
+/** ricerca lasciata aprendo di nuovo Origin o eliminando il riquadro: si puo' riprendere finche' la pagina resta aperta */
+let ultima: any = null
+const stato = () => ({ nome: arcNome, arcId, zona: zonaRic, P, pRic, ordina, sporco, punti, luogo: arcLuogo, ris, sel })
+function svuotaRis() {
+  if (lottoDg) { lottoDg.dg = undefined; lottoDg = null; w.terminate(); motore(); libera() }
+  ris = null; sel = -1; giro++; sporco = false; arcId = 0; arcNome = arcScritto = ''; polLotti.length = 0; punti = []; document.body.classList.remove('con')
+  for (const g of [gCorsi, gImp, gLotti, gPiv, gDighe, gPunti]) g.clearLayers(); strato = 'no'; metteStrato(); for (const k in url) { URL.revokeObjectURL(url[k]); delete url[k] } livelli(); risultati(); archivio()
+}
+/** schermata iniziale: nessuna zona, nessun risultato, mappa del mondo. I criteri restano quelli scelti. Una ricerca in corso non si interrompe */
+function iniziale() {
+  if (occupato && !lottoDg) return
+  esci(); attrezzi.spegni(); apri('#assist', false); apri('#info', false); zonaSel = false; if (ris) { ultima = stato(); svuotaRis() }
+  zona = null; arcLuogo = null; ambito = 'zona'; $('#q').value = ''; $('#luoghi').innerHTML = ''; disegnaZona(); pag = ''; criteri(); pannello('criteri'); map.setView([20, 15], 3, { animate: false }); passi = []; qui = 0; registra()
+}
+function riprendi() { const u = ultima; if (!u || occupato) return; ultima = null; riapri(u); arcId = u.arcId; archivio(); if (u.sel >= 0 && ris.lotti[u.sel]) scegli(u.sel) }
+function testoZona() { const e = $('#zonatxt'); if (!e) return; if (!zona) { e.textContent = t('Nessuna zona scelta'); return } const [w, h] = lati(zona); e.innerHTML = `<b>${nf(w)} × ${nf(h)} km</b> · ${nf(w * h * 100)} ha <button class="testo" data-a="modificazona">${t('Modifica')}</button> <button class="testo" data-a="eliminazona">${t('Elimina')}</button>` }
 
 $('#fcerca').onsubmit = (e: Event) => { e.preventDefault(); const q = $('#q').value; if (q.trim()) { if (innerWidth < 860) $('#q').blur(); vaiA(q) } }
 function dove() {
@@ -123,7 +165,7 @@ function importa(m: any) {
   const z = { west: b.getWest() - mx, east: b.getEast() + mx, south: b.getSouth() - my, north: b.getNorth() + my }, [lx, ly] = lati(z)
   if (lx > 400 || ly > 400) return avviso(t('Zona troppo grande: massimo 400 km per lato.'))
   mettePunti(m.punti || [])
-  zona = z; store.set('argus-origin-zona', z); disegnaZona(); testoZona(); trova(C0)
+  zona = z; segna(); disegnaZona(); testoZona(); trova(C0)
 }
 const nomeL = (i: number) => (ris.lotti[i].nome ? esc(ris.lotti[i].nome) : `${t('Lotto')} ${i + 1}`)
 const nomeP = (i: number) => ris.lotti[i].nome || `${t('Lotto')} ${i + 1}`
@@ -162,7 +204,7 @@ const frec = '<svg viewBox="0 0 24 24" class="fr"><path d="m6 9 6 6 6-6"/></svg>
 function criteri() {
   $('#criteri').innerHTML = `<div class="corpo">
   <section class="zona"><h2>${t('Zona di ricerca')}</h2>
-    <div class="due"><button class="b2" data-a="disegna">${t('Disegna riquadro')}</button><button class="b2" data-a="vista">${t('Usa la vista')}</button></div><p id="zonatxt" class="nota"></p>${INTERNA ? `<button class="b2 lar imp" data-a="importa">${t('Importa terreni')}</button>` : ''}</section>
+    <div class="due"><button class="b2" data-a="disegna">${t('Disegna riquadro')}</button><button class="b2" data-a="vista">${t('Usa la vista')}</button></div><p id="zonatxt" class="nota"></p>${ultima && !ris ? `<button class="b2 lar imp" data-a="riprendi">${t('Riprendi l’ultima ricerca')}</button>` : ''}${INTERNA ? `<button class="b2 lar imp" data-a="importa">${t('Importa terreni')}</button>` : ''}</section>
   <details class="imp-ord" ${aperti.has(-1) ? 'open' : ''} data-i="-1"><summary>${t('Ordine di importanza')}${frec}</summary><div><p class="nota">${t('Trascina o usa le frecce: il primo criterio pesa di più.')}</p><div id="ordine"></div></div></details>
   <h2 class="lim">${t('Limiti e dettagli')}</h2>
   ${SCHEMA.map(([tit, campi], i) => `<details ${aperti.has(i) ? 'open' : ''} data-i="${i}"><summary>${t(tit)}${frec}</summary><div>${campi.map((c: any) => {
@@ -440,6 +482,7 @@ function disegnaSel() {
 }
 const pad = () => (innerWidth < 860 ? { paddingTopLeft: [20, 120] as any, paddingBottomRight: [20, innerHeight * 0.55] as any } : { paddingTopLeft: [360, 70] as any, paddingBottomRight: [pag ? 430 : 100, 40] as any })
 function scegli(i: number, volo = true) {
+  if (i >= 0) scegliZona(false)
   sel = i; ambito = i >= 0 ? 'lotto' : 'zona'; polLotti.forEach((p, j) => p.setStyle(stile(j))); disegnaSel(); risultati(); $('#risultati .corpo')?.scrollTo(0, 0)
   if (i >= 0) { if (volo) map.fitBounds(polLotti[i].getBounds().pad(0.35), { ...pad(), maxZoom: 14 }); pannello(pag === 'clima' && (innerWidth >= 860 || vista === 'clima') ? 'clima' : 'risultati'); arricchisci(ris.lotti[i]) } else if (pag === 'clima') paginaClima()
 }
@@ -493,7 +536,7 @@ function criteriBtn() { const b = $('#criteri .b1'); if (b) { b.dataset.a = occu
 function trova(campi: any = null) {
   if (!zona) return avviso(t('Scegli prima la zona di ricerca.'))
   if (P.areaMax < P.areaMin) P.areaMax = P.areaMin; if (P.bacinoMax < P.bacinoMin) P.bacinoMax = P.bacinoMin
-  const [a, b] = lati(zona); occupato = true; criteriBtn(); zonaRic = zona; pRic = { ...P }
+  scegliZona(false); const [a, b] = lati(zona); occupato = true; criteriBtn(); zonaRic = zona; pRic = { ...P }
   if (!campi) { punti = []; gPunti.clearLayers() }
   w.postMessage({ t: 'cerca', b: zona, p: { ...P, acqua: P.ord.includes('fiumi') ? P.acqua : P.ord.includes('quant') ? 'pref' : 'no', impluvi: P.ord.includes('impl') ? P.impluvi : P.ord.includes('quant') ? 'pref' : 'no', campi, margine: Math.max(3, P.distAcqua, Math.min(a, b) * 0.12) } })
   if (innerWidth < 860) pannello('')
@@ -602,7 +645,7 @@ segna = () => { if (fermo) return; clearTimeout(tSegna); tSegna = setTimeout(reg
 const SUBITO = ['kc', 'eff', 'hDiga', 'raggioInvasi', 'magraMin', 'fabb', 'prezzoMax', 'prezzoNoto', 'ord']
 function storia(d: number) {
   if (tSegna) registra(); const j = qui + d; if (j < 0 || j >= passi.length) return
-  qui = j; const o = JSON.parse(passi[j]); P = o.P; zona = o.zona; fermo = true; store.set('argus-origin', P); store.set('argus-origin-zona', zona); fermo = false; disegnaZona(); criteri(); pallini()
+  zonaSel = false; qui = j; const o = JSON.parse(passi[j]); P = o.P; zona = o.zona; fermo = true; store.set('argus-origin', P); segna(); fermo = false; disegnaZona(); criteri(); pallini()
   if (ris) { sporco = Object.keys(P).some((k) => !SUBITO.includes(k) && JSON.stringify(P[k]) !== JSON.stringify(pRic[k])) || [...P.ord].sort().join() !== [...pRic.ord].sort().join() || JSON.stringify(zona) !== JSON.stringify(zonaRic); ris.nuovo = P.ord.join() !== pRic.ord.join(); ris.lotti.forEach(scegliFonte); riclassifica() }
   if (pag === 'clima') paginaClima()
 }
@@ -610,6 +653,8 @@ document.addEventListener('keydown', (e) => {
   if (!(e.metaKey || e.ctrlKey) || e.altKey) return; const k = e.key.toLowerCase(), i = e.target as any, scrive = /^(INPUT|TEXTAREA)$/.test(i.tagName) && !i.dataset.n && !/^(checkbox|radio|range)$/.test(i.type)
   if (k === 's') { e.preventDefault(); salvaSubito() } else if (!scrive && (k === 'z' || k === 'y')) { e.preventDefault(); storia(k === 'y' || e.shiftKey ? 1 : -1) }
 })
+
+document.addEventListener('keydown', (e) => { if (zonaSel && (e.key === 'Delete' || e.key === 'Backspace') && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as any).tagName)) { e.preventDefault(); eliminaZona() } })
 
 // ---------- archivio: salva, riapre, file .origin
 /** ultima ricerca salvata o riaperta, suo nome, luogo cercato (per proporre il nome) */
@@ -638,10 +683,11 @@ async function apriArc(id: number) {
 async function eliminaArc(id: number) { arcVia = 0; try { await magazzino('elimina', { id }); if (arcId === id) arcId = 0 } catch { avviso(t('Archivio non raggiungibile: controlla la rete.'), 8000) } elencoArc() }
 async function rinominaArc(id: number, name: string) { arcRin = 0; if (name.trim()) try { const r = await magazzino('rinomina', { id, name: name.trim().slice(0, 200) }); if (arcId === id) arcNome = r.name } catch { avviso(t('Archivio non raggiungibile: controlla la rete.'), 8000) } elencoArc() }
 function riapri(d: any) {
+  zonaSel = false
   if (occupato || lottoDg) { w.terminate(); motore(); lottoDg = null; libera() } attesa = false; esci()
   const ok = (p: any) => ({ ...DEF, ...p, ord: Array.isArray(p?.ord) ? p.ord.filter((k: string) => CRIT.some((c) => c[0] === k)) : [...ORD0], coltura: COLT[p?.coltura] ? p.coltura : 'gen' })
   P = ok(d.P); pRic = ok(d.pRic || d.P); if (!P.ord.length) P.ord = [...ORD0]; zona = zonaRic = d.zona; ordina = d.ordina || 'score'; sporco = !!d.sporco; ris = d.ris; arcLuogo = d.luogo || null; arcId = 0; arcNome = d.nome || ''; arcScritto = ''; ambito = 'zona'
-  store.set('argus-origin', P); store.set('argus-origin-zona', zona); mettePunti(d.punti || []); disegnaZona(); criteri(); mostraRis(); portate()
+  store.set('argus-origin', P); segna(); mettePunti(d.punti || []); disegnaZona(); criteri(); mostraRis(); portate()
 }
 $('#filearc').onchange = async (e: any) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return
@@ -714,7 +760,7 @@ function esitoAssist() {
 function primaAssist() {
   const v = [...dialogo].reverse().find((q) => q.prima); if (!v) return
   if (occupato) { w.terminate(); motore(); lottoDg = null; libera() } attesa = false
-  P = v.prima!.P; zona = v.prima!.zona; store.set('argus-origin', P); store.set('argus-origin-zona', zona); v.prima = undefined; disegnaZona(); if (ris) sporco = true; criteri(); risultati(); if (pag === 'clima') paginaClima()
+  P = v.prima!.P; zona = v.prima!.zona; store.set('argus-origin', P); segna(); v.prima = undefined; disegnaZona(); if (ris) sporco = true; criteri(); risultati(); if (pag === 'clima') paginaClima()
   dice(() => `<p>${t('Zona e criteri sono tornati com’erano.')}</p>`)
 }
 
@@ -726,7 +772,7 @@ function pannello(v: string) {
 }
 function premiMenu(v: string) { if (innerWidth < 860) return pannello(vista === v ? '' : v); pannello(pag === v ? '' : v) }
 function esci() { if (disegno) fineDisegno(); tendina(''); legenda(); $('#luoghi').innerHTML = '' }
-document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const c = disegno || attrezzi.attivo || TEND.some((x) => !$(x).hidden) || $('#luoghi').innerHTML || !$('#assist').hidden || !$('#info').hidden; apri('#assist', false); apri('#info', false); esci(); attrezzi.spegni(); (document.activeElement as any)?.blur?.(); if (!c) { if (sel >= 0) scegli(-1); else if (pag && innerWidth >= 860) pannello('') } })
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const c = disegno || zonaSel || attrezzi.attivo || TEND.some((x) => !$(x).hidden) || $('#luoghi').innerHTML || !$('#assist').hidden || !$('#info').hidden; apri('#assist', false); apri('#info', false); esci(); scegliZona(false); attrezzi.spegni(); (document.activeElement as any)?.blur?.(); if (!c) { if (sel >= 0) scegli(-1); else if (pag && innerWidth >= 860) pannello('') } })
 document.addEventListener('click', (e: any) => {
   if (!e.target.closest('#fcerca')) $('#luoghi').innerHTML = ''
   if (e.target.id !== 'filearc' && e.target.isConnected && !TEND.some((x) => e.target.closest(x)) && !e.target.closest('[data-a=livelli],[data-a=archivio],[data-a=avvisi],[data-a=salvasubito]') && TEND.some((x) => !$(x).hidden)) { tendina(''); legenda() }
@@ -746,12 +792,16 @@ document.addEventListener('click', (e: any) => {
   if (d.d) { const x = ris.lotti[sel], q = x.dg[+d.d]; x.dgs = x.dgs === +d.d ? -1 : +d.d; $('#dighe').innerHTML = invasi(x); $(`[data-d="${d.d}"]`)?.focus(); map.fitBounds(L.latLngBounds([...q.lago, ...q.asse].map((z: any) => [z[1], z[0]])).pad(0.5), pad()) }
   if (d.esp) esportaFile(d.esp, !!d.solo)
   if (d.base) { map.removeLayer(basi[sfondo]); sfondo = d.base; basi[sfondo].addTo(map).bringToBack(); sfondo === 'sat' && etich ? nomi.addTo(map) : nomi.remove(); livelli() }
-  if (d.att) { if (disegno) fineDisegno(); attrezzi.metti(d.att as any); if (innerWidth < 860 && attrezzi.attivo) pannello('') }
+  if (d.att) { if (disegno) fineDisegno(); scegliZona(false); attrezzi.metti(d.att as any); if (innerWidth < 860 && attrezzi.attivo) pannello('') }
   if (d.uni) unita(d.uni === 'i')
   if (d.tab) premiMenu(d.tab)
   switch (d.a) {
     case 'disegna': avviaDisegno(); break
     case 'gps': dove(); break
+    case 'modificazona': scegliZona(true); if (zona) map.fitBounds(quadro(zona), pad()); break
+    case 'finezona': scegliZona(false); break
+    case 'eliminazona': eliminaZona(); break
+    case 'riprendi': riprendi(); break
     case 'salva': salvaArc(arcId); break
     case 'salvanuova': salvaArc(0); break
     case 'salvafile': fileArc(); break
@@ -817,7 +867,9 @@ function etBarra() {
 }
 new MutationObserver((l) => { if (imperiale) l.forEach((m) => m.addedNodes.forEach(converti)); if (rtl) l.forEach((m) => m.addedNodes.forEach(isola)) }).observe(document.body, { childList: true, subtree: true })
 setLang(INTERNA ? (new URLSearchParams(location.search).get('lang') || 'it') : store.get('argus-origin-lingua') || 'it'); motore(); tutto()
-if (INTERNA) addEventListener('message', (e) => { if (e.origin !== location.origin || e.source !== window.parent || e.data?.app !== 'argus-total') return; if (e.data.t === 'lingua' && e.data.lang !== lang) { setLang(e.data.lang); tutto() } if (e.data.t === 'campi') importa(e.data); if (e.data.t === 'archivio') risposta(e.data) })
+if (INTERNA) addEventListener('message', (e) => { if (e.origin !== location.origin || e.source !== window.parent || e.data?.app !== 'argus-total') return; if (e.data.t === 'lingua' && e.data.lang !== lang) { setLang(e.data.lang); tutto() } if (e.data.t === 'campi') importa(e.data); if (e.data.t === 'apertura') iniziale(); if (e.data.t === 'archivio') risposta(e.data) })
 ; pannello('criteri')
-const z0 = store.get('argus-origin-zona'); if (z0 && Number.isFinite(z0.west)) { zona = z0; disegnaZona(); testoZona(); map.fitBounds([[z0.south, z0.west], [z0.north, z0.east]], pad()) }
+// si parte sempre senza zona; una zona passata per questa sola apertura (prove automatiche) vale una volta
+let z0: any = null; try { localStorage.removeItem('argus-origin-zona'); z0 = JSON.parse(sessionStorage.getItem('argus-origin-zona') || 'null'); sessionStorage.removeItem('argus-origin-zona') } catch { /* privato */ }
+if (z0 && Number.isFinite(z0.west)) { zona = z0; disegnaZona(); testoZona(); map.fitBounds([[z0.south, z0.west], [z0.north, z0.east]], pad()) }
 registra()

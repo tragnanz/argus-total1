@@ -69,6 +69,9 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
   const [lang0] = useState(lang);
   const tell = useCallback(() => { post({ t: "lingua", lang }); }, [post, lang]);
   useEffect(() => { tell(); }, [tell, open]);
+  // ogni volta che si riapre, Origin torna alla schermata iniziale (l'ultima ricerca si può riprendere); con terreni da valutare no
+  const was = useRef(open);
+  useEffect(() => { if (open && !was.current && loaded.current && !(evaluate && sent.current !== evaluate)) post({ t: "apertura" }); was.current = open; }, [open, evaluate, post]);
   const pushEval = useCallback(() => { if (loaded.current && open && evaluate && sent.current !== evaluate) { sent.current = evaluate; send(evaluate); } }, [open, evaluate, send]);
   useEffect(() => { pushEval(); }, [pushEval]);
   const take = async (np: string | null) => {
@@ -86,7 +89,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
   };
   if (!seen) return null;
   const list = (imp || []).filter((p) => `${p.name} ${p.sub ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()));
-  // chiusa resta montata (visibility, non display: la mappa tiene le misure e la ricerca non si perde)
+  // chiusa resta montata (visibility, non display: la mappa tiene le misure e l'ultima ricerca si può riprendere)
   // nel body: il contenitore di Total è scalato (--ui-scale) e falserebbe le misure a tutto schermo
   return createPortal(
     <div data-origin-page className={"fixed inset-0 z-[3000] bg-[#123524] " + (open ? "" : "invisible pointer-events-none")} style={{ paddingTop: "env(safe-area-inset-top)" }} aria-hidden={!open}>
