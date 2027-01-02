@@ -101,7 +101,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
             <form className={"space-y-2 " + (projectName ? "border-t border-black/10 pt-3" : "")} onSubmit={(e) => { e.preventDefault(); if (name.trim()) take(name.trim()); }}>
               <label className="block text-xs text-sage-dark">{t("Nome progetto")}
                 <input autoFocus value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-lg border border-black/15 px-3 py-2 text-sm text-brand-dark" /></label>
-              <button className={(projectName ? "btn-ghost" : "btn-primary") + " w-full text-sm py-2.5"} disabled={busy || !name.trim()} data-origin-new>{t("Crea un nuovo progetto")}</button>
+              <button className={(projectName ? "btn-ghost" : "btn-primary") + " w-full text-sm"} disabled={busy || !name.trim()} data-origin-new>{t("Crea un nuovo progetto")}</button>
               <p className="text-justify text-xs text-sage-dark">{t("Il progetto nuovo arriva anche in Argus Campo, tra quelli da scaricare, con i punti da controllare sul posto: acqua, impluvio e dighe.")}</p>
             </form>
             <button className="w-full text-xs text-sage-dark py-1" disabled={busy} onClick={() => setLot(null)}>{t("Annulla")}</button>

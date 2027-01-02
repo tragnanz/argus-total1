@@ -396,8 +396,8 @@ export default function DrenaggioPanel({ map, attivo, campo, contesto = "campo",
   const st = useMemo(() => (g ? statisticheZ(g.z) : null), [versione]); // eslint-disable-line
   const tot = zone.reduce((s, z) => ({ a: s.a + z.areaM2, v: s.v + z.volumeM3 }), { a: 0, v: 0 });
   const rp = prof ? riepilogoProfilo(prof) : null;
-  const btn = "px-2 py-1 rounded-md border border-gray-300 text-xs hover:bg-black/5 disabled:opacity-50";
-  const btnPieno = "px-2 py-1 rounded-md text-xs text-white disabled:opacity-50";
+  const btn = "btn-h px-2 rounded-lg border border-gray-300 text-xs hover:bg-black/5 disabled:opacity-50";
+  const btnPieno = "btn-h px-2 rounded-lg text-xs text-white disabled:opacity-50";
   const box = "rounded-lg border border-gray-200 bg-white/70 p-2 text-[11px] text-gray-600 space-y-0.5";
   const tit = "text-[10px] font-semibold uppercase tracking-wide text-gray-500";
 

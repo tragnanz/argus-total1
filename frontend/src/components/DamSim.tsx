@@ -244,7 +244,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
       <div className="flex flex-wrap gap-1" data-dam-sim-sites>
         {sites.map((s) => (
           <button key={s.key} type="button" onClick={() => setKey(s.key)} data-dam-sim-site={s.key}
-            className={"rounded-md px-2.5 py-1 text-[11px] font-bold " + (s.key === cur.key ? "bg-[#b91c1c] text-white" : "bg-panel text-brand-darker")}>{s.label}{edits[s.key] ? " ✎" : ""}</button>))}
+            className={"btn-h rounded-md px-2.5 text-[11px] font-bold " + (s.key === cur.key ? "bg-[#b91c1c] text-white" : "bg-panel text-brand-darker")}>{s.label}{edits[s.key] ? " ✎" : ""}</button>))}
       </div>
 
       {(d.catch_truncated || d.catch_ha > BIG_CATCH) && <p className="rounded-lg px-2.5 py-2 text-[11.5px] font-semibold leading-snug text-justify" style={{ background: "#fff1c9", color: "#7a4a00" }} role="note" data-dam-sim-catch>{d.catch_truncated
@@ -306,7 +306,7 @@ export default function DamSim({ sites, need, rain, eto, t, fmt, lang, uM, uHa, 
               ? t("Neanche a {h} si arriva al {p}%: serve un secondo invaso o meno ettari.", { h: uM(hMax, 1), p: String(coverTarget) })
               : t("Per coprire il {p}% della stagione basta l'acqua a {h} ({v} di invaso).", { p: String(coverTarget), h: uM(hFor, 1), v: m3(calc(hFor).vol) })}
             {hFor != null && hFor > 0 && Math.abs(hFor - E.h) >= 0.05 && (
-              <button type="button" className="ml-2 rounded-md bg-brand-darker px-2 py-0.5 text-[11px] font-semibold text-white" onClick={() => setE({ h: hFor })} data-dam-sim-use-h>{t("Usa {h}", { h: uM(hFor, 1) })}</button>)}
+              <button type="button" className="ml-2 rounded-md bg-brand-darker btn-h px-2 text-[11px] font-semibold text-white" onClick={() => setE({ h: hFor })} data-dam-sim-use-h>{t("Usa {h}", { h: uM(hFor, 1) })}</button>)}
           </p>
           <p className="text-[10px] text-sage-dark">{t("Fabbisogno della stagione {v}: il {p}% sono {q}.", { v: m3(need.m3), p: String(coverTarget), q: m3((need.m3 * coverTarget) / 100) })}</p>
         </section>

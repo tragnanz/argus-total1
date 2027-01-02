@@ -53,9 +53,9 @@ export default function DamModel({ shape, P, G, busy, err, need, coverTarget, on
 
   const tools = (
     <div className="grid grid-cols-3 gap-1.5" data-dam-model-tools>
-      <button type="button" className="btn-ghost btn-sm text-[11px]" onClick={() => onDraw("axis")} data-dam-model-draw="axis">▭ {t("Rettangolo sull'asse")}</button>
-      <button type="button" className="btn-ghost btn-sm text-[11px]" onClick={() => onDraw("center")} data-dam-model-draw="center">⌖ {t("Rettangolo al centro")}</button>
-      <button type="button" className="btn-ghost btn-sm text-[11px]" onClick={() => onDraw("poly")} data-dam-model-draw="poly">⬠ {t("Poligono libero")}</button>
+      <button type="button" className="btn-ghost text-[11px]" onClick={() => onDraw("axis")} data-dam-model-draw="axis">▭ {t("Rettangolo sull'asse")}</button>
+      <button type="button" className="btn-ghost text-[11px]" onClick={() => onDraw("center")} data-dam-model-draw="center">⌖ {t("Rettangolo al centro")}</button>
+      <button type="button" className="btn-ghost text-[11px]" onClick={() => onDraw("poly")} data-dam-model-draw="poly">⬠ {t("Poligono libero")}</button>
     </div>);
 
   if (!shape) return (
@@ -119,7 +119,7 @@ export default function DamModel({ shape, P, G, busy, err, need, coverTarget, on
         <div className="grid grid-cols-2 gap-1" data-dam-model-mode>
           {([["bal", "Scavo e riporto in pareggio"], ["cut", "Fondo scavato a una profondità"]] as const).map(([k, l]) => (
             <button key={k} type="button" onClick={() => setP({ mode: k })} data-dam-model-mode-opt={k}
-              className={"rounded-md px-2 py-1.5 text-[11px] font-semibold leading-tight " + (P.mode === k ? "bg-brand-mid text-white" : "bg-white text-brand-darker")}>{t(l)}</button>))}
+              className={"btn-h rounded-md px-2 text-[11px] font-semibold " + (P.mode === k ? "bg-brand-mid text-white" : "bg-white text-brand-darker")}>{t(l)}</button>))}
         </div>
         {P.mode === "cut" && num(P.cut, (x) => setP({ cut: x }), 0, 15, 0.1, "cut", "m", t("Fondo sotto il punto più basso del terreno"))}
         {R && <p className="text-[11px] text-brand-darker" data-dam-model-levels>{t("Fondo a {f} s.l.m. · acqua a {w} · coronamento a {c}", { f: uM(R.zBottom, 1), w: uM(R.wl, 1), c: uM(R.crest, 1) })}</p>}
@@ -143,7 +143,7 @@ export default function DamModel({ shape, P, G, busy, err, need, coverTarget, on
                 ? t("Su quest'area neanche 15 m d'acqua bastano per il {p}%: allarga l'area o aggiungi un altro invaso.", { p: String(coverTarget) })
                 : t("Per coprire il {p}% della stagione su quest'area basta l'acqua a {h}.", { p: String(coverTarget), h: uM(hFor, 2) })}
               {hFor != null && hFor > 0 && Math.abs(hFor - P.hw) >= 0.05 && (
-                <button type="button" className="ml-2 rounded-md bg-brand-darker px-2 py-0.5 text-[11px] font-semibold text-white" onClick={() => setP({ hw: hFor })} data-dam-model-use-h>{t("Usa {h}", { h: uM(hFor, 2) })}</button>)}
+                <button type="button" className="ml-2 rounded-md bg-brand-darker btn-h px-2 text-[11px] font-semibold text-white" onClick={() => setP({ hw: hFor })} data-dam-model-use-h>{t("Usa {h}", { h: uM(hFor, 2) })}</button>)}
             </p>
             {cover != null && cover < coverTarget && G.catch_ha * 1e4 < G.area_m2 * 3 && <p className="text-[11px] text-sage-dark">{t("Il bacino proprio dell'area è piccolo ({c}): la vasca va riempita soprattutto pompando dalla fonte nei mesi umidi.", { c: uHa(G.catch_ha) })}</p>}
           </section>) : null}

@@ -52,12 +52,12 @@ export default function InfraPanel({ cal, info, awc, at, lang, climFallback, cro
             <tbody>{rows.map((r) => <Fragment key={r.key}>{cropRow(r)}</Fragment>)}</tbody>
           </table>)}
         <div className="flex items-center gap-2 mt-2">
-          <select className="field-input py-1 text-[12px] flex-1 min-w-0" value="" data-infra-addcrop onChange={(e) => { const k = e.target.value; if (k) set((s) => ({ ...s, add: [...new Set([...s.add, k])], crops: { ...s.crops, [k]: { ...s.crops[k], ha: s.crops[k]?.ha ?? 10 } } })); }}>
+          <select className="field-input text-sm flex-1 min-w-0" value="" data-infra-addcrop onChange={(e) => { const k = e.target.value; if (k) set((s) => ({ ...s, add: [...new Set([...s.add, k])], crops: { ...s.crops, [k]: { ...s.crops[k], ha: s.crops[k]?.ha ?? 10 } } })); }}>
             <option value="">+ {t("Aggiungi coltura")}</option>
             {groupCrops(cropList.filter((c) => !rows.some((r) => r.key === c.key))).map(([g, L]) => <optgroup key={g} label={t(g)}>{L.map((c) => <option key={c.key} value={c.key}>{t(c.label)} · {info(c.key)}</option>)}</optgroup>)}
           </select>
         </div>
-        {rows.length > 0 && <button className={"w-full mt-2 flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold border transition-colors " + (openY ? "bg-brand text-white border-brand" : "bg-white text-brand-darker border-brand/50 hover:bg-brand/10")} data-yield-open onClick={() => setOpenY(!openY)}>
+        {rows.length > 0 && <button className={"w-full mt-2 flex items-center justify-between gap-2 btn-h rounded-lg px-3 text-[12.5px] font-semibold border transition-colors " + (openY ? "bg-brand text-white border-brand" : "bg-white text-brand-darker border-brand/50 hover:bg-brand/10")} data-yield-open onClick={() => setOpenY(!openY)}>
           <span className="flex items-center gap-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21V9" /><path d="M12 13c-4 0-6-2-6-6 4 0 6 2 6 6Z" /><path d="M12 10c0-4 2-6 6-6 0 4-2 6-6 6Z" /><path d="M5 21h14" /></svg>{t("Resa per ettaro")}</span>
           <span className="text-[11px] font-normal">{t("senza e con irrigazione")} {openY ? "▾" : "▸"}</span></button>}
         {openY && rows.length > 0 && <YieldPanel cal={cal} awc={awc} rows={rows} cfg={{ ...YIELD_DEF, ...st.yc }} set={(p) => set((s) => ({ ...s, yc: { ...YIELD_DEF, ...s.yc, ...p } }))} at={at} fallback={climFallback} lang={lang} t={t} fmt={fmt}
@@ -96,7 +96,7 @@ export default function InfraPanel({ cal, info, awc, at, lang, climFallback, cro
               <span className="w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: B_COLOR[k] }} />
               {k === "extra" ? <input className="field-input py-0.5 px-1.5 text-[12px] flex-1 min-w-0" value={x.b.name ?? ""} placeholder={t("Altro edificio")} onChange={(e) => setB(x.id, { name: e.target.value })} />
                 : <button className="text-[12px] font-medium text-brand-darker text-left flex-1 min-w-0" onClick={() => onSel(sel === x.id ? null : x.id)}>{t(B_LABEL[k])}</button>}
-              {!x.b.off && <button className={"text-[11px] shrink-0 rounded px-1.5 py-0.5 " + (pl ? "text-danger" : "bg-brand text-white")} data-infra-place={x.id}
+              {!x.b.off && <button className={"btn-h text-[11px] shrink-0 rounded-lg px-2 " + (pl ? "text-danger" : "bg-brand text-white")} data-infra-place={x.id}
                 onClick={() => (pl ? setB(x.id, { lat: undefined, lng: undefined }) : onPlace(x.id))}>{pl ? t("Togli dalla mappa") : t("Posiziona")}</button>}
               {k === "extra" && <button className="text-danger text-[12px] shrink-0" title={t("Rimuovi")} onClick={() => set((s) => { const b = { ...s.b }; delete b[x.id]; return { ...s, b }; })}>✕</button>}
             </div>
@@ -108,9 +108,9 @@ export default function InfraPanel({ cal, info, awc, at, lang, climFallback, cro
             </div>)}
             {!x.b.off && x.need && (low || diff) && <div className={"pl-5 mt-0.5 text-[10.5px] flex gap-2 " + (low ? "text-danger" : "text-sage-dark")}><span>{t("consigliati {a} m²", { a: n0(x.need.m2) })}</span><button className="underline" onClick={() => setB(x.id, { w: undefined, l: undefined })}>{t("usa")}</button></div>}
             {pl && sel === x.id && (<label className="flex items-center gap-2 pl-5 mt-1 text-[11px] text-sage-dark"><span className="flex-1">{t("Orientamento del lato lungo (°)")}</span>
-              <button className="btn-ghost btn-sm px-2" onClick={() => setB(x.id, { az: ((x.b.az ?? 0) + 165) % 180 })}>−15</button>
+              <button className="btn-ghost px-2" onClick={() => setB(x.id, { az: ((x.b.az ?? 0) + 165) % 180 })}>−15</button>
               <NumInput type="number" min={0} max={179} value={Math.round(x.b.az ?? 0)} onChange={(e) => setB(x.id, { az: (val(e) ?? 0) % 180 })} className={fld + " w-14"} data-infra-az />
-              <button className="btn-ghost btn-sm px-2" onClick={() => setB(x.id, { az: ((x.b.az ?? 0) + 15) % 180 })}>+15</button></label>)}
+              <button className="btn-ghost px-2" onClick={() => setB(x.id, { az: ((x.b.az ?? 0) + 15) % 180 })}>+15</button></label>)}
             {x.under.length > 0 && <div className="pl-5 mt-0.5 text-[10.5px] text-danger" data-infra-under>{t("Si sovrappone ai pivot: {l}", { l: x.under.join(", ") })}</div>}
           </li>);
         })}</ul></div>))}

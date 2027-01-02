@@ -18,14 +18,14 @@ export function VariantBar({ t, tree, scope, field, split, ro, busy, onField, on
     return () => { window.removeEventListener("keydown", k, true); window.removeEventListener("mousedown", c, true); };
   }, [menu]);
   const multi = tree.fields.length > 1, cur = tree.fields.find((f) => f.id === field);
-  const add = (l: VarLevel, lab: string) => !ro && <button type="button" data-var-new={l} disabled={busy} className="shrink-0 rounded-full border border-dashed border-brand/50 px-2.5 py-1 text-[11.5px] font-medium text-brand transition hover:bg-brand/10 disabled:opacity-50" onClick={() => onNew(l)}>+ {lab}</button>;
+  const add = (l: VarLevel, lab: string) => !ro && <button type="button" data-var-new={l} disabled={busy} className="shrink-0 rounded-full border border-dashed border-brand/50 px-2.5 chip-h text-[11.5px] font-medium text-brand transition hover:bg-brand/10 disabled:opacity-50" onClick={() => onNew(l)}>+ {lab}</button>;
   const row = (l: VarLevel, title: string, vs: api.VariantOut[]) => (
     <div data-var-row={l}>
       <div className={"flex items-center gap-2 " + (vs.length ? "mb-1" : "")}><span className="flex-1 truncate text-[11px] font-semibold text-sage-dark">{title}</span>
         {vs.length > 1 && <button type="button" data-var-compare={l} className="text-[11px] font-medium text-brand hover:underline" onClick={() => onCompare(l)}>{t("Confronta")}</button>}{!vs.length && add(l, t("Crea una variante"))}</div>
       {vs.length > 0 && <div className="flex flex-wrap items-center gap-1">
         {vs.map((v) => (
-          <span key={v.id} data-var={v.id} data-var-on={v.active ? "1" : undefined} className={"relative inline-flex max-w-full items-center rounded-full border text-[11.5px] transition " + (v.active ? "border-brand bg-brand text-white" : "border-brand/25 bg-white text-brand-darker hover:border-brand")}>
+          <span key={v.id} data-var={v.id} data-var-on={v.active ? "1" : undefined} className={"relative inline-flex chip-h max-w-full items-center rounded-full border text-[11.5px] transition " + (v.active ? "border-brand bg-brand text-white" : "border-brand/25 bg-white text-brand-darker hover:border-brand")}>
             <button type="button" disabled={busy || v.active} onClick={() => onOpen(v)} className="min-w-0 truncate py-1 pl-2.5 pr-1 font-medium disabled:cursor-default" title={v.active ? t("Variante aperta: le modifiche si salvano qui") : t("Apri questa variante")}>{v.chosen && <span className={v.active ? "text-amber-200" : "text-amber-500"}>★ </span>}{v.name}</button>
             {!ro && <span data-var-menu className="shrink-0"><button type="button" aria-label={t("Comandi della variante")} aria-haspopup="menu" aria-expanded={menu === v.id} className="py-1 pl-0.5 pr-2 opacity-70 hover:opacity-100" onClick={() => setMenu(menu === v.id ? null : v.id)}>⋯</button>
               {menu === v.id && <div role="menu" className="widget absolute left-0 top-full z-20 mt-1 w-52 p-1 text-brand-darker">

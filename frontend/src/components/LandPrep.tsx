@@ -24,14 +24,8 @@ export default function LandPrep({ st, set, fields, groups, pivHa, sandy, t, fmt
     <div className="bg-panel rounded-lg p-2 space-y-2.5" data-prep>
       <div>
         <div className="font-semibold text-brand-darker mb-1">{t("Da cosa si parte?")}</div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {(["colt", "inc"] as Start[]).map((k) => (
-            <button key={k} onClick={() => set((s) => ({ ...s, start: k, by: {} }))} data-prep-start={k} aria-pressed={st.start === k}
-              className={"rounded-lg border px-2 py-2 text-left transition " + (st.start === k ? "bg-brand text-white border-brand" : "bg-white border-black/10 hover:border-brand/60")}>
-              <span className={"block text-[12.5px] font-semibold " + (st.start === k ? "" : "text-brand-darker")}>{t(START_LABEL[k])}</span>
-              <span className={"block text-[11px] leading-snug " + (st.start === k ? "text-white/85" : "text-sage-dark")}>{t(k === "colt" ? "Seminativi o pascoli già lavorati" : "Savana, boscaglia o terreni abbandonati")}</span>
-            </button>))}
-        </div>
+        {seg<Start>([["colt", t(START_LABEL.colt)], ["inc", t(START_LABEL.inc)]], st.start as Start, (k) => set((s) => ({ ...s, start: k, by: {} })), "start")}
+        {st.start && <p className="text-[11px] text-sage-dark mt-1">{t(st.start === "colt" ? "Seminativi o pascoli già lavorati" : "Savana, boscaglia o terreni abbandonati")}</p>}
       </div>
       {!st.start ? <p className="text-[11px] text-sage-dark">{t("Scegli il punto di partenza: il programma propone i passaggi per rendere coltivabile l'appezzamento.")}</p> : (<>
         {fields.length > 1 && (
@@ -69,7 +63,7 @@ export default function LandPrep({ st, set, fields, groups, pivHa, sandy, t, fmt
                 </div>
               </li>))}</ol>
             {off.length > 0 && <div className="border-t border-black/5 pt-1.5"><div className="text-[11px] text-sage-dark mb-1">{t("Altri passaggi possibili")}</div>
-              <div className="flex flex-wrap gap-1">{off.map((r) => <button key={r.id} className="rounded-full border border-dashed border-brand/50 px-2 py-0.5 text-[11px] text-brand-darker hover:bg-brand/10 text-left" data-prep-add={r.id} onClick={() => ov(r.key, { on: true })}>+ {t(r.label)}</button>)}</div></div>}
+              <div className="flex flex-wrap gap-1">{off.map((r) => <button key={r.id} className="chip-h rounded-full border border-dashed border-brand/50 px-2 text-[11px] text-brand-darker hover:bg-brand/10 text-left" data-prep-add={r.id} onClick={() => ov(r.key, { on: true })}>+ {t(r.label)}</button>)}</div></div>}
           </div>); })}
         <div className="grid grid-cols-2 gap-2">
           {([["trac", "Trattori al lavoro"], ["hday", "Ore al giorno"]] as const).map(([k, l]) => <label key={k} className="text-[11px] text-sage-dark">{t(l)}
@@ -80,7 +74,7 @@ export default function LandPrep({ st, set, fields, groups, pivHa, sandy, t, fmt
           {M > 0 && <div className="text-[11px] text-sage-dark">{t("Terra da spostare per il livellamento: {v} m³", { v: n0(M) })}</div>}
           <div className="text-[11px] text-sage-dark leading-snug">{t("Stime di massima con trattori da 300-400 CV: i metri cubi si confermano con il rilievo, profondità e correzione con le analisi del suolo.")}</div>
         </div>
-        {edited && <button className="btn-ghost btn-sm w-full text-[11px]" data-prep-reset onClick={() => set((s) => ({ ...s, ov: {}, trac: s.trac || PREP_DEF.trac }))}>{t("Ripristina i passaggi consigliati")}</button>}
+        {edited && <button className="btn-ghost w-full text-[11px]" data-prep-reset onClick={() => set((s) => ({ ...s, ov: {}, trac: s.trac || PREP_DEF.trac }))}>{t("Ripristina i passaggi consigliati")}</button>}
       </>)}
     </div>
   );

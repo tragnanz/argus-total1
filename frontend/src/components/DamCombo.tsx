@@ -96,7 +96,7 @@ export default function DamCombo({ sites, off, onOff, rain, eto, need, edits, co
           const act = on.has(s.id);
           return <button key={s.id} type="button" data-dam-combo-site={s.id}
             onClick={() => onOff(act ? [...off, s.id] : off.filter((x) => x !== s.id))}
-            className={"rounded-md px-2 py-0.5 text-[11px] font-bold " + (act ? "bg-[#b91c1c] text-white" : "bg-panel text-sage-dark line-through")}>D{s.id}</button>;
+            className={"btn-h rounded-md px-2 text-[11px] font-bold " + (act ? "bg-[#b91c1c] text-white" : "bg-panel text-sage-dark line-through")}>D{s.id}</button>;
         })}
         <span className="self-center text-[10px] text-sage-dark">{t("tocca per togliere o rimettere una diga")}</span>
       </div>

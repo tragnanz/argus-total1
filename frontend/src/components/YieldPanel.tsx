@@ -33,7 +33,7 @@ export default function YieldPanel({ cal, awc, rows, cfg, set, at, fallback, onA
   const same = R.length > 0 && R.every((x) => Math.abs(x.row.y - pick(x)) < 0.06);
   const mon = (m: number) => { try { return new Date(2001, m, 1).toLocaleString(lang, { month: "long" }); } catch { return String(m + 1); } };
   const Sw = ({ on, label, k }: { on: boolean; label: string; k: "irr" | "fert" | "two" }) => (
-    <button type="button" role="switch" aria-checked={on} data-yield-sw={k} onClick={() => set({ [k]: !on })} className={"flex-1 flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] border transition-colors " + (on ? "bg-brand/10 border-brand text-brand-darker font-semibold" : "bg-white border-black/10 text-sage-dark")}>
+    <button type="button" role="switch" aria-checked={on} data-yield-sw={k} onClick={() => set({ [k]: !on })} className={"flex-1 flex items-center justify-between gap-2 btn-h rounded-lg px-2.5 text-[12px] border transition-colors " + (on ? "bg-brand/10 border-brand text-brand-darker font-semibold" : "bg-white border-black/10 text-sage-dark")}>
       <span>{label}</span><span className={"relative w-8 h-[18px] rounded-full transition-colors shrink-0 " + (on ? "bg-brand" : "bg-black/20")}><span className={"absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all " + (on ? "left-[16px]" : "left-[2px]")} /></span></button>);
   if (!at) return <p className="text-[11px] text-sage-dark mt-2">{t("Disegna un campo per calcolare il clima dell'area.")}</p>;
   const hd = (on: boolean) => "font-medium px-1 py-1 text-right leading-tight " + (on ? "text-brand-darker bg-brand/10 rounded-t-md" : "");

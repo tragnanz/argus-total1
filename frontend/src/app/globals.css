@@ -38,15 +38,17 @@ body {
     @apply bg-white/95 backdrop-blur text-brand-dark rounded-full shadow-pill border border-black/5;
   }
   .btn-primary {
-    @apply bg-brand-dark text-white rounded-lg px-4 py-1 min-h-[36px] text-sm leading-tight font-medium
+    @apply bg-brand-dark text-white rounded-lg px-4 py-0.5 min-h-[36px] text-sm leading-[1.1] font-medium
            hover:bg-brand-darker transition disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-ghost {
-    @apply bg-panel text-brand-mid rounded-lg px-3 py-1 min-h-[36px] text-sm leading-tight font-medium
+    @apply bg-panel text-brand-mid rounded-lg px-3 py-0.5 min-h-[36px] text-sm leading-[1.1] font-medium
            hover:bg-brand-mint/20 transition;
   }
-  /* Due sole altezze: 36 px i comandi dei pannelli, 28 px i comandi piccoli dentro righe ed elenchi */
-  .btn-sm { @apply min-h-[28px] py-0.5; }
+  /* Una sola altezza per tutti i pulsanti: 36 px, anche con il testo su due righe. Le etichette tonde: 26 px.
+     Controllo automatico: tests/e2e/buttons-check.mjs */
+  .btn-h { min-height: 36px !important; padding-top: 2px !important; padding-bottom: 2px !important; line-height: 1.1 !important; }
+  .chip-h { min-height: 26px !important; padding-top: 1px !important; padding-bottom: 1px !important; line-height: 1.1 !important; }
   :where(input, select).field-input { height: 36px; }
   :where(input, select).field-input:where([class*="py-0"], [class*="text-[11px]"], [class*="text-[12px]"]) { height: 28px; }
   /* barra in alto: stessa altezza per tutti i gruppi e per i comandi al loro interno */
@@ -54,11 +56,15 @@ body {
   .nav-pill { min-height: 36px; }
   a.btn-primary, a.btn-ghost, label.btn-primary, label.btn-ghost { @apply inline-flex items-center justify-center; }
   /* segmented control (Tutte / Selezionate / …) */
-  .seg { @apply flex bg-panel rounded-lg p-1 gap-1; }
+  .seg { @apply flex items-stretch bg-panel rounded-lg p-[3px] gap-1 min-h-[36px]; }
   .seg-item {
-    @apply flex-1 text-center text-sm rounded-md py-1.5 px-2 text-sage-dark cursor-pointer transition;
+    @apply flex-1 flex items-center justify-center text-center text-sm leading-[1.05] rounded-md py-0 px-2 text-sage-dark cursor-pointer transition;
   }
   .seg-item[data-active="true"] { @apply bg-brand-light text-white shadow-sm; }
+  /* sui riquadri verdini pulsanti e selettori restano riconoscibili: fondo bianco */
+  :where(.bg-panel) .btn-ghost { @apply bg-white; }
+  :where(.bg-panel) .btn-ghost:hover { @apply bg-brand-mint/20; }
+  :where(.bg-panel) .seg { background-color: rgb(255 255 255 / .7); }
   .field-input {
     @apply w-full border border-black/10 rounded-lg px-3 py-[7px] text-sm bg-white
            focus:outline-none focus:ring-2 focus:ring-brand-mint/60 focus:border-brand-light;
