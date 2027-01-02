@@ -25,7 +25,7 @@ await pg.locator("[data-apps]").click(); await w(300); ok(await pg.locator("[dat
 await pg.keyboard.press("Escape"); await w(200); ok(await pg.locator("[data-app-menu]").count() === 0, "Esc chiude il menu");
 await pg.locator("[data-apps]").click(); await pg.locator('[data-app="origin"]').click(); const o = pg.frameLocator("[data-origin-page] iframe"); await o.locator("#cima .logo").waitFor({ timeout: 30000 }); await w(1500); ok(true, "dal menu si passa a Origin");
 await o.locator("#cima .logo").click(); await w(400); ok(await pg.locator('[data-app-menu] [data-app="origin"][aria-current="true"]').isVisible(), "stesso menu dal logo di Origin"); await pg.screenshot({ path: `${SH}/hub-menu-origin.png` });
-await pg.locator('[data-app="total"]').click(); await w(500); ok(await pg.locator("[data-open-origin]").isVisible() && (await pg.locator("body").innerText()).includes(`Progetto hub ${RUN}`), "ritorno a Total con il progetto ancora aperto");
+await pg.locator('[data-app="total"]').click(); await w(500); ok(await pg.locator("[data-main-bar]").isVisible() && (await pg.locator("body").innerText()).includes(`Progetto hub ${RUN}`), "ritorno a Total con il progetto ancora aperto");
 await pg.locator("[data-apps]").click(); await pg.locator('[data-app="home"]').click(); await pg.waitForURL(/\/inizio$/, { timeout: 20000 }); await pg.locator("[data-hub]").waitFor(); ok(true, "ritorno alla schermata iniziale");
 await pg.locator('[data-hub-app="origin"]').click(); await o.locator("#cima .logo").waitFor({ timeout: 30000 }); ok(/\/total$/.test(pg.url()), "la scheda Origin apre subito Origin");
 // ricerca salvata in Origin: si riprende dalla schermata iniziale (serve una ricerca nell'archivio, altrimenti si salta)

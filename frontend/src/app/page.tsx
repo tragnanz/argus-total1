@@ -57,11 +57,12 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.453";
+const REV = "v0.6.454";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
 import type { OriginLot } from "@/components/OriginPage";
+import { BarMenu, type Item as BarItem } from "@/components/BarMenu";
 const OriginPage = dynamic(() => import("@/components/OriginPage"), { ssr: false });
 
 const INDICES: { id: string; label: string }[] = [
@@ -2783,7 +2784,7 @@ export default function Page() {
   }
   // ---- Argus Origin: il lotto trovato diventa un campo del progetto aperto o di uno nuovo ----
   const [originOn, setOriginOn] = useState(false);
-  const closeOrigin = useCallback(() => setOriginOn(false), []);
+  const closeOrigin = useCallback(() => { setOriginOn(false); setOriginSaved(null); }, []);
   // dalla schermata iniziale: /total?origin=1 apre Origin, ?origin=1&search=<id> anche una ricerca dell'archivio
   const [originSaved, setOriginSaved] = useState<number | null>(null);
   useEffect(() => {
@@ -2793,9 +2794,20 @@ export default function Page() {
   useEffect(() => { if (api.getToken()) hubSet({ last: originOn ? "origin" : "total" }); }, [originOn]);
   // ---- i programmi di Argus: menu del logo, lo stesso in Total e in Origin
   const [appsOn, setAppsOn] = useState(false), closeApps = useCallback(() => setAppsOn(false), []), openApps = useCallback(() => setAppsOn(true), []);
+  // ---- menu «Archivio»: progetti, ricerche di Origin, revisioni esportate
+  const [originList, setOriginList] = useState<api.OriginSaved[] | null>(null), hasOrigin = !me?.apps || me.apps.includes("origin");
+  const pullArchive = () => { if (hasOrigin) (api.originArchive("elenco", {}) as Promise<api.OriginSaved[]>).then(setOriginList, () => setOriginList((v) => v ?? [])); };
+  const archiveItems = (): BarItem[] => [
+    { k: "projects", label: `${t("Apri un progetto")}…`, run: () => openFileDlg({ k: "open" }) },
+    { k: "clients", label: t("Clienti e progetti"), run: () => { void pickApp("clients"); } },
+    { k: "revs", label: t("Revisioni esportate"), off: projectId == null, run: () => goTab("export") },
+    ...(hasOrigin ? [{ k: "s1", sep: true as const }, { k: "h", head: `Argus Origin · ${t("Ricerche salvate")}` },
+      ...(originList === null ? [{ k: "wait", label: t("Caricamento…"), off: true, run: () => {} }] : !originList.length ? [{ k: "none", label: t("Nessuna ricerca salvata."), off: true, run: () => {} }]
+        : originList.slice(0, 6).map((r) => ({ k: `o${r.id}`, rec: r.name, sub: [new Date(/Z|[+-]\d\d:\d\d$/.test(r.updated_at) ? r.updated_at : r.updated_at + "Z").toLocaleDateString(lang), r.author].filter(Boolean).join(" · "), run: () => { setOriginSaved(r.id); setOriginOn(true); } })))] : []),
+  ];
   async function pickApp(k: "origin" | "total" | "smart" | "home" | "clients") {
     setAppsOn(false);
-    if (k === "origin") setOriginOn(true); else if (k === "total") setOriginOn(false);
+    if (k === "origin") setOriginOn(true); else if (k === "total") closeOrigin();
     else if (k === "smart") openSmart(true, projects.find((p) => p.id === projectId)?.uid).catch((e) => setMsg(translateError(t, e instanceof Error ? e.message : String(e))));
     else if (projectId == null || (await leaveProject())) window.location.href = k === "clients" ? "/clienti" : hubUrl();
   }
@@ -16050,13 +16062,13 @@ export default function Page() {
           <div className="flex items-center gap-3 flex-wrap justify-self-start">
 
           {/* 1 — marchio · Home · cronologia · avvisi */}
-          <div data-main-bar className="nabu-bar w-[440px] max-w-[calc(100vw/var(--ui-scale)_-_2rem)] justify-between pl-2 pr-1.5 py-1.5 gap-0.5 relative [&_.nav-pill]:px-2 [&_button]:whitespace-nowrap">
-            <button onClick={openApps} data-apps aria-haspopup="menu" aria-expanded={appsOn} title={t("I programmi di Argus")} className="flex items-center gap-2 pr-1">
+          <div data-main-bar className="nabu-bar w-max min-w-[min(440px,calc(100vw/var(--ui-scale)_-_2rem))] max-w-[calc(100vw/var(--ui-scale)_-_2rem)] justify-between pl-2 pr-1.5 py-1.5 gap-0.5 relative [&_.nav-pill]:px-2 [&_button]:whitespace-nowrap">
+            <button onClick={openApps} data-apps aria-haspopup="menu" aria-expanded={appsOn} title={t("I programmi di Argus")} className="flex items-center gap-2">
               <div className="bg-white rounded-full p-1 flex items-center justify-center shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/argusmark.png" alt="Argus" className="h-6 w-6" />
               </div>
-              <div className="leading-tight text-left">
+              <div className="w-[92px] leading-tight text-left">
                 <div className="font-brand font-extrabold text-[15px] text-white">Argus Total</div>
                 <div className="text-[9px] uppercase tracking-[0.18em] text-white/75">NABU ▾</div>
               </div>
@@ -16068,13 +16080,16 @@ export default function Page() {
               onImport={() => fileRef.current?.click()} onExport={() => goTab("export")} onClose={closeProject} onDelete={() => deleteCurrentProject()}
               onRename={(w) => { const o = w === "client" ? clients.find((c) => c.id === clientId) : projects.find((p) => p.id === projectId); if (o) setFileDlg({ k: "rename", what: w, id: o.id, name: o.name }); }} />}
 
-            {me && (!me.apps || me.apps.includes("origin")) && (
-              <button onClick={() => setOriginOn(true)} data-open-origin className="nav-pill flex items-center gap-1.5 text-[13px] font-semibold"
-                title={t("Argus Origin: cerca grandi terreni da sviluppare")}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="10.5" cy="10.5" r="7" /><path d="m20.5 20.5-5-5M7.5 11.5c1-1 2-1 3 0s2 1 3 0" /></svg>
-                Origin
-              </button>
-            )}
+            {me && <BarMenu id="archive" label={t("Archivio")} onOpen={pullArchive} items={archiveItems()} />}
+            <BarMenu id="tools" label={t("Strumenti")} items={[
+              { k: "layers", label: t("Livelli e mappa di base"), run: () => { setMapMenuOpen(true); setBellOpen(false); } },
+              { k: "s1", sep: true },
+              { k: "ruler", label: t("Misura distanze/aree"), on: measuring, run: toggleMeasure },
+              { k: "circles", label: t("Simula pivot: cerchi dal centro"), on: circling, run: toggleCircles },
+              { k: "elevation", label: t("Profilo altimetrico / dislivelli (polilinea)"), on: elevOn, run: toggleElevation },
+              { k: "s2", sep: true },
+              { k: "props", label: t("Proprietà"), on: propsOpen, run: () => setPropsOpen((o) => !o) },
+            ]} />
 
             <div className="flex items-center rounded-full bg-white/10 ring-1 ring-white/20">
               <button onClick={undo} disabled={!canUndo} className="nav-pill relative px-2.5 disabled:opacity-60"
@@ -16094,37 +16109,6 @@ export default function Page() {
                 </button>
               )}
             </div>
-
-            <button onClick={() => { setBellOpen((o) => { if (!o) setAlertsSeen(alerts.length); return !o; }); setMapMenuOpen(false); }}
-              className="nav-pill relative" title={t("Avvisi")} aria-label={t("Avvisi")}>
-              <IcoBell />
-              {unseen > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 text-[10px] font-bold bg-white text-nabu-accentDark rounded-full grid place-items-center">
-                  {unseen > 9 ? "9+" : unseen}
-                </span>
-              )}
-            </button>
-
-            {bellOpen && (<>
-              <div className="fixed inset-0" onClick={() => setBellOpen(false)} />
-              <div className="absolute top-full right-0 mt-2 widget p-2 w-80 max-h-72 overflow-auto scroll-soft z-10">
-                <div className="px-2 py-1 text-[11px] font-semibold text-sage-dark uppercase tracking-wide">{t("Avvisi")}</div>
-                {!alerts.length && <div className="px-2 py-2 text-sm text-sage-dark">{t("Nessun avviso.")}</div>}
-                <div className="px-2 py-2 border-y border-black/5"><PushToggle scope="office" t={t} projects={[]} onMsg={setMsg} /></div>
-                {alerts.map((n) => (
-                  <div key={n.id} className="px-2 py-1.5 text-[13px] text-brand-darker border-t border-black/5 first:border-0">
-                    <span className="text-[10px] text-sage-dark tabular-nums mr-2">
-                      {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </span>
-                    {n.text}
-                  </div>
-                ))}
-                {alerts.length > 0 && (
-                  <button onClick={() => { setAlerts([]); setAlertsSeen(0); }}
-                    className="mt-1 w-full text-[12px] text-sage-dark hover:text-brand py-1">{t("Svuota")}</button>
-                )}
-              </div>
-            </>)}
           </div>
 
           {/* 2 — strumenti mappa */}
@@ -16307,6 +16291,38 @@ export default function Page() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></svg>
               </a>
             )}
+            <div className="relative">
+            <button onClick={() => { setBellOpen((o) => { if (!o) setAlertsSeen(alerts.length); return !o; }); setMapMenuOpen(false); }}
+              data-bell className="nabu-bar relative justify-center text-white w-[46px] hover:bg-nabu-accentDark" title={t("Avvisi")} aria-label={t("Avvisi")}>
+              <IcoBell />
+              {unseen > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 text-[10px] font-bold bg-white text-nabu-accentDark rounded-full grid place-items-center">
+                  {unseen > 9 ? "9+" : unseen}
+                </span>
+              )}
+            </button>
+
+            {bellOpen && (<>
+              <div className="fixed inset-0" onClick={() => setBellOpen(false)} />
+              <div className="absolute top-full end-0 mt-2 widget p-2 w-80 max-h-72 overflow-auto scroll-soft z-10">
+                <div className="px-2 py-1 text-[11px] font-semibold text-sage-dark uppercase tracking-wide">{t("Avvisi")}</div>
+                {!alerts.length && <div className="px-2 py-2 text-sm text-sage-dark">{t("Nessun avviso.")}</div>}
+                <div className="px-2 py-2 border-y border-black/5"><PushToggle scope="office" t={t} projects={[]} onMsg={setMsg} /></div>
+                {alerts.map((n) => (
+                  <div key={n.id} className="px-2 py-1.5 text-[13px] text-brand-darker border-t border-black/5 first:border-0">
+                    <span className="text-[10px] text-sage-dark tabular-nums mr-2">
+                      {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                    {n.text}
+                  </div>
+                ))}
+                {alerts.length > 0 && (
+                  <button onClick={() => { setAlerts([]); setAlertsSeen(0); }}
+                    className="mt-1 w-full text-[12px] text-sage-dark hover:text-brand py-1">{t("Svuota")}</button>
+                )}
+              </div>
+            </>)}
+            </div>
             {me && (
               <button onClick={logout}
                 className="nabu-bar justify-center text-white text-sm px-4 hover:bg-nabu-accentDark"

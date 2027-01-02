@@ -41,7 +41,7 @@ const s = await open(); await s.goto(`${SW}/`); await login(s, `smart${R}@argus-
 await s.evaluate(() => localStorage.setItem("token", "scaduto")); await s.goto(`${SW}/`); await s.waitForTimeout(1500); ok(await inSmart(s), "sessione di Smart scaduta: rientra da sola");
 await s.goto(`${URL}/total`); await s.waitForURL(/\/inizio/, { timeout: 20000 }); ok((await see(s)).join() === "smart", "solo Smart: vede solo Smart");
 const t = await open(); await t.goto(`${URL}/inizio`); await login(t, `total${R}@argus-prova.it`); ok((await see(t)).join() === "total,smart", "Total e Smart: due schede"); await t.screenshot({ path: `${SH}/sso-due.png` });
-await t.goto(`${URL}/total`); await t.locator("[data-apps]").waitFor(); await t.waitForTimeout(2500); ok(await t.locator("[data-open-origin]").count() === 0, "senza Origin il suo pulsante in Total non c'è");
+await t.goto(`${URL}/total`); await t.locator("[data-apps]").waitFor(); await t.waitForTimeout(2500); await t.click("[data-apps]"); ok(await t.locator('[data-app="origin"]').count() === 0, "senza Origin il suo pulsante in Total non c'è");
 const c = await open(390, 844); await c.goto(`${URL}/inizio`); await login(c, `campo${R}@argus-prova.it`); await c.waitForURL(/\/campo/, { timeout: 30000 }); ok(true, "solo Campo: entra in Campo");
 
 // chi aveva solo Smart

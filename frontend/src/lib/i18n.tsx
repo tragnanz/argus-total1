@@ -41,6 +41,9 @@ export const LOCALES: Record<Lang, string> = {
 type Dict = Record<string, string>;
 
 const EN: Dict = {
+  "Archivio": "Archive",
+  "Ricerche salvate": "Saved searches",
+  "Nessuna ricerca salvata.": "No saved searches.",
   "Clienti e progetti": "Clients and projects",
   "Un elenco solo per Origin, Total e Smart": "One list for Origin, Total and Smart",
   "Cerca cliente o progetto": "Search client or project",
@@ -4436,6 +4439,9 @@ const EN: Dict = {
 };
 
 const FR: Dict = {
+  "Archivio": "Archives",
+  "Ricerche salvate": "Recherches enregistrées",
+  "Nessuna ricerca salvata.": "Aucune recherche enregistrée.",
   "Clienti e progetti": "Clients et projets",
   "Un elenco solo per Origin, Total e Smart": "Une seule liste pour Origin, Total et Smart",
   "Cerca cliente o progetto": "Rechercher un client ou un projet",
@@ -8831,6 +8837,9 @@ const FR: Dict = {
 };
 
 const ES: Dict = {
+  "Archivio": "Archivo",
+  "Ricerche salvate": "Búsquedas guardadas",
+  "Nessuna ricerca salvata.": "Ninguna búsqueda guardada.",
   "Clienti e progetti": "Clientes y proyectos",
   "Un elenco solo per Origin, Total e Smart": "Una sola lista para Origin, Total y Smart",
   "Cerca cliente o progetto": "Buscar cliente o proyecto",
@@ -13226,6 +13235,9 @@ const ES: Dict = {
 };
 
 const PT: Dict = {
+  "Archivio": "Arquivo",
+  "Ricerche salvate": "Pesquisas guardadas",
+  "Nessuna ricerca salvata.": "Nenhuma pesquisa guardada.",
   "Clienti e progetti": "Clientes e projetos",
   "Un elenco solo per Origin, Total e Smart": "Uma só lista para Origin, Total e Smart",
   "Cerca cliente o progetto": "Procurar cliente ou projeto",
@@ -17621,6 +17633,9 @@ const PT: Dict = {
 };
 
 const RO: Dict = {
+  "Archivio": "Arhivă",
+  "Ricerche salvate": "Căutări salvate",
+  "Nessuna ricerca salvata.": "Nicio căutare salvată.",
   "Clienti e progetti": "Clienți și proiecte",
   "Un elenco solo per Origin, Total e Smart": "O singură listă pentru Origin, Total și Smart",
   "Cerca cliente o progetto": "Caută client sau proiect",
@@ -22018,6 +22033,9 @@ const RO: Dict = {
 };
 
 const KK: Dict = {
+  "Archivio": "Мұрағат",
+  "Ricerche salvate": "Сақталған іздеулер",
+  "Nessuna ricerca salvata.": "Сақталған іздеу жоқ.",
   "Clienti e progetti": "Клиенттер мен жобалар",
   "Un elenco solo per Origin, Total e Smart": "Origin, Total және Smart үшін бір тізім",
   "Cerca cliente o progetto": "Клиент не жоба іздеу",
@@ -26415,6 +26433,9 @@ const KK: Dict = {
 };
 
 const AR: Dict = {
+  "Archivio": "الأرشيف",
+  "Ricerche salvate": "عمليات البحث المحفوظة",
+  "Nessuna ricerca salvata.": "لا توجد عمليات بحث محفوظة.",
   "Clienti e progetti": "العملاء والمشاريع",
   "Un elenco solo per Origin, Total e Smart": "قائمة واحدة لـ Origin وTotal وSmart",
   "Cerca cliente o progetto": "ابحث عن عميل أو مشروع",
@@ -30810,6 +30831,9 @@ const AR: Dict = {
 };
 
 const ZH: Dict = {
+  "Archivio": "存档",
+  "Ricerche salvate": "已保存的搜索",
+  "Nessuna ricerca salvata.": "没有已保存的搜索。",
   "Clienti e progetti": "客户与项目",
   "Un elenco solo per Origin, Total e Smart": "Origin、Total 和 Smart 共用一个列表",
   "Cerca cliente o progetto": "搜索客户或项目",
@@ -35207,6 +35231,9 @@ const ZH: Dict = {
 };
 
 const HU: Dict = {
+  "Archivio": "Archívum",
+  "Ricerche salvate": "Mentett keresések",
+  "Nessuna ricerca salvata.": "Nincs mentett keresés.",
   "Clienti e progetti": "Ügyfelek és projektek",
   "Un elenco solo per Origin, Total e Smart": "Egy lista az Origin, Total és Smart számára",
   "Cerca cliente o progetto": "Ügyfél vagy projekt keresése",
@@ -39604,6 +39631,9 @@ const HU: Dict = {
 };
 
 const ID: Dict = {
+  "Archivio": "Arsip",
+  "Ricerche salvate": "Pencarian tersimpan",
+  "Nessuna ricerca salvata.": "Belum ada pencarian tersimpan.",
   "Clienti e progetti": "Klien dan proyek",
   "Un elenco solo per Origin, Total e Smart": "Satu daftar untuk Origin, Total, dan Smart",
   "Cerca cliente o progetto": "Cari klien atau proyek",
@@ -44001,6 +44031,9 @@ const ID: Dict = {
 };
 
 const DE: Dict = {
+  "Archivio": "Archiv",
+  "Ricerche salvate": "Gespeicherte Suchen",
+  "Nessuna ricerca salvata.": "Keine gespeicherten Suchen.",
   "Clienti e progetti": "Kunden und Projekte",
   "Un elenco solo per Origin, Total e Smart": "Eine Liste für Origin, Total und Smart",
   "Cerca cliente o progetto": "Kunde oder Projekt suchen",
@@ -48392,6 +48425,9 @@ const DE: Dict = {
 };
 
 const PL: Dict = {
+  "Archivio": "Archiwum",
+  "Ricerche salvate": "Zapisane wyszukiwania",
+  "Nessuna ricerca salvata.": "Brak zapisanych wyszukiwań.",
   "Clienti e progetti": "Klienci i projekty",
   "Un elenco solo per Origin, Total e Smart": "Jedna lista dla Origin, Total i Smart",
   "Cerca cliente o progetto": "Szukaj klienta lub projektu",
@@ -52785,6 +52821,9 @@ const PL: Dict = {
 };
 
 const BG: Dict = {
+  "Archivio": "Архив",
+  "Ricerche salvate": "Запазени търсения",
+  "Nessuna ricerca salvata.": "Няма запазени търсения.",
   "Clienti e progetti": "Клиенти и проекти",
   "Un elenco solo per Origin, Total e Smart": "Един списък за Origin, Total и Smart",
   "Cerca cliente o progetto": "Търсене на клиент или проект",
@@ -57178,6 +57217,9 @@ const BG: Dict = {
 };
 
 const RU: Dict = {
+  "Archivio": "Архив",
+  "Ricerche salvate": "Сохранённые поиски",
+  "Nessuna ricerca salvata.": "Нет сохранённых поисков.",
   "Clienti e progetti": "Клиенты и проекты",
   "Un elenco solo per Origin, Total e Smart": "Единый список для Origin, Total и Smart",
   "Cerca cliente o progetto": "Поиск клиента или проекта",
@@ -61571,6 +61613,9 @@ const RU: Dict = {
 };
 
 const AF: Dict = {
+  "Archivio": "Argief",
+  "Ricerche salvate": "Gestoorde soektogte",
+  "Nessuna ricerca salvata.": "Geen gestoorde soektogte nie.",
   "Clienti e progetti": "Kliënte en projekte",
   "Un elenco solo per Origin, Total e Smart": "Een lys vir Origin, Total en Smart",
   "Cerca cliente o progetto": "Soek kliënt of projek",
@@ -65964,6 +66009,9 @@ const AF: Dict = {
 };
 
 const MS: Dict = {
+  "Archivio": "Arkib",
+  "Ricerche salvate": "Carian tersimpan",
+  "Nessuna ricerca salvata.": "Tiada carian tersimpan.",
   "Clienti e progetti": "Pelanggan dan projek",
   "Un elenco solo per Origin, Total e Smart": "Satu senarai untuk Origin, Total dan Smart",
   "Cerca cliente o progetto": "Cari pelanggan atau projek",
@@ -70357,6 +70405,9 @@ const MS: Dict = {
 };
 
 const VI: Dict = {
+  "Archivio": "Lưu trữ",
+  "Ricerche salvate": "Tìm kiếm đã lưu",
+  "Nessuna ricerca salvata.": "Chưa có tìm kiếm nào được lưu.",
   "Clienti e progetti": "Khách hàng và dự án",
   "Un elenco solo per Origin, Total e Smart": "Một danh sách cho Origin, Total và Smart",
   "Cerca cliente o progetto": "Tìm khách hàng hoặc dự án",

@@ -624,11 +624,19 @@ async function scaricaClima(x: any) {
 }
 
 // ---------- barra in alto: gli stessi tasti di Argus Total
-const TEND = ['#livelli', '#archivio', '#campana'], SCALA = () => +getComputedStyle(document.body).getPropertyValue('--ui-scale') || 1
+const TEND = ['#livelli', '#archivio', '#campana', '#mfile', '#mstru'], SCALA = () => +getComputedStyle(document.body).getPropertyValue('--ui-scale') || 1
 /** una tendina alla volta, sotto il suo tasto */
 function tendina(id: string, b?: HTMLElement) {
   for (const x of TEND) { const e = $(x), si = x === id && e.hidden; e.hidden = !si; if (si && b) { const r = b.getBoundingClientRect(), s = SCALA(), W = e.offsetWidth; e.style.left = innerWidth < 860 ? '' : `${Math.max(16, Math.min(innerWidth / s - W - 16, r.left / s - 6))}px` } }
-  document.querySelectorAll('[data-a=livelli],[data-a=archivio],[data-a=avvisi]').forEach((q: any) => q.setAttribute('aria-expanded', String(!$(({ livelli: '#livelli', archivio: '#archivio', avvisi: '#campana' } as any)[q.dataset.a]).hidden)))
+  document.querySelectorAll('#cima :is([data-a=livelli],[data-a=archivio],[data-a=avvisi],[data-a=mfile],[data-a=mstru])').forEach((q: any) => q.setAttribute('aria-expanded', String(!$(q.dataset.a === 'avvisi' ? '#campana' : '#' + q.dataset.a).hidden)))
+}
+/** menu «File» e «Strumenti», come in Total e in Smart */
+function menuBarra(id: string) {
+  const mac = /Mac|iP/.test(navigator.platform), v = (a: string, l: string, off = false, k = '', on = false) => `<button role="menuitem" ${a} ${off ? 'disabled' : ''}><span>${esc(l)}</span>${on ? '<b>✓</b>' : ''}${k ? `<small>${mac ? '⌘' : 'Ctrl+'}${k}</small>` : ''}</button>`, no = !ris || occupato
+  $(id).innerHTML = id === '#mfile'
+    ? v('data-a="nuova"', t('Nuova ricerca'), occupato) + v('data-a="archivio"', `${t('Ricerche salvate')}…`) + v('data-a="aprifile"', `${t('Apri un file')}…`, occupato) + '<hr>' + v('data-a="salvasubito"', t('Salva la ricerca'), no, 'S') + (arcId ? v('data-a="salvanuova"', t('Salva come nuova'), no) : '') + v('data-a="salvafile"', t('Scarica il file'), no) + (INTERNA ? '<hr>' + v('data-a="importa"', `${t('Importa terreni')}…`, occupato) : '')
+    : v('data-a="livelli"', t('Livelli e mappa di base')) + '<hr>' + [['righello', 'Misura distanze/aree'], ['cerchi', 'Simula pivot: cerchi dal centro'], ['quote', 'Profilo altimetrico / dislivelli (polilinea)']].map(([k, l]) => v(`data-att="${k}"`, t(l), false, '', attrezzi.attivo === k)).join('') + '<hr>' + v('data-a="prop"', t('Info campi'), false, '', pag === 'risultati')
+  $(id).dir = rtl ? 'rtl' : 'ltr'
 }
 const attrezzi = strumenti(map, $('#misura'), nf, () => document.querySelectorAll('[data-att]').forEach((b: any) => b.setAttribute('aria-pressed', String(b.dataset.att === attrezzi.attivo))))
 function pallini() {
@@ -656,6 +664,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 's') { e.preventDefault(); salvaSubito() } else if (!scrive && (k === 'z' || k === 'y')) { e.preventDefault(); storia(k === 'y' || e.shiftKey ? 1 : -1) }
 })
 
+document.addEventListener('keydown', (e) => { const m = ['#mfile', '#mstru'].map((x) => $(x)).find((x) => !x.hidden); if (!m || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return; e.preventDefault(); const l = [...m.querySelectorAll('button:not(:disabled)')] as HTMLElement[], i = l.indexOf(document.activeElement as any); l[(i + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length]?.focus() })
 document.addEventListener('keydown', (e) => { if (zonaSel && (e.key === 'Delete' || e.key === 'Backspace') && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as any).tagName)) { e.preventDefault(); eliminaZona() } })
 
 // ---------- archivio: salva, riapre, file .origin
@@ -780,8 +789,8 @@ function esci() { if (disegno) fineDisegno(); tendina(''); legenda(); $('#luoghi
 document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const c = disegno || zonaSel || attrezzi.attivo || TEND.some((x) => !$(x).hidden) || $('#luoghi').innerHTML || !$('#assist').hidden || !$('#info').hidden; apri('#assist', false); apri('#info', false); esci(); scegliZona(false); attrezzi.spegni(); (document.activeElement as any)?.blur?.(); if (!c) { if (sel >= 0) scegli(-1); else if (pag && innerWidth >= 860) pannello('') } })
 document.addEventListener('click', (e: any) => {
   if (!e.target.closest('#fcerca')) $('#luoghi').innerHTML = ''
-  if (e.target.id !== 'filearc' && e.target.isConnected && !TEND.some((x) => e.target.closest(x)) && !e.target.closest('[data-a=livelli],[data-a=archivio],[data-a=avvisi],[data-a=salvasubito]') && TEND.some((x) => !$(x).hidden)) { tendina(''); legenda() }
-  const b = e.target.closest('button'); if (!b) return; const d = b.dataset
+  if (e.target.id !== 'filearc' && e.target.isConnected && !TEND.some((x) => e.target.closest(x)) && !e.target.closest('[data-a=livelli],[data-a=archivio],[data-a=avvisi],[data-a=salvasubito],[data-a=mfile],[data-a=mstru]') && TEND.some((x) => !$(x).hidden)) { tendina(''); legenda() }
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (b.closest('.menuv')) { tendina(''); legenda() }
   if (d.seg) { cambia(d.seg, d.seg === 'dettaglio' ? +d.v : d.v); b.parentNode.querySelectorAll('button').forEach((q: any) => q.setAttribute('aria-pressed', String(q === b))) }
   if (d.l) scegli(+d.l)
   if (d.su) { sposta(d.su, -1); $(`[data-su=${d.su}]:not(:disabled), [data-giu=${d.su}]`)?.focus() } if (d.giu) { sposta(d.giu, 1); $(`[data-giu=${d.giu}]:not(:disabled), [data-su=${d.giu}]`)?.focus() }
@@ -827,8 +836,11 @@ document.addEventListener('click', (e: any) => {
     case 'riprova': paginaClima(); break
     case 'indietro': scegli(-1); break
     case 'dighe': cercaDighe(); break
-    case 'livelli': tendina('#livelli', b); legenda(); break
-    case 'archivio': tendina('#archivio', b); if (!$('#archivio').hidden) elencoArc(); break
+    case 'mfile': case 'mstru': { const id = '#' + d.a; menuBarra(id); tendina(id, b); legenda(); if (!$(id).hidden) $(`${id} button:not(:disabled)`)?.focus({ focusVisible: false } as any); break }
+    case 'nuova': iniziale(); break
+    case 'esci': aTotal({ t: 'esci' }); break
+    case 'livelli': tendina('#livelli', $('#cima [data-a=livelli]')); legenda(); break
+    case 'archivio': tendina('#archivio', $('#cima [data-a=archivio]')); if (!$('#archivio').hidden) elencoArc(); break
     case 'avvisi': tendina('#campana', b); if (!$('#campana').hidden) { visti = avvisi.length; campana(); pallini() } break
     case 'svuota': avvisi.length = visti = 0; campana(); pallini(); break
     case 'salvasubito': salvaSubito(); break
@@ -868,7 +880,7 @@ function unita(i: boolean) { if (i === imperiale) return; imperiale = i; store.s
 function etBarra() {
   const mac = /Mac|iP/.test(navigator.platform), e = (q: string, v: string) => document.querySelectorAll(q).forEach((b: any) => { b.title = v; b.setAttribute('aria-label', v) })
   e('#cima [data-a=casa]', t('Vista iniziale')); e('[data-a=annulla]', `${t("Annulla l'ultima operazione")} (${mac ? '⌘Z' : 'Ctrl+Z'})`); e('[data-a=rifai]', `${t("Rifai l'operazione annullata")} (${mac ? '⇧⌘Z' : 'Ctrl+Y'})`); e('[data-a=avvisi]', t('Avvisi')); e('#cima [data-a=livelli]', t('Livelli e mappa di base'))
-  e('[data-att=righello]', t('Misura distanze/aree')); e('[data-att=cerchi]', t('Simula pivot: cerchi dal centro')); e('[data-att=quote]', t('Profilo altimetrico / dislivelli (polilinea)')); e('[data-a=salvasubito]', `${t('Salva la ricerca')} (${mac ? '⌘S' : 'Ctrl+S'})`); e('[data-a=archivio]', t('Archivio')); $('[data-a=archivio] span').textContent = t('Archivio'); e('.prop', t('Info campi'))
+  e('[data-att=righello]', t('Misura distanze/aree')); e('[data-att=cerchi]', t('Simula pivot: cerchi dal centro')); e('[data-att=quote]', t('Profilo altimetrico / dislivelli (polilinea)')); e('[data-a=salvasubito]', `${t('Salva la ricerca')} (${mac ? '⌘S' : 'Ctrl+S'})`); e('[data-a=archivio]', t('Archivio')); for (const [a, l] of [['mfile', 'File'], ['archivio', 'Archivio'], ['mstru', 'Strumenti']]) { const x = $(`#cima [data-a=${a}]`); x.title = ''; x.querySelector('span').textContent = t(l); x.setAttribute('aria-label', t(l)) } const us = $('#cima .uscita button'); if (us) us.textContent = t('Esci'); e('.prop', t('Info campi'))
   $('.unita').setAttribute('aria-label', t('Unità di misura')); for (const [v, l] of [['m', 'Metrico'], ['i', 'Imperiale']]) { const b = $(`#cima [data-uni=${v}]`); b.textContent = t(l); b.setAttribute('aria-pressed', String((v === 'i') === imperiale)) } attrezzi.ridisegna(); pallini()
 }
 new MutationObserver((l) => { if (imperiale) l.forEach((m) => m.addedNodes.forEach(converti)); if (rtl) l.forEach((m) => m.addedNodes.forEach(isola)) }).observe(document.body, { childList: true, subtree: true })

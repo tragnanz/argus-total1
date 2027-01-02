@@ -34,10 +34,10 @@ export function FileMenu({ t, hasProject, saving, all, clients, current, onDlg, 
   return (
     <div ref={box} className="relative">
       <button type="button" data-file aria-haspopup="menu" aria-expanded={on} onClick={() => { if (!on) onPull(); setOn(!on); }}
-        className={"nav-pill flex items-center gap-1.5 text-[13px] font-semibold " + (on ? "bg-white/15" : "")}>{t("File")}<span className="text-[9px] opacity-70">▾</span></button>
+        className={"nav-pill flex items-center gap-1.5 text-[13px] font-semibold " + (on ? "bg-white/15" : "")}>{t("File")}</button>
       {on && (<>
         <div className="fixed inset-0" onClick={() => setOn(false)} />
-        <div role="menu" data-file-menu className="widget absolute left-0 top-full z-10 mt-2 w-72 p-1.5 font-sans">
+        <div role="menu" data-file-menu className="widget absolute start-0 top-full z-10 mt-2 w-72 p-1.5 font-sans">
           {item("new", `${t("Nuovo progetto")}…`, () => onDlg({ k: "new" }))}
           {item("open", `${t("Apri")}…`, () => onDlg({ k: "open" }), { kb: "O" })}
           {rec.length > 0 && <div className="px-2.5 pb-0.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wide text-sage-dark">{t("Recenti")}</div>}

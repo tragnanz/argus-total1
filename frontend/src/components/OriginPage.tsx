@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { originArchive, type Polygon } from "@/lib/api";
 import { LANGS, useI18n } from "@/lib/i18n";
+import { signOut } from "@/lib/signout";
 import { readExchange, toEvaluate, type Exchange, type Spot } from "@/lib/fieldExchange";
 
 export type OriginLot = { nome: string; ha: number; geo: Polygon; nota: string; punti?: Spot[]; diga?: OriginDam; /** ricerca salvata da cui viene, se non ha già un progetto */ ricerca?: number };
@@ -53,6 +54,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
       if (e.origin !== window.location.origin || e.source !== fr.current?.contentWindow || e.data?.app !== "argus-origin") return;
       if (e.data.t === "chiudi") onClose();
       if (e.data.t === "programmi") onApps?.();
+      if (e.data.t === "esci") signOut().finally(() => { window.location.href = "/login"; });
       if (e.data.t === "importa") openImport();
       if (e.data.t === "lingua" && LANGS.some((l) => l.code === e.data.lang)) setLang(e.data.lang);   // scelta in Origin: vale per tutto Argus
       if (e.data.t === "archivio") originArchive(String(e.data.op), e.data).then((r) => post({ t: "archivio", n: e.data.n, r, testi: { prog: t("Progetto"), no: t("Nessun progetto") } }), () => post({ t: "archivio", n: e.data.n, ko: true }));
@@ -77,6 +79,8 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
   // ogni volta che si riapre, Origin torna alla schermata iniziale (l'ultima ricerca si può riprendere); con terreni da valutare no
   const was = useRef(open);
   useEffect(() => { if (open && !was.current && loaded.current && !(evaluate && sent.current !== evaluate)) post({ t: "apertura" }); was.current = open; }, [open, evaluate, post]);
+  // ricerca scelta dal menu «Archivio» di Total con Origin già caricata
+  useEffect(() => { if (open && saved && loaded.current) post({ t: "riprendi", id: saved }); }, [open, saved, post]);
   const pushEval = useCallback(() => { if (loaded.current && open && evaluate && sent.current !== evaluate) { sent.current = evaluate; send(evaluate); } }, [open, evaluate, send]);
   useEffect(() => { pushEval(); }, [pushEval]);
   const take = async (np: string | null) => {
