@@ -23,7 +23,7 @@ import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import InfraPanel, { whyText, type InfraItem, type InfraRow } from "@/components/InfraPanel";
 import LandPrep from "@/components/LandPrep";
 import AppSwitcher from "@/components/AppSwitcher";
-import UsersPanel from "@/components/UsersPanel";
+import { openConsole } from "@/lib/consoleUtenti";
 import { hubSet, hubUrl, openSmart } from "@/lib/apps";
 import { signOut } from "@/lib/signout";
 import { pivotCodes } from "@/lib/pivotCodes";
@@ -57,7 +57,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.457";
+const REV = "v0.6.458";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1475,7 +1475,6 @@ export default function Page() {
   // --- Autenticazione / crediti ---
   const [me, setMe] = useState<api.Me | null>(null), readOnly = me?.role === "viewer";
   const [usage, setUsage] = useState<api.Usage | null>(null);
-  const [showUsers, setShowUsers] = useState(false);
   const refreshUsage = () => { api.fetchUsage().then(setUsage).catch(() => {}); };
   // uscendo, questo computer smette di ricevere gli avvisi dell'account (al massimo 2 s di attesa)
   async function logout() { await signOut(); router.replace("/login"); }
@@ -16253,7 +16252,7 @@ export default function Page() {
                 title={t("Dashboard")} aria-label={t("Dashboard")}><IcoDash /></button>
             )}
             {me?.is_admin && (
-              <button onClick={() => setShowUsers(true)}
+              <button onClick={openConsole}
                 className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-accentDark"
                 title={t("Gestione utenti")} aria-label={t("Gestione utenti")}><IcoUsers /></button>
             )}
@@ -16307,7 +16306,7 @@ export default function Page() {
         </div>
 
 
-        {userOn && <UserMenu t={t} lang={lang} me={me} usage={usage} onClose={closeUser} onUsers={me?.is_admin ? () => { closeOrigin(); setShowUsers(true); } : undefined} onOut={logout} />}
+        {userOn && <UserMenu t={t} lang={lang} me={me} usage={usage} onClose={closeUser} onUsers={me?.is_admin ? () => { closeOrigin(); closeUser(); openConsole(); } : undefined} onOut={logout} />}
         {appsOn && <AppSwitcher apps={me?.apps} now={originOn ? "origin" : "total"} t={t} onClose={closeApps} onPick={pickApp} onFit={originOn ? undefined : () => { closeApps(); goHome(); }} />}
         <OriginPage open={originOn} onClose={closeOrigin} onApps={openApps} onUser={openUser} saved={originSaved} projectName={projects.find((p) => p.id === projectId)?.name ?? null} onTake={takeOrigin} sources={originSources} load={originLoad} />
 
@@ -19310,7 +19309,6 @@ export default function Page() {
             </div>
           </div>)}
 
-        {showUsers && me?.is_admin && <UsersPanel onClose={() => setShowUsers(false)} onChange={refreshUsage} />}
       </div>
     </main>
   );

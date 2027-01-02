@@ -5,7 +5,7 @@ import AppIcon from "@/components/AppIcon";
 import * as api from "@/lib/api";
 import { APPS, hubMem, hubSet, openSmart, type AppKey } from "@/lib/apps";
 import { signOut } from "@/lib/signout";
-import UsersPanel from "@/components/UsersPanel";
+import { CONSOLE_URL } from "@/lib/consoleUtenti";
 import { LANGS, translateError, useI18n, type Lang } from "@/lib/i18n";
 
 const TILE = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile";
@@ -29,7 +29,7 @@ export default function Hub() {
   const { t, fmt, lang, setLang, locale } = useI18n();
   const [ok, setOk] = useState(false), [me, setMe] = useState<Awaited<ReturnType<typeof api.authMe>> | null>(null), [recs, setRecs] = useState<Rec[] | null>(null), [auto, setAuto] = useState(false), [w, setW] = useState(1600);
   // programmi abilitati: si ricordano per disegnare subito la pagina, poi fa fede il server
-  const [apps, setApps] = useState<api.AppName[] | null>(null), [users, setUsers] = useState(false), [err, setErr] = useState(""), [going, setGoing] = useState(false);
+  const [apps, setApps] = useState<api.AppName[] | null>(null), [err, setErr] = useState(""), [going, setGoing] = useState(false);
   const href = (k: AppKey) => (k === "origin" && apps && !apps.includes("total") ? "/origine" : APPS[k].href);
   const smart = async (p?: string) => { setErr(""); setGoing(true); try { await openSmart(false, p); } catch (e) { setErr(translateError(t, e instanceof Error ? e.message : String(e))); setGoing(false); } };
   useEffect(() => {
@@ -42,7 +42,7 @@ export default function Hub() {
     try { const c = JSON.parse(localStorage.getItem("argus.apps") || "null"); if (Array.isArray(c)) setApps(c); } catch { /* */ }
     const q = new URLSearchParams(window.location.search), want = q.get("apri") === "smart";   // da Argus Smart senza sessione: si torna subito là
     if (q.size) window.history.replaceState(null, "", window.location.pathname);
-    if (q.has("utenti")) setUsers(true);
+    if (q.has("utenti")) { window.location.replace(CONSOLE_URL); return; }   // gli utenti stanno nella console unica
     if (want) { setGoing(true); openSmart().catch((e) => { setGoing(false); setErr(translateError(t, e instanceof Error ? e.message : String(e))); }); }
     setOk(true);
     api.authMe().then(setMe).catch(() => {});
@@ -92,7 +92,7 @@ export default function Hub() {
           <select aria-label={t("Lingua")} data-hub-lang value={lang} onChange={(e) => setLang(e.target.value as Lang)} className={pill + " cursor-pointer appearance-none outline-none [&>option]:text-brand-darker"}>{LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}</select>
           {me && <span data-hub-user className="hidden max-w-[220px] truncate px-1 text-[14px] text-nabu-cream sm:block">{me.full_name || me.email}</span>}
           {me && !!apps?.length && <a href="/clienti" data-hub-clients className={pill}>{t("Clienti e progetti")}</a>}
-          {me?.is_admin && <button type="button" data-hub-users onClick={() => setUsers(true)} className={pill}>{t("Utenti")}</button>}
+          {me?.is_admin && <a href={CONSOLE_URL} target="_blank" rel="noopener" data-hub-users className={pill}>{t("Utenti")}</a>}
           <button type="button" data-hub-out onClick={logout} className={pill}>{t("Esci")}</button>
         </header>
         <div className="my-auto py-5">
@@ -113,7 +113,6 @@ export default function Hub() {
         </div>
         <footer className="text-[10.5px] text-nabu-sage/80">by Nabu srl — Agrostar Group srl · Imagery © Esri, Maxar, Earthstar</footer>
       </div>
-      {users && me?.is_admin && <UsersPanel onClose={() => setUsers(false)} />}
       {going && <div data-hub-going className="fixed inset-0 z-[3800] grid place-items-center bg-nabu-green/70 backdrop-blur-sm"><span className="h-9 w-9 animate-spin rounded-full border-[3px] border-white/25 border-t-white" /></div>}
     </main>);
 }
