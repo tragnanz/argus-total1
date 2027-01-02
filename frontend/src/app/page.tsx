@@ -21,6 +21,8 @@ import { FileMenu, FileDialog, noteRecent, type FileDlg } from "@/components/Fil
 import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, spillW, type DamEdit } from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import InfraPanel, { whyText, type InfraItem, type InfraRow } from "@/components/InfraPanel";
+import LandPrep from "@/components/LandPrep";
+import { LEV_LABEL, LEV_TEXT, PREP_DEF, prepDays, prepGroups, readPrep, START_LABEL, VEG_LABEL, type LandPrepState, type PrepField } from "@/lib/landprep";
 import { arrange, B_COLOR, B_LABEL, CROP_INFRA, dims, INFRA_DEF, kindOf, PRM_DEF, PROC_ONLY, rectRing, siteArea, sizeInfra, type InfraState } from "@/lib/infra";
 import DamCombo, { combine as damCombine } from "@/components/DamCombo";
 import { shapeRing, rectFromAxis } from "@/lib/pondmodel";
@@ -50,7 +52,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.443";
+const REV = "v0.6.444";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -572,6 +574,7 @@ type Snapshot = {
   // canali, corsi d'acqua, altri sistemi, fonte d'acqua (punto, tracciato, parametri), colture
   cn?: unknown[]; wc?: unknown[]; sy?: Record<string, unknown>; fo?: Record<string, unknown>;
   cr?: { base: string[]; fields: Record<string, string[]> };
+  lp?: LandPrepState;
   fp?: Record<string, unknown>;      // progettazione dei campi (coltura, sesto, filari)
   fr?: Record<string, unknown>;      // antibrina
   inf?: InfraState;                  // edifici del centro aziendale
@@ -5386,6 +5389,7 @@ export default function Page() {
   type Mound = { lon: number; lat: number; d: number; man?: boolean };
   const [mounds, setMounds] = useState<Mound[]>([]);
   const [termCfg, setTermCfg] = useState({ h: 2.5, dig: 1.0, sens: 3, trackMax: 10, trackW: 4, buf: 0 });
+  const [landPrep, setLandPrep] = useState<LandPrepState>(PREP_DEF);   // da coltivato o no, grado, passaggi
   const [termMeta, setTermMeta] = useState<{ date: string; n: number } | null>(null);
   const [trackRes, setTrackRes] = useState<Record<string, { max: number; over: number; vol: number }> | null>(null);
   const [moundMode, setMoundMode] = useState<"" | "add" | "del">("");
@@ -5549,6 +5553,19 @@ export default function Page() {
     const tot = zero(); piv.forEach((q) => { for (const c of GROUND_CLS) tot[c.k] += q.a[c.k]; });
     return { piv, fld, tot };
   }, [ground, pivots, fields]);
+  // campi da preparare: poligoni principali, al netto di laghi e aree escluse (o solo la superficie dei pivot)
+  const prepFields = useMemo<PrepField[]>(() => {
+    const vis = fields.filter((f) => !f.hidden && f.geom?.coordinates?.length), up = (f: Field): Field => { const p = f.parentId != null ? vis.find((x) => x.id === f.parentId) : undefined; return p ? up(p) : f; };
+    return vis.filter((f) => up(f) === f).map((f) => {
+      const sub = vis.filter((x) => up(x) === f), gross = polyAreaM2(f.geom.coordinates as number[][][]) / 1e4;
+      const ex = sub.reduce((a, x) => a + (x.excl ?? []).reduce((b, e) => b + polyAreaM2(e.geom.coordinates as number[][][]) / 1e4, 0), 0);
+      const pv = pivots.filter((p) => sub.some((x) => x.id === p.field)).reduce((a, p) => a + pvAreaM2(p) / 1e4, 0);
+      const g = terraGround?.fld.find((x) => x.f.id === f.id), ha = landPrep.base === "pivot" && pivots.length ? pv : Math.max(0, gross - fieldLakeHa(f) - ex);
+      return { key: f.savedId != null ? `a${f.savedId}` : `f${f.id}`, name: f.name, ha, wood: g ? (g.a.wood / 1e4) * Math.min(1, gross > 0 ? ha / gross : 1) : null };
+    }).filter((f) => f.ha > 0.05);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fields, pivots, terraGround, watercourses, landPrep.base]);
+  const prepG = useMemo(() => prepGroups(landPrep, prepFields), [landPrep, prepFields]);
   // griglie sulla mappa, una tinta per origine; si accendono e spengono dall'elenco a sinistra
   useEffect(() => {
     const ready = ground.filter((L) => L.flags);
@@ -7590,12 +7607,15 @@ export default function Page() {
         if (TT.vNest > 0) R.push({ cat: cT, item: tx("Scavo e riempimento dei nidi"), qty: Math.round(TT.vNest), unit: "m³", note: tx("profondità {d} m", { d: fx(termCfg.dig, { maximumFractionDigits: 1 }) }) });
       }
       if (TT.vTrack > 0) R.push({ cat: cT, item: tx("Livellamento delle carreggiate delle torri oltre il {s}%", { s: fx(termCfg.trackMax) }), qty: Math.round(TT.vTrack), unit: "m³", note: tx("larghezza {w} m", { w: fx(termCfg.trackW) }) });
+      // preparazione alla coltivazione: un passaggio per riga, nell'ordine di lavoro
+      for (const g of prepG) g.rows.filter((r) => r.on).forEach((r, i) => R.push({ cat: tx("Preparazione del terreno"), item: `${i + 1}. ${tx(r.label)}` + (r.u === "cm" ? ` (${fx(r.d)} cm)` : "") + (prepG.length > 1 ? ` · ${tx(START_LABEL[g.start])}` : ""),
+        qty: r.u === "m3" ? Math.round(r.m3) : Math.round(r.ha * r.n * 10) / 10, unit: r.u === "m3" ? "m³" : "ha", note: (r.u === "m3" ? `${fx(r.d)} m³/ha` : `${fx(r.n)} × ${fx(Math.round(r.ha * 10) / 10)} ha`) + ` · ${fx(Math.round(r.h))} h` }));
       // bonifiche per origine (Sentinel-2): superfici sotto i pivot
       const GG = terraGround?.tot, cB = tx("Bonifiche del terreno");
       if (GG) {
         const pct = (a: number) => tx("{p}% della superficie dei pivot", { p: fx(TT.aP ? (100 * a) / TT.aP : 0, { maximumFractionDigits: 1 }) });
         const ha1 = (a: number) => Math.round(a / 1000) / 10;
-        if (GG.wood >= 500) R.push({ cat: cB, item: tx("Disboscamento, decespugliamento ed estirpazione delle ceppaie sotto i pivot"), qty: ha1(GG.wood), unit: "ha", note: pct(GG.wood) });
+        if (GG.wood >= 500 && !prepG.some((g) => g.rows.some((r) => r.on && r.id === "fell"))) R.push({ cat: cB, item: tx("Disboscamento, decespugliamento ed estirpazione delle ceppaie sotto i pivot"), qty: ha1(GG.wood), unit: "ha", note: pct(GG.wood) });
         if (GG.salt >= 500) R.push({ cat: cB, item: tx("Bonifica delle aree saline sotto i pivot (ammendante e lisciviazione)"), qty: ha1(GG.salt), unit: "ha", note: pct(GG.salt) + " · " + tx("dosi da analisi del suolo") });
         if (GG.wet >= 500) R.push({ cat: cB, item: tx("Drenaggio dei ristagni stagionali sotto i pivot"), qty: ha1(GG.wet), unit: "ha", note: pct(GG.wet) });
         if (GG.water >= 500) R.push({ cat: cB, item: tx("Specchi d'acqua permanenti sotto i pivot da riempire o evitare"), qty: ha1(GG.water), unit: "ha", note: pct(GG.water) });
@@ -8973,6 +8993,15 @@ export default function Page() {
               caption: tx("I 15 pivot con più problemi del terreno") });
             ch.push({ title: tx("Problemi del terreno e movimenti di terra (terraforming)"), blocks: tb });
           }
+        }
+        if (prepG.length) {   // PREPARAZIONE DEL TERRENO: passaggi da coltivato o non coltivato
+          const pb: Record<string, unknown>[] = [], H = prepG.reduce((x, g) => x + g.h, 0), M = prepG.reduce((x, g) => x + g.m3, 0);
+          pb.push({ p: `${tx("Intensità dell'intervento")}: ${tx(LEV_LABEL[landPrep.lev]).toLowerCase()}. ${tx(LEV_TEXT[landPrep.lev])}` });
+          for (const g of prepG) pb.push({ table: { header: ["#", tx("Passaggio"), tx("passate"), tx("Profondità"), "ha", "h"], widths: [6, 44, 12, 16, 12, 10], rows: [...g.rows.filter((r) => r.on).map((r, i) => [String(i + 1), tx(r.label), r.u === "m3" ? "–" : fx(r.n), r.u === "cm" ? `${fx(r.d)} cm` : r.u === "m3" ? `${fx(r.d)} m³/ha` : "–", n1(r.ha), n0(r.h)]), ["", tx("Totale"), "", "", n1(g.ha), n0(g.h)]] },
+            caption: `${tx(START_LABEL[g.start])}${g.start === "inc" ? ` (${tx(VEG_LABEL[landPrep.veg]).toLowerCase()})` : ""}: ${n1(g.ha)} ha` });
+          pb.push({ p: tx("{h} ore di macchina · {d} giorni di lavoro", { h: n0(H), d: n0(Math.ceil(prepDays(landPrep, H))) }) + ` (${tx("Trattori al lavoro")}: ${fx(landPrep.trac)}, ${tx("Ore al giorno").toLowerCase()}: ${fx(landPrep.hday)}).` + (M > 0 ? " " + tx("Terra da spostare per il livellamento: {v} m³", { v: n0(M) }) + "." : "") });
+          pb.push({ p: tx("Stime di massima con trattori da 300-400 CV: i metri cubi si confermano con il rilievo, profondità e correzione con le analisi del suolo.") });
+          ch.push({ title: tx("Preparazione del terreno"), blocks: pb });
         }
         // Nota tecnica sulle stime – metodologia
         const cnum = ch.length + 1;
@@ -13399,7 +13428,7 @@ export default function Page() {
   }
   useEffect(() => {
     const curr: Snapshot = { f: fields, a: activeIdRef.current, pv: pivots, pl: pivotLines, rd: roads, g: guided,
-      cn: canals, wc: watercourses, sy: sysDesigns, fo: fonteState(), cr: { base: farmCrops, fields: fieldCrops }, fp: fieldPlans, fr: frostDesigns, inf: infra };
+      cn: canals, wc: watercourses, sy: sysDesigns, fo: fonteState(), cr: { base: farmCrops, fields: fieldCrops }, fp: fieldPlans, fr: frostDesigns, inf: infra, lp: landPrep };
     curSnap.current = curr;
     if (histPaused.current || !prevSnap.current) { prevSnap.current = curr; return; }
     if (applyingHist.current) { applyingHist.current = false; prevSnap.current = curr; return; }
@@ -13413,7 +13442,7 @@ export default function Page() {
     prevSnap.current = curr;
     syncHistUi();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields, pivots, pivotLines, roads, guided, canals, watercourses, sysDesigns, fieldPlans, frostDesigns, infra, histSig]);
+  }, [fields, pivots, pivotLines, roads, guided, canals, watercourses, sysDesigns, fieldPlans, frostDesigns, infra, landPrep, histSig]);
   useEffect(() => { histBaseline(500); /* all'avvio */ // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   function applySnap(s: Snapshot) {
@@ -13426,6 +13455,7 @@ export default function Page() {
     if (s.fp) setFieldPlans(s.fp as Record<string, FieldPlan>);
     if (s.fr) setFrostDesigns(s.fr as Record<string, FrostP>);
     if (s.inf) setInfra(s.inf);
+    if (s.lp) setLandPrep(s.lp);
     if (s.fo && JSON.stringify(s.fo) !== JSON.stringify(fonteState())) applyFonte(s.fo);
     if (s.cr) { setFarmCrops(s.cr.base); setFieldCrops(s.cr.fields); }
     setPivotSel({ mode: "none", idx: -1 });
@@ -13497,6 +13527,7 @@ export default function Page() {
       setMounds(Array.isArray(tr.mounds) ? tr.mounds.filter((q) => Array.isArray(q) && q.length >= 3).map((q) => ({ lon: q[0], lat: q[1], d: q[2], man: q[3] === 1 })) : []);
       const c2 = tr.cfg ?? {};
       setTermCfg({ h: num(c2.h, 2.5), dig: num(c2.dig, 1), sens: num(c2.sens, 3), trackMax: num(c2.trackMax, 10), trackW: num(c2.trackW, 4), buf: num(c2.buf, 0) });
+      setLandPrep(readPrep((tr as { prep?: unknown }).prep));
       setTermMeta(tr.meta ?? null); setTrackRes(tr.track ?? null);
       setGround(Array.isArray(tr.ground) ? tr.ground.filter((L) => L && L.b64 && L.w && L.h) : []); }
     { const wr = (st as { water_rules?: Partial<Record<WaterCat, { over?: boolean; buf?: number }>> }).water_rules ?? {};
@@ -13550,7 +13581,7 @@ export default function Page() {
     const slimC = (keepLake: boolean) => damRes ? { ...damRes, streams: strS as typeof damRes.streams, sites: damRes.sites.map((x) => ({ ...x, curve: x.curve?.map(({ evap_m: _e, draw_m: _d, spill_m: _s, rain_lake_m: _r, short_m: _h, lake, ...c }) => (keepLake ? { ...c, lake } : c)) })) } : damRes;
     const sitesLen = (x: typeof damRes) => JSON.stringify(x?.sites ?? []).length;   // il limite vale per i siti: gli impluvi pesano da soli più di 100 kB
     const damResSaved = !damRes ? damRes : sitesLen(slimC(true)) <= 120_000 ? slimC(true) : sitesLen(slimC(false)) <= 120_000 ? slimC(false) : { ...damRes, streams: strS as typeof damRes.streams, sites: damRes.sites.map(({ curve: _c, ...x }) => x) };
-    const payload = { pivot_brand: pivotBrand, span_vmax: spanVmax, water_rules: waterRules, pivot_slope: pivSlope, free_layout: freeLayout, fonte: fonteState(), terra: { mounds: mounds.map((m) => [m.lon, m.lat, m.d, m.man ? 1 : 0]), cfg: termCfg, meta: termMeta, track: trackRes, ground: ground.map(({ flags: _f, ...L }) => L) }, terrain: { dem: demModel, smooth: demSmooth },
+    const payload = { pivot_brand: pivotBrand, span_vmax: spanVmax, water_rules: waterRules, pivot_slope: pivSlope, free_layout: freeLayout, fonte: fonteState(), terra: { mounds: mounds.map((m) => [m.lon, m.lat, m.d, m.man ? 1 : 0]), cfg: termCfg, ...(landPrep.start ? { prep: landPrep } : {}), meta: termMeta, track: trackRes, ground: ground.map(({ flags: _f, ...L }) => L) }, terrain: { dem: demModel, smooth: demSmooth },
       crops: { base: farmCrops, fields: fieldCrops }, solar_pv: solarCfg, canal_design: { lin: canalLin, q: canalQ, fb: canalFb }, cu_model: cuModel, fert, ndvi, drain: { on: drainOn, c: drainC, s: drainS, b: drainB, prof: Object.fromEntries(Object.entries(drainProf).map(([k, v]) => { const sid = fields.find((f) => String(f.id) === k)?.savedId; return [sid != null ? `a${sid}` : k, v]; })) }, soil_sat: soilSat, irr_prog: { root: rootDepth, p: rawP, v100 },
       systems: Object.fromEntries(Object.entries(sysDesigns).filter(([k]) => k.startsWith("a"))),
       field_plans: Object.fromEntries(Object.entries(fieldPlans).filter(([k]) => k.startsWith("a"))),
@@ -13574,7 +13605,7 @@ export default function Page() {
     }, 900);
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
+  }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, landPrep, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
     designSig, commentsOff, infra, calEdit, resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, fieldRemoved, damCfg, damRes, cropSeason, damMine, zoneClim, climCfg]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
@@ -17583,6 +17614,7 @@ export default function Page() {
               ];
               return (
                 <div className="space-y-3 text-xs">
+                  <LandPrep st={landPrep} set={setLandPrep} fields={prepFields} groups={prepG} pivHa={T.aP / 1e4} sandy={soilKey === "sabbioso"} t={t} fmt={fmt} />
                   {/* rilevamento e riepilogo per origine */}
                   <div className="bg-panel rounded-lg p-2 space-y-2" data-terra-origins>
                     <div className="font-semibold text-brand-darker">{t("Problemi del terreno per origine")}</div>

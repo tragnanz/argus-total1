@@ -30,7 +30,7 @@ from .models import Area, Project, ProjectLayer, Variant
 COMMON = {"map_notes", "comments_off", "field_removed", "origin"}
 # Impostazioni con una voce per campo: (percorso, prefisso davanti all'id dell'area).
 KEYED = (("systems", "a"), ("field_plans", "a"), ("frost", "a"), ("soil_study", "a"), ("crop_season", ""), ("crops.fields", ""),
-         ("drain.prof", "a"), ("design.fs", "a"))
+         ("drain.prof", "a"), ("design.fs", "a"), ("terra.prep.by", "a"))
 # Opere e misure legate al luogo: con più campi stanno solo nei campi.
 SITE = ("fonte", "dams", "terra", "power", "infra", "drain", "ndvi", "net_profile", "soil_sat")
 ITEMS = ("canals", "roads", "waters")

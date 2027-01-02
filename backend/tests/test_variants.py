@@ -281,3 +281,12 @@ def test_pick_parts():
     r = q.new("N", a, parts=[]); assert [x["id"] for x in q.s()["map_notes"]] == [2] and "fonte" in q.s(b) and "fonte" not in q.s(a)
     q.open(r["fields"][0]["variants"][0]["id"]); assert sorted(x["id"] for x in q.s()["map_notes"]) == [1, 2]
     r = q.new("Tutto il progetto", parts=["pivots"]); assert len(q.owners()) == 2 and "fonte" not in q.s(a) and "fonte" not in q.s(b) and all(f["own"] for f in r["fields"]) and not any(f["variants"] for f in r["fields"])
+
+
+def test_land_prep_follows_field():
+    """Preparazione del terreno: diviso il progetto, ogni campo tiene solo la sua scelta di partenza."""
+    p = P(2); a, b = p.ids
+    p.put({"terra": {"prep": {"start": "inc", "lev": 2, "by": {f"a{b}": "colt"}}}})
+    p.ok(c.post(p.u + "/split", headers=p.h))
+    assert p.s(a)["terra"]["prep"]["start"] == "inc" and not p.s(a)["terra"]["prep"].get("by")
+    assert p.s(b)["terra"]["prep"]["by"] == {f"a{b}": "colt"}
