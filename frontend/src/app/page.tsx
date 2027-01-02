@@ -22,6 +22,8 @@ import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, spillW
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import InfraPanel, { whyText, type InfraItem, type InfraRow } from "@/components/InfraPanel";
 import LandPrep from "@/components/LandPrep";
+import AppSwitcher from "@/components/AppSwitcher";
+import { hubSet, isHubHost, SMART_URL } from "@/lib/apps";
 import { pivotCodes } from "@/lib/pivotCodes";
 import { LEV_LABEL, LEV_TEXT, PREP_DEF, prepDays, prepGroups, readPrep, START_LABEL, VEG_LABEL, type LandPrepState, type PrepField } from "@/lib/landprep";
 import { arrange, B_COLOR, B_LABEL, CROP_INFRA, dims, INFRA_DEF, kindOf, PRM_DEF, PROC_ONLY, rectRing, siteArea, sizeInfra, type InfraState } from "@/lib/infra";
@@ -53,7 +55,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.449";
+const REV = "v0.6.450";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -2187,7 +2189,7 @@ export default function Page() {
       const d = ev.data || {};
       if (!/^\/(\?|$)/.test(String(d.url ?? ""))) return;
       if (d.type === "push" && d.title) setMsg(`${d.title} · ${d.body}`);
-      if (d.type === "push-open") { const id = Number(new URLSearchParams(String(d.url).split("?")[1] ?? "").get("project")); if (id && id !== openPidRef.current) location.href = `/?project=${id}`; }
+      if (d.type === "push-open") { const id = Number(new URLSearchParams(String(d.url).split("?")[1] ?? "").get("project")); if (id && id !== openPidRef.current) location.href = `${location.pathname}?project=${id}`; }
     };
     navigator.serviceWorker?.addEventListener("message", h);
     return () => navigator.serviceWorker?.removeEventListener("message", h);
@@ -2803,6 +2805,21 @@ export default function Page() {
   // ---- Argus Origin: il lotto trovato diventa un campo del progetto aperto o di uno nuovo ----
   const [originOn, setOriginOn] = useState(false);
   const closeOrigin = useCallback(() => setOriginOn(false), []);
+  // dalla schermata iniziale: /total?origin=1 apre Origin, ?origin=1&search=<id> anche una ricerca dell'archivio
+  const [originSaved, setOriginSaved] = useState<number | null>(null);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search); if (!q.get("origin")) return; window.history.replaceState(null, "", window.location.pathname);
+    const s = Number(q.get("search")); if (s > 0) setOriginSaved(s); setOriginOn(true);
+  }, []);
+  useEffect(() => { if (api.getToken()) hubSet({ last: originOn ? "origin" : "total" }); }, [originOn]);
+  // ---- i programmi di Argus: menu del logo, lo stesso in Total e in Origin
+  const [appsOn, setAppsOn] = useState(false), closeApps = useCallback(() => setAppsOn(false), []), openApps = useCallback(() => setAppsOn(true), []);
+  async function pickApp(k: "origin" | "total" | "smart" | "home") {
+    setAppsOn(false);
+    if (k === "origin") setOriginOn(true); else if (k === "total") setOriginOn(false);
+    else if (k === "smart") window.open(SMART_URL, "_blank", "noopener");
+    else if (projectId == null || (await leaveProject())) window.location.href = isHubHost() ? "/" : "/inizio";
+  }
   // diga trovata in Origin: stesso asse e stessa acqua richiesta, valutata dal server come quelle disegnate a mano
   async function originDam(lot: OriginLot) {
     const d = lot.diga; if (!d || d.asse?.length !== 2) return null;
@@ -16055,14 +16072,14 @@ export default function Page() {
 
           {/* 1 — marchio · Home · cronologia · avvisi */}
           <div data-main-bar className="nabu-bar w-[440px] max-w-[calc(100vw/var(--ui-scale)_-_2rem)] justify-between pl-2 pr-1.5 py-1.5 gap-0.5 relative [&_.nav-pill]:px-2 [&_button]:whitespace-nowrap">
-            <button onClick={goHome} title={t("Vista iniziale")} className="flex items-center gap-2 pr-1">
+            <button onClick={openApps} data-apps aria-haspopup="menu" aria-expanded={appsOn} title={t("I programmi di Argus")} className="flex items-center gap-2 pr-1">
               <div className="bg-white rounded-full p-1 flex items-center justify-center shrink-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/argusmark.png" alt="Argus" className="h-6 w-6" />
               </div>
               <div className="leading-tight text-left">
                 <div className="font-brand font-extrabold text-[15px] text-nabu-cream">Argus Total</div>
-                <div className="text-[9px] uppercase tracking-[0.18em] text-nabu-sub">NABU</div>
+                <div className="text-[9px] uppercase tracking-[0.18em] text-nabu-sub">NABU ▾</div>
               </div>
             </button>
 
@@ -16320,7 +16337,8 @@ export default function Page() {
         </div>
 
 
-        <OriginPage open={originOn} onClose={closeOrigin} projectName={projects.find((p) => p.id === projectId)?.name ?? null} onTake={takeOrigin} sources={originSources} load={originLoad} />
+        {appsOn && <AppSwitcher now={originOn ? "origin" : "total"} t={t} onClose={closeApps} onPick={pickApp} onFit={originOn ? undefined : () => { closeApps(); goHome(); }} />}
+        <OriginPage open={originOn} onClose={closeOrigin} onApps={openApps} saved={originSaved} projectName={projects.find((p) => p.id === projectId)?.name ?? null} onTake={takeOrigin} sources={originSources} load={originLoad} />
 
         {elevOn && (
           <div className="absolute top-[4.5rem] left-1/2 -translate-x-1/2 z-[1400] px-3 py-1.5 rounded-xl text-xs text-white shadow-cluster w-[280px] bg-nabu-green">

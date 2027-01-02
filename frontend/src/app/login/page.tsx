@@ -1,9 +1,10 @@
 "use client";
 // Pagina di accesso ad Argus Total. La PRIMA registrazione crea l'owner
 // (super-admin); dopo, l'accesso è solo via login (utenti creati dall'admin).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as api from "@/lib/api";
+import { isHubHost } from "@/lib/apps";
 import { useI18n, translateError } from "@/lib/i18n";
 
 export default function LoginPage() {
@@ -15,6 +16,8 @@ export default function LoginPage() {
   const [org, setOrg] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [hub, setHub] = useState(false);   // accesso unico dalla schermata iniziale
+  useEffect(() => setHub(isHubHost() || new URLSearchParams(window.location.search).get("next") === "/inizio"), []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -38,7 +41,7 @@ export default function LoginPage() {
         <div className="flex items-center gap-2 mb-5">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold" style={{ background: "#123524" }}>A</div>
           <div>
-            <div className="font-semibold text-brand-darker leading-tight">Argus Total</div>
+            <div className="font-semibold text-brand-darker leading-tight">{hub ? "Argus" : "Argus Total"}</div>
             <div className="text-[11px] text-sage-dark">by Nabu srl — Agrostar Group</div>
           </div>
         </div>

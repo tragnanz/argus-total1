@@ -16,7 +16,7 @@ self.addEventListener("notificationclick", (e) => {
   e.waitUntil((async () => {
     for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) {
       const p = new URL(c.url).pathname;
-      if (campo ? p.startsWith("/campo") : p === "/") { await c.focus(); c.postMessage({ type: "push-open", url }); return; }
+      if (campo ? p.startsWith("/campo") : p === "/" || p === "/total") { await c.focus(); c.postMessage({ type: "push-open", url }); return; }
     }
     await self.clients.openWindow(url);
   })());

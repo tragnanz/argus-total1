@@ -15,7 +15,11 @@ export type OriginLot = { nome: string; ha: number; geo: Polygon; nota: string; 
 export type OriginDam = { nome: string; asse: number[][]; punto: number[]; h: number; ha: number; kc: number; eff: number; suolo: "sand" | "loam" | "clay"; mesi: number[] };
 export type OriginSource = { id: number; name: string; sub?: string };
 
-export default function OriginPage({ open, onClose, projectName = null, onTake, onLot, sources, load, evaluate, host = "total" }: {
+export default function OriginPage({ open, onClose, projectName = null, onTake, onLot, sources, load, evaluate, host = "total", onApps, saved = null }: {
+  /** clic sul logo di Origin: il menu dei programmi lo mostra chi ospita la pagina */
+  onApps?: () => void;
+  /** ricerca dell'archivio da riaprire al primo caricamento */
+  saved?: number | null;
   open: boolean; onClose: () => void; projectName?: string | null; host?: "total" | "campo";
   /** newProject null = nel progetto aperto */
   onTake?: (lot: OriginLot, newProject: string | null) => Promise<boolean>;
@@ -48,6 +52,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
     const on = (e: MessageEvent) => {
       if (e.origin !== window.location.origin || e.source !== fr.current?.contentWindow || e.data?.app !== "argus-origin") return;
       if (e.data.t === "chiudi") onClose();
+      if (e.data.t === "programmi") onApps?.();
       if (e.data.t === "importa") openImport();
       if (e.data.t === "lingua" && LANGS.some((l) => l.code === e.data.lang)) setLang(e.data.lang);   // scelta in Origin: vale per tutto Argus
       if (e.data.t === "archivio") originArchive(String(e.data.op), e.data).then((r) => post({ t: "archivio", n: e.data.n, r }), () => post({ t: "archivio", n: e.data.n, ko: true }));
@@ -55,7 +60,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
-  }, [onClose, onLot, openImport, setLang, post]);
+  }, [onClose, onLot, onApps, openImport, setLang, post]);
   // la tastiera passa dalla mappa (iframe) alla finestra: così Esc la chiude subito
   const grab = useCallback((e: HTMLDivElement | null) => { if (e && !e.contains(document.activeElement)) e.focus(); }, []);
   const dialog = !!lot || imp !== false;
@@ -93,7 +98,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
   // nel body: il contenitore di Total è scalato (--ui-scale) e falserebbe le misure a tutto schermo
   return createPortal(
     <div data-origin-page className={"fixed inset-0 z-[3000] bg-[#123524] " + (open ? "" : "invisible pointer-events-none")} style={{ paddingTop: "env(safe-area-inset-top)" }} aria-hidden={!open}>
-      <iframe ref={fr} src={`/origin/index.html?lang=${lang0}${host === "campo" ? "&host=campo" : ""}`} onLoad={() => { loaded.current = true; tell(); pushEval(); }} title="Argus Origin" className="w-full h-full border-0 bg-[#0d3b26]" />
+      <iframe ref={fr} src={`/origin/index.html?lang=${lang0}${host === "campo" ? "&host=campo" : ""}`} onLoad={() => { loaded.current = true; tell(); pushEval(); if (saved && !evaluate) post({ t: "riprendi", id: saved }); }} title="Argus Origin" className="w-full h-full border-0 bg-[#0d3b26]" />
       {lot && (
         <div className="absolute inset-0 bg-black/45 flex items-center justify-center p-4" onClick={() => !busy && setLot(null)}>
           <div role="dialog" aria-modal="true" className="bg-white rounded-2xl shadow-2xl w-full max-w-[400px] p-5 space-y-3 font-brand" onClick={(e) => e.stopPropagation()}>

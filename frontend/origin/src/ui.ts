@@ -868,7 +868,9 @@ function etBarra() {
 }
 new MutationObserver((l) => { if (imperiale) l.forEach((m) => m.addedNodes.forEach(converti)); if (rtl) l.forEach((m) => m.addedNodes.forEach(isola)) }).observe(document.body, { childList: true, subtree: true })
 setLang(INTERNA ? (new URLSearchParams(location.search).get('lang') || 'it') : store.get('argus-origin-lingua') || 'it'); motore(); tutto()
-if (INTERNA) addEventListener('message', (e) => { if (e.origin !== location.origin || e.source !== window.parent || e.data?.app !== 'argus-total') return; if (e.data.t === 'lingua' && e.data.lang !== lang) { setLang(e.data.lang); tutto() } if (e.data.t === 'campi') importa(e.data); if (e.data.t === 'apertura') iniziale(); if (e.data.t === 'archivio') risposta(e.data) })
+// dentro Argus Total il logo apre il menu dei programmi (lo mostra Total)
+if (INTERNA && !CAMPO) { const l = $('#cima .logo'); l.querySelector('small').textContent = 'NABU ▾'; l.addEventListener('click', (e: Event) => { e.stopPropagation(); aTotal({ t: 'programmi' }) }) }
+if (INTERNA) addEventListener('message', (e) => { if (e.origin !== location.origin || e.source !== window.parent || e.data?.app !== 'argus-total') return; if (e.data.t === 'lingua' && e.data.lang !== lang) { setLang(e.data.lang); tutto() } if (e.data.t === 'campi') importa(e.data); if (e.data.t === 'apertura') iniziale(); if (e.data.t === 'riprendi') apriArc(+e.data.id); if (e.data.t === 'archivio') risposta(e.data) })
 ; pannello('criteri')
 // si parte sempre senza zona; una zona passata per questa sola apertura (prove automatiche) vale una volta
 let z0: any = null; try { localStorage.removeItem('argus-origin-zona'); z0 = JSON.parse(sessionStorage.getItem('argus-origin-zona') || 'null'); sessionStorage.removeItem('argus-origin-zona') } catch { /* privato */ }
