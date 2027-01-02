@@ -24,8 +24,8 @@ const config: Config = {
         nabu: {
           green: "#123524",       // sfondo dei cluster scuri
           greenDark: "#0d2a1c",   // hover dei cluster scuri
-          accent: "#3f8e4e",      // verde d'accento (pill attive, bottoni)
-          accentDark: "#357c43",
+          accent: "#038037",      // colore del programma (lo stesso della schermata iniziale)
+          accentDark: "#036a2d",
           sage: "#b9d3c0",        // testo nav inattivo su verde scuro
           sub: "#7e9a85",         // sottotitolo "NABU"
           cream: "#ecf4ee",       // testo chiaro

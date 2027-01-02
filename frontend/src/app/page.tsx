@@ -57,7 +57,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.452";
+const REV = "v0.6.453";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1375,6 +1375,7 @@ const IcoPipePoint = () => (<svg {...svgProps}><path d="M3 12h18" /><circle cx="
 const IcoArrowLeft = () => (<svg {...svgProps}><path d="M20 12H4" /><path d="m10 6-6 6 6 6" /></svg>);
 const IcoArrowRight = () => (<svg {...svgProps}><path d="M4 12h16" /><path d="m14 6 6 6-6 6" /></svg>);
 const IcoTrash = () => (<svg {...svgProps}><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /></svg>);
+const IcoUsers = () => (<svg {...svgProps}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2A6.5 6.5 0 0 1 21.5 20" /></svg>);
 const IcoDash = () => (<svg {...svgProps}><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></svg>);
 
 // Icone del menu verticale (20px): una per ogni pagina del flusso di progetto.
@@ -16056,12 +16057,12 @@ export default function Page() {
                 <img src="/argusmark.png" alt="Argus" className="h-6 w-6" />
               </div>
               <div className="leading-tight text-left">
-                <div className="font-brand font-extrabold text-[15px] text-nabu-cream">Argus Total</div>
-                <div className="text-[9px] uppercase tracking-[0.18em] text-nabu-sub">NABU ▾</div>
+                <div className="font-brand font-extrabold text-[15px] text-white">Argus Total</div>
+                <div className="text-[9px] uppercase tracking-[0.18em] text-white/75">NABU ▾</div>
               </div>
             </button>
 
-            <span className="w-px h-7 bg-white/10" />
+            <span className="w-px h-7 bg-white/25" />
 
             {me && <FileMenu t={t} hasProject={projectId != null} saving={manualSaving} all={allProjects ?? []} clients={clients} current={projectId} onPull={pullProjects} onDlg={openFileDlg} onOpen={openFrom} onSave={saveNow}
               onImport={() => fileRef.current?.click()} onExport={() => goTab("export")} onClose={closeProject} onDelete={() => deleteCurrentProject()}
@@ -16075,7 +16076,7 @@ export default function Page() {
               </button>
             )}
 
-            <div className="flex items-center rounded-full bg-white/5 ring-1 ring-white/10">
+            <div className="flex items-center rounded-full bg-white/10 ring-1 ring-white/20">
               <button onClick={undo} disabled={!canUndo} className="nav-pill relative px-2.5 disabled:opacity-60"
                 title={canUndo ? `${t("Annulla l'ultima operazione")} (${isMac ? "⌘Z" : "Ctrl+Z"})` : t("Niente da annullare")} aria-label={t("Annulla")}>
                 <IcoUndo />
@@ -16098,7 +16099,7 @@ export default function Page() {
               className="nav-pill relative" title={t("Avvisi")} aria-label={t("Avvisi")}>
               <IcoBell />
               {unseen > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 text-[10px] font-bold bg-nabu-accent text-white rounded-full grid place-items-center">
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 text-[10px] font-bold bg-white text-nabu-accentDark rounded-full grid place-items-center">
                   {unseen > 9 ? "9+" : unseen}
                 </span>
               )}
@@ -16266,11 +16267,11 @@ export default function Page() {
           <div className="flex items-center gap-3 flex-wrap justify-end justify-self-end">
             <div className="nabu-bar px-1.5 gap-1" role="group" aria-label={t("Unità di misura")}>
               <button onClick={() => setUnits("metric")}
-                className={"px-3 h-9 rounded-[9px] text-[13px] font-medium transition " + (!imperial ? "bg-nabu-accent text-white" : "text-nabu-sage hover:text-white")}>
+                className={"px-3 h-9 rounded-[9px] text-[13px] font-medium transition " + (!imperial ? "bg-white/25 text-white" : "text-white/80 hover:text-white")}>
                 {t("Metrico")}
               </button>
               <button onClick={() => setUnits("imperial")}
-                className={"px-3 h-9 rounded-[9px] text-[13px] font-medium transition " + (imperial ? "bg-nabu-accent text-white" : "text-nabu-sage hover:text-white")}>
+                className={"px-3 h-9 rounded-[9px] text-[13px] font-medium transition " + (imperial ? "bg-white/25 text-white" : "text-white/80 hover:text-white")}>
                 {t("Imperiale")}
               </button>
             </div>
@@ -16291,24 +16292,24 @@ export default function Page() {
 
             {me?.is_admin && (
               <button onClick={() => setMsg(t("Dashboard multi-cliente: non ancora disponibile in Argus Total."))}
-                className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-greenDark"
+                className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-accentDark"
                 title={t("Dashboard")} aria-label={t("Dashboard")}><IcoDash /></button>
             )}
             {me?.is_admin && (
               <button onClick={() => setShowUsers(true)}
-                className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-greenDark"
-                title={t("Gestione utenti")} aria-label={t("Gestione utenti")}>👥</button>
+                className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-accentDark"
+                title={t("Gestione utenti")} aria-label={t("Gestione utenti")}><IcoUsers /></button>
             )}
             {me && (
               <a href="/campo" data-open-campo
-                className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-greenDark"
+                className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-accentDark"
                 title={t("App da campo (telefono, anche senza rete)")} aria-label={t("App da campo")}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></svg>
               </a>
             )}
             {me && (
               <button onClick={logout}
-                className="nabu-bar justify-center text-white text-sm px-4 hover:bg-nabu-greenDark"
+                className="nabu-bar justify-center text-white text-sm px-4 hover:bg-nabu-accentDark"
                 title={t("Esci")}>{t("Esci")}</button>
             )}
           </div>

@@ -97,8 +97,8 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
   // chiusa resta montata (visibility, non display: la mappa tiene le misure e l'ultima ricerca si può riprendere)
   // nel body: il contenitore di Total è scalato (--ui-scale) e falserebbe le misure a tutto schermo
   return createPortal(
-    <div data-origin-page className={"fixed inset-0 z-[3000] bg-[#123524] " + (open ? "" : "invisible pointer-events-none")} style={{ paddingTop: "env(safe-area-inset-top)" }} aria-hidden={!open}>
-      <iframe ref={fr} src={`/origin/index.html?lang=${lang0}${host === "total" ? "" : `&host=${host}`}`} onLoad={() => { loaded.current = true; tell(); pushEval(); if (saved && !evaluate) post({ t: "riprendi", id: saved }); }} title="Argus Origin" className="w-full h-full border-0 bg-[#0d3b26]" />
+    <div data-origin-page className={"fixed inset-0 z-[3000] bg-[#0b2f3a] " + (open ? "" : "invisible pointer-events-none")} style={{ paddingTop: "env(safe-area-inset-top)" }} aria-hidden={!open}>
+      <iframe ref={fr} src={`/origin/index.html?lang=${lang0}${host === "total" ? "" : `&host=${host}`}`} onLoad={() => { loaded.current = true; tell(); pushEval(); if (saved && !evaluate) post({ t: "riprendi", id: saved }); }} title="Argus Origin" className="w-full h-full border-0 bg-[#0b2f3a]" />
       {lot && (
         <div className="absolute inset-0 bg-black/45 flex items-center justify-center p-4" onClick={() => !busy && setLot(null)}>
           <div role="dialog" aria-modal="true" className="bg-white rounded-2xl shadow-2xl w-full max-w-[400px] p-5 space-y-3 font-brand" onClick={(e) => e.stopPropagation()}>
