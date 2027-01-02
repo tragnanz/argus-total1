@@ -11,6 +11,9 @@ type Any = Record<string, unknown>;
 const ok = (c: unknown): c is number[] => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]);
 const flip = (cs: unknown): LL[] => (Array.isArray(cs) ? cs.filter(ok).map((c) => [c[1], c[0]] as LL) : []);
 
+/** Dove stanno fonte, energia ed edifici: nel progetto o, se è diviso per campo, in ogni campo. */
+export const sitesOf = (p: FieldProject): Any[] => (Array.isArray(p.settings.sites) && p.settings.sites.length ? (p.settings.sites as Any[]) : [p.settings]);
+
 export function designOf(p: FieldProject, t: T, fmt: (n: number) => string): DesignItem[] {
   const out: DesignItem[] = [], n1 = (v: number) => fmt(Math.round(v * 10) / 10);
   const items = (k: string) => p.layers.filter((l) => l.kind === k).flatMap((l) => ((l.data as { items?: Any[] })?.items ?? [])).filter((x) => x && !x.hidden);
@@ -37,13 +40,17 @@ export function designOf(p: FieldProject, t: T, fmt: (n: number) => string): Des
       if (q.kind === "pivot" && ok(q.center)) out.push({ k: "centro", shape: "pt", ll: [[q.center[1], q.center[0]]], color: "#7dd3fc", weight: 4, title: t("Centro del pivot"), info });
     } else if (g.type === "LineString") { if (q.kind === "pipe" && styles?.hiddenPipes?.[String(q.field)]) continue; const ll = flip(g.coordinates); if (ll.length > 1) out.push({ k: "tubo", shape: "line", ll, color: "#38bdf8", weight: 2.5, title: t("Tubazione"), info: [] }); }
   }
-  const fo = p.settings.fonte as { pt?: unknown; name?: string } | undefined;
+  for (const st of sitesOf(p)) {
+  const fo = st.fonte as { pt?: unknown; name?: string } | undefined;
   if (ok(fo?.pt)) out.push({ k: "fonte", shape: "pt", ll: [flip([fo!.pt])[0]], color: "#2563eb", weight: 8, title: fo?.name || t("Fonte d'acqua"), info: [] });
-  const pw = p.settings.power as { pts?: { pt?: unknown; level?: string }[] } | undefined;
+  const pw = st.power as { pts?: { pt?: unknown; level?: string }[] } | undefined;
   for (const q of pw?.pts ?? []) if (ok(q?.pt)) out.push({ k: "energia", shape: "pt", ll: [flip([q.pt])[0]], color: "#facc15", weight: 7, title: `${t("Energia")} ${q.level ?? ""}`.trim(), info: [] });
-  const inf = { ...INFRA_DEF, ...((p.settings.infra as object | undefined) ?? {}) };
+  const inf = { ...INFRA_DEF, ...((st.infra as object | undefined) ?? {}) };
   for (const [id, b] of Object.entries(inf.b ?? {})) if (b && !b.off && Number.isFinite(b.lat) && Number.isFinite(b.lng)) out.push({ k: "edificio", shape: "pt", ll: [[b.lat!, b.lng!]], color: "#a16207", weight: 7, title: b.name || t(B_LABEL[kindOf(id)] ?? "Edificio"), info: b.w && b.l ? [`${n1(b.w)} × ${n1(b.l)} m`] : [] });
-  return out;
+  }
+  // campi nati da una copia: fonte, energia ed edifici nello stesso punto si disegnano una volta sola
+  const seen = new Set<string>();
+  return out.filter((d) => { if (!["fonte", "energia", "edificio"].includes(d.k)) return true; const k = d.k + JSON.stringify(d.ll); return seen.has(k) ? false : !!seen.add(k); });
 }
 
 // ---- progetti di Ceres

@@ -172,7 +172,7 @@ export type MapHandle = {
   fitBox: (b: [[number, number], [number, number]]) => void;
   // edifici del centro aziendale: clic = seleziona, il pallino al centro si trascina
   setBuildings: (items: { id: string; ring: number[][]; lat: number; lng: number; label: string; color: string; sel?: boolean }[], cbs?: { onMove?: (id: string, lat: number, lng: number) => void; onClick?: (id: string) => void }, groupLabel?: string) => void;
-  setNotes: (notes: { id: number; lat: number; lng: number; title: string; note: string; color: string; ring?: number[][]; holes?: number[][][]; ha?: number }[],
+  setNotes: (notes: { id: number; lat: number; lng: number; title: string; note: string; color: string; ring?: number[][]; holes?: number[][][]; ha?: number; path?: number[][] }[],
     cbs?: { onMove?: (id: number, lat: number, lng: number) => void; onClick?: (id: number) => void }, draft?: { sel: number[]; rings: number[][][]; lines: number[][][] } | null) => void;
   // siti consigliati per dighe: invaso (azzurro), asse della diga (rosso) e impluvi (tratteggio)
   setDams: (sites: { id: number; axis: number[][]; lake: number[][]; label: string; spill?: { line: number[][]; tip: string } }[], streams: number[][][], sel: number | null,
@@ -1068,6 +1068,11 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
             pl.bindTooltip(`<b>${esc(n.title)}</b>${n.ha ? `<br>${n.ha.toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 2 })} ha` : ""}`, { permanent: true, direction: "center", className: "argus-note-label" });
             if (cbs?.onClick) pl.on("click", (e) => { if (_mapBusy()) return; L.DomEvent.stopPropagation(e); cbs.onClick!(n.id); });
             g.addLayer(pl); continue;
+          }
+          if (n.path && n.path.length > 1) {   // percorso posato, rilevato in campo
+            const pl = L.polyline(n.path.map((c) => [c[1], c[0]] as [number, number]), { color: "#ff7a00", weight: 4, className: "argus-posed" });
+            if (cbs?.onClick) pl.on("click", (e) => { if (_mapBusy()) return; L.DomEvent.stopPropagation(e); cbs.onClick!(n.id); });
+            g.addLayer(pl);
           }
           const icon = L.divIcon({ className: "argus-note-icon", iconSize: [22, 30], iconAnchor: [11, 29],
             html: `<div class="argus-note-pin" style="background:${n.color}"><span></span></div>` });

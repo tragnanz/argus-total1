@@ -103,7 +103,7 @@ export async function readExchange(file: File): Promise<Exchange & { from: "camp
 
 /** Consegna il file: sul telefono apre la condivisione (email, WhatsApp, Drive…), altrimenti lo scarica. */
 export async function deliver(name: string, text: string | Blob, mime: string): Promise<boolean> {
-  const safe = name.replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim() || "argus-campo", ext = mime.includes("kmz") ? "kmz" : mime.includes("kml") ? "kml" : "geojson", file = new File([text], `${safe}.${ext}`, { type: mime });
+  const safe = name.replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim() || "argus-campo", ext = mime.includes("csv") ? "csv" : mime.includes("gpx") ? "gpx" : mime.includes("kmz") ? "kmz" : mime.includes("kml") ? "kml" : "geojson", file = new File([text], `${safe}.${ext}`, { type: mime });
   const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
   if (/Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
     try { if (nav.canShare?.({ files: [file] })) { await nav.share({ files: [file], title: name }); return true; } } catch (e) { if ((e as Error).name === "AbortError") return false; }

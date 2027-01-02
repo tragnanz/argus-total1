@@ -22,6 +22,7 @@ import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, spillW
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import InfraPanel, { whyText, type InfraItem, type InfraRow } from "@/components/InfraPanel";
 import LandPrep from "@/components/LandPrep";
+import { pivotCodes } from "@/lib/pivotCodes";
 import { LEV_LABEL, LEV_TEXT, PREP_DEF, prepDays, prepGroups, readPrep, START_LABEL, VEG_LABEL, type LandPrepState, type PrepField } from "@/lib/landprep";
 import { arrange, B_COLOR, B_LABEL, CROP_INFRA, dims, INFRA_DEF, kindOf, PRM_DEF, PROC_ONLY, rectRing, siteArea, sizeInfra, type InfraState } from "@/lib/infra";
 import DamCombo, { combine as damCombine } from "@/components/DamCombo";
@@ -52,7 +53,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.447";
+const REV = "v0.6.448";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1827,23 +1828,7 @@ export default function Page() {
   const [distMode, setDistMode] = useState<"pipes" | "canals" | "mixed">("pipes");
   // Gerarchia pivot: modello modificabile (gruppo → singolo) derivato dal risultato.
   const [pivots, setPivots] = useState<PivotItem[]>([]);
-  // Codice dei pivot a file: lettera per la fila (da nord a sud) e numero da ovest a est (A1, A2, B1…). Due pivot sono
-  // nella stessa fila se i centri distano in latitudine meno di metà del raggio più piccolo.
-  const pvCodes = useMemo(() => {
-    const idx = pivots.map((p, k) => ({ p, k })).sort((a, b) => b.p.lat - a.p.lat);
-    const rows: { lat: number; tol: number; items: typeof idx }[] = [];
-    for (const it of idx) {
-      const tol = (Math.max(20, it.p.r) * 0.5) / 110540;
-      const row = rows.find((r) => Math.abs(r.lat - it.p.lat) <= Math.min(r.tol, tol));
-      if (row) { row.items.push(it); row.lat = row.items.reduce((a, x) => a + x.p.lat, 0) / row.items.length; }
-      else rows.push({ lat: it.p.lat, tol, items: [it] });
-    }
-    rows.sort((a, b) => b.lat - a.lat);
-    const letter = (n: number) => { let s = ""; n += 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
-    const out: string[] = Array(pivots.length).fill("");
-    rows.forEach((r, ri) => r.items.sort((a, b) => a.p.lng - b.p.lng).forEach((it, j) => { out[it.k] = `${letter(ri)}${j + 1}`; }));
-    return out;
-  }, [pivots]);
+  const pvCodes = useMemo(() => pivotCodes(pivots), [pivots]);   // A1, A2, B1…
   const pvCode = (k: number) => pvCodes[k] || `P${k + 1}`;
   const [pivotLines, setPivotLines] = useState<PipeLine[]>([]);
   // Parametri idraulici di progetto (il singolo pivot può avere i suoi).
@@ -11593,7 +11578,7 @@ export default function Page() {
   // ---- GEOMETRIA: aree escluse disegnate a mano e divisione dei campi in sottocampi ----
   // punti e note sulla mappa (di progetto, salvati nelle impostazioni)
   // fuid/photos/at/by: punto arrivato dall'app da campo (con le sue foto)
-  type MapNote = { id: number; lat: number; lng: number; title: string; note: string; color: string; fuid?: string; photos?: string[]; at?: string; by?: string; acc?: number; ring?: number[][]; holes?: number[][][]; ha?: number };
+  type MapNote = { id: number; lat: number; lng: number; title: string; note: string; color: string; fuid?: string; photos?: string[]; at?: string; by?: string; acc?: number; ring?: number[][]; holes?: number[][][]; ha?: number; path?: number[][] };   // path: percorso posato, rilevato in campo
   const NOTE_COLORS = ["#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#2563eb", "#7c3aed"];
   const [mapNotes, setMapNotes] = useState<MapNote[]>([]);
   const [noteOpen, setNoteOpen] = useState<number | null>(null);
@@ -12590,7 +12575,7 @@ export default function Page() {
                   {convOn && n.fuid && <input type="checkbox" checked={convSel.includes(n.id)} onChange={() => setConvSel((s) => (s.includes(n.id) ? s.filter((x) => x !== n.id) : [...s, n.id]))} data-conv-pick={n.id} aria-label={n.title || t("Punto")} />}
                   <span className={"inline-block w-3 h-3 shrink-0 " + (n.ring ? "rounded-sm border-2 border-dashed" : "rounded-full")} style={n.ring ? { borderColor: n.color } : { background: n.color }} />
                   <button className="flex-1 min-w-0 truncate text-left text-brand-darker" onClick={() => (convOn && n.fuid ? setConvSel((s) => (s.includes(n.id) ? s.filter((x) => x !== n.id) : [...s, n.id])) : setNoteOpen(noteOpen === n.id ? null : n.id))}>{n.title || t("Punto")}{n.ha ? <span className="text-sage-dark"> · {uHa(n.ha, 2)}</span> : null}</button>
-                  <button className="text-brand-mid shrink-0 px-1" title={t("Centra sulla mappa")} onClick={() => (n.ring ? zoomToCoords(n.ring) : mapApi.current?.flyTo(n.lat, n.lng, 17))}>⌖</button>
+                  <button className="text-brand-mid shrink-0 px-1" title={t("Centra sulla mappa")} onClick={() => (n.ring || n.path ? zoomToCoords((n.ring ?? n.path)!) : mapApi.current?.flyTo(n.lat, n.lng, 17))}>⌖</button>
                   <button className="text-danger shrink-0 px-1" title={t("Rimuovi")} onClick={() => delNote(n)} data-geo-note-del>✕</button>
                 </div>
                 {n.fuid && noteOpen !== n.id && <div className="pl-5 text-[10.5px] text-sage-dark truncate">{[n.at ? new Date(n.at).toLocaleDateString(lang) : "", n.by ?? "", n.photos?.length ? `📷 ${n.photos.length}` : "", n.note].filter(Boolean).join(" · ")}</div>}
@@ -13567,7 +13552,7 @@ export default function Page() {
     const mn = (st as { map_notes?: MapNote[] }).map_notes;
     setMapNotes(Array.isArray(mn) ? mn.filter((n) => n && Number.isFinite(n.lat) && Number.isFinite(n.lng)).map((n) => ({ id: n.id, lat: n.lat, lng: n.lng, title: String(n.title ?? ""), note: String(n.note ?? ""), color: n.color || "#dc2626",
       ...(n.fuid ? { fuid: String(n.fuid), photos: Array.isArray(n.photos) ? n.photos.filter((x) => typeof x === "string") : [], at: n.at, by: n.by, acc: n.acc,
-        ...(Array.isArray(n.ring) && n.ring.length >= 3 ? { ring: n.ring, ha: n.ha, ...(Array.isArray(n.holes) ? { holes: n.holes } : {}) } : {}) } : Array.isArray(n.photos) && n.photos.length ? { photos: n.photos.filter((x) => typeof x === "string") } : {}) })) : []);
+        ...(Array.isArray(n.ring) && n.ring.length >= 3 ? { ring: n.ring, ha: n.ha, ...(Array.isArray(n.holes) ? { holes: n.holes } : {}) } : {}), ...(Array.isArray(n.path) && n.path.length > 1 ? { path: n.path } : {}) } : Array.isArray(n.photos) && n.photos.length ? { photos: n.photos.filter((x) => typeof x === "string") } : {}) })) : []);
     setCommentsOff((st as { comments_off?: boolean }).comments_off === true);
     { const fr = (st as { field_removed?: string[] }).field_removed; setFieldRemoved(Array.isArray(fr) ? fr.filter((x) => typeof x === "string").slice(-500) : []); }
     { const inf = (st as { infra?: Partial<InfraState> }).infra; setInfraSel(null);
@@ -16509,7 +16494,7 @@ export default function Page() {
                     <li key={n.id} className={"flex items-center gap-1.5 text-[12px] rounded-md px-1.5 py-0.5 hover:bg-panel " + (noteOpen === n.id ? "bg-brand/15 ring-1 ring-brand/40" : "")} data-left-comment={n.id}>
                       <span className={"inline-block w-2.5 h-2.5 shrink-0 " + (n.ring ? "rounded-sm border-2 border-dashed" : "rounded-full")} style={n.ring ? { borderColor: n.color } : { background: n.color }} />
                       <button className="flex-1 min-w-0 truncate text-left text-brand-darker hover:underline" onClick={() => { setNoteOpen(n.id); setTab("commenti"); setRightMin(false); }}>{n.title || t("Punto")}<span className="text-sage-dark">{n.ha ? ` · ${uHa(n.ha, 2)}` : ""}{n.photos?.length ? ` · 📷 ${n.photos.length}` : ""}</span></button>
-                      <button className="text-brand-mid shrink-0 px-0.5" title={t("Centra sulla mappa")} onClick={() => (n.ring ? zoomToCoords(n.ring) : mapApi.current?.flyTo(n.lat, n.lng, 17))}>⌖</button>
+                      <button className="text-brand-mid shrink-0 px-0.5" title={t("Centra sulla mappa")} onClick={() => (n.ring || n.path ? zoomToCoords((n.ring ?? n.path)!) : mapApi.current?.flyTo(n.lat, n.lng, 17))}>⌖</button>
                     </li>))}
                 </ul>
               </div>)}

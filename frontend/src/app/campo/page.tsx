@@ -4,6 +4,7 @@
 // salvati sul telefono anche senza rete e inviati al progetto quando la rete torna.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import CampoStake from "@/components/CampoStake";
 import CampoAreaPicker from "@/components/CampoAreaPicker";
 import PushToggle from "@/components/PushToggle";
 import { pushRefresh } from "@/lib/pushclient";
@@ -13,6 +14,7 @@ import { deliver, exchangeOf, readExchange, toEvaluate, toGeoJSON, toKML, toKMZ,
 import { readCeresFile, readCeresLink, type CeresDoc } from "@/lib/ceres";
 import { canComment, ceresComments, ceresLogin, ceresLogout, ceresProjects, ceresUser, ceresVariant, CeresError, pushCeres, type CeresItem, type CeresNote } from "@/lib/ceresSync";
 import { designOf } from "@/lib/fieldDesign";
+import type { Asb } from "@/lib/stake";
 import type { OriginLot } from "@/components/OriginPage";
 import { useI18n } from "@/lib/i18n";
 import { esriMaxNative } from "@/lib/esri";
@@ -28,10 +30,10 @@ const NOTE_COLORS = ["#dc2626", "#ea580c", "#ca8a04", "#16a34a", "#2563eb", "#7c
 const TEXTURES = ["Sabbioso", "Franco", "Limoso", "Argilloso", "Sassoso"];
 const MOIST = ["Secco", "Umido", "Bagnato"];
 
-type MapNote = { id: number; lat: number; lng: number; title?: string; note?: string; color?: string; fuid?: string; photos?: string[]; ring?: number[][]; holes?: number[][][]; ha?: number };
+type MapNote = { id: number; lat: number; lng: number; title?: string; note?: string; color?: string; fuid?: string; photos?: string[]; ring?: number[][]; holes?: number[][][]; ha?: number; path?: number[][] };
 type Sample = { key: string; id: string; zone: number; lat: number; lon: number; field?: Record<string, unknown>; lab?: Record<string, unknown> };
-type Fix = { lat: number; lng: number; acc: number; at: number };
-type Sheet = null | "note" | "sample" | "track" | "list" | "done";
+type Fix = { lat: number; lng: number; acc: number; at: number; alt?: number | null; hdg?: number | null };   // hdg: direzione di marcia
+type Sheet = null | "stake" | "note" | "sample" | "track" | "list" | "done";
 
 function samplesOf(p: FieldProject): Sample[] {
   const st = p.settings.soil_study as Record<string, { samples?: Sample[] }> | undefined;
@@ -102,7 +104,7 @@ export default function CampoPage() {
     if (id < 0) return;   // non ancora in Argus
     try {
       const [p, areas, layers] = await Promise.all([
-        api.listProjects().then((ps) => ps.find((x) => x.id === id)), api.listAreas(id), api.listLayers(id)]);
+        api.listProjects().then((ps) => ps.find((x) => x.id === id)).then((x) => x && api.withSites(x)), api.listAreas(id), api.listLayers(id)]);
       if (!p) return;
       const old = await fs.project(id);
       await fs.saveProject(projectFrom(p, old?.client, areas, layers, old));
@@ -184,7 +186,7 @@ export default function CampoPage() {
     setDl({ id: p.id, done: 0, total: 0, phase: t("Dati del progetto") });
     try {
       try { await navigator.storage?.persist?.(); } catch { /* */ }
-      const [fresh, areas, layers] = await Promise.all([api.listProjects().then((ps) => ps.find((x) => x.id === p.id) ?? p), api.listAreas(p.id), api.listLayers(p.id)]);
+      const [fresh, areas, layers] = await Promise.all([api.listProjects().then((ps) => api.withSites(ps.find((x) => x.id === p.id) ?? p)), api.listAreas(p.id), api.listLayers(p.id)]);
       const old = await fs.project(p.id);
       const fp = projectFrom(fresh, p.client, areas, layers, old);
       await fs.saveProject(fp);
@@ -318,10 +320,12 @@ export default function CampoPage() {
   }
 
   async function removeLocal(p: FieldProject) {
+    const tr = (await fs.getMeta<{ asb?: Asb }>(`asb:${p.id}`).catch(() => undefined))?.asb, left = [...(tr?.pts ?? []), ...(tr?.ln ?? [])].filter((x) => !x.sent).length;
+    if (left && !window.confirm(t("La tracciatura di «{n}» ha {k} registrazioni mai inviate in ufficio: eliminandola si perdono. Continuare?", { n: p.name, k: fmt(left) }))) return;
     const pend = recs.filter((r) => r.pid === p.id && r.state !== "sent");
     if (pend.length && p.src !== "ceres") { flash(t("Ci sono rilievi non ancora inviati: inviali prima di togliere il progetto dal telefono")); return; }
     if (!window.confirm(p.src === "ceres" ? (pend.length ? t("Eliminare «{n}» dal telefono? Ci sono {k} rilievi: se non li hai esportati si perdono.", { n: p.name, k: fmt(pend.length) }) : t("Togliere «{n}» dal telefono? Il progetto resta in Ceres.", { n: p.name })) : p.draft ? t("Eliminare «{n}»? Non è ancora arrivato in Argus.", { n: p.name }) : t("Togliere «{n}» dal telefono? Il progetto resta in Argus.", { n: p.name }))) return;
-    await fs.dropProject(p.id);
+    await fs.dropProject(p.id); await fs.dropMeta(`asb:${p.id}`);
     for (const r of recs.filter((x) => x.pid === p.id)) { for (const ph of r.photos) await fs.dropPhoto(ph); await fs.dropRec(r.uid); }
     reloadLocal();
   }
@@ -497,8 +501,8 @@ function Progress({ dl, fmt }: { dl: { done: number; total: number; phase: strin
     </div>
   );
 }
-function Toast({ msg }: { msg: string }) {
-  return <div data-toast className="pointer-events-none fixed inset-x-4 z-[1200] mx-auto max-w-md rounded-xl bg-nabu-green px-4 py-3 text-center text-[13px] font-medium text-nabu-cream shadow-cluster" style={{ bottom: "calc(96px + env(safe-area-inset-bottom))" }}>{msg}</div>;
+function Toast({ msg, top }: { msg: string; top?: boolean }) {
+  return <div data-toast className="pointer-events-none fixed inset-x-4 z-[1200] mx-auto max-w-md rounded-xl bg-nabu-green px-4 py-3 text-center text-[13px] font-medium text-nabu-cream shadow-cluster" style={top ? { top: "calc(66px + env(safe-area-inset-top))" } : { bottom: "calc(96px + env(safe-area-inset-bottom))" }}>{msg}</div>;
 }
 
 // ====================================================================== progetto nuovo
@@ -757,7 +761,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
   const [gpsErr, setGpsErr] = useState("");
   const [follow, setFollow] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(false), staking = sheet === "stake";
   const fixRef = useRef<Fix | null>(null);
 
   // punto
@@ -822,17 +826,19 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
       const macro = a.kind === "macro" || zoneIds.has(a.id);
       const ll = (a.geojson?.coordinates ?? []).map((r) => r.map((c) => [c[1], c[0]] as [number, number]));
       if (!ll.length) continue;
-      const pg = L.polygon(ll, macro ? { color: "#e8973d", weight: 2, fillOpacity: 0.05, dashArray: "6,5" } : { color: "#46d98a", weight: 2.5, fillColor: "#038037", fillOpacity: 0.12 }).addTo(g);
-      if (!macro) pg.bindTooltip(`${a.name}${a.area_ha ? ` · ${fmt(Math.round(a.area_ha * 10) / 10)} ha` : ""}`, { direction: "center", className: "campo-lbl" });
+      const pg = L.polygon(ll, macro ? { color: "#e8973d", weight: 2, fillOpacity: 0.05, dashArray: "6,5", interactive: !staking } : { interactive: !staking, color: "#46d98a", weight: 2.5, fillColor: "#038037", fillOpacity: 0.12 }).addTo(g);
+      if (!macro && !staking) pg.bindTooltip(`${a.name}${a.area_ha ? ` · ${fmt(Math.round(a.area_ha * 10) / 10)} ha` : ""}`, { direction: "center", className: "campo-lbl" });
     }
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c] as string));
     const design = designOf(p, t, fmt), cv = design.length > 400 ? (canvasRef.current ??= L.canvas({ padding: 0.3 })) : undefined;   // un drenaggio ha migliaia di linee
     for (const d of design) {
-      const st = { ...(cv ? { renderer: cv } : {}), color: d.color, weight: d.weight, dashArray: d.dash, fillColor: d.color, fillOpacity: d.fill ?? 0, bubblingMouseEvents: false };
+      const st = { ...(cv ? { renderer: cv } : {}), interactive: !staking, color: d.color, weight: d.weight, dashArray: d.dash, fillColor: d.color, fillOpacity: d.fill ?? 0, bubblingMouseEvents: false };
       const o = d.shape === "poly" ? L.polygon(d.ll as [number, number][][], st) : d.shape === "line" ? L.polyline(d.ll as [number, number][], { ...st, fill: false })
-        : L.circleMarker(d.ll[0] as [number, number], { radius: d.weight, color: "#fff", weight: d.weight > 5 ? 2 : 1.2, fillColor: d.color, fillOpacity: 1, bubblingMouseEvents: false, ...(cv ? { renderer: cv } : {}) });
-      o.bindPopup(`<b>${esc(d.title)}</b>${d.info.length ? `<div style="margin-top:3px">${d.info.map(esc).join("<br>")}</div>` : ""}`).addTo(g);
+        : L.circleMarker(d.ll[0] as [number, number], { radius: d.weight, color: "#fff", weight: d.weight > 5 ? 2 : 1.2, fillColor: d.color, fillOpacity: 1, interactive: !staking, bubblingMouseEvents: false, ...(cv ? { renderer: cv } : {}) });
+      if (staking) o.addTo(g); else o.bindPopup(`<b>${esc(d.title)}</b>${d.info.length ? `<div style="margin-top:3px">${d.info.map(esc).join("<br>")}</div>` : ""}`).addTo(g);
     }
+    if (staking) return;   // note, campioni e rilievi non servono e coprirebbero i picchetti
+    const posed = (w: unknown) => { if (Array.isArray(w) && w.length > 1) L.polyline((w as number[][]).map((c) => [c[1], c[0]] as [number, number]), { color: "#ff7a00", weight: 4, interactive: false }).addTo(g); };   // percorso posato
     const mine = new Set(recs.filter((r) => !(r.state === "sent" && r.sentAt && r.sentAt < p.savedAt)).map((r) => r.uid));   // già disegnati qui sotto
     for (const n of (p.settings.map_notes as MapNote[] | undefined) ?? []) {
       if (n.fuid && mine.has(n.fuid)) continue;
@@ -840,6 +846,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
       if (n.ring) { L.polygon([n.ring, ...(n.holes ?? [])].map((q) => q.map((c) => [c[1], c[0]] as [number, number])), { color: n.color || "#7c3aed", weight: 2.5, dashArray: "3 6", fillOpacity: 0.1 })
         .bindTooltip(n.title || t("Confine"), { direction: "center", className: "campo-lbl" })
         .bindPopup(`<b>${esc(n.title || t("Confine"))}</b><div style="margin-top:3px">${esc(t("Commenti"))}${n.ha ? ` · ${esc(fmt(n.ha))} ha` : ""}</div>${n.note ? `<div style="white-space:pre-wrap">${esc(n.note)}</div>` : ""}`).addTo(g); continue; }
+      posed(n.path);
       L.circleMarker([n.lat, n.lng], { radius: 8, color: "#fff", weight: 2, fillColor: n.color || "#dc2626", fillOpacity: 1 })
         .bindPopup(`<b>${esc(n.title || t("Punto"))}</b>${n.note ? `<div style="margin-top:3px;white-space:pre-wrap">${esc(n.note)}</div>` : ""}`).addTo(g);
     }
@@ -856,6 +863,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
       if (r.kind === "note" || r.kind === "sample") {
         const lat = Number(r.data.lat), lng = Number(r.kind === "note" ? r.data.lng : r.data.lon);
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+        posed(r.data.path);
         L.circleMarker([lat, lng], { radius: 8, color: pend ? "#f0b429" : "#fff", weight: 3, dashArray: pend ? "3,3" : undefined, fillColor: r.kind === "note" ? String(r.data.color || "#2563eb") : "#bbf7d0", fillOpacity: 1 })
           .bindPopup(`<b>${esc(String(r.data.title || (r.kind === "sample" ? `${t("Campione")} ${r.data.sample_id ?? ""}` : t("Punto"))))}</b><div style="font-size:11px;color:#5b6b60">${esc(pend ? t("Sul telefono, da inviare") : t("Inviato"))}</div>`).addTo(g);
       } else if (r.kind === "zone") {
@@ -867,22 +875,22 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
           .bindTooltip(String(r.data.name || t("Confine")), { direction: "center", className: "campo-lbl" }).addTo(g);
       }
     }
-  }, [ready, p, recs, samples, doneIds, zoneIds, fmt, t]);
+  }, [ready, p, recs, samples, doneIds, zoneIds, fmt, t, staking]);
 
   // ---- GPS
   useEffect(() => {
     if (!("geolocation" in navigator)) { setGpsErr(t("GPS non disponibile su questo dispositivo")); return; }
     const id = navigator.geolocation.watchPosition((pos) => {
-      const f: Fix = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, at: pos.timestamp };
+      const f: Fix = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy, at: pos.timestamp, alt: pos.coords.altitude, hdg: pos.coords.heading != null && Number.isFinite(pos.coords.heading) && (pos.coords.speed ?? 0) > 0.4 ? pos.coords.heading : null };
       fixRef.current = f; setFix(f); setGpsErr("");
       const tr = trkRef.current;
       if (tr && !tr.paused && f.acc <= 25) {
         const last = tr.pts[tr.pts.length - 1];
         if (!last || distM(last as [number, number], [f.lng, f.lat]) >= Math.max(3, f.acc / 3)) setTrk({ ...tr, pts: [...tr.pts, [f.lng, f.lat]], maxAcc: Math.max(tr.maxAcc, f.acc) });
       }
-    }, (e) => setGpsErr(e.code === 1 ? t("Permesso di posizione negato: attivalo nelle impostazioni del telefono") : t("Segnale GPS assente")), { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+    }, (e) => setGpsErr(e.code === 1 ? t("Permesso di posizione negato: attivalo nelle impostazioni del telefono") : t("Segnale GPS assente")), { enableHighAccuracy: true, maximumAge: staking ? 0 : 2000, timeout: 20000 });
     return () => navigator.geolocation.clearWatch(id);
-  }, [t]);
+  }, [t, staking]);
   useEffect(() => {
     const L = LRef.current, map = mapRef.current;
     if (!L || !map || !fix) return;
@@ -890,8 +898,8 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
       meRef.current = { ring: L.circle([fix.lat, fix.lng], { radius: fix.acc, color: "#3b82f6", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map),
         dot: L.circleMarker([fix.lat, fix.lng], { radius: 7, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1, interactive: false }).addTo(map) };
     } else { meRef.current.dot.setLatLng([fix.lat, fix.lng]); meRef.current.ring.setLatLng([fix.lat, fix.lng]).setRadius(fix.acc); }
-    if (follow) map.panTo([fix.lat, fix.lng]);
-  }, [fix, follow, ready]);
+    if (follow && !staking) map.panTo([fix.lat, fix.lng]);   // durante la tracciatura la posizione sta sopra il pannello
+  }, [fix, follow, ready, staking]);
   useEffect(() => {
     const L = LRef.current, map = mapRef.current;
     if (!L || !map) return;
@@ -926,6 +934,9 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
     await onSaved();
   }
 
+  // confini tracciati col telefono e non ancora nel progetto scaricato: si possono picchettare anche loro
+  const stakeRings = useMemo(() => recs.filter((r) => (r.kind === "boundary" || r.kind === "zone") && !(r.state === "sent" && r.sentAt && r.sentAt < p.savedAt) && ((r.data.ring as number[][] | undefined)?.length ?? 0) > 2).map((r) => ({ name: String(r.data.name || t("Confine")), ring: r.data.ring as number[][] })), [recs, p.savedAt, t]);
+  const stakeClose = useCallback(() => setSheet(null), []);
   async function saveNote() {
     const map = mapRef.current, f = fixRef.current;
     let lat: number, lng: number, acc: number | null = null;
@@ -981,7 +992,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
       .sort((a, b) => (doneIds.has(`${a.s.key}|${a.s.id}`) ? 1 : 0) - (doneIds.has(`${b.s.key}|${b.s.id}`) ? 1 : 0) || (a.d ?? 0) - (b.d ?? 0));
   }, [samples, fix, doneIds]);
   const m = (d: number) => (d >= 1000 ? `${fmt(+(d / 1000).toFixed(1))} km` : `${fmt(Math.round(d))} m`);
-  const accTxt = fix ? `±${fmt(Math.round(fix.acc))} m` : t("GPS…");
+  const accTxt = fix ? `±${fmt(fix.acc < 3 ? +fix.acc.toFixed(1) : Math.round(fix.acc))} m` : t("GPS…");
   const pendHere = recs.filter((r) => r.state !== "sent").length;
 
   return (
@@ -1021,15 +1032,21 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
 
       {/* azioni */}
       {!sheet && (
-        <div className="absolute inset-x-3 z-[600] grid grid-cols-3 gap-2 rounded-[22px] bg-nabu-green p-2 shadow-cluster" style={{ bottom: "max(12px, env(safe-area-inset-bottom))" }}>
+        <div className="absolute inset-x-3 z-[600] grid grid-cols-4 gap-1 rounded-[22px] bg-nabu-green p-2 shadow-cluster" style={{ bottom: "max(12px, env(safe-area-inset-bottom))" }}>
           <Action label={t("Punto")} sub={t("nota e foto")} data="note" onClick={() => { setNWhere(fix ? "gps" : "center"); setSheet("note"); }}
             icon={<path d="M12 21s-7-6.3-7-11.5A7 7 0 0 1 19 9.5C19 14.7 12 21 12 21Z M12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />} />
           <Action label={t("Campione")} sub={samples.length ? t("{n} previsti", { n: fmt(samples.length) }) : t("di suolo")} data="sample" onClick={() => setSheet("sample")}
             icon={<path d="M9 3h6M10 3v6.5L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-8.5V3M7.5 14h9" />} />
           <Action label={t("Confine")} sub={t("camminando col GPS")} data="track" onClick={startTrack}
             icon={<path d="M4 7l5-3 6 3 5-3v13l-5 3-6-3-5 3V7Z M9 4v13M15 7v13" />} />
+          <Action label={t("Traccia")} sub={t("picchetti e posa")} data="stake" onClick={() => { setSheet("stake"); setFollow(true); }}
+            icon={<path d="M6 21V4M6 4l9 3.5L6 11M3 21h6M13 21h8M17 21v-6M17 15l2.5-2.5M17 15l-2.5-2.5" />} />
         </div>
       )}
+
+      {/* ---------- tracciatura: picchetti, guida sulla traccia, percorso posato */}
+      {staking && <CampoStake p={p} map={ready ? mapRef.current : null} L={ready ? LRef.current : null} fix={fix} gpsErr={gpsErr} follow={follow} setFollow={setFollow} rings={stakeRings} flash={flash} t={t} fmt={fmt} onClose={stakeClose}
+        send={p.src !== "ceres" || canComment(p) ? async (ns) => { for (const n of ns) await saveRec("note", n, []); flash(t("Aggiunti ai commenti: {n}", { n: fmt(ns.length) })); } : null} sendLabel={t("Invia nei commenti del progetto")} />}
 
       {/* ---------- foglio: punto */}
       {sheet === "note" && (
@@ -1136,7 +1153,7 @@ function ProjectMap({ p, autoTrack, recs, online, syncPill, onBack, onSaved, rel
           </div>
         </SheetBox>
       )}
-      {msg && <Toast msg={msg} />}
+      {msg && <Toast msg={msg} top={staking} />}
     </main>
   );
 }

@@ -203,6 +203,12 @@ let view: { field: number | null; key: string | null } = { field: null, key: nul
 export const setView = (field: number | null, key: string | null) => { view = { field, key }; };
 const vq = () => (view.field != null ? `?field=${view.field}` : ""), vh = (): Record<string, string> => (view.key != null ? { "X-Variant": view.key } : {});
 export const getProject = (pid: number) => req<Project>(`/api/projects/${pid}${vq()}`);
+/** Impostazioni per il telefono: nei progetti divisi per campo fonte, energia ed edifici stanno nei campi, qui si raccolgono in «sites». */
+export async function withSites(p: Project): Promise<Project> {
+  const tree = await req<VariantTree>(`/api/projects/${p.id}/variants`).catch(() => null), own = (tree?.fields ?? []).filter((f) => f.own); if (own.length < 2) return p;
+  const S = await Promise.all(own.map((f) => req<Project>(`/api/projects/${p.id}?field=${f.id}`).then((x) => (x.settings ?? {}) as Record<string, unknown>)));
+  return { ...p, settings: { ...(p.settings ?? {}), sites: S.map(({ fonte, power, infra }) => ({ fonte, power, infra })) } } as Project;
+}
 export const variantTree = (pid: number) => req<VariantTree>(`/api/projects/${pid}/variants`);
 export const splitProject = (pid: number) => req<VariantTree>(`/api/projects/${pid}/split`, { method: "POST" });
 export const createVariant = (pid: number, body: { field: number | null; name: string; source: string; parts?: string[]; first_name: string; open: boolean; summary?: VariantSummary }) =>

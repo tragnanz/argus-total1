@@ -198,6 +198,12 @@ def _apply_note(s: dict, r: RecIn, user: User) -> dict:
     n = {"id": nid, "lat": lat, "lng": lng, "title": _txt(d.get("title"), 120), "note": _txt(d.get("note")),
          "color": color, "fuid": r.uid, "photos": _photos(d.get("photos")), "at": _txt(d.get("at"), 40),
          "by": user.email, "acc": _num(d.get("acc"), 0, 10_000)}
+    path = d.get("path")                                   # percorso posato, dalla tracciatura in campo: [[lng, lat], …]
+    if isinstance(path, list):
+        q = [[_num(c[0], -180, 180), _num(c[1], -90, 90)] for c in path[:2000] if isinstance(c, (list, tuple)) and len(c) >= 2]
+        q = [[round(c[0], 7), round(c[1], 7)] for c in q if c[0] is not None and c[1] is not None]
+        if len(q) >= 2:
+            n["path"] = q
     notes.append(n)
     s["map_notes"] = notes
     return {"note_id": nid}

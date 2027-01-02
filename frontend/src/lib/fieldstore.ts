@@ -55,6 +55,7 @@ export const fs = {
   setAuth: (token: string, api: string) => put("meta", { k: "auth", token, api }),
   getMeta: <T,>(k: string) => get<{ k: string } & T>("meta", k),
   setMeta: (k: string, v: Record<string, unknown>) => put("meta", { k, ...v }),
+  dropMeta: (k: string) => del("meta", k),
   projects: () => getAll<FieldProject>("projects"),
   project: (id: number) => get<FieldProject>("projects", id),
   saveProject: (p: FieldProject) => put("projects", p),
