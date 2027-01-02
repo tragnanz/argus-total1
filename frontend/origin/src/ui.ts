@@ -768,7 +768,7 @@ function primaAssist() {
 /** Menu a destra: una pagina alla volta, un secondo clic la chiude. Su telefono e' la barra in basso e comprende i criteri */
 function pannello(v: string) {
   vista = v; if (v !== 'criteri') pag = v; document.body.dataset.v = v; document.body.dataset.p = pag
-  document.querySelectorAll('[data-tab]').forEach((b: any) => b.setAttribute('aria-pressed', String(b.dataset.tab === (innerWidth < 860 ? vista : pag)))); if (pag === 'clima') paginaClima()
+  document.querySelectorAll('[data-tab]').forEach((b: any) => b.setAttribute('aria-pressed', String(b.dataset.tab === (innerWidth < 860 ? vista : pag)))); $('.prop').setAttribute('aria-pressed', String(pag === 'risultati')); if (pag === 'clima') paginaClima()
 }
 function premiMenu(v: string) { if (innerWidth < 860) return pannello(vista === v ? '' : v); pannello(pag === v ? '' : v) }
 function esci() { if (disegno) fineDisegno(); tendina(''); legenda(); $('#luoghi').innerHTML = '' }
@@ -828,6 +828,7 @@ document.addEventListener('click', (e: any) => {
     case 'svuota': avvisi.length = visti = 0; campana(); pallini(); break
     case 'salvasubito': salvaSubito(); break
     case 'casa': casa(); break
+    case 'prop': premiMenu('risultati'); break
     case 'annulla': storia(-1); break
     case 'rifai': storia(1); break
     case 'cancmis': attrezzi.cancella(); break
@@ -838,12 +839,12 @@ document.addEventListener('click', (e: any) => {
 document.addEventListener('change', (e: any) => { if (e.target.id === 'etich') { etich = e.target.checked; etich ? nomi.addTo(map) : nomi.remove() } if (e.target.dataset?.s) { cambia(e.target.dataset.s, e.target.value); if (e.target.dataset.s === 'coltura') { cambia('kc', COLT[P.coltura].kc); const k = $('[data-n=kc]'); if (k) k.value = scrivi(String(P.kc)) } } if (e.target.name === 'str') { strato = e.target.value; metteStrato() } const m = e.target.dataset?.m; if (m) { mostra[m] = e.target.checked; if (m === 'catasto') e.target.checked ? catasto.addTo(map) : catasto.remove(); else disegnaRisultati() } })
 function tutto() {
   document.documentElement.lang = lang; criteri(); risultati(); livelli(); legenda(); archivio(); if (pag === 'clima') paginaClima()
-  for (const [k, n] of [['criteri', 'Criteri'], ['risultati', 'Info campi'], ['clima', 'Clima e colture']]) $(`[data-tab=${k}] span`).textContent = t(n); for (const e of ['#fcerca', '#info', '#assist', '#criteri', '#risultati', '#climap', '#archivio', '#menu', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; etBarra(); const et = (s: string, v: string) => document.querySelectorAll(s).forEach((x: any) => { x.title = v; x.setAttribute('aria-label', v) })
+  for (const [k, n] of [['criteri', 'Criteri'], ['risultati', 'Info campi'], ['clima', 'Clima e colture']]) { const e = $(`[data-tab=${k}] span`), num = ({ risultati: 1, clima: 2 } as any)[k]; e.innerHTML = `${num ? `<i>${num}</i>` : ''}${t(n)}`; e.classList.toggle('lun', t(n).split(' ').some((x) => x.length > 11)) } for (const e of ['#fcerca', '#info', '#assist', '#criteri', '#risultati', '#climap', '#archivio', '#menu', '#livelli', '#legenda', '#avviso', '#fase']) $(e).dir = rtl ? 'rtl' : 'ltr'; etBarra(); const et = (s: string, v: string) => document.querySelectorAll(s).forEach((x: any) => { x.title = v; x.setAttribute('aria-label', v) })
   et('#aiuti [data-a=info]', t('Informazioni')); et('#aiuti [data-a=assist], #assist', t('Assistente di ricerca')); $('#assist').title = ''; et('#assist header button', t('Chiudi')); $('#assist header b').textContent = t('Assistente di ricerca')
   $('#info span').textContent = t('I risultati sono stime a scopo di progettazione preliminare e non sostituiscono la verifica di un tecnico qualificato. Dati da confermare sul campo.'); $('#fassist .b1').textContent = t('Trova terreni'); const ta = $('#fassist textarea'); ta.placeholder = t('es. mais vicino a Parakou, almeno 500 ha, fiume entro 3 km, pendenza max 2%, prima acqua e fertilità'); ta.setAttribute('aria-label', t('Assistente di ricerca')); scriviDialogo()
-  const q = $('#q'); q.placeholder = t('Cerca un luogo o scrivi lat, lon'); q.setAttribute('aria-label', q.placeholder); $('#vai').textContent = t('Cerca'); const g = $('[data-a=gps]'); g.title = t('Usa la mia posizione (GPS)'); g.setAttribute('aria-label', g.title)
+  const q = $('#q'); q.placeholder = t('Indirizzo o coordinate GPS (lat, lon)'); q.setAttribute('aria-label', q.placeholder); $('#vai').textContent = t('Cerca'); const g = $('[data-a=gps]'); g.title = t('Usa la mia posizione (GPS)'); g.setAttribute('aria-label', g.title)
   const bl = $('#lingua'); bl.setAttribute('aria-label', t('Lingua')); bl.innerHTML = LINGUE.map(([c, n]) => `<option value="${c}" ${c === lang ? 'selected' : ''}>${n}</option>`).join(''); bl.onchange = () => { setLang(bl.value); tutto(); if (INTERNA) aTotal({ t: 'lingua', lang: bl.value }); else store.set('argus-origin-lingua', bl.value) }
-  const bt = $('.tot'); if (bt) bt.textContent = t(CAMPO ? 'Torna a Campo' : 'Torna a Total')
+  const bt = $('.tot'); if (bt) { const v = t(CAMPO ? 'Torna a Campo' : 'Torna a Total'); bt.title = v; bt.setAttribute('aria-label', v); $('.tot .lungo').textContent = v; $('.tot .corto').textContent = CAMPO ? 'Campo' : 'Total' }
 }
 // Arabo: numero e unita' restano uniti e da sinistra a destra dentro il testo da destra a sinistra
 const N1 = '-?\\d+(?:[.,\\u00a0\\u202f]\\d+)*', MIS = new RegExp(`\\u2066?(${N1}(?:,? ?[–×]? ?${N1})*(?:\\s?(?:m³\\/s|m³\\/ha|€\\/ha|dS\\/m|MJ\\/m²|m\\/s|°C|Mm³|mi²|km²|m³|mm|km|ha|ac|ft|mi|m(?!\\p{L})|%))?)\\u2069?`, 'gu')
@@ -862,7 +863,7 @@ function unita(i: boolean) { if (i === imperiale) return; imperiale = i; store.s
 function etBarra() {
   const mac = /Mac|iP/.test(navigator.platform), e = (q: string, v: string) => document.querySelectorAll(q).forEach((b: any) => { b.title = v; b.setAttribute('aria-label', v) })
   e('#cima [data-a=casa]', t('Vista iniziale')); e('[data-a=annulla]', `${t("Annulla l'ultima operazione")} (${mac ? '⌘Z' : 'Ctrl+Z'})`); e('[data-a=rifai]', `${t("Rifai l'operazione annullata")} (${mac ? '⇧⌘Z' : 'Ctrl+Y'})`); e('[data-a=avvisi]', t('Avvisi')); e('#cima [data-a=livelli]', t('Livelli e mappa di base'))
-  e('[data-att=righello]', t('Misura distanze/aree')); e('[data-att=cerchi]', t('Simula pivot: cerchi dal centro')); e('[data-att=quote]', t('Profilo altimetrico / dislivelli (polilinea)')); e('[data-a=salvasubito]', `${t('Salva la ricerca')} (${mac ? '⌘S' : 'Ctrl+S'})`); e('[data-a=archivio]', t('Archivio')); $('[data-a=archivio] span').textContent = t('Archivio')
+  e('[data-att=righello]', t('Misura distanze/aree')); e('[data-att=cerchi]', t('Simula pivot: cerchi dal centro')); e('[data-att=quote]', t('Profilo altimetrico / dislivelli (polilinea)')); e('[data-a=salvasubito]', `${t('Salva la ricerca')} (${mac ? '⌘S' : 'Ctrl+S'})`); e('[data-a=archivio]', t('Archivio')); $('[data-a=archivio] span').textContent = t('Archivio'); e('.prop', t('Info campi'))
   $('.unita').setAttribute('aria-label', t('Unità di misura')); for (const [v, l] of [['m', 'Metrico'], ['i', 'Imperiale']]) { const b = $(`#cima [data-uni=${v}]`); b.textContent = t(l); b.setAttribute('aria-pressed', String((v === 'i') === imperiale)) } attrezzi.ridisegna(); pallini()
 }
 new MutationObserver((l) => { if (imperiale) l.forEach((m) => m.addedNodes.forEach(converti)); if (rtl) l.forEach((m) => m.addedNodes.forEach(isola)) }).observe(document.body, { childList: true, subtree: true })
