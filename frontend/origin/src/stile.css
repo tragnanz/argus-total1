@@ -138,7 +138,7 @@ body:is([data-p=risultati],[data-p=clima]) :is(.str,#livelli,#legenda){margin-ri
 /* ---- Da computer la testata e' quella di Total, valore per valore (classi nabu-bar, nabu-cluster, nav-pill, tool-btn, widget; misure controllate da tests/e2e/origin-header-check.mjs) */
 .pan,#menu{background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(0,0,0,.05)}
 @media(min-width:860px){
-#cima{top:12px;left:16px;right:16px;gap:12px;grid-template-columns:minmax(max-content,1fr) minmax(170px,352px) minmax(max-content,1fr)}#cima .sx0,#cima .dx0{gap:12px;align-items:center}#cima .dx0{justify-content:flex-end}
+#cima{top:12px;left:16px;right:16px;gap:12px;grid-template-columns:auto minmax(170px,1fr) auto}#cima .cerca{justify-self:start}#cima .sx0,#cima .dx0{gap:12px;align-items:center}#cima .dx0{justify-content:flex-end}
 #cima .barra{min-height:50px;padding:0 6px;gap:4px;border-radius:12px;box-shadow:0 8px 26px 0 rgba(8,26,18,.22)}
 #cima .testata{width:max-content;min-width:440px;justify-content:space-between;padding:6px 6px 6px 8px;gap:2px}
 #cima .logo .nm0{width:92px}#cima .barra .logo{gap:8px;padding:0;min-height:0;border-radius:0;font-weight:400}#cima .logo>span:first-child{width:32px;height:32px;padding:4px}#cima .logo .nm0{line-height:1.25;place-items:normal}#cima .logo b,#cima .logo small{text-align:start}#cima .logo b{font-size:15px;line-height:18.75px}#cima .logo small{display:block;font-size:9px;font-weight:400;line-height:11.25px;letter-spacing:.18em;text-transform:uppercase}

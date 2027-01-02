@@ -57,7 +57,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.455";
+const REV = "v0.6.456";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -16172,7 +16172,7 @@ export default function Page() {
           </div>
 
           {/* 3 — ricerca e progetto rapido sulla stessa riga, al centro (vanno a capo solo su schermi stretti) */}
-          <div data-top-center className="w-full flex flex-wrap items-center justify-center gap-2 min-w-0 pe-pass">
+          <div data-top-center className="w-full flex flex-wrap items-center justify-start gap-2 min-w-0 pe-pass">
           <form onSubmit={geocode} className="relative nabu-cluster gap-2 pl-1.5 pr-1.5 py-1.5 flex-1 basis-[15rem] max-w-[22rem] min-w-0" data-top-search>
             <button type="button" onClick={() => mapApi.current?.locate()}
               className="bg-nabu-accent text-white rounded-[9px] w-9 h-9 grid place-items-center shrink-0 hover:bg-nabu-accentDark"
