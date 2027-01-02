@@ -1,7 +1,10 @@
 """Gestione utenti e crediti (solo amministratori dell'organizzazione)."""
 from __future__ import annotations
 
+import re
+
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -152,6 +155,40 @@ def update_user(user_id: int, body: AdminUserPatch, admin: User = Depends(get_ad
             raise HTTPException(400, "La password deve avere almeno 8 caratteri.")
         u.password_hash = hash_password(body.password)
     db.add(u); db.commit(); db.refresh(u)
+    return _out(u, _child_orgs(db, admin).get(u.organization_id))
+
+
+class EmailIn(BaseModel):
+    email: str
+
+
+@router.post("/users/{user_id}/email", response_model=AdminUserOut)
+def change_email(user_id: int, body: EmailIn, admin: User = Depends(get_admin_user), db: Session = Depends(get_db)):
+    """Cambia l'email dell'identità unica; l'account di Argus Smart con la stessa email cambia con lei."""
+    u = _target(db, admin, user_id)
+    if u.role == "owner" and u.id != admin.id:
+        raise HTTPException(403, "Il proprietario non è modificabile.")
+    new, old = str(body.email).strip().lower(), (u.email or "").lower()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", new):
+        raise HTTPException(400, "Email non valida.")
+    if new == old:
+        return _out(u, _child_orgs(db, admin).get(u.organization_id))
+    if db.scalar(select(User).where(func.lower(User.email) == new, User.id != u.id)):
+        raise HTTPException(400, "Email già registrata.")
+    if u.smart != 0:                             # prima Argus Smart: se non risponde non cambia nulla
+        try:
+            tok, users = apps.smart_users(admin)
+        except apps.SmartError:
+            if u.smart == 1:
+                raise
+            tok, users = None, []
+        x = next((v for v in users if str(v.get("email", "")).lower() == old), None)
+        if x is not None:
+            r = apps._smart("POST", f"/admin/users/{x['id']}/email", tok, json={"email": new})
+            if r.status_code != 200:
+                raise HTTPException(502, "Argus Smart non ha cambiato l'email: riprova fra poco.")
+    u.email = new
+    db.commit(); db.refresh(u); apps.forget(u.id)
     return _out(u, _child_orgs(db, admin).get(u.organization_id))
 
 

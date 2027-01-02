@@ -56,3 +56,42 @@ def test_move_existing_user_to_separate_space(monkeypatch):
     # già separato: nessun nuovo spazio
     assert c.patch(f"/api/admin/users/{uid}", json={"separate": True}, headers=H).json()["workspace"] == "Demo · Sposta"
     c.delete(f"/api/admin/users/{uid}", headers=H)
+
+
+def test_change_email_without_smart(monkeypatch):
+    from app import apps
+    c = TestClient(app)
+    monkeypatch.setattr(settings, "console_key", KEY)
+    H = {"X-Console-Key": KEY}
+
+    def no_smart(admin):
+        raise apps.SmartError(403, "no")
+    monkeypatch.setattr(apps, "smart_users", no_smart)
+    uid = c.post("/api/admin/users", json={"email": "vecchia@x.it", "apps": ["origin"]}, headers=H).json()["id"]
+    c.post("/api/admin/users", json={"email": "occupata@x.it", "apps": ["origin"]}, headers=H)
+    r = c.post(f"/api/admin/users/{uid}/email", json={"email": "Nuova@X.it"}, headers=H)
+    assert r.status_code == 200 and r.json()["email"] == "nuova@x.it"
+    assert c.post(f"/api/admin/users/{uid}/email", json={"email": "occupata@x.it"}, headers=H).status_code == 400
+    users = {u["email"] for u in c.get("/api/admin/users", headers=H).json()}
+    assert "nuova@x.it" in users and "vecchia@x.it" not in users
+    for u in c.get("/api/admin/users", headers=H).json():
+        if u["email"] in ("nuova@x.it", "occupata@x.it"):
+            c.delete(f"/api/admin/users/{u['id']}", headers=H)
+
+
+def test_change_email_renames_smart_account(monkeypatch):
+    from app import apps
+    c = TestClient(app)
+    monkeypatch.setattr(settings, "console_key", KEY)
+    H = {"X-Console-Key": KEY}
+    calls = []
+    monkeypatch.setattr(apps, "smart_users", lambda admin: ("tok", [{"id": 7, "email": "conSmart@x.it", "is_active": True}]))
+
+    class R:
+        status_code = 200
+        text = "{}"
+    monkeypatch.setattr(apps, "_smart", lambda m, p, tok=None, **kw: calls.append((m, p, kw.get("json"))) or R())
+    uid = c.post("/api/admin/users", json={"email": "consmart@x.it", "apps": ["origin", "smart"]}, headers=H).json()["id"]
+    r = c.post(f"/api/admin/users/{uid}/email", json={"email": "rinominata@x.it"}, headers=H)
+    assert r.status_code == 200 and ("POST", "/admin/users/7/email", {"email": "rinominata@x.it"}) in calls
+    c.delete(f"/api/admin/users/{uid}", headers=H)
