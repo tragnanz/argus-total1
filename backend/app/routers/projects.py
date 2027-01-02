@@ -6,14 +6,15 @@ import json
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, Field
 
 from ..db import get_db
-from ..models import Area, Client, Project, ProjectLayer, User, Variant
+from ..models import Area, Client, OriginSearch, Project, ProjectLayer, User, Variant
 from ..security import get_current_user
 from .field import keep_field_data
+from .registry import has_smart
 from .. import push
 from .. import variants as vr
 from ..authorship import born, can_edit, named, settings_changed, touch
@@ -66,7 +67,21 @@ def delete_client(client_id: int, db: Session = Depends(get_db), user: User = De
     # cascata tutti i suoi progetti.
     c = own_client(db, user, client_id)
     can_edit(user)
+    for p in c.projects:
+        _keep_smart(p)
+    for p in c.projects:
+        _free_searches(db, p)
     db.delete(c); db.commit()
+
+
+def _keep_smart(p: Project) -> None:
+    """Il progetto è comune ai programmi: da qui non si cancella il lavoro fatto in Argus Smart."""
+    if has_smart(p):
+        raise HTTPException(409, "Il progetto ha campi in Argus Smart: eliminali prima da lì.")
+
+
+def _free_searches(db: Session, p: Project) -> None:
+    db.execute(update(OriginSearch).where(OriginSearch.project_id == p.id).values(project_id=None))
 
 
 # ---------------- Progetti ----------------
@@ -162,6 +177,8 @@ def update_project(project_id: int, body: ProjectPatch, field: int | None = None
 def delete_project(project_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     p = own_project(db, user, project_id)
     can_edit(user)
+    _keep_smart(p)
+    _free_searches(db, p)
     db.execute(delete(Variant).where(Variant.project_id == p.id))
     db.delete(p); db.commit()
 

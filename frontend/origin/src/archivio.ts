@@ -1,7 +1,7 @@
 // Archivio delle ricerche. Dentro Total e Campo sta nell'account (la pagina ospite parla col server); nel file unico sta nel browser.
 // Una ricerca salvata e' un file .origin: JSON compresso con risultati, strati della mappa, zona e criteri.
 export type Info = { lat: number; lon: number; km: [number, number]; n: number; ha: number; col: string }
-export type Riga = { id: number; name: string; author?: string | null; info: Info; size: number; updated_at: string }
+export type Riga = { id: number; name: string; author?: string | null; info: Info; size: number; updated_at: string; project_id?: number | null }
 
 const b64 = (b: Blob) => new Promise<string>((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = ko; r.readAsDataURL(b) })
 const sbobina = (s: string) => { const [t, d] = s.split(','), v = atob(d), a = new Uint8Array(v.length); for (let i = 0; i < a.length; i++) a[i] = v.charCodeAt(i); return new Blob([a], { type: t.slice(5).split(';')[0] }) }
@@ -21,7 +21,9 @@ export async function spacchetta(b: ArrayBuffer): Promise<any> {
 
 /** chiamata al programma che ospita Origin */
 let n = 0; const attese = new Map<number, [(v: any) => void, (e: any) => void]>()
-export function risposta(m: any) { const a = attese.get(m.n); if (a) { attese.delete(m.n); m.ko ? a[1](new Error('archivio')) : a[0](m.r) } }
+/** parole già tradotte da chi ospita la pagina */
+export const testiOspite = { prog: 'Progetto', no: 'Nessun progetto' }
+export function risposta(m: any) { if (m.testi) Object.assign(testiOspite, m.testi); const a = attese.get(m.n); if (a) { attese.delete(m.n); m.ko ? a[1](new Error('archivio')) : a[0](m.r) } }
 export const remoto = (manda: (m: any) => void) => (op: string, a: any = {}) => new Promise<any>((ok, ko) => { const i = ++n; attese.set(i, [ok, ko]); setTimeout(() => risposta({ n: i, ko: true }), 90000); manda({ t: 'archivio', n: i, op, ...a }) })
 
 /** stesso contratto, nel browser (IndexedDB) */

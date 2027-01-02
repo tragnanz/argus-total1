@@ -57,7 +57,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.451";
+const REV = "v0.6.452";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -2792,11 +2792,11 @@ export default function Page() {
   useEffect(() => { if (api.getToken()) hubSet({ last: originOn ? "origin" : "total" }); }, [originOn]);
   // ---- i programmi di Argus: menu del logo, lo stesso in Total e in Origin
   const [appsOn, setAppsOn] = useState(false), closeApps = useCallback(() => setAppsOn(false), []), openApps = useCallback(() => setAppsOn(true), []);
-  async function pickApp(k: "origin" | "total" | "smart" | "home") {
+  async function pickApp(k: "origin" | "total" | "smart" | "home" | "clients") {
     setAppsOn(false);
     if (k === "origin") setOriginOn(true); else if (k === "total") setOriginOn(false);
-    else if (k === "smart") openSmart(true).catch((e) => setMsg(translateError(t, e instanceof Error ? e.message : String(e))));
-    else if (projectId == null || (await leaveProject())) window.location.href = hubUrl();
+    else if (k === "smart") openSmart(true, projects.find((p) => p.id === projectId)?.uid).catch((e) => setMsg(translateError(t, e instanceof Error ? e.message : String(e))));
+    else if (projectId == null || (await leaveProject())) window.location.href = k === "clients" ? "/clienti" : hubUrl();
   }
   // diga trovata in Origin: stesso asse e stessa acqua richiesta, valutata dal server come quelle disegnate a mano
   async function originDam(lot: OriginLot) {
@@ -2822,7 +2822,7 @@ export default function Page() {
         const a = await api.createArea({ project_id: p.id, name: lot.nome, geojson: lot.geo, area_ha: lot.ha, kind: "field" });
         // per Argus Campo: i punti da controllare sul posto; i confini tracciati nel lotto ne diventano i campi
         await api.updateProject(p.id, { settings: { origin: { areas: [a.id] }, map_notes: (lot.punti ?? []).map((q, i) => ({ id: i + 1, lat: q.lat, lng: q.lng, title: q.nome, note: q.nota, color: q.colore ?? "#2563eb" })), ...(dam ? { dams: { cfg: dam.cfg, res: null, mine: dam.mine } } : {}) } });
-        await refreshProjects(clientId); setProjectId(p.id);
+        await refreshProjects(clientId); setProjectId(p.id); if (lot.ricerca && p.uid) api.originLink(lot.ricerca, p.uid).catch(() => {});   // la ricerca resta attaccata al progetto che ne è nato
       } else {
         addField(lot.geo, lot.nome, true);
         if (dam) { const D = dam; setDamCfg((c) => ({ ...c, ...D.cfg, sim_edit: { ...(c.sim_edit ?? {}), ...D.cfg.sim_edit } })); setDamMine(D.mine); setDamSel(0); }

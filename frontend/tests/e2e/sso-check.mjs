@@ -35,7 +35,7 @@ await a.keyboard.press("Escape"); ok(await P.count() === 0, "Esc chiude il panne
 // chi ha un solo programma ci entra direttamente e non vede gli altri
 const o = await open(); await o.goto(`${URL}/inizio`); await login(o, `origin${R}@argus-prova.it`); await o.waitForURL(/\/origine/, { timeout: 30000 }); const fo = o.frameLocator("[data-origin-page] iframe"); await fo.locator("#cima .logo").waitFor({ timeout: 30000 }); await o.waitForTimeout(1500);
 ok(!(await fo.locator("#cima .tot").isVisible()) && await fo.locator('[data-a="importa"]').count() === 0, "solo Origin: entra in Origin, senza i comandi di Total");
-await fo.locator("#cima .logo").click(); await o.waitForTimeout(300); ok(await o.locator("[data-app-menu] [data-app]").evaluateAll((l) => l.map((x) => x.dataset.app).join()) === "origin,home", "solo Origin: il menu del logo mostra solo i suoi programmi"); await o.screenshot({ path: `${SH}/sso-origin.png` });
+await fo.locator("#cima .logo").click(); await o.waitForTimeout(300); ok(await o.locator("[data-app-menu] [data-app]").evaluateAll((l) => l.map((x) => x.dataset.app).join()) === "origin,clients,home", "solo Origin: il menu del logo mostra solo i suoi programmi"); await o.screenshot({ path: `${SH}/sso-origin.png` });
 await o.goto(`${URL}/total`); await o.waitForURL(/\/origine/, { timeout: 20000 }); ok(true, "solo Origin: Total non si apre nemmeno con l'indirizzo");
 const s = await open(); await s.goto(`${SW}/`); await login(s, `smart${R}@argus-prova.it`); ok(await inSmart(s), "dall'indirizzo di Smart: accesso di Argus e ritorno in Smart");
 await s.evaluate(() => localStorage.setItem("token", "scaduto")); await s.goto(`${SW}/`); await s.waitForTimeout(1500); ok(await inSmart(s), "sessione di Smart scaduta: rientra da sola");

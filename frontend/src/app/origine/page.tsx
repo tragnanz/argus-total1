@@ -19,6 +19,6 @@ export default function Page() {
   const none = useCallback(async () => [], []), noLoad = useCallback(async () => ({ nome: "", lands: [], spots: [] }), []);
   return <main className="fixed inset-0 bg-nabu-green">
     {me && <OriginPage open host="solo" onClose={home} onApps={openMenu} saved={saved} sources={none} load={noLoad} />}
-    {menu && <AppSwitcher now="origin" apps={me?.apps} t={t} onClose={closeMenu} onPick={(k) => { setMenu(false); if (k === "smart") openSmart(true).catch(() => {}); else if (k === "total") window.location.href = "/total"; else if (k === "home") home(); }} />}
+    {menu && <AppSwitcher now="origin" apps={me?.apps} t={t} onClose={closeMenu} onPick={(k) => { setMenu(false); if (k === "smart") openSmart(true).catch(() => {}); else if (k === "total") window.location.href = "/total"; else if (k === "clients") window.location.href = "/clienti"; else if (k === "home") home(); }} />}
   </main>;
 }

@@ -10,7 +10,7 @@ import { originArchive, type Polygon } from "@/lib/api";
 import { LANGS, useI18n } from "@/lib/i18n";
 import { readExchange, toEvaluate, type Exchange, type Spot } from "@/lib/fieldExchange";
 
-export type OriginLot = { nome: string; ha: number; geo: Polygon; nota: string; punti?: Spot[]; diga?: OriginDam };
+export type OriginLot = { nome: string; ha: number; geo: Polygon; nota: string; punti?: Spot[]; diga?: OriginDam; /** ricerca salvata da cui viene, se non ha già un progetto */ ricerca?: number };
 /** diga trovata in Origin: Total la rivaluta sullo stesso asse; mesi = acqua per il lotto mese per mese (m³) */
 export type OriginDam = { nome: string; asse: number[][]; punto: number[]; h: number; ha: number; kc: number; eff: number; suolo: "sand" | "loam" | "clay"; mesi: number[] };
 export type OriginSource = { id: number; name: string; sub?: string };
@@ -55,7 +55,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
       if (e.data.t === "programmi") onApps?.();
       if (e.data.t === "importa") openImport();
       if (e.data.t === "lingua" && LANGS.some((l) => l.code === e.data.lang)) setLang(e.data.lang);   // scelta in Origin: vale per tutto Argus
-      if (e.data.t === "archivio") originArchive(String(e.data.op), e.data).then((r) => post({ t: "archivio", n: e.data.n, r }), () => post({ t: "archivio", n: e.data.n, ko: true }));
+      if (e.data.t === "archivio") originArchive(String(e.data.op), e.data).then((r) => post({ t: "archivio", n: e.data.n, r, testi: { prog: t("Progetto"), no: t("Nessun progetto") } }), () => post({ t: "archivio", n: e.data.n, ko: true }));
       if (e.data.t === "lotto" && e.data.geo?.type === "Polygon") { if (onLot) onLot(e.data as OriginLot); else { setLot(e.data as OriginLot); setName(`Origin · ${e.data.nome}`); } }
     };
     window.addEventListener("message", on);

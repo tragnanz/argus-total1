@@ -159,3 +159,4 @@ body:is([data-p=risultati],[data-p=clima]) :is(.str,#livelli,#legenda){margin-ri
 @media(max-width:859px){#cima .barra :is(.ico,.arcm):hover:not(:disabled){background:#fbfdfb;color:#08341c}#cima .barra :is(.ico,.arcm)[aria-expanded=true],#cima .barra :is(.ico,.arcm)[aria-expanded=true]:hover{background:#3f8e4e!important;color:#fff!important}}
 
 .solo #cima .barra .tot{display:none}
+#arcprog{width:100%;margin-bottom:8px}.arc .prg{color:var(--acd);font-weight:600}

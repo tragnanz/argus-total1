@@ -14,14 +14,14 @@ from .apps import allowed, apps_of
 from .config import cors_origin_list, settings
 from .db import init_db
 from .push import start_worker
-from .routers import (admin, auth, canal, dams, field, elevation, guided, layers, layout, origin,
+from .routers import (admin, auth, canal, dams, field, elevation, guided, layers, layout, origin, registry,
                       macroareas, projects, push, report, satellite, share, suitability,
                       terrain, usage)
 from .schemas import HealthOut
 from .security import decode_token
 
 # Revisione backend: allineala alla REV del frontend a ogni versione.
-REV = "0.6.451"
+REV = "0.6.452"
 
 app = FastAPI(title=settings.app_name, version=REV)
 
@@ -35,7 +35,7 @@ _PUBLIC_PATHS = {"/api/health", "/api/auth/register", "/api/auth/login",
 async def require_login(request: Request, call_next):
     path = request.url.path
     if (request.method == "OPTIONS" or not path.startswith("/api/")
-            or path in _PUBLIC_PATHS or path.startswith("/api/share/")):
+            or path in _PUBLIC_PATHS or path.startswith(("/api/share/", "/api/registry"))):   # il registro verifica da sé sessione o permesso
         return await call_next(request)
     # console unica degli utenti: la chiave la verifica get_admin_user (solo /api/admin/)
     if path.startswith("/api/admin/") and request.headers.get("x-console-key"):
@@ -84,6 +84,7 @@ app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(usage.router)
 app.include_router(projects.router)
+app.include_router(registry.router)
 app.include_router(satellite.router)
 app.include_router(suitability.router)
 app.include_router(layout.router)

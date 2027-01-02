@@ -7,7 +7,7 @@ import { APPS, type AppKey } from "@/lib/apps";
 
 export default function AppSwitcher({ now, t, onClose, onPick, onFit, apps }: {
   apps?: string[];   // programmi abilitati (assente = tutti)
-  now: AppKey; t: (k: string) => string; onClose: () => void; onPick: (k: "origin" | "total" | "smart" | "home") => void; onFit?: () => void;
+  now: AppKey; t: (k: string) => string; onClose: () => void; onPick: (k: "origin" | "total" | "smart" | "home" | "clients") => void; onFit?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -27,6 +27,9 @@ export default function AppSwitcher({ now, t, onClose, onPick, onFit, apps }: {
             <span className="min-w-0 flex-1"><span className="block font-brand text-[15px] font-bold leading-tight">Argus {APPS[k].name}</span><span className="block text-[12.5px] text-sage-dark">{k === now ? t("Sei qui") : t(sub[k])}</span></span>
             {k === now ? <span className="font-bold text-brand">✓</span> : k === "smart" ? <span className="text-sage" aria-hidden>↗</span> : null}
           </button>))}
+        <button type="button" role="menuitem" data-app="clients" onClick={() => onPick("clients")} className={row + " mt-1.5 border-t border-black/5 pt-3"}>
+          <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl bg-brand/10 text-brand"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7.5V19h18V7.5H12L10 5H3zM7 12h10M7 15.5h6" /></svg></span>
+          <span className="min-w-0 flex-1"><span className="block font-brand text-[15px] font-bold leading-tight">{t("Clienti e progetti")}</span><span className="block text-[12.5px] text-sage-dark">{t("Un elenco solo per Origin, Total e Smart")}</span></span></button>
         <div className="mx-2 mt-2 flex items-center justify-between border-t border-black/5 pt-2">
           <button type="button" role="menuitem" data-app="home" onClick={() => onPick("home")} className="btn-h rounded-lg px-2 text-[13px] font-semibold text-brand hover:bg-brand/10">{t("Schermata iniziale")}</button>
           {onFit && <button type="button" role="menuitem" data-app="fit" onClick={onFit} className="btn-h rounded-lg px-2 text-[13px] font-medium text-sage-dark hover:bg-brand/10">{t("Inquadra tutto")}</button>}

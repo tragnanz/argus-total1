@@ -48,7 +48,7 @@ def forget(uid: int) -> None:
 
 def allowed(path: str, apps: frozenset[str]) -> bool:
     """Una richiesta è ammessa se riguarda un programma abilitato."""
-    if path.startswith(("/api/auth/", "/api/admin/", "/api/usage", "/api/push")):
+    if path.startswith(("/api/auth/", "/api/admin/", "/api/usage", "/api/push", "/api/registry")):
         return True
     if path.startswith("/api/origin/"):
         return "origin" in apps
@@ -90,6 +90,18 @@ def use_ticket(ticket: str) -> int | None:
             return None
         _used[jti] = exp
     return uid
+
+
+def make_link(u: User) -> str:
+    """Permesso con cui il server di Smart usa il registro di clienti e progetti per conto della persona (13 ore)."""
+    return jwt.encode({"sub": f"link:{u.id}", "aud": "argus-link", "exp": int(time.time()) + 13 * 3600}, settings.jwt_secret, algorithm="HS256")
+
+
+def read_link(token: str) -> int | None:
+    try:
+        return int(str(jwt.decode(token, settings.jwt_secret, algorithms=["HS256"], audience="argus-link")["sub"]).removeprefix("link:"))
+    except Exception:  # noqa: BLE001
+        return None
 
 
 # ---------------- Argus Smart ----------------

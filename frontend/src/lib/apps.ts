@@ -16,8 +16,8 @@ export const hubMem = (): HubMem => { try { const v = JSON.parse(localStorage.ge
 export const hubSet = (p: HubMem) => { try { localStorage.setItem("argus.hub", JSON.stringify({ ...hubMem(), ...p })); } catch { /* */ } };
 export const hubUrl = () => (isHubHost() ? "/" : "/inizio");
 /** entra in Argus Smart con lo stesso accesso; tab = in una scheda nuova (aperta subito, così il browser non la blocca) */
-export async function openSmart(tab = false): Promise<void> {
+export async function openSmart(tab = false, project?: string): Promise<void> {
   const w = tab ? window.open("about:blank", "_blank") : null;
-  try { const { url } = await authSmart(); if (w) { w.opener = null; w.location.replace(url); } else window.location.assign(url); }
+  try { const r = await authSmart(), url = r.url + (project ? `&p=${project}` : ""); if (w) { w.opener = null; w.location.replace(url); } else window.location.assign(url); }
   catch (e) { w?.close(); throw e; }
 }

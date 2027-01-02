@@ -7,11 +7,16 @@ PostGIS in questa fase. L'analisi spaziale gira nel motore Python.
 from __future__ import annotations
 
 import datetime as dt
+import uuid
 
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
+
+
+def new_uid() -> str:
+    return str(uuid.uuid4())
 
 
 class Organization(Base):
@@ -23,6 +28,7 @@ class Organization(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     # Spazio separato (es. accesso demo) creato da un'altra organizzazione, che ne gestisce gli utenti.
     parent_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    uid: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True, default=new_uid)   # stesso spazio in Argus Smart
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
 
 
@@ -56,6 +62,9 @@ class Client(Base):
         ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Registro comune di Argus (vedi routers/registry.py): codice valido in tutti i programmi e, quando ci sarà, quello di Mercurius.
+    uid: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True, default=new_uid)
+    mercurius_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
 
     projects: Mapped[list["Project"]] = relationship(
@@ -78,6 +87,10 @@ class Project(Base):
     # Impostazioni di progetto del frontend (JSON): produttore dei pivot, fonte
     # d'acqua e schema d'impianto, ecc. Chiavi libere, unite a ogni PATCH.
     settings_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Registro comune di Argus (vedi routers/registry.py): codice valido in tutti i programmi e, quando ci sarà, quello di Mercurius.
+    uid: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True, default=new_uid)
+    mercurius_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    smart_json: Mapped[str | None] = mapped_column(Text, nullable=True)   # contenuto in Argus Smart: {fields, ha, analyses, at}
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
     # Chi l'ha creato e chi ha fatto l'ultima modifica vera, vedi app/authorship.py (NULL = non registrato).
     created_by_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -175,6 +188,7 @@ class OriginSearch(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     info: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
     size: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    project_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)   # progetto del registro comune
     data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
 

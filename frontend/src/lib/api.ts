@@ -33,7 +33,7 @@ export type AnalysisMap = Record<string, unknown>;
 // ---- Entità ----
 export type Client = { id: number; name: string; notes?: string | null; created_at: string };
 export type Project = {
-  id: number; client_id: number | null; name: string;
+  id: number; uid?: string; client_id: number | null; name: string;
   description?: string | null; crop?: string | null; created_at: string;
   created_by?: string | null; updated_at?: string | null; updated_by?: string | null;
   settings?: Record<string, unknown>;   // impostazioni di progetto (produttore pivot, fonte d'acqua…)
@@ -838,10 +838,24 @@ export async function solarSheet(doc: Record<string, unknown>): Promise<Blob> {
 }
 
 // ---------- archivio delle ricerche di Argus Origin (il file .origin è già compresso)
-export type OriginSaved = { id: number; name: string; author: string | null; info: Record<string, unknown>; size: number; updated_at: string };
+export type OriginSaved = { id: number; name: string; author: string | null; info: Record<string, unknown>; size: number; updated_at: string; project_id?: number | null };
+// ---- Registro comune di clienti e progetti (Origin, Total, Smart; domani Mercurius) ----
+export type RegClient = { id: number; uid: string; name: string; mercurius_id: string | null };
+export type RegProject = { id: number; uid: string; name: string; client_uid: string | null; mercurius_id: string | null; updated_at: string | null;
+  total: { fields: number; ha: number }; smart: { fields?: number; ha?: number; analyses?: number; at?: string }; origin: { id: number; name: string; updated_at: string }[] };
+export type Registry = { clients: RegClient[]; projects: RegProject[] };
+export const registry = () => req<Registry>("/api/registry");
+export const regAddClient = (name: string) => req<{ uid: string }>("/api/registry/clients", { method: "POST", body: JSON.stringify({ name }) });
+export const regAddProject = (name: string, client_uid: string | null) => req<{ uid: string }>("/api/registry/projects", { method: "POST", body: JSON.stringify({ name, client_uid }) });
+export const regEdit = (k: "clients" | "projects", uid: string, b: { name?: string; client_uid?: string }) => req<unknown>(`/api/registry/${k}/${uid}`, { method: "PATCH", body: JSON.stringify(b) });
+export const regDrop = (k: "clients" | "projects", uid: string) => req<{ removed: boolean }>(`/api/registry/${k}/${uid}`, { method: "DELETE" });
+/** collega una ricerca di Origin a un progetto ("" = nessuno) */
+export const originLink = (id: number, project: string) => req<OriginSaved>(`/api/origin/searches/${id}`, { method: "PATCH", body: JSON.stringify({ project }) });
 export async function originArchive(op: string, a: { id?: number; name?: string; info?: unknown; data?: ArrayBuffer }): Promise<unknown> {
   const u = "/api/origin/searches";
   if (op === "elenco") return req<OriginSaved[]>(u);
+  if (op === "progetti") { const r = await registry(), c = new Map(r.clients.map((x) => [x.uid, x.name])); return r.projects.map((p) => ({ id: p.id, uid: p.uid, nome: p.name, cliente: (p.client_uid && c.get(p.client_uid)) || "" })); }
+  if (op === "collega") return originLink(a.id!, a.name || "");
   if (op === "elimina") return req<void>(`${u}/${a.id}`, { method: "DELETE" });
   if (op === "rinomina") return req<OriginSaved>(`${u}/${a.id}`, { method: "PATCH", body: JSON.stringify({ name: a.name }) });
   if (op === "salva") return req<OriginSaved>(`${u}${a.id ? `/${a.id}` : ""}?${new URLSearchParams({ name: a.name || "", info: JSON.stringify(a.info || {}) })}`,

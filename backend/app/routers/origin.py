@@ -18,7 +18,11 @@ _MAX = 30 * 1024 * 1024
 
 
 class NameIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    project: str | None = None          # uid del progetto comune; "" = nessuno
+
+
+from .registry import _project  # noqa: E402
 
 
 def _own(db: Session, user: User, sid: int) -> OriginSearch:
@@ -29,7 +33,7 @@ def _own(db: Session, user: User, sid: int) -> OriginSearch:
 
 
 def _out(s: OriginSearch) -> dict:
-    return {"id": s.id, "name": s.name, "author": s.author, "info": json.loads(s.info or "{}"), "size": s.size,
+    return {"id": s.id, "name": s.name, "author": s.author, "info": json.loads(s.info or "{}"), "size": s.size, "project_id": s.project_id,
             "updated_at": s.updated_at.replace(tzinfo=dt.timezone.utc).isoformat()}
 
 
@@ -87,7 +91,10 @@ async def update_search(sid: int, request: Request, name: str, info: str = "{}",
 @router.patch("/{sid}")
 def rename_search(sid: int, body: NameIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     s = _own(db, user, sid)
-    s.name = body.name.strip() or s.name
+    if body.name is not None:
+        s.name = body.name.strip() or s.name
+    if body.project is not None:
+        s.project_id = _project(db, user, body.project).id if body.project else None
     db.commit(); db.refresh(s)
     return _out(s)
 

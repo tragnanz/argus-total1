@@ -5,7 +5,7 @@ import { geoglows } from './geoglows'
 import { serie, fileClima, colture, medie, annoSecco, type Serie } from './clima'
 import { capisci } from './assist'
 import { strumenti } from './strumenti'
-import { impacchetta, spacchetta, remoto, locale as nelBrowser, risposta, type Riga } from './archivio'
+import { impacchetta, spacchetta, remoto, locale as nelBrowser, risposta, testiOspite, type Riga } from './archivio'
 import { CRIT, ORD0, ORD1, SALE, COLT, ELEM, TESS, pesi, punteggio, stagione, bisogno } from './criteri'
 declare const WORKER_SRC: string
 const INTERNA = !document.getElementById('idx')   // pagina interna di Argus Total (iframe) o file unico
@@ -572,7 +572,7 @@ function verifica(x: any) {
 /** Lotto verso Total o Campo; con una diga, Total la valuta con le sue regole e la apre nella simulazione */
 function porta(i: number) {
   const x = ris.lotti[sel], f = x.fiume, d = i >= 0 ? x.dg?.[i] : null, n = d && x.cl ? mensile(x) : null, ha = x.pivotHa || x.ha
-  aTotal({ t: 'lotto', nome: nomeP(sel), ha: x.ha, geo: x.geo, punti: verifica(x), nota: `Argus Origin · ${nf(x.ha)} ha · ${x.lat.toFixed(5)}, ${x.lon.toFixed(5)}${f ? ` · ${f.nome || t(CLS[f.cls])} ${mt(f.dist)}` : ''}`,
+  aTotal({ t: 'lotto', ricerca: arcId && !(arc || []).find((a) => a.id === arcId)?.project_id ? arcId : undefined, nome: nomeP(sel), ha: x.ha, geo: x.geo, punti: verifica(x), nota: `Argus Origin · ${nf(x.ha)} ha · ${x.lat.toFixed(5)}, ${x.lon.toFixed(5)}${f ? ` · ${f.nome || t(CLS[f.cls])} ${mt(f.dist)}` : ''}`,
     ...(d ? { diga: { nome: String.fromCharCode(65 + i), asse: d.asseL, punto: [d.lon, d.lat], h: d.h, ha, kc: P.kc, eff: P.eff / 100, suolo: x.su ? (x.su.sand > 65 ? 'sand' : x.su.clay > 38 ? 'clay' : 'loam') : 'loam', mesi: n!.map((v) => Math.round(v * 10 * ha)) } } : {}) })
 }
 // ---------- pagina «Clima e colture»: la zona (centro) o il lotto scelto
@@ -660,6 +660,7 @@ document.addEventListener('keydown', (e) => { if (zonaSel && (e.key === 'Delete'
 
 // ---------- archivio: salva, riapre, file .origin
 /** ultima ricerca salvata o riaperta, suo nome, luogo cercato (per proporre il nome) */
+let progetti: { id: number; uid: string; nome: string; cliente: string }[] = [], arcProg: string | null = null   // progetti del registro comune; scelta fatta prima di salvare
 let arc: Riga[] | null = null, arcKo = false, arcOcc = false, arcRin = 0, arcVia = 0, arcFiltro = '', arcScritto = ''
 const magazzino = INTERNA ? remoto(aTotal) : nelBrowser
 function nomeProposto() {
@@ -673,11 +674,12 @@ async function salvaArc(id: number) {
   if (!ris || arcOcc || occupato) return; const nome = nomeScritto().slice(0, 200), R0 = ris; arcOcc = true; archivio()
   try {
     const [a, b] = lati(zonaRic), r = await magazzino('salva', { id: id || undefined, name: nome, data: await pacco(nome), info: { lat: +((zonaRic.north + zonaRic.south) / 2).toFixed(4), lon: +((zonaRic.east + zonaRic.west) / 2).toFixed(4), km: [Math.round(a), Math.round(b)], n: ris.trovati, ha: Math.round(ris.haTot), col: pRic.coltura } })
+    if (arcProg) await magazzino('collega', { id: r.id, name: arcProg }).catch(() => {}); arcProg = null
     if (ris === R0) { arcId = r.id; arcNome = r.name } avviso(t('Ricerca salvata.'))
   } catch (e) { console.error(e); avviso(t('Salvataggio non riuscito. Scarica il file per non perdere i risultati.'), 9000) } finally { arcOcc = false; arcScritto = ''; elencoArc() }
 }
 async function fileArc() { if (!ris) return; const n = nomeScritto(); try { scarica(`${n.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'ricerca'}.origin`, new Blob([await pacco(n)]), 'application/octet-stream') } catch (e) { console.error(e); avviso(t('Calcolo non riuscito')) } }
-async function elencoArc() { arcKo = false; archivio(); try { arc = await magazzino('elenco') } catch { arcKo = true } archivio() }
+async function elencoArc() { arcKo = false; archivio(); try { [arc, progetti] = await Promise.all([magazzino('elenco'), INTERNA ? magazzino('progetti').catch(() => []) : []]) } catch { arcKo = true } archivio() }
 async function apriArc(id: number) {
   if (arcOcc) return; const r = arc?.find((x) => x.id === id); arcOcc = true; archivio(); avviso(t('Apro la ricerca') + '…', 0)
   try { riapri(await spacchetta(await magazzino('apri', { id }))); arcId = id; arcNome = r?.name || ''; avviso('') } catch (e) { console.error(e); avviso(t('Archivio non raggiungibile: controlla la rete.'), 8000) } finally { arcOcc = false; archivio() }
@@ -699,16 +701,17 @@ function archivio() {
   const e = $('#archivio'), at = document.activeElement as any, fuoco = at && e.contains(at) ? at.id : '', y = e.querySelector('.corpo')?.scrollTop || 0, q = arcFiltro.toLowerCase(), L1 = (arc || []).filter((r) => r.name.toLowerCase().includes(q)), dis = arcOcc || occupato ? 'disabled' : ''
   const data = (s: string) => new Date(s).toLocaleString(loc(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }), ic = (p: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`
   e.innerHTML = `<div class="corpo"><h2>${t('Archivio')}</h2>
-  ${ris ? `<label class="lbl" for="arcnome">${t('Nome della ricerca')}</label><input id="arcnome" maxlength="200" autocomplete="off" value="${esc(arcScritto || nomeProposto())}"><button class="b1" data-a="salva" ${dis}>${t(arcId ? 'Aggiorna la ricerca salvata' : 'Salva la ricerca')}</button>
+  ${ris ? `<label class="lbl" for="arcnome">${t('Nome della ricerca')}</label><input id="arcnome" maxlength="200" autocomplete="off" value="${esc(arcScritto || nomeProposto())}">${INTERNA && progetti.length ? `<label class="lbl" for="arcprog">${esc(testiOspite.prog)}</label><select id="arcprog"><option value="">${esc(testiOspite.no)}</option>${progetti.map((p) => `<option value="${p.uid}" ${(arcProg ?? progetti.find((x) => x.id === (arc || []).find((a) => a.id === arcId)?.project_id)?.uid) === p.uid ? 'selected' : ''}>${esc([p.cliente, p.nome].filter(Boolean).join(' · '))}</option>`).join('')}</select>` : ''}<button class="b1" data-a="salva" ${dis}>${t(arcId ? 'Aggiorna la ricerca salvata' : 'Salva la ricerca')}</button>
   <div class="due">${arcId ? `<button class="b2" data-a="salvanuova" ${dis}>${t('Salva come nuova')}</button>` : ''}<button class="b2" data-a="salvafile">${t('Scarica il file')}</button></div>` : `<p class="nota">${t('Avvia una ricerca per poterla salvare.')}</p>`}
   <button class="b2 lar" data-a="aprifile" ${arcOcc ? 'disabled' : ''}>${t('Apri un file')} (.origin)</button>
   <div class="fin"><h2>${t('Ricerche salvate')}</h2><p class="nota">${t(INTERNA ? 'Le vede tutta la tua organizzazione, da qualunque dispositivo.' : 'Restano in questo browser: scarica il file per averne una copia.')}</p>
   ${arc && arc.length > 6 ? `<input id="arccerca" autocomplete="off" placeholder="${t('Cerca')}" aria-label="${t('Cerca')}" value="${esc(arcFiltro)}">` : ''}
   ${arcKo ? `<p class="avv">${t('Archivio non raggiungibile: controlla la rete.')}</p><button class="b2" data-a="elencoarc">${t('Riprova')}</button>` : !arc ? '<p class="nota">…</p>' : !arc.length ? `<p class="nota">${t('Nessuna ricerca salvata.')}</p>` : `<ol class="arc">${L1.map((r) => { const i = r.info || ({} as any)
     if (arcRin === r.id) return `<li><form id="arcrin" data-id="${r.id}"><input maxlength="200" value="${esc(r.name)}" aria-label="${t('Nome della ricerca')}"><button class="b2">${t('Salva')}</button></form></li>`
-    return `<li class="${r.id === arcId ? 'qui' : ''}"><button class="tx" data-apri="${r.id}" ${arcOcc ? 'disabled' : ''}><b data-nc>${esc(r.name)}</b><small>${i.km ? `${nf(i.km[0])} × ${nf(i.km[1])} km · ` : ''}${i.n != null ? `${nf(i.n)} ${t('lotti')} · ${nf(i.ha)} ha` : ''}</small><small>${data(r.updated_at)}${r.author ? ` · ${esc(r.author)}` : ''}</small></button>${arcVia === r.id ? `<span class="via"><button class="mini rosso" data-elimsi="${r.id}">${t('Elimina')}</button><button class="mini" data-annulla="1">${t('Annulla')}</button></span>` : `<button class="ind" data-rin="${r.id}" title="${t('Rinomina')}" aria-label="${t('Rinomina')}: ${esc(r.name)}">${ic('M4 20h4L19 9l-4-4L4 16z')}</button><button class="ind" data-elim="${r.id}" title="${t('Elimina')}" aria-label="${t('Elimina')}: ${esc(r.name)}">${ic('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button>`}</li>` }).join('')}</ol>`}</div></div>`
+    return `<li class="${r.id === arcId ? 'qui' : ''}"><button class="tx" data-apri="${r.id}" ${arcOcc ? 'disabled' : ''}><b data-nc>${esc(r.name)}</b><small>${i.km ? `${nf(i.km[0])} × ${nf(i.km[1])} km · ` : ''}${i.n != null ? `${nf(i.n)} ${t('lotti')} · ${nf(i.ha)} ha` : ''}</small><small>${data(r.updated_at)}${r.author ? ` · ${esc(r.author)}` : ''}</small>${r.project_id ? `<small class="prg">${esc((() => { const p = progetti.find((x) => x.id === r.project_id); return p ? [p.cliente, p.nome].filter(Boolean).join(' · ') : '' })())}</small>` : ''}</button>${arcVia === r.id ? `<span class="via"><button class="mini rosso" data-elimsi="${r.id}">${t('Elimina')}</button><button class="mini" data-annulla="1">${t('Annulla')}</button></span>` : `<button class="ind" data-rin="${r.id}" title="${t('Rinomina')}" aria-label="${t('Rinomina')}: ${esc(r.name)}">${ic('M4 20h4L19 9l-4-4L4 16z')}</button><button class="ind" data-elim="${r.id}" title="${t('Elimina')}" aria-label="${t('Elimina')}: ${esc(r.name)}">${ic('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button>`}</li>` }).join('')}</ol>`}</div></div>`
   e.querySelector('.corpo')!.scrollTop = y
   const nm = $('#arcnome'); if (nm) nm.oninput = () => { arcScritto = nm.value }
+  const ap = $('#arcprog'); if (ap) ap.onchange = () => { if (arcId) { arcProg = null; magazzino('collega', { id: arcId, name: ap.value }).then(elencoArc, () => avviso(t('Archivio non raggiungibile: controlla la rete.'), 8000)) } else arcProg = ap.value }
   const ce = $('#arccerca'); if (ce) ce.oninput = () => { arcFiltro = ce.value; archivio() }
   const rn = $('#arcrin'); if (rn) { rn.onsubmit = (v: Event) => { v.preventDefault(); rinominaArc(+rn.dataset.id, rn.querySelector('input').value) } }
   if (fuoco) { const f = document.getElementById(fuoco) as any; f?.focus({ preventScroll: true }); if (f?.value) f.setSelectionRange?.(f.value.length, f.value.length) }

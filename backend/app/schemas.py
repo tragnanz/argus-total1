@@ -53,6 +53,7 @@ class ProjectPatch(BaseModel):
 class ProjectOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    uid: str | None = None
     client_id: int | None = None
     name: str
     description: str | None = None

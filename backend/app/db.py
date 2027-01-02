@@ -85,6 +85,11 @@ def _ensure_columns() -> None:
     if "share_comments" in tables:
         if "ref" not in {c["name"] for c in insp.get_columns("share_comments")}:
             stmts.append("ALTER TABLE share_comments ADD COLUMN ref VARCHAR(200)")
+    for tab, add in (("organizations", (("uid", "VARCHAR(36)"),)), ("clients", (("uid", "VARCHAR(36)"), ("mercurius_id", "VARCHAR(64)"))),
+                     ("projects", (("uid", "VARCHAR(36)"), ("mercurius_id", "VARCHAR(64)"), ("smart_json", "TEXT"))), ("origin_searches", (("project_id", "INTEGER"),))):
+        if tab in tables:
+            have = {c["name"] for c in insp.get_columns(tab)}
+            stmts += [f"ALTER TABLE {tab} ADD COLUMN {c} {y}" for c, y in add if c not in have]
     for s in stmts:
         try:
             with engine.begin() as conn:
@@ -146,6 +151,17 @@ def _backfill_creator() -> None:
         pass
 
 
+def _backfill_uid() -> None:
+    """Codice universale per organizzazioni, clienti e progetti nati prima del registro comune."""
+    from sqlalchemy import select
+    from .models import Client, Organization, Project, new_uid
+    with SessionLocal() as db:
+        for m in (Organization, Client, Project):
+            for x in db.scalars(select(m).where(m.uid.is_(None)).with_for_update()):
+                x.uid = new_uid()
+        db.commit()
+
+
 def _name_owner() -> None:
     """Nome completo del titolare, mancante dalla registrazione (chiesto da lui, 1/1/2027). Solo se è vuoto."""
     from sqlalchemy import func, or_, update
@@ -165,4 +181,5 @@ def init_db() -> None:
     _ensure_columns()
     _backfill_updated()
     _backfill_creator()
+    _backfill_uid()
     _name_owner()

@@ -116,7 +116,9 @@ def ticket_verify(body: TicketIn, db: Session = Depends(get_db)):
     user = db.get(User, uid) if uid else None
     if user is None or not user.is_active:
         raise HTTPException(401, "Biglietto non valido o scaduto.")
-    return {"email": user.email, "full_name": user.full_name}
+    org = db.get(Organization, user.organization_id)
+    return {"email": user.email, "full_name": user.full_name, "link": apps.make_link(user),
+            "org": org.uid, "main": org.parent_id is None}
 
 
 class ActivateIn(BaseModel):
