@@ -15,7 +15,9 @@ export type OriginLot = { nome: string; ha: number; geo: Polygon; nota: string; 
 export type OriginDam = { nome: string; asse: number[][]; punto: number[]; h: number; ha: number; kc: number; eff: number; suolo: "sand" | "loam" | "clay"; mesi: number[] };
 export type OriginSource = { id: number; name: string; sub?: string };
 
-export default function OriginPage({ open, onClose, projectName = null, onTake, onLot, sources, load, evaluate, host = "total", onApps, onUser, saved = null }: {
+export default function OriginPage({ open, onClose, projectName = null, onTake, onLot, sources, load, evaluate, host = "total", onApps, onUser, field = true, saved = null }: {
+  /** mostra il pulsante dell'app da campo (chi non la può usare non lo vede) */
+  field?: boolean;
   /** clic sulla persona: il suo menu lo mostra chi ospita la pagina */
   onUser?: () => void;
   /** clic sul logo di Origin: il menu dei programmi lo mostra chi ospita la pagina */
@@ -56,6 +58,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
       if (e.data.t === "chiudi") onClose();
       if (e.data.t === "programmi") onApps?.();
       if (e.data.t === "utente") onUser?.();
+      if (e.data.t === "campo") window.location.href = "/campo";
       if (e.data.t === "importa") openImport();
       if (e.data.t === "lingua" && LANGS.some((l) => l.code === e.data.lang)) setLang(e.data.lang);   // scelta in Origin: vale per tutto Argus
       if (e.data.t === "archivio") originArchive(String(e.data.op), e.data).then((r) => post({ t: "archivio", n: e.data.n, r, testi: { prog: t("Progetto"), no: t("Nessun progetto") } }), () => post({ t: "archivio", n: e.data.n, ko: true }));
@@ -103,7 +106,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
   // nel body: il contenitore di Total è scalato (--ui-scale) e falserebbe le misure a tutto schermo
   return createPortal(
     <div data-origin-page className={"fixed inset-0 z-[3000] bg-[#0b2f3a] " + (open ? "" : "invisible pointer-events-none")} style={{ paddingTop: "env(safe-area-inset-top)" }} aria-hidden={!open}>
-      <iframe ref={fr} src={`/origin/index.html?lang=${lang0}${host === "total" ? "" : `&host=${host}`}`} onLoad={() => { loaded.current = true; tell(); pushEval(); if (saved && !evaluate) post({ t: "riprendi", id: saved }); }} title="Argus Origin" className="w-full h-full border-0 bg-[#0b2f3a]" />
+      <iframe ref={fr} src={`/origin/index.html?lang=${lang0}${host === "total" ? "" : `&host=${host}`}${field ? "" : "&campo=0"}`} onLoad={() => { loaded.current = true; tell(); pushEval(); if (saved && !evaluate) post({ t: "riprendi", id: saved }); }} title="Argus Origin" className="w-full h-full border-0 bg-[#0b2f3a]" />
       {lot && (
         <div className="absolute inset-0 bg-black/45 flex items-center justify-center p-4" onClick={() => !busy && setLot(null)}>
           <div role="dialog" aria-modal="true" className="bg-white rounded-2xl shadow-2xl w-full max-w-[400px] p-5 space-y-3 font-brand" onClick={(e) => e.stopPropagation()}>

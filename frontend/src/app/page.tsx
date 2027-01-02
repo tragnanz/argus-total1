@@ -57,7 +57,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.459";
+const REV = "v0.6.460";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1377,8 +1377,6 @@ const IcoPipePoint = () => (<svg {...svgProps}><path d="M3 12h18" /><circle cx="
 const IcoArrowLeft = () => (<svg {...svgProps}><path d="M20 12H4" /><path d="m10 6-6 6 6 6" /></svg>);
 const IcoArrowRight = () => (<svg {...svgProps}><path d="M4 12h16" /><path d="m14 6 6 6-6 6" /></svg>);
 const IcoTrash = () => (<svg {...svgProps}><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /></svg>);
-const IcoUsers = () => (<svg {...svgProps}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2A6.5 6.5 0 0 1 21.5 20" /></svg>);
-const IcoDash = () => (<svg {...svgProps}><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></svg>);
 
 // Icone del menu verticale (20px): una per ogni pagina del flusso di progetto.
 const navProps = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none",
@@ -16246,16 +16244,6 @@ export default function Page() {
 
           {/* 4 — blocco destro */}
           <div className="flex items-center gap-3 flex-wrap justify-end justify-self-end">
-            {me?.is_admin && (
-              <button onClick={() => setMsg(t("Dashboard multi-cliente: non ancora disponibile in Argus Total."))}
-                className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-accentDark"
-                title={t("Dashboard")} aria-label={t("Dashboard")}><IcoDash /></button>
-            )}
-            {me?.is_admin && (
-              <button onClick={openConsole}
-                className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-accentDark"
-                title={t("Gestione utenti")} aria-label={t("Gestione utenti")}><IcoUsers /></button>
-            )}
             {me && (
               <a href="/campo" data-open-campo
                 className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-accentDark"

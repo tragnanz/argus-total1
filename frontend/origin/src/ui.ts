@@ -13,6 +13,7 @@ const CAMPO = new URLSearchParams(location.search).get('host') === 'campo'   // 
 const SOLO = new URLSearchParams(location.search).get('host') === 'solo'   // chi ha Origin senza Total: niente progetti
 if (SOLO) document.body.classList.add('solo')
 if (CAMPO) document.body.classList.add('campo')
+if (CAMPO || new URLSearchParams(location.search).get('campo') === '0') document.querySelector('#cima [data-a=campo]')?.parentElement!.remove()
 const aTotal = (m: any) => window.parent.postMessage({ app: 'argus-origin', ...m }, location.origin)
 const $ = <T extends HTMLElement = any>(s: string, r: ParentNode = document) => r.querySelector(s) as T
 const esc = (s: any) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c])
@@ -838,6 +839,7 @@ document.addEventListener('click', (e: any) => {
     case 'dighe': cercaDighe(); break
     case 'mfile': case 'mstru': { const id = '#' + d.a; menuBarra(id); tendina(id, b); legenda(); if (!$(id).hidden) $(`${id} button:not(:disabled)`)?.focus({ focusVisible: false } as any); break }
     case 'nuova': iniziale(); break
+    case 'campo': aTotal({ t: 'campo' }); break
     case 'utente': aTotal({ t: 'utente' }); break
     case 'livelli': tendina('#livelli', $('#cima [data-a=livelli]')); legenda(); break
     case 'archivio': tendina('#archivio', $('#cima [data-a=archivio]')); if (!$('#archivio').hidden) elencoArc(); break
@@ -880,7 +882,7 @@ function unita(i: boolean) { if (i === imperiale) return; imperiale = i; store.s
 function etBarra() {
   const mac = /Mac|iP/.test(navigator.platform), e = (q: string, v: string) => document.querySelectorAll(q).forEach((b: any) => { b.title = v; b.setAttribute('aria-label', v) })
   e('#cima [data-a=casa]', t('Vista iniziale')); e('[data-a=annulla]', `${t("Annulla l'ultima operazione")} (${mac ? '⌘Z' : 'Ctrl+Z'})`); e('[data-a=rifai]', `${t("Rifai l'operazione annullata")} (${mac ? '⇧⌘Z' : 'Ctrl+Y'})`); e('[data-a=avvisi]', t('Avvisi')); e('#cima [data-a=livelli]', t('Livelli e mappa di base'))
-  e('[data-att=righello]', t('Misura distanze/aree')); e('[data-att=cerchi]', t('Simula pivot: cerchi dal centro')); e('[data-att=quote]', t('Profilo altimetrico / dislivelli (polilinea)')); e('[data-a=salvasubito]', `${t('Salva la ricerca')} (${mac ? '⌘S' : 'Ctrl+S'})`); e('[data-a=archivio]', t('Archivio')); for (const [a, l] of [['mfile', 'File'], ['archivio', 'Archivio'], ['mstru', 'Strumenti']]) { const x = $(`#cima [data-a=${a}]`); x.title = ''; x.querySelector('span').textContent = t(l); x.setAttribute('aria-label', t(l)) } e('#cima .uscita button', t('Il tuo account')); e('.prop', t('Info campi'))
+  e('[data-att=righello]', t('Misura distanze/aree')); e('[data-att=cerchi]', t('Simula pivot: cerchi dal centro')); e('[data-att=quote]', t('Profilo altimetrico / dislivelli (polilinea)')); e('[data-a=salvasubito]', `${t('Salva la ricerca')} (${mac ? '⌘S' : 'Ctrl+S'})`); e('[data-a=archivio]', t('Archivio')); for (const [a, l] of [['mfile', 'File'], ['archivio', 'Archivio'], ['mstru', 'Strumenti']]) { const x = $(`#cima [data-a=${a}]`); x.title = ''; x.querySelector('span').textContent = t(l); x.setAttribute('aria-label', t(l)) } e('#cima [data-a=utente]', t('Il tuo account')); e('#cima [data-a=campo]', 'Argus Campo'); e('.prop', t('Info campi'))
   const su = $('#sistema'); su.setAttribute('aria-label', t('Unità di misura')); su.options[0].textContent = t('Metrico'); su.options[1].textContent = t('Imperiale'); su.value = imperiale ? 'i' : 'm'; su.onchange = () => unita(su.value === 'i'); document.querySelectorAll('[data-uni]').forEach((b: any) => b.setAttribute('aria-pressed', String((b.dataset.uni === 'i') === imperiale))); attrezzi.ridisegna(); pallini()
 }
 new MutationObserver((l) => { if (imperiale) l.forEach((m) => m.addedNodes.forEach(converti)); if (rtl) l.forEach((m) => m.addedNodes.forEach(isola)) }).observe(document.body, { childList: true, subtree: true })

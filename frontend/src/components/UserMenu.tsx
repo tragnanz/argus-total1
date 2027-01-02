@@ -6,9 +6,9 @@ import { createPortal } from "react-dom";
 export const IcoUser = () => <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>;
 type Use = { scope?: "org" | "user"; requests_used: number; requests_limit: number | null; requests_remaining: number | null };
 
-export default function UserMenu({ t, lang, me, usage, onClose, onUsers, onOut }: {
+export default function UserMenu({ t, lang, me, usage, onClose, onUsers, onSettings, onOut }: {
   t: (k: string, v?: Record<string, string | number>) => string; lang: string; me: { email: string; full_name?: string | null } | null; usage: Use | null;
-  onClose: () => void; onUsers?: () => void; onOut: () => void;
+  onClose: () => void; onUsers?: () => void; /** solo in Smart: marchio dei report e chiave Gaia */ onSettings?: () => void; onOut: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null), n = (v: number) => v.toLocaleString(lang, { useGrouping: "always" as unknown as boolean });
   useEffect(() => {
@@ -29,6 +29,7 @@ export default function UserMenu({ t, lang, me, usage, onClose, onUsers, onOut }
           <div className="text-[11.5px] tabular-nums text-sage-dark">{lim == null ? t("{u} usati", { u: n(usage.requests_used) }) : t("{u} usati su {n}", { u: n(usage.requests_used), n: n(lim) })}{usage.scope === "org" ? ` · ${t("tutta l'organizzazione")}` : ""}</div>
         </div>}
         {onUsers && <button type="button" role="menuitem" data-user-users onClick={() => { onClose(); onUsers(); }} className={row}>{t("Gestione utenti")}</button>}
+        {onSettings && <button type="button" role="menuitem" data-user-settings onClick={() => { onClose(); onSettings(); }} className={row}>{t("Impostazioni")}</button>}
         <button type="button" role="menuitem" data-user-out onClick={onOut} className={row + " text-danger"}>{t("Esci")}</button>
       </div></div>
     </div>, document.body);
