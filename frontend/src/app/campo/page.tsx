@@ -208,25 +208,31 @@ export default function CampoPage() {
         const urls = list.map(({ z, x, y }) => SAT.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)));
         if (withLabels) for (const { z, x, y } of list) urls.push(LABELS.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)));
         const cache = await caches.open("argus-tiles");
-        let done = 0, bytes = 0, fail = 0;
+        let done = 0, bytes = 0, fail = 0, queue = urls, lost: string[] = [];
         setDl({ id: p.id, done, total: urls.length, phase: t("Mappa satellitare") });
         let i = 0;
         const worker = async () => {
-          while (i < urls.length) {
-            const u = urls[i++];
+          while (i < queue.length) {
+            const u = queue[i++];
             try {
               const hit = await cache.match(u);
               if (hit) { bytes += Number(hit.headers.get("content-length")) || 15_000; }
               else {
                 const r = await fetch(u, { mode: "cors", credentials: "omit" });
-                if (r.ok) { const b = await r.clone().blob(); bytes += b.size; await cache.put(u, r); } else fail++;
+                if (r.ok) { const b = await r.clone().blob(); bytes += b.size; await cache.put(u, r); } else lost.push(u);
               }
-            } catch { fail++; }
+            } catch { lost.push(u); }
             done++;
             if (done % 20 === 0 || done === urls.length) setDl({ id: p.id, done, total: urls.length, phase: t("Mappa satellitare") });
           }
         };
-        await Promise.all(Array.from({ length: 8 }, worker));
+        // le piastrelle non arrivate si ritentano: bastano le prime perse (la vista d'insieme) per restare senza mappa in campo
+        for (let pass = 0; ; pass++) {
+          await Promise.all(Array.from({ length: 8 }, worker));
+          fail = lost.length; if (!fail || pass === 3 || !navigator.onLine) break;
+          await new Promise((res) => setTimeout(res, 800 * 2 ** pass));
+          queue = lost; lost = []; i = 0; done -= fail;
+        }
         wake?.release().catch(() => {});
         // il progetto può essere cambiato intanto (rilievi inviati, creato in Argus): si aggiorna solo la mappa
         const cur = (await fs.projects()).find((x) => x.id === fp.id || x.was === fp.id) ?? fp;

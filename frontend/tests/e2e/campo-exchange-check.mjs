@@ -9,6 +9,8 @@ const NM = `Terreno ${Date.now() % 1e6}`, tok = (await call("/auth/login", "", {
 const b = await chromium.launch({ executablePath: process.env.CHROME, args: ["--no-sandbox"], proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" } : undefined });
 const errs = [], watch = (p) => p.on("pageerror", (e) => errs.push(e.message)), shot = (p, n) => p.screenshot({ path: path.join(SH, `ex_${n}.png`) });
 const ctx = await b.newContext({ viewport: { width: 412, height: 892 }, hasTouch: true, geolocation: { latitude: 11.7, longitude: 3.1, accuracy: 5 }, permissions: ["geolocation"], acceptDownloads: true });
+// la rete in campo esita: le prime 12 piastrelle scaricate dalla pagina si perdono e devono essere ritentate
+await ctx.addInitScript(() => { const f = window.fetch.bind(window); let n = 0; window.fetch = (u, o) => (/\/World_Imagery\/MapServer\/tile\//.test(String(u?.url ?? u)) && n++ < 12 ? Promise.reject(new TypeError("rete")) : f(u, o)); });
 const pg = await ctx.newPage(); watch(pg);
 await pg.goto(URL + "/campo"); await pg.evaluate((t) => { localStorage.setItem("argus-total-token", t); sessionStorage.setItem("argus-origin-zona", JSON.stringify({ west: 2.8, south: 11.5, east: 3.4, north: 12.0 })); }, tok); await pg.reload(); await pg.waitForTimeout(2500); await shot(pg, "home");
 // 1) file, senza rete: campo + isola + punto
