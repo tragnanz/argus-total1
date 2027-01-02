@@ -18,8 +18,8 @@ const COPPIE = [
   ["strumenti", ".nabu-cluster:has(path[d^='m12 2 9 5'])", "#cima .attr", "xywh", ["borderRadius", "borderTopWidth"]],
   ["livelli", ".nabu-cluster button:has(path[d^='m12 2 9 5'])", "#cima [data-a=livelli]", "xywh", ["borderRadius"]], ["righello", ".nabu-cluster button:has(path[d^='M3 15 15'])", "#cima [data-att=righello]", "xywh", []],
   ["ricerca", "form.nabu-cluster", "#cima .cerca", "xywh", ["borderRadius"]], ["casella", "form.nabu-cluster input", "#q", "ywh", STILI], ["Cerca", "form.nabu-cluster button:last-of-type", "#vai", "xywh", STILI],
-  ["unità", ".nabu-bar[role=group]", "#cima .unita", "ywh", ["borderRadius"]], ["Metrico", ".nabu-bar[role=group] button", "#cima [data-uni=m]", "ywh", STILI], ["Imperiale", ".nabu-bar[role=group] button:nth-child(2)", "#cima [data-uni=i]", "ywh", STILI],
-  ["lingua", "select.nabu-bar", "#lingua", "ywh", STILI],
+  ["unità", "[data-units]", "#sistema", "xywh", STILI],
+  ["lingua", "[data-lang]", "#lingua", "xywh", STILI],
   ["riquadro sinistro", ".widget.left-4, .left-4 .widget", "#criteri", "xyw", ["borderRadius"]], ["menu a destra", ".widget.right-4", "#menu", "xyw", ["borderRadius"]],
 ];
 const misura = (l) => l.first().evaluate((e, S) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e), o = { x: r.x, y: r.y, w: r.width, h: r.height }; for (const k of S) o[k] = s[k]; return o; }, [...STILI, "borderTopColor", "borderTopWidth"]);

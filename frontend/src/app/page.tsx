@@ -57,12 +57,13 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.456";
+const REV = "v0.6.457";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
 import type { OriginLot } from "@/components/OriginPage";
 import { BarMenu, type Item as BarItem } from "@/components/BarMenu";
+import UserMenu, { IcoUser } from "@/components/UserMenu";
 const OriginPage = dynamic(() => import("@/components/OriginPage"), { ssr: false });
 
 const INDICES: { id: string; label: string }[] = [
@@ -1445,12 +1446,6 @@ function SectionHead({ title, help, mb = "mb-2" }: { title: string; help?: strin
 }
 
 // Colore del testo del chip crediti secondo la % usata: ≥80% rosso, ≥50% ruggine.
-function creditClass(u: api.Usage): string {
-  if (u.requests_limit == null || u.requests_limit === 0) return "text-sage-dark";
-  const pct = u.pct_used ?? (100 * u.requests_used / u.requests_limit);
-  return pct >= 80 ? "text-danger" : pct >= 50 ? "text-rust" : "text-sage-dark";
-}
-
 export default function Page() {
   const { t, lang, setLang, fmt, fmtDate } = useI18n();
   // Testi di fonte d'acqua e computo: di norma nella lingua dell'interfaccia,
@@ -2805,6 +2800,9 @@ export default function Page() {
       ...(originList === null ? [{ k: "wait", label: t("Caricamento…"), off: true, run: () => {} }] : !originList.length ? [{ k: "none", label: t("Nessuna ricerca salvata."), off: true, run: () => {} }]
         : originList.slice(0, 6).map((r) => ({ k: `o${r.id}`, rec: r.name, sub: [new Date(/Z|[+-]\d\d:\d\d$/.test(r.updated_at) ? r.updated_at : r.updated_at + "Z").toLocaleDateString(lang), r.author].filter(Boolean).join(" · "), run: () => { setOriginSaved(r.id); setOriginOn(true); } })))] : []),
   ];
+  // menu della persona: crediti aggiornati a ogni apertura
+  const [userOn, setUserOn] = useState(false), closeUser = useCallback(() => setUserOn(false), []);
+  const openUser = useCallback(() => { setUserOn(true); api.fetchUsage().then(setUsage, () => {}); }, []);
   async function pickApp(k: "origin" | "total" | "smart" | "home" | "clients") {
     setAppsOn(false);
     if (k === "origin") setOriginOn(true); else if (k === "total") closeOrigin();
@@ -16249,31 +16247,6 @@ export default function Page() {
 
           {/* 4 — blocco destro */}
           <div className="flex items-center gap-3 flex-wrap justify-end justify-self-end">
-            <div className="nabu-bar px-1.5 gap-1" role="group" aria-label={t("Unità di misura")}>
-              <button onClick={() => setUnits("metric")}
-                className={"px-3 h-9 rounded-[9px] text-[13px] font-medium transition " + (!imperial ? "bg-white/25 text-white" : "text-white/80 hover:text-white")}>
-                {t("Metrico")}
-              </button>
-              <button onClick={() => setUnits("imperial")}
-                className={"px-3 h-9 rounded-[9px] text-[13px] font-medium transition " + (imperial ? "bg-white/25 text-white" : "text-white/80 hover:text-white")}>
-                {t("Imperiale")}
-              </button>
-            </div>
-
-            <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}
-              className="nabu-bar text-white text-sm px-3.5 appearance-none outline-none border-none"
-              aria-label={t("Lingua")}>
-              {LANGS.map((l) => <option key={l.code} value={l.code} className="text-brand-dark">{l.label}</option>)}
-            </select>
-
-            {usage && (
-              <div className={"nabu-cluster text-xs px-3.5 font-medium " + creditClass(usage)}
-                title={t("Crediti")}>
-                <span className="opacity-80 mr-1.5">{usage.scope === "user" ? t("Crediti") : t("Totale")}</span>
-                <b className="tabular-nums">{usage.requests_used}{usage.requests_limit != null ? ` / ${usage.requests_limit}` : ""}</b>
-              </div>
-            )}
-
             {me?.is_admin && (
               <button onClick={() => setMsg(t("Dashboard multi-cliente: non ancora disponibile in Argus Total."))}
                 className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-accentDark"
@@ -16291,6 +16264,12 @@ export default function Page() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></svg>
               </a>
             )}
+            <select value={imperial ? "imperial" : "metric"} onChange={(e) => setUnits(e.target.value as "metric" | "imperial")} data-units aria-label={t("Unità di misura")} className="nabu-bar bar-select w-[132px]">
+              <option value="metric" className="bg-white text-brand-dark">{t("Metrico")}</option><option value="imperial" className="bg-white text-brand-dark">{t("Imperiale")}</option>
+            </select>
+            <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} data-lang aria-label={t("Lingua")} className="nabu-bar bar-select w-[156px]">
+              {LANGS.map((l) => <option key={l.code} value={l.code} className="bg-white text-brand-dark">{l.label}</option>)}
+            </select>
             <div className="relative">
             <button onClick={() => { setBellOpen((o) => { if (!o) setAlertsSeen(alerts.length); return !o; }); setMapMenuOpen(false); }}
               data-bell className="nabu-bar relative justify-center text-white w-[46px] hover:bg-nabu-accentDark" title={t("Avvisi")} aria-label={t("Avvisi")}>
@@ -16323,17 +16302,14 @@ export default function Page() {
               </div>
             </>)}
             </div>
-            {me && (
-              <button onClick={logout}
-                className="nabu-bar justify-center text-white text-sm px-4 hover:bg-nabu-accentDark"
-                title={t("Esci")}>{t("Esci")}</button>
-            )}
+            {me && <button onClick={openUser} data-user aria-haspopup="menu" aria-expanded={userOn} className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-accentDark" title={me.full_name || me.email} aria-label={t("Il tuo account")}><IcoUser /></button>}
           </div>
         </div>
 
 
+        {userOn && <UserMenu t={t} lang={lang} me={me} usage={usage} onClose={closeUser} onUsers={me?.is_admin ? () => { closeOrigin(); setShowUsers(true); } : undefined} onOut={logout} />}
         {appsOn && <AppSwitcher apps={me?.apps} now={originOn ? "origin" : "total"} t={t} onClose={closeApps} onPick={pickApp} onFit={originOn ? undefined : () => { closeApps(); goHome(); }} />}
-        <OriginPage open={originOn} onClose={closeOrigin} onApps={openApps} saved={originSaved} projectName={projects.find((p) => p.id === projectId)?.name ?? null} onTake={takeOrigin} sources={originSources} load={originLoad} />
+        <OriginPage open={originOn} onClose={closeOrigin} onApps={openApps} onUser={openUser} saved={originSaved} projectName={projects.find((p) => p.id === projectId)?.name ?? null} onTake={takeOrigin} sources={originSources} load={originLoad} />
 
         {elevOn && (
           <div className="absolute top-[4.5rem] left-1/2 -translate-x-1/2 z-[1400] px-3 py-1.5 rounded-xl text-xs text-white shadow-cluster w-[280px] bg-nabu-green">

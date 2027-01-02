@@ -311,3 +311,7 @@ path.argus-me { filter: drop-shadow(0 0 3px rgba(37,99,235,.6)); }
 
 /* pagine che si usano dentro il campo: dal progetto intero resta solo la scelta del campo */
 .need-field > *:not([data-need-field]) { display: none !important; }
+
+/* unità di misura e lingua nella testata: due menu a discesa identici nei tre programmi (controllo: tests/e2e/headers-check.mjs in argus-total1) */
+select.bar-select { -webkit-appearance: none; appearance: none; border: 0; outline: none; color: #fff; font-size: 14px; line-height: 20px; cursor: pointer; padding: 0 30px 0 14px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 12px; background-position: right 12px center; }
+[dir="rtl"] select.bar-select { padding: 0 14px 0 30px; background-position: left 12px center; }

@@ -49,7 +49,7 @@ const v = await open(); await v.goto(`${URL}/inizio`); await login(v, `solo${R}@
 ok((await fetch(`${SA}/auth/login`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ username: own, password: "AltraPass99" }) })).status === 403, "la vecchia password di Smart non vale più");
 
 // uscita da Smart = uscita da tutto; uscita da Argus = anche da Smart
-await v.getByRole("button", { name: "Esci" }).click(); await v.waitForURL(/\/login/, { timeout: 20000 }); ok(!(await v.evaluate(() => localStorage.getItem("argus-total-token"))), "Esci da Smart chiude anche Argus");
+await v.click("[data-user]"); await v.click("[data-user-out]"); await v.waitForURL(/\/login/, { timeout: 20000 }); ok(!(await v.evaluate(() => localStorage.getItem("argus-total-token"))), "Esci da Smart chiude anche Argus");
 await s.goto(`${URL}/inizio`); await see(s); await s.locator("[data-hub-out]").click(); await s.waitForURL(/\/login/, { timeout: 20000 }); await s.goto(`${SW}/esci`); ok(true, "Esci da Argus"); 
 await t.goto(`${URL}/inizio`); await see(t); await t.locator('[data-hub-app="smart"]').click(); await inSmart(t); await t.goto(`${URL}/inizio`); await see(t); await t.locator("[data-hub-out]").click(); await t.waitForURL(/\/login/, { timeout: 20000 }); await t.goto(`${SW}/entra`); await t.waitForTimeout(300); const st = await t.context().storageState(); ok(!st.origins.find((x) => x.origin === SW)?.localStorage.some((x) => x.name === "token"), "Esci da Argus chiude anche Smart");
 

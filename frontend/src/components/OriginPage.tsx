@@ -8,7 +8,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { originArchive, type Polygon } from "@/lib/api";
 import { LANGS, useI18n } from "@/lib/i18n";
-import { signOut } from "@/lib/signout";
 import { readExchange, toEvaluate, type Exchange, type Spot } from "@/lib/fieldExchange";
 
 export type OriginLot = { nome: string; ha: number; geo: Polygon; nota: string; punti?: Spot[]; diga?: OriginDam; /** ricerca salvata da cui viene, se non ha già un progetto */ ricerca?: number };
@@ -16,7 +15,9 @@ export type OriginLot = { nome: string; ha: number; geo: Polygon; nota: string; 
 export type OriginDam = { nome: string; asse: number[][]; punto: number[]; h: number; ha: number; kc: number; eff: number; suolo: "sand" | "loam" | "clay"; mesi: number[] };
 export type OriginSource = { id: number; name: string; sub?: string };
 
-export default function OriginPage({ open, onClose, projectName = null, onTake, onLot, sources, load, evaluate, host = "total", onApps, saved = null }: {
+export default function OriginPage({ open, onClose, projectName = null, onTake, onLot, sources, load, evaluate, host = "total", onApps, onUser, saved = null }: {
+  /** clic sulla persona: il suo menu lo mostra chi ospita la pagina */
+  onUser?: () => void;
   /** clic sul logo di Origin: il menu dei programmi lo mostra chi ospita la pagina */
   onApps?: () => void;
   /** ricerca dell'archivio da riaprire al primo caricamento */
@@ -54,7 +55,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
       if (e.origin !== window.location.origin || e.source !== fr.current?.contentWindow || e.data?.app !== "argus-origin") return;
       if (e.data.t === "chiudi") onClose();
       if (e.data.t === "programmi") onApps?.();
-      if (e.data.t === "esci") signOut().finally(() => { window.location.href = "/login"; });
+      if (e.data.t === "utente") onUser?.();
       if (e.data.t === "importa") openImport();
       if (e.data.t === "lingua" && LANGS.some((l) => l.code === e.data.lang)) setLang(e.data.lang);   // scelta in Origin: vale per tutto Argus
       if (e.data.t === "archivio") originArchive(String(e.data.op), e.data).then((r) => post({ t: "archivio", n: e.data.n, r, testi: { prog: t("Progetto"), no: t("Nessun progetto") } }), () => post({ t: "archivio", n: e.data.n, ko: true }));
@@ -62,7 +63,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
-  }, [onClose, onLot, onApps, openImport, setLang, post]);
+  }, [onClose, onLot, onApps, onUser, openImport, setLang, post]);
   // la tastiera passa dalla mappa (iframe) alla finestra: così Esc la chiude subito
   const grab = useCallback((e: HTMLDivElement | null) => { if (e && !e.contains(document.activeElement)) e.focus(); }, []);
   const dialog = !!lot || imp !== false;

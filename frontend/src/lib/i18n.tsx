@@ -41,6 +41,12 @@ export const LOCALES: Record<Lang, string> = {
 type Dict = Record<string, string>;
 
 const EN: Dict = {
+  "Il tuo account": "Your account",
+  "Crediti residui": "Credits left",
+  "Illimitati": "Unlimited",
+  "{u} usati": "{u} used",
+  "{u} usati su {n}": "{u} used of {n}",
+  "tutta l'organizzazione": "whole organization",
   "Archivio": "Archive",
   "Ricerche salvate": "Saved searches",
   "Nessuna ricerca salvata.": "No saved searches.",
@@ -4439,6 +4445,12 @@ const EN: Dict = {
 };
 
 const FR: Dict = {
+  "Il tuo account": "Votre compte",
+  "Crediti residui": "Crédits restants",
+  "Illimitati": "Illimités",
+  "{u} usati": "{u} utilisés",
+  "{u} usati su {n}": "{u} utilisés sur {n}",
+  "tutta l'organizzazione": "toute l'organisation",
   "Archivio": "Archives",
   "Ricerche salvate": "Recherches enregistrées",
   "Nessuna ricerca salvata.": "Aucune recherche enregistrée.",
@@ -8837,6 +8849,12 @@ const FR: Dict = {
 };
 
 const ES: Dict = {
+  "Il tuo account": "Tu cuenta",
+  "Crediti residui": "Créditos restantes",
+  "Illimitati": "Ilimitados",
+  "{u} usati": "{u} usados",
+  "{u} usati su {n}": "{u} usados de {n}",
+  "tutta l'organizzazione": "toda la organización",
   "Archivio": "Archivo",
   "Ricerche salvate": "Búsquedas guardadas",
   "Nessuna ricerca salvata.": "Ninguna búsqueda guardada.",
@@ -13235,6 +13253,12 @@ const ES: Dict = {
 };
 
 const PT: Dict = {
+  "Il tuo account": "A sua conta",
+  "Crediti residui": "Créditos restantes",
+  "Illimitati": "Ilimitados",
+  "{u} usati": "{u} usados",
+  "{u} usati su {n}": "{u} usados de {n}",
+  "tutta l'organizzazione": "toda a organização",
   "Archivio": "Arquivo",
   "Ricerche salvate": "Pesquisas guardadas",
   "Nessuna ricerca salvata.": "Nenhuma pesquisa guardada.",
@@ -17633,6 +17657,12 @@ const PT: Dict = {
 };
 
 const RO: Dict = {
+  "Il tuo account": "Contul tău",
+  "Crediti residui": "Credite rămase",
+  "Illimitati": "Nelimitate",
+  "{u} usati": "{u} folosite",
+  "{u} usati su {n}": "{u} folosite din {n}",
+  "tutta l'organizzazione": "toată organizația",
   "Archivio": "Arhivă",
   "Ricerche salvate": "Căutări salvate",
   "Nessuna ricerca salvata.": "Nicio căutare salvată.",
@@ -22033,6 +22063,12 @@ const RO: Dict = {
 };
 
 const KK: Dict = {
+  "Il tuo account": "Сіздің тіркелгіңіз",
+  "Crediti residui": "Қалған кредиттер",
+  "Illimitati": "Шектеусіз",
+  "{u} usati": "{u} пайдаланылды",
+  "{u} usati su {n}": "{n} ішінен {u} пайдаланылды",
+  "tutta l'organizzazione": "бүкіл ұйым",
   "Archivio": "Мұрағат",
   "Ricerche salvate": "Сақталған іздеулер",
   "Nessuna ricerca salvata.": "Сақталған іздеу жоқ.",
@@ -26433,6 +26469,12 @@ const KK: Dict = {
 };
 
 const AR: Dict = {
+  "Il tuo account": "حسابك",
+  "Crediti residui": "الرصيد المتبقي",
+  "Illimitati": "غير محدود",
+  "{u} usati": "{u} مستخدم",
+  "{u} usati su {n}": "{u} مستخدم من {n}",
+  "tutta l'organizzazione": "المؤسسة بأكملها",
   "Archivio": "الأرشيف",
   "Ricerche salvate": "عمليات البحث المحفوظة",
   "Nessuna ricerca salvata.": "لا توجد عمليات بحث محفوظة.",
@@ -30831,6 +30873,12 @@ const AR: Dict = {
 };
 
 const ZH: Dict = {
+  "Il tuo account": "您的账户",
+  "Crediti residui": "剩余额度",
+  "Illimitati": "无限",
+  "{u} usati": "已用 {u}",
+  "{u} usati su {n}": "已用 {u} / {n}",
+  "tutta l'organizzazione": "整个组织",
   "Archivio": "存档",
   "Ricerche salvate": "已保存的搜索",
   "Nessuna ricerca salvata.": "没有已保存的搜索。",
@@ -35231,6 +35279,12 @@ const ZH: Dict = {
 };
 
 const HU: Dict = {
+  "Il tuo account": "Az Ön fiókja",
+  "Crediti residui": "Fennmaradó kreditek",
+  "Illimitati": "Korlátlan",
+  "{u} usati": "{u} felhasználva",
+  "{u} usati su {n}": "{u} felhasználva ebből: {n}",
+  "tutta l'organizzazione": "a teljes szervezet",
   "Archivio": "Archívum",
   "Ricerche salvate": "Mentett keresések",
   "Nessuna ricerca salvata.": "Nincs mentett keresés.",
@@ -39631,6 +39685,12 @@ const HU: Dict = {
 };
 
 const ID: Dict = {
+  "Il tuo account": "Akun Anda",
+  "Crediti residui": "Kredit tersisa",
+  "Illimitati": "Tak terbatas",
+  "{u} usati": "{u} terpakai",
+  "{u} usati su {n}": "{u} terpakai dari {n}",
+  "tutta l'organizzazione": "seluruh organisasi",
   "Archivio": "Arsip",
   "Ricerche salvate": "Pencarian tersimpan",
   "Nessuna ricerca salvata.": "Belum ada pencarian tersimpan.",
@@ -44031,6 +44091,12 @@ const ID: Dict = {
 };
 
 const DE: Dict = {
+  "Il tuo account": "Ihr Konto",
+  "Crediti residui": "Verbleibende Credits",
+  "Illimitati": "Unbegrenzt",
+  "{u} usati": "{u} verbraucht",
+  "{u} usati su {n}": "{u} von {n} verbraucht",
+  "tutta l'organizzazione": "gesamte Organisation",
   "Archivio": "Archiv",
   "Ricerche salvate": "Gespeicherte Suchen",
   "Nessuna ricerca salvata.": "Keine gespeicherten Suchen.",
@@ -48425,6 +48491,12 @@ const DE: Dict = {
 };
 
 const PL: Dict = {
+  "Il tuo account": "Twoje konto",
+  "Crediti residui": "Pozostałe kredyty",
+  "Illimitati": "Bez limitu",
+  "{u} usati": "{u} wykorzystane",
+  "{u} usati su {n}": "{u} z {n} wykorzystane",
+  "tutta l'organizzazione": "cała organizacja",
   "Archivio": "Archiwum",
   "Ricerche salvate": "Zapisane wyszukiwania",
   "Nessuna ricerca salvata.": "Brak zapisanych wyszukiwań.",
@@ -52821,6 +52893,12 @@ const PL: Dict = {
 };
 
 const BG: Dict = {
+  "Il tuo account": "Вашият профил",
+  "Crediti residui": "Оставащи кредити",
+  "Illimitati": "Неограничени",
+  "{u} usati": "{u} използвани",
+  "{u} usati su {n}": "{u} използвани от {n}",
+  "tutta l'organizzazione": "цялата организация",
   "Archivio": "Архив",
   "Ricerche salvate": "Запазени търсения",
   "Nessuna ricerca salvata.": "Няма запазени търсения.",
@@ -57217,6 +57295,12 @@ const BG: Dict = {
 };
 
 const RU: Dict = {
+  "Il tuo account": "Ваш аккаунт",
+  "Crediti residui": "Остаток кредитов",
+  "Illimitati": "Без ограничений",
+  "{u} usati": "использовано {u}",
+  "{u} usati su {n}": "использовано {u} из {n}",
+  "tutta l'organizzazione": "вся организация",
   "Archivio": "Архив",
   "Ricerche salvate": "Сохранённые поиски",
   "Nessuna ricerca salvata.": "Нет сохранённых поисков.",
@@ -61613,6 +61697,12 @@ const RU: Dict = {
 };
 
 const AF: Dict = {
+  "Il tuo account": "Jou rekening",
+  "Crediti residui": "Oorblywende krediete",
+  "Illimitati": "Onbeperk",
+  "{u} usati": "{u} gebruik",
+  "{u} usati su {n}": "{u} van {n} gebruik",
+  "tutta l'organizzazione": "hele organisasie",
   "Archivio": "Argief",
   "Ricerche salvate": "Gestoorde soektogte",
   "Nessuna ricerca salvata.": "Geen gestoorde soektogte nie.",
@@ -66009,6 +66099,12 @@ const AF: Dict = {
 };
 
 const MS: Dict = {
+  "Il tuo account": "Akaun anda",
+  "Crediti residui": "Baki kredit",
+  "Illimitati": "Tanpa had",
+  "{u} usati": "{u} digunakan",
+  "{u} usati su {n}": "{u} daripada {n} digunakan",
+  "tutta l'organizzazione": "seluruh organisasi",
   "Archivio": "Arkib",
   "Ricerche salvate": "Carian tersimpan",
   "Nessuna ricerca salvata.": "Tiada carian tersimpan.",
@@ -70405,6 +70501,12 @@ const MS: Dict = {
 };
 
 const VI: Dict = {
+  "Il tuo account": "Tài khoản của bạn",
+  "Crediti residui": "Tín dụng còn lại",
+  "Illimitati": "Không giới hạn",
+  "{u} usati": "đã dùng {u}",
+  "{u} usati su {n}": "đã dùng {u} trên {n}",
+  "tutta l'organizzazione": "toàn tổ chức",
   "Archivio": "Lưu trữ",
   "Ricerche salvate": "Tìm kiếm đã lưu",
   "Nessuna ricerca salvata.": "Chưa có tìm kiếm nào được lưu.",
