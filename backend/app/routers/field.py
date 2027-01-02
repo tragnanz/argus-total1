@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from ..access import own_client, own_project
 from ..authorship import born, touch
 from .. import push
+from .. import variants as vr
 from ..db import get_db
 from ..models import Area, Client, FieldPhoto, FieldProject, FieldRecord, Project, User
 from ..security import get_current_user
@@ -343,6 +344,7 @@ def post_records(project_id: int, body: RecsIn, db: Session = Depends(get_db), u
             new[w] = new.get(w, 0) + 1
     if changed:
         _save_settings(p, s)
+        vr.spread(db, p)                       # i campioni arrivano anche nei campi con impostazioni proprie
     push.queue(db, project_id, user.id, "field", new)
     if new:
         touch(p, user)

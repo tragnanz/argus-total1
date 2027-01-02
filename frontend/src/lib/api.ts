@@ -178,7 +178,7 @@ export const fetchUsage = () => req<Usage>("/api/usage");
 export const adminListUsers = () => req<AdminUser[]>("/api/admin/users");
 export const adminCreateUser = (body: { email: string; password?: string; full_name?: string; credits?: number | null; separate?: boolean }) =>
   req<AdminUser>("/api/admin/users", { method: "POST", body: JSON.stringify(body) });
-export const adminUpdateUser = (id: number, body: { credits?: number | null; reset_used?: boolean; is_active?: boolean; password?: string; full_name?: string; join?: boolean }) =>
+export const adminUpdateUser = (id: number, body: { credits?: number | null; reset_used?: boolean; is_active?: boolean; password?: string; full_name?: string; join?: boolean; role?: string }) =>
   req<AdminUser>(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(body) });
 export const adminDeleteUser = (id: number) =>
   req<{ ok: boolean }>(`/api/admin/users/${id}`, { method: "DELETE" });
@@ -193,6 +193,26 @@ export const deleteClient = (id: number) =>
   req<void>(`/api/clients/${id}`, { method: "DELETE" });
 
 // ---- Progetti ----
+// ---- campo aperto e varianti: le letture e i salvataggi del progetto passano dal campo in cui si lavora
+export type VariantSummary = { metrics: Record<string, unknown>; computo: unknown[]; ceres?: Record<string, unknown> | null };
+export type VariantOut = { id: number; field: number | null; name: string; active: boolean; chosen: boolean; summary: VariantSummary | null;
+  created_by?: string | null; updated_by?: string | null; created_at?: string | null; updated_at?: string | null };
+export type VariantTree = { key: string; keys: Record<string, string>; project: VariantOut[];
+  fields: { id: number; name: string; area_ha: number | null; geojson: Polygon; own: boolean; summary: VariantSummary | null; variants: VariantOut[] }[] };
+let view: { field: number | null; key: string | null } = { field: null, key: null };
+export const setView = (field: number | null, key: string | null) => { view = { field, key }; };
+const vq = () => (view.field != null ? `?field=${view.field}` : ""), vh = (): Record<string, string> => (view.key != null ? { "X-Variant": view.key } : {});
+export const getProject = (pid: number) => req<Project>(`/api/projects/${pid}${vq()}`);
+export const variantTree = (pid: number) => req<VariantTree>(`/api/projects/${pid}/variants`);
+export const splitProject = (pid: number) => req<VariantTree>(`/api/projects/${pid}/split`, { method: "POST" });
+export const createVariant = (pid: number, body: { field: number | null; name: string; source: string; first_name: string; open: boolean; summary?: VariantSummary }) =>
+  req<VariantTree & { id: number }>(`/api/projects/${pid}/variants`, { method: "POST", body: JSON.stringify(body) });
+export const openVariant = (id: number) => req<VariantTree>(`/api/variants/${id}/open`, { method: "POST" });
+export const updateVariant = (id: number, body: { name?: string; chosen?: boolean }) => req<VariantTree>(`/api/variants/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+export const deleteVariant = (id: number) => req<VariantTree>(`/api/variants/${id}`, { method: "DELETE" });
+export const saveSummary = (pid: number, field: number | null, summary: VariantSummary) =>
+  req<void>(`/api/projects/${pid}/summary`, { method: "PUT", body: JSON.stringify({ field, summary }) });
+
 export const listProjects = (clientId?: number | null) =>
   req<Project[]>(`/api/projects${clientId != null ? `?client_id=${clientId}` : ""}`);
 export const createProject = (body: {
@@ -209,13 +229,13 @@ export const autoRoute = (body: { src: number[]; dst: number[]; mode: "pipe" | "
   circles?: number[][]; target_permille?: number }) =>
   req<AutoRoute>("/api/canal/route", { method: "POST", body: JSON.stringify(body) });
 export const updateProject = (id: number, patch: Partial<Project>) =>
-  req<Project>(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+  req<Project>(`/api/projects/${id}${patch.settings ? vq() : ""}`, { method: "PATCH", body: JSON.stringify(patch), headers: patch.settings ? vh() : {} });
 export const deleteProject = (id: number) =>
   req<void>(`/api/projects/${id}`, { method: "DELETE" });
 
 // ---- Aree di progetto ----
 export const listAreas = (projectId: number) =>
-  req<Area[]>(`/api/projects/${projectId}/areas`);
+  req<Area[]>(`/api/projects/${projectId}/areas${vq()}`);
 export const createArea = (body: {
   project_id: number; name: string; geojson: Polygon; area_ha?: number | null;
   parent_area_id?: number | null; kind?: string;
@@ -233,7 +253,7 @@ export type ProjectLayer = {
   data: Record<string, any>; created_at: string;
 };
 export const listLayers = (projectId: number) =>
-  req<ProjectLayer[]>(`/api/projects/${projectId}/layers`);
+  req<ProjectLayer[]>(`/api/projects/${projectId}/layers${vq()}`);
 // ---- notifiche push
 export const pushKey = () => req<{ key: string }>("/api/push/key");
 export const pushSubscribe = (body: { endpoint: string; keys: { p256dh: string; auth: string }; scope: string; texts: Record<string, string>; projects: number[] }) =>
@@ -245,7 +265,7 @@ export const saveTree = (pid: number, body: {
   areas: { ref: number; id?: number; parent_ref?: number; name: string; geojson: Polygon; area_ha?: number; kind: string }[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   layers: { kind: string; name: string; data: Record<string, any> }[]; replace_kinds: string[]; known: number[];
-}) => req<{ ids: Record<string, number> }>(`/api/projects/${pid}/tree`, { method: "PUT", body: JSON.stringify(body) });
+}) => req<{ ids: Record<string, number> }>(`/api/projects/${pid}/tree${vq()}`, { method: "PUT", body: JSON.stringify(body), headers: vh() });
 export const createLayer = (body: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   project_id: number; kind: string; name: string; data: Record<string, any>;

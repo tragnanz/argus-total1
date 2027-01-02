@@ -14,6 +14,7 @@ from ..db import get_db
 from ..models import Project, ProjectLayer, User
 from ..security import get_current_user
 from ..access import own_layer, own_project
+from .. import variants as vr
 from ..authorship import touch
 from ..schemas import LayerIn, LayerOut, LayerPatch
 
@@ -26,13 +27,21 @@ def _out(x: ProjectLayer) -> LayerOut:
 
 
 @router.get("/projects/{project_id}/layers", response_model=list[LayerOut])
-def list_layers(project_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    own_project(db, user, project_id)
+def list_layers(project_id: int, field: int | None = None, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    p = own_project(db, user, project_id)
     rows = db.scalars(
         select(ProjectLayer).where(ProjectLayer.project_id == project_id)
         .order_by(ProjectLayer.created_at.desc())
     ).all()
-    return [_out(x) for x in rows]
+    if field is None:
+        return [_out(x) for x in rows]
+    sc, out = vr.Scope(db, p, field), []
+    for x in rows:
+        o = _out(x)
+        if x.kind != "variant":
+            o.data = vr.scoped_data(x.kind, o.data, sc)
+        out.append(o)
+    return out
 
 
 @router.post("/layers", response_model=LayerOut, status_code=201)

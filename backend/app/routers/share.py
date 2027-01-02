@@ -292,8 +292,8 @@ def get_share(token: str, request: Request, db: Session = Depends(get_db)):
     p = db.get(Project, project_id)
     if not p:
         raise HTTPException(404, "Progetto non trovato")
-    areas = db.scalars(select(Area).where(Area.project_id == p.id)).all()
-    layers = db.scalars(select(ProjectLayer).where(ProjectLayer.project_id == p.id)).all()
+    areas = db.scalars(select(Area).where(Area.project_id == p.id, Area.parked == 0)).all()
+    layers = db.scalars(select(ProjectLayer).where(ProjectLayer.project_id == p.id, ProjectLayer.kind != "variant")).all()
     rep = db.scalar(select(ShareReport).where(ShareReport.token == token))
     files = db.execute(select(ShareFile.kind, ShareFile.name, ShareFile.mime, ShareFile.size, ShareFile.pages, ShareFile.updated_at)
                        .where(ShareFile.token == token)).all()

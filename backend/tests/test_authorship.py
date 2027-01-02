@@ -39,6 +39,8 @@ def test_authors():
     c.patch(url, json={"settings": {"fert": {"n": 1, "nuovo": 3}, "site_climate": {"key": "k"}, "comments_off": True}}, headers=b)
     c.patch(url, json={"settings": {"site_climate": {"key": "k2"}, "comments_off": False}}, headers=b)
     c.patch(url, json={"name": "P"}, headers=b)
+    c.patch(url, json={"settings": {"design": {"hoursDay": 20, "infiltration": 12, "infT": False}}}, headers=b)
+    c.patch(url, json={"settings": {"design": {"hoursDay": 20, "infiltration": 3.6, "infT": False}}}, headers=b)
     c.put(url + "/tree", json={"areas": []}, headers=b)
     assert row() == {**r, "settings": row()["settings"]}
     # modifiche vere, una per volta
@@ -47,6 +49,8 @@ def test_authors():
         ("Bruno", b, lambda q: c.patch(url, json={"settings": {"fert": {"n": 2, "nuovo": 3}}}, headers=q)),
         ("Anna", a, lambda q: c.patch(url, json={"settings": {"frost": {"a1": {"kind": "sopra"}}}}, headers=q)),
         ("Bruno", b, lambda q: c.patch(url, json={"settings": {"map_notes": [{"id": 1, "lat": 1, "lng": 1}]}}, headers=q)),
+        ("Anna", a, lambda q: c.patch(url, json={"settings": {"design": {"hoursDay": 12, "infiltration": 3.6, "infT": False}}}, headers=q)),
+        ("Bruno", b, lambda q: c.patch(url, json={"settings": {"design": {"hoursDay": 12, "infiltration": 9, "infT": True}}}, headers=q)),
         ("Anna", a, lambda q: c.patch(url, json={"name": "P2"}, headers=q)),
         ("Bruno", b, lambda q: c.put(url + "/tree", json={"areas": [{"ref": 1, "name": "A", "geojson": SQ}]}, headers=q)),
         ("Anna", a, lambda q: c.post("/api/areas", json={"project_id": pid, "name": "B", "geojson": SQ}, headers=q)),

@@ -1,6 +1,7 @@
 """Chi ha creato un progetto e chi ha fatto l'ultima modifica, e quando."""
 from __future__ import annotations
 
+from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -25,6 +26,10 @@ def settings_changed(old: dict, new: dict) -> bool:
         if k in _AUTO:
             continue
         a, b = push._norm(old.get(k)) or None, push._norm(new.get(k)) or None
+        if k == "design" and isinstance(a, dict) and isinstance(b, dict):      # suolo letto da solo dal satellite
+            auto = set() if b.get("infT") else {"infiltration", "soilKey"}
+            auto |= set() if b.get("surfT") else {"surfStore"}
+            a, b = ({q: v for q, v in d.items() if q not in auto} for d in (a, b))
         if k in _BY_FIELD:
             hit = a != b
         elif k not in old:          # predefinito aggiunto alla prima apertura
@@ -37,8 +42,14 @@ def settings_changed(old: dict, new: dict) -> bool:
 
 
 def touch(p: Project, user: User) -> None:
-    """Segna la modifica (stessa transazione del salvataggio: chi chiama fa commit)."""
+    """Segna la modifica (stessa transazione del salvataggio: chi chiama fa commit). Chi ha la sola lettura si ferma qui."""
+    can_edit(user)
     p.updated_at, p.updated_by_id = push.now(), user.id
+
+
+def can_edit(user: User) -> None:
+    if user.role == "viewer":
+        raise HTTPException(403, "Il tuo accesso è in sola lettura.")
 
 
 def born(p: Project, user: User) -> None:

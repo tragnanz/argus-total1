@@ -48,7 +48,7 @@ try {
   ok(!(await pg.locator("[data-local-project]").count()) && new globalThis.URL(pg.url()).search === "", "Campo: dalla notifica si apre il progetto");
   // programma principale
   await pg.setViewportSize({ width: 1500, height: 900 }); await pg.goto(`${URL}/?project=${p.id}`); await pg.waitForTimeout(5000);
-  ok(await pg.locator(`option:checked:text-is("${PN}")`).count() === 1, "Ufficio: dalla notifica si apre il progetto giusto");
+  ok((await pg.locator("[data-project-title]").innerText()).includes(PN), "Ufficio: dalla notifica si apre il progetto giusto");
   await pg.locator('button[title="Avvisi"]').click(); await pg.locator('[data-push="off"] [data-push-switch]').click(); await pg.locator('[data-push="on"]').waitFor({ timeout: 8000 });
   ok(bodies.filter((x) => x[0] === "subscribe").at(-1)?.[1].scope === "office", "Ufficio: iscritto dalla campanella"); await pg.screenshot({ path: path.join(SH, "push_ufficio.png") });
   ok(await pg.evaluate(() => navigator.serviceWorker.controller === null), "Le pagine del programma non passano dal service worker");

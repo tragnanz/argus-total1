@@ -49,6 +49,9 @@ def _ensure_columns() -> None:
             stmts.append("ALTER TABLE areas ADD COLUMN parent_area_id INTEGER")
         if "kind" not in cols:
             stmts.append("ALTER TABLE areas ADD COLUMN kind VARCHAR(20) DEFAULT 'field'")
+        for col, typ in (("parked", "INTEGER DEFAULT 0 NOT NULL"), ("settings_json", "TEXT"), ("summary_json", "TEXT")):
+            if col not in cols:
+                stmts.append(f"ALTER TABLE areas ADD COLUMN {col} {typ}")
     # Multi-tenant: organizzazione sui clienti già esistenti (NULL → assegnata
     # alla prima organizzazione creata, vedi backfill nella registrazione owner).
     if "clients" in tables:

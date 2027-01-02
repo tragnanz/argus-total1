@@ -16,6 +16,7 @@ import { calendarOf, calShort, curveOf, cycleText, isPerennial, monName, type Ca
 import { yieldsFor } from "@/lib/yields";
 import ClimatePanel, { CLIMATE_CROPS, climateCropOf, type ZoneClimate, type ClimateCfg } from "@/components/ClimatePanel";
 import FieldPhotos from "@/components/FieldPhotos";
+import { NewVariant, VariantBar, type VarLevel } from "@/components/VariantBar";
 import { FileMenu, FileDialog, noteRecent, type FileDlg } from "@/components/FileMenu";
 import DamSim, { digVol, simulate as damSimulate, damBase, damEarthworks, spillW, type DamEdit } from "@/components/DamSim";
 import DamModel, { MODEL_DEF } from "@/components/DamModel";
@@ -49,7 +50,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.441";
+const REV = "v0.6.442";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -782,16 +783,16 @@ function pivotsFromFC(fc: any, defR: number): { pivots: PivotItem[]; lines: Pipe
       pivots.push({ lat: cen ? Number(cen[1]) : lat, lng: cen ? Number(cen[0]) : lng, r: pr.r ? Number(pr.r) : Math.round(r),
         conn: pr.connection, field: pr.field, q: pr.q, p: pr.p,
         ...(pr.deg != null ? { deg: Number(pr.deg), az: Number(pr.az ?? 0) } : {}), ...(pr.gun ? { gun: Number(pr.gun) } : {}),
-        ...(pr.fase ? { phase: Number(pr.fase) } : {}) });
+        ...(pr.fase ? { phase: Number(pr.fase) } : {}), ...(pr.solar ? { solar: true } : {}) });
     } else if (g?.type === "LineString") {
       lines.push({ kind: k, coords: g.coordinates, field: f?.properties?.field, dn: f?.properties?.dn, qs: f?.properties?.qs,
-        ...(f?.properties?.dnFix ? { dnFix: Number(f.properties.dnFix) } : {}) });
+        ...(f?.properties?.dnFix ? { dnFix: Number(f.properties.dnFix) } : {}), ...(f?.properties?.cz ? { cz: f.properties.cz } : {}), ...(f?.properties?.ov ? { ov: f.properties.ov } : {}) });
     }
   }
   return { pivots, lines };
 }
 // Ricostruisce il FeatureCollection dal modello (per salvataggio/esporto/statistiche).
-function fcFromModel(pivots: PivotItem[], lines: { kind: string; coords: number[][]; field?: number; dn?: number[]; qs?: number[]; dnFix?: number }[]) {
+function fcFromModel(pivots: PivotItem[], lines: { kind: string; coords: number[][]; field?: number; dn?: number[]; qs?: number[]; dnFix?: number; cz?: PipeLine["cz"]; ov?: PipeLine["ov"] }[]) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const feats: any[] = pivots.map((pv) => ({
     type: "Feature",
@@ -800,12 +801,12 @@ function fcFromModel(pivots: PivotItem[], lines: { kind: string; coords: number[
       // centro e raggio espliciti: col settore il poligono non è più un cerchio
       center: [pv.lng, pv.lat], r: pv.r,
       ...(pv.deg != null && pv.deg < 360 ? { deg: pv.deg, az: pv.az ?? 0 } : {}), ...(pv.gun ? { gun: pv.gun } : {}),
-      ...(pv.phase && pv.phase > 1 ? { fase: pv.phase } : {}) },
+      ...(pv.phase && pv.phase > 1 ? { fase: pv.phase } : {}), ...(pv.solar ? { solar: true } : {}) },
     geometry: { type: "Polygon", coordinates: [sectorRing(pv.lat, pv.lng, pv.r, pv.deg ?? 360, pv.az ?? 0)] },
   }));
   for (const ln of lines) {
     feats.push({ type: "Feature", geometry: { type: "LineString", coordinates: ln.coords },
-      properties: { kind: ln.kind, field: ln.field, ...(ln.dn ? { dn: ln.dn } : {}), ...(ln.qs ? { qs: ln.qs } : {}), ...(ln.dnFix ? { dnFix: ln.dnFix } : {}) } });
+      properties: { kind: ln.kind, field: ln.field, ...(ln.dn ? { dn: ln.dn } : {}), ...(ln.qs ? { qs: ln.qs } : {}), ...(ln.dnFix ? { dnFix: ln.dnFix } : {}), ...(ln.cz ? { cz: ln.cz } : {}), ...(ln.ov ? { ov: ln.ov } : {}) } });
   }
   return { type: "FeatureCollection" as const, features: feats };
 }
@@ -1467,7 +1468,7 @@ export default function Page() {
 
   const [providerMode, setProviderMode] = useState<string>("");
   // --- Autenticazione / crediti ---
-  const [me, setMe] = useState<api.Me | null>(null);
+  const [me, setMe] = useState<api.Me | null>(null), readOnly = me?.role === "viewer";
   const [usage, setUsage] = useState<api.Usage | null>(null);
   const [showUsers, setShowUsers] = useState(false);
   const [adminUsers, setAdminUsers] = useState<api.AdminUser[]>([]);
@@ -1532,6 +1533,11 @@ export default function Page() {
   const emptiedRef = useRef(new Set<string>());   // tipi svuotati dall'utente dopo il caricamento
   const knownAreasRef = useRef<Set<number>>(new Set());            // aree del progetto viste da questa finestra
   const openPidRef = useRef<number | null>(null);                 // progetto aperto adesso
+  // Vista aperta: progetto + campo in cui si lavora (null = tutto il progetto) + variante. Ogni apertura ha un numero:
+  // ciò che era in viaggio per la vista precedente si scarta.
+  const viewN = useRef(0), inflight = useRef(new Set<Promise<unknown>>());
+  const [scope, setScope] = useState<number | null>(null), [vtree, setVtree] = useState<api.VariantTree | null>(null), [viewOf, setViewOf] = useState<{ pid: number; n: number } | null>(null);
+  const scopeRef = useRef<number | null>(null), vtreeRef = useRef<api.VariantTree | null>(null); vtreeRef.current = vtree;
   const fieldToAreaRef = useRef<Map<number, number>>(new Map());   // ultimo salvataggio: id campo front-end → id area DB
   // visibilità dei livelli sulla mappa (accendi/spegni dal widget sinistro)
   const [layerVis, setLayerVis] = useState({ fields: true, macro: true, canal: true, layout: true, water: true, strade: true });
@@ -1939,9 +1945,7 @@ export default function Page() {
   const [srcOpen, setSrcOpen] = useState(false);                     // parametri aperti
   const [srcDrawing, setSrcDrawing] = useState(false);               // tracciato in disegno
   const [computoOpen, setComputoOpen] = useState(false);
-  const [variants, setVariants] = useState<Variant[]>([]);             // varianti salvate del progetto (livelli «variant»)
-  const [variantName, setVariantName] = useState("");
-  const [variantsOpen, setVariantsOpen] = useState(false);
+  const [newVar, setNewVar] = useState<{ l: VarLevel; from: api.VariantOut | null } | null>(null), [cmpOn, setCmpOn] = useState<VarLevel | "fields" | null>(null), [switching, setSwitching] = useState(false);
   const [cableM, setCableM] = useState(50);
   const [costKwh, setCostKwh] = useState(0.22);                      // energia di rete (€/kWh)
   const [costDiesel, setCostDiesel] = useState(1.6);                 // gasolio (€/l)
@@ -2269,29 +2273,37 @@ export default function Page() {
     try { await api.markCommentsSeen(projectId); setComments((cs) => cs.map((x) => ({ ...x, seen: true }))); } catch (e) { showErr(e); }
   }
   async function refreshClients() { try { setClients(await api.listClients()); } catch (e) { showErr(e); } }
-  async function refreshProjects(cid: number | null) { try { setProjects(await api.listProjects(cid)); } catch (e) { showErr(e); } }
+  async function refreshProjects(cid: number | null) {   // le impostazioni del progetto aperto restano quelle del campo in cui si lavora
+    try { const ps = await api.listProjects(cid); setProjects((old) => ps.map((p) => { const o = p.id === openPidRef.current ? old.find((x) => x.id === p.id) : undefined; return o ? { ...p, settings: o.settings } : p; })); } catch (e) { showErr(e); } }
   async function refreshAreas(pid: number) { try { setAreas(await api.listAreas(pid)); } catch (e) { showErr(e); } }
   async function refreshLayers(pid: number) { try { setLayers(await api.listLayers(pid)); } catch (e) { showErr(e); } }
   // Apertura progetto → LISTA UNICA: le aree salvate diventano subito «Campi»
   // sulla mappa; gli eventuali livelli salvati (canali/pivot) vengono ripristinati.
-  async function openProject(pid: number) {
+  async function openProject(pid: number, want?: number | null) {
+    const n = ++viewN.current; projLoaded.current = null; api.setView(null, null);
     histPaused.current = true;            // il caricamento non entra nella cronologia
     suppressAutosaveRef.current = true;   // non salvare durante il caricamento (evita di sovrascrivere il progetto)
     emptiedRef.current.clear();
     openPidRef.current = pid; fieldToAreaRef.current = new Map(); knownAreasRef.current = new Set();
-    clearAllFields();
+    clearAllFields(); setHydra(null); hydraOverride.current = null; netProfRef.current = null;
     setCanals([]); setRoads([]); setWatercourses([]); wcRef.current = []; mapApi.current?.clearWater(); mapApi.current?.cancelWater(); setWaterPreview(false); setWaterSurface([]); setWaterMeta(null); setGuided(null); setPivots([]); setPivotLines([]); setHiddenPivotFields(new Set()); setHiddenPipeFields(new Set());
-    setVariants([]);
+    if (vtreeRef.current && viewOf?.pid !== pid) setVtree(null);
     try {
-      const [areasList, layersList] = await Promise.all([api.listAreas(pid), api.listLayers(pid)]);
-      if (openPidRef.current !== pid) return;   // nel frattempo si è aperto un altro progetto
+      const tree = await api.variantTree(pid);
+      if (viewN.current !== n) return;
+      // con più campi progettati uno per uno si riapre quello su cui si lavorava
+      const split = tree.fields.length > 1 && tree.fields.every((f) => f.own);
+      let fid = want; if (fid === undefined) { try { const v = Number(localStorage.getItem(`argus.field.${pid}`)); fid = v || null; } catch { fid = null; } }
+      if (!split || !tree.fields.some((f) => f.id === fid)) fid = null;
+      api.setView(fid ?? null, fid != null ? tree.keys[String(fid)] : tree.key);
+      try { localStorage.setItem(`argus.field.${pid}`, String(fid ?? 0)); } catch { /* */ }
+      const [areasList, layersList, proj] = await Promise.all([api.listAreas(pid), api.listLayers(pid), api.getProject(pid)]);
+      if (viewN.current !== n) return;   // nel frattempo si è aperto altro
+      setVtree(tree); scopeRef.current = fid ?? null; setScope(fid ?? null);
+      mapApi.current?.setGhosts?.(fid != null ? tree.fields.filter((f) => f.id !== fid).map((f) => ({ name: f.name, geom: f.geojson })) : []);
       setAreas(areasList); setLayers(layersList);
       knownAreasRef.current = new Set(areasList.map((a) => a.id));
-      setVariants(layersList.filter((l) => l.kind === "variant").map((l) => {
-        const d = (l.data ?? {}) as Record<string, unknown>;
-        return { id: l.id, name: l.name, created: String(d.created ?? ""), metrics: d.metrics as VarMetrics, computo: (d.computo ?? []) as CRow[],
-          snapshot: (d.snapshot ?? {}) as Record<string, unknown>, ceres: (d.ceres ?? null) as Record<string, unknown> | null, chosen: !!d.chosen };
-      }).filter((v) => v.metrics).sort((a, b) => a.id - b.id));
+      const fset = ((proj.settings as { design?: { fs?: Record<string, Settings> } } | undefined)?.design?.fs) ?? {};
       // Ricostruisci l'albero: aree radice → campi; figlie «field-child» → poligoni
       // figli (famiglia, ricorsivo); figlie «macro» → sotto-aree del campo.
       const childrenOfArea = (aid: number) => areasList.filter((a) => a.parent_area_id === aid);
@@ -2302,7 +2314,7 @@ export default function Page() {
         areaToField.set(a.id, fid);
         const macros = childrenOfArea(a.id).filter((c) => c.kind === "macro")
           .map((c) => ({ id: nextId.current++, name: c.name, geom: c.geojson, area_ha: c.area_ha ?? 0, mean_score: 0, savedId: c.id } as FieldMacro));
-        nf.push({ id: fid, name: a.name, geom: a.geojson, savedId: a.id, parentId: parentFieldId, macros: macros.length ? macros : undefined });
+        nf.push({ id: fid, name: a.name, geom: a.geojson, savedId: a.id, parentId: parentFieldId, macros: macros.length ? macros : undefined, ...(fset[`a${a.id}`] ? { settings: { ...DEFAULTS, ...fset[`a${a.id}`] } } : {}) });
         for (const c of childrenOfArea(a.id)) if (c.kind !== "macro") build(c, fid);
       };
       areasList.filter((a) => a.parent_area_id == null).forEach((a) => build(a));
@@ -2369,7 +2381,9 @@ export default function Page() {
       // flush di render).
       // Se intanto l'utente ha già toccato qualcosa, non lo si prende per «già salvato»: si salva.
       const tLoaded = Date.now();
-      setTimeout(() => { const touched = lastInputRef.current > tLoaded; lastSavedSigRef.current = touched ? "" : latestSigRef.current; suppressAutosaveRef.current = false; setAutosave("saved"); if (touched) setSaveNudge((n) => n + 1); }, 600);
+      setProjects((ps) => ps.map((p) => (p.id === pid ? proj : p))); setViewOf({ pid, n });
+      if (readOnly) { setAutosave("saved"); return; }          // sola lettura: niente salvataggio automatico
+      setTimeout(() => { if (viewN.current !== n) return; const touched = lastInputRef.current > tLoaded; lastSavedSigRef.current = touched ? "" : latestSigRef.current; suppressAutosaveRef.current = false; setAutosave("saved"); if (touched) setSaveNudge((n) => n + 1); }, 600);
       histBaseline(1200);
     } catch (e) {
       // Caricamento FALLITO: lascia l'autosave inibito, così uno stato parziale
@@ -2413,6 +2427,7 @@ export default function Page() {
     let ok = true;
     try { await flushSettings.current?.(); } catch { ok = false; }
     if (!suppressAutosaveRef.current && latestSigRef.current !== lastSavedSigRef.current) ok = (await saveAll(true)) && ok;
+    if (ok) await pushSummary();
     return ok || confirm(t("Il salvataggio non è riuscito. Uscire lo stesso dal progetto?"));
   }
   async function closeProject() {
@@ -2420,6 +2435,13 @@ export default function Page() {
     try { localStorage.setItem("argus.lastOpen", JSON.stringify({ c: clientId, p: null })); } catch { /* */ }
     location.reload();   // si riparte puliti: mappa, schede e cronologia
   }
+  useEffect(() => {                         // numeri del campo aggiornati poco dopo l'ultimo salvataggio
+    if (autosave !== "saved" || !projectId) return; const h = window.setTimeout(() => { if (projLoaded.current === projectId && !suppressAutosaveRef.current) void latest.current?.pushSummary(false); }, 6000); return () => window.clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autosave, projectId, scope, projects]);
+  useEffect(() => { if (!cmpOn) return; if (byField || cmpOn === "fields") void refreshTree(); else ensureHydra(); const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setCmpOn(null); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cmpOn]);
   const fileKeys = useRef({ saveNow, openFileDlg }); fileKeys.current = { saveNow, openFileDlg };
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || !api.getToken()) return; const c = e.key.toLowerCase(); if (c === "s") { e.preventDefault(); void fileKeys.current.saveNow(); } else if (c === "o") { e.preventDefault(); fileKeys.current.openFileDlg({ k: "open" }); } };
@@ -2432,7 +2454,7 @@ export default function Page() {
     suppressAutosaveRef.current = true;
     clearAllFields();
     setCanals([]); setRoads([]); setWatercourses([]); wcRef.current = []; mapApi.current?.clearWater(); mapApi.current?.cancelWater(); setWaterPreview(false); setWaterSurface([]); setWaterMeta(null); setGuided(null); setPivots([]); setPivotLines([]); setHiddenPivotFields(new Set()); setHiddenPipeFields(new Set());
-    setVariants([]);
+    setVtree(null); setScope(null); scopeRef.current = null; mapApi.current?.setGhosts?.([]);
   }
   async function deleteClientById(id: number) {
     const c = clients.find((x) => x.id === id); if (!c) return;
@@ -2642,7 +2664,7 @@ export default function Page() {
     const blob = await zip.generateAsync({ type: "blob", mimeType: "application/vnd.google-earth.kmz" });
     saveBlob(blob, filename.toLowerCase().endsWith(".kmz") ? filename : `${filename}.kmz`);
   }
-  function draw() { setMsg(""); pendingParentRef.current = null; mapApi.current?.draw(); }
+  async function draw() { if (scope != null && !(await enterField(null))) return; setMsg(""); pendingParentRef.current = null; mapApi.current?.draw(); }
   function addField(geom: Polygon, name?: string, focus = true, savedId?: number, parentId?: number, level: "area" | "campo" = "area") {
     const id = nextId.current++;
     const def = level === "campo" ? `${t("Campo")} ${id}` : `${t("Area")} ${id}`;
@@ -2782,7 +2804,8 @@ export default function Page() {
     setRoads((rs) => rs.map((r) => r.owner != null && kill.has(r.owner) ? { ...r, owner: undefined } : r));
     setWatercourses((ws) => ws.map((w) => w.owner != null && kill.has(w.owner) ? { ...w, owner: undefined } : w));
     if (projectId && savedToDelete.length) {
-      Promise.all(savedToDelete.map((id) => api.deleteArea(id))).then(() => { if (projectId) refreshAreas(projectId); }).catch(showErr);
+      const pid = projectId, gone = f.parentId == null;
+      Promise.all(savedToDelete.map((id) => api.deleteArea(id))).then(() => { if (gone && (scopeRef.current === f.savedId || (vtreeRef.current?.fields.length === 2 && vtreeRef.current.fields.every((x) => x.own)))) void openProject(pid, null); else { refreshAreas(pid); if (gone) void refreshTree(); } }).catch(showErr);
     }
   }
   function clearAllFields() {
@@ -3800,6 +3823,8 @@ export default function Page() {
     return run;
   }
   async function saveAllInner(silent = false): Promise<boolean> {
+    if (readOnly) { if (!silent) setMsg(t("Il tuo accesso è in sola lettura.")); return false; }
+    const vn = viewN.current;
     if (!projectId) { if (!silent) setMsg(t("Serve un progetto selezionato per salvare.")); return false; }
     const pid = projectId;
     // GUARDIA anti-perdita: non salvare uno stato "vuoto" (nessun poligono), che
@@ -3812,7 +3837,7 @@ export default function Page() {
       // 1) Aree (famiglie), i padri prima dei figli. Un campo creato mentre un altro
       //    salvataggio era in corso ha già il suo id in fieldToAreaRef.
       // (Se intanto si è aperto un altro progetto valgono solo gli id scritti sui campi.)
-      const same = openPidRef.current === pid;
+      const same = openPidRef.current === pid && viewN.current === vn;
       const known = same ? fieldToAreaRef.current : new Map<number, number>();
       const nodes: Parameters<typeof api.saveTree>[1]["areas"] = [];
       const sent = new Set<number>();
@@ -3877,7 +3902,7 @@ export default function Page() {
       if (pivots.length || em.has("pivots")) rewritten.add("pivots");
       const { ids } = await api.saveTree(pid, { areas: nodes, layers: layersOut, replace_kinds: [...rewritten], known: same ? [...knownAreasRef.current] : [] });
       // progetto cambiato nel frattempo: il salvataggio è fatto, ma lo stato in memoria è di un altro
-      if (openPidRef.current !== pid) return true;
+      if (openPidRef.current !== pid || viewN.current !== vn) return true;
       const fieldToArea = new Map<number, number>(Object.entries(ids).map(([k, v]) => [Number(k), v]));
       fieldToAreaRef.current = fieldToArea;   // anche per la config dei link di condivisione
       for (const v of fieldToArea.values()) knownAreasRef.current.add(v);
@@ -3900,6 +3925,7 @@ export default function Page() {
       };
       setFieldPlans(rekey(false)); setFrostDesigns(rekey(false)); setSysDesigns(rekey(false)); setSoilStudy(rekey(false));
       setFieldCrops(rekey(true)); setCropSeason(rekey(true));
+      void fieldsSaved(pid, vn, nodes.filter((nd) => nd.parent_ref == null).map((nd) => ids[nd.ref]).filter((x) => x != null));
       setFields((fs) => fs.map((x) => !fieldToArea.has(x.id) ? x : { ...x, savedId: fieldToArea.get(x.id),
         ...(x.macros ? { macros: x.macros.map((m) => fieldToArea.has(m.id) ? { ...m, savedId: fieldToArea.get(m.id) } : m) } : {}) }));
       await Promise.all([refreshAreas(pid), refreshLayers(pid)]);
@@ -3908,6 +3934,7 @@ export default function Page() {
       return true;
     } catch (e) {
       // Il server non ha cambiato niente: il salvataggio precedente resta intatto.
+      if ((e as { status?: number })?.status === 409 && viewN.current === vn) { staleView(e); return false; }
       setAutosave("error"); if (!silent) showErr(e); else console.error(e); return false;
     } finally { if (!silent) setBusy(""); }
   }
@@ -7832,8 +7859,8 @@ export default function Page() {
   };
   const climKey = (c: [number, number]) => `${c[0].toFixed(2)},${c[1].toFixed(2)}`;     // ~1 km: la griglia NASA POWER è di 0,5°
   function patchSettings(pid: number, patch: Record<string, unknown>) {
-    api.updateProject(pid, { settings: patch } as Partial<api.Project>)
-      .then((p2) => setProjects((ps) => ps.map((p) => (p.id === pid ? { ...p, settings: p2.settings } : p)))).catch(() => { /* resta solo in memoria */ });
+    putSettings(pid, patch)
+      .then((p2) => p2 && setProjects((ps) => ps.map((p) => (p.id === pid ? { ...p, settings: p2.settings } : p)))).catch(() => { /* resta solo in memoria */ });
   }
   async function siteClimateCached(): Promise<api.SiteClimate | null> {
     const c = siteCenter(); if (!c || !projectId) return null;
@@ -7859,8 +7886,8 @@ export default function Page() {
   const revOverride = useRef<number | null>(null);
   const docRev = () => revOverride.current ?? Math.max(1, nextCeresRev() - 1);
   function saveCeresRev(pid: number, rev: number) {
-    api.updateProject(pid, { settings: { ceres_rev: rev } } as Partial<api.Project>)
-      .then((p2) => setProjects((ps) => ps.map((p) => (p.id === pid ? { ...p, settings: p2.settings } : p)))).catch(() => { /* silenzioso */ });
+    putSettings(pid, { ceres_rev: rev })
+      .then((p2) => p2 && setProjects((ps) => ps.map((p) => (p.id === pid ? { ...p, settings: p2.settings } : p)))).catch(() => { /* silenzioso */ });
   }
   // Ortofoto nella planimetria del .ceres (la tavola dell'offerta Mercurius):
   // il riquadro diventa quello esatto dell'immagine. Senza rete resta il disegno.
@@ -10030,8 +10057,8 @@ export default function Page() {
   // salvata come livello «variant» del progetto. Si confrontano in tabella e si
   // possono ricaricare.
   type VarMetrics = { ha: number; qLs: number; head: number; kWinst: number; kWabs: number; mwh: number; pvKwp: number; battKwh: number;
-    resVol: number; netKm: number; mainKm: number; nPivots: number; nSpans: number; nSys: number; scheme: string; energy: string; mm: number; ek?: string; volYear?: number; dieselMwh?: number };
-  type Variant = { id: number; name: string; created: string; metrics: VarMetrics; computo: CRow[]; snapshot: Record<string, unknown>; ceres: Record<string, unknown> | null; chosen?: boolean };
+    resVol: number; netKm: number; mainKm: number; nPivots: number; nSpans: number; nSys: number; scheme: string; energy: string; mm: number; ek?: string; volYear?: number; dieselMwh?: number;
+    parts?: VarMetrics[] };      // somma di più campi: i costi si calcolano campo per campo
   function variantMetrics(): VarMetrics {
     const P = pumpStation();
     const S = srcPt && pivots.length ? sourceSchemes() : null;
@@ -10067,87 +10094,111 @@ export default function Page() {
         + (pumpDrive === "diesel" ? ` · ${tx("motopompe diesel")}` : ""),
       mm: mmDes, ek: powerMode === "solar" || sc ? srcEnergy : "rete", volYear: P.volYear, dieselMwh };
   }
-  function variantSnapshot(): Record<string, unknown> {
-    const centroid = (f: Field) => { const r = f.geom.coordinates[0]; return [r.reduce((a, q) => a + q[0], 0) / r.length, r.reduce((a, q) => a + q[1], 0) / r.length]; };
-    return {
-      pivots: pivots.map((p) => ({ ...p, field: undefined, unconn: undefined, label: undefined, phaseColor: undefined })),
-      lines: pivotLines.map((l) => ({ ...l, field: undefined })),
-      systems: Object.entries(sysDesigns).map(([k, d]) => { const f = fieldOfKey(k); return { d, name: f?.name ?? "", c: f ? centroid(f) : null }; }),
-      fonte: fonteState(), crops: { base: farmCrops, fields: fieldCrops }, powerMode, pivotBrand, spanVmax, mm24, hoursDay, sprinkBar, pivotPointBar, hydra: hydraNow(),
-    };
+  // ---- VARIANTI: progetto → campo → varianti, ognuna completa e modificabile (contenuto e passaggi sul server) ----
+  async function putSettings(pid: number, patch: Record<string, unknown>): Promise<api.Project | null> {
+    const vn = viewN.current, p = api.updateProject(pid, { settings: patch } as Partial<api.Project>);
+    inflight.current.add(p);
+    try { const r = await p; return viewN.current === vn ? r : null; }
+    catch (e) { if ((e as { status?: number })?.status === 409 && viewN.current === vn) { staleView(e); return null; } throw e; }
+    finally { inflight.current.delete(p); }
   }
-  async function saveVariant(nameOverride?: string) {
-    if (!projectId) { setMsg(t("Seleziona un progetto prima di creare il link.")); return; }
-    const name = nameOverride || variantName.trim() || t("Variante {n}", { n: variants.length + 1 });
-    ensureHydra(); await ensureProfile();
-    setBusy("variant");
+  // un'altra finestra ha aperto un'altra variante: qui si ricarica, senza scrivere in quella sbagliata
+  function staleView(e: unknown) { showErr(e); if (projectId != null) void openProject(projectId, scopeRef.current); }
+  async function refreshTree() { const pid = projectId, vn = viewN.current; if (pid == null) return null; const tr = await api.variantTree(pid); if (viewN.current !== vn) return null; setVtree(tr); return tr; }
+  // dopo un salvataggio: se è cambiato l'elenco dei campi si riallinea la vista
+  async function fieldsSaved(pid: number, vn: number, ids: number[]) {
+    const T = vtreeRef.current; if (!T || viewN.current !== vn) return;
+    const had = new Set(T.fields.map((f) => f.id)), extra = ids.some((i) => !had.has(i));
+    if (!extra && (scopeRef.current != null || ids.length === had.size)) return;
+    if (scopeRef.current != null) { setMsg(t("Hai aggiunto un campo: ora sei su tutto il progetto.")); void switchView(async () => undefined, null); return; }
     try {
-      // il .ceres della variante: riferimento proprio (ogni variante è un'offerta a sé), revisione 1
-      const cf = ceresFile(`ARGUS-${projectId}-V${Date.now().toString(36).toUpperCase()}`, 1);
-      const ceres = "err" in cf ? null : { ...cf.file, name: `${cf.name} · ${name}`, progetto: { ...(cf.file.progetto as object), nome: `${cf.name} · ${name}`.slice(0, 200) } };
-      const data = { metrics: variantMetrics(), computo: computoRows(), snapshot: variantSnapshot(), created: new Date().toISOString(), ceres };
-      const l = await api.createLayer({ project_id: projectId, kind: "variant", name, data });
-      setVariants((vs) => [...vs, { id: l.id, name, created: data.created, metrics: data.metrics, computo: data.computo, snapshot: data.snapshot, ceres }]);
-      setVariantName("");
-      setMsg(t("Variante «{n}» salvata ✓", { n: name }));
-    } catch (e) { showErr(e); } finally { setBusy(""); }
+      const tr = await api.variantTree(pid); if (viewN.current !== vn) return; setVtree(tr);
+      if (T.fields.length > 1 && T.fields.every((f) => f.own) && tr.fields.length === 1) { void openProject(pid, null); return; }
+      if (T.fields.length <= 1 && tr.fields.length > 1 && tr.fields.every((f) => f.own)) applyFonte({});      // la fonte ora è nel primo campo
+    } catch { /* al prossimo salvataggio */ }
   }
-  const variantData = (v: Variant, chosen: boolean) => ({ metrics: v.metrics, computo: v.computo, snapshot: v.snapshot, created: v.created, ceres: v.ceres, chosen });
-  async function renameVariant(v: Variant) {
-    const n = (prompt(t("Nuovo nome della variante"), v.name) ?? "").trim();
-    if (!n || n === v.name) return;
-    try { await api.updateLayer(v.id, { name: n }); setVariants((vs) => vs.map((x) => (x.id === v.id ? { ...x, name: n } : x))); } catch (e) { showErr(e); }
+  const liveSummary = (): { metrics: VarMetrics; computo: CRow[] } => ({ metrics: variantMetrics(), computo: computoRows() });
+  async function summaryOf(profile = true): Promise<api.VariantSummary> {
+    ensureHydra();
+    if (profile) await Promise.race([ensureProfile().catch(() => undefined), new Promise((ok) => setTimeout(ok, 8000))]);
+    const cf = ceresFile(`ARGUS-${projectId}-V${Date.now().toString(36).toUpperCase()}`, 1);
+    return { ...liveSummary(), ceres: "err" in cf ? null : (cf.file as unknown as Record<string, unknown>) } as unknown as api.VariantSummary;
   }
-  // Una sola variante «scelta»: quella che si propone al cliente (★ in tabella, Excel e PDF)
-  async function chooseVariant(v: Variant) {
-    const on = !v.chosen;
+  // totale di più campi: si sommano quantità, portate ed energia; la prevalenza è la maggiore
+  function sumSummaries(list: (api.VariantSummary | null | undefined)[]): { metrics: VarMetrics; computo: CRow[] } | null {
+    const ok = list.filter((x): x is api.VariantSummary => !!x?.metrics) as unknown as { metrics: VarMetrics; computo: CRow[] }[]; if (!ok.length) return null;
+    const M = ok.map((x) => x.metrics), sum = (k: keyof VarMetrics) => M.reduce((a, m) => a + (Number(m[k]) || 0), 0), uni = (k: "scheme" | "energy") => [...new Set(M.map((m) => m[k]).filter((x) => x && x !== "—"))].join(" + ") || "—";
+    const rows = new Map<string, CRow>();
+    for (const x of ok) for (const r of x.computo ?? []) { const k = `${r.cat}|${r.item}|${r.unit}`, o = rows.get(k); rows.set(k, o ? { ...o, qty: o.qty == null && r.qty == null ? null : Math.round(((o.qty ?? 0) + (r.qty ?? 0)) * 1000) / 1000, note: o.note === r.note ? o.note : undefined } : { ...r }); }
+    const cats: string[] = []; for (const r of rows.values()) if (!cats.includes(r.cat)) cats.push(r.cat);
+    return { metrics: { ha: sum("ha"), qLs: sum("qLs"), head: Math.max(...M.map((m) => m.head || 0)), kWinst: sum("kWinst"), kWabs: sum("kWabs"), mwh: sum("mwh"), pvKwp: sum("pvKwp"), battKwh: sum("battKwh"), resVol: sum("resVol"), netKm: sum("netKm"), mainKm: sum("mainKm"),
+      nPivots: sum("nPivots"), nSpans: sum("nSpans"), nSys: sum("nSys"), scheme: uni("scheme"), energy: uni("energy"), mm: Math.max(...M.map((m) => m.mm || 0)), volYear: sum("volYear"), dieselMwh: sum("dieselMwh"), parts: M.flatMap((m) => m.parts ?? [m]) },
+      computo: cats.flatMap((c) => [...rows.values()].filter((r) => r.cat === c)) };
+  }
+  const multiF = (vtree?.fields.length ?? 0) > 1, splitF = multiF && !!vtree?.fields.every((f) => f.own), byField = splitF && scope == null;
+  const curField = scope ?? (vtree?.fields.length === 1 ? vtree.fields[0].id : null);
+  // numeri dello stato aperto, per confrontarlo anche quando non è più aperto
+  async function pushSummary(profile = true) {
+    const pid = projectId, T = vtreeRef.current; if (!pid || !T || readOnly || !fields.length || projLoaded.current !== pid) return;
+    const sp = T.fields.length > 1 && T.fields.every((f) => f.own), f = scopeRef.current ?? (T.fields.length === 1 ? T.fields[0].id : null);
+    if (!T.project.length && !T.fields.some((x) => x.variants.length) && !sp) return;      // niente da confrontare
     try {
-      for (const x of variants) {
-        const want = on && x.id === v.id;
-        if (!!x.chosen !== want) await api.updateLayer(x.id, { data: variantData(x, want) });
+      if (f != null || !sp) { const sm = await summaryOf(profile); if (f != null) await api.saveSummary(pid, f, sm); if (T.project.length && !sp) await api.saveSummary(pid, null, sm); }
+      if (T.project.length && sp) { const tot = sumSummaries((await api.variantTree(pid)).fields.map((x) => x.summary)); if (tot) await api.saveSummary(pid, null, tot as unknown as api.VariantSummary); }
+    } catch { /* il confronto userà i numeri precedenti */ }
+  }
+  // Cambio di campo o di variante: si salva, si aspetta che tutto sia arrivato, si cambia e si ricarica.
+  async function switchView(run: () => Promise<unknown>, want?: number | null): Promise<boolean> {
+    const pid = projectId; if (pid == null || switchRef.current) return false;
+    switchRef.current = true; setSwitching(true);
+    try {
+      if (!(await leaveProject())) return false;
+      await saveChainRef.current; for (let i = 0; i < 400 && (savingRef.current || inflight.current.size); i++) await new Promise((ok) => setTimeout(ok, 50));
+      suppressAutosaveRef.current = true; projLoaded.current = null;
+      const keep = scopeRef.current;
+      try { await run(); } catch (e) { await openProject(pid, keep); showErr(e); return false; }
+      await openProject(pid, want === undefined ? keep : want);
+      return true;
+    } finally { switchRef.current = false; setSwitching(false); }
+  }
+  const switchRef = useRef(false);
+  async function enterField(id: number | null): Promise<boolean> {
+    if (projectId == null || id === scope) return true;
+    if (id != null && !splitF) {
+      if (!confirm(t("Da qui in poi ogni campo avrà la sua fonte, il suo pompaggio e la sua rete, a partire da una copia di quelli di adesso. Anche relazione, tavole e computo si faranno campo per campo. Procedo?"))) return false;
+      return switchView(() => api.splitProject(projectId), id);
+    }
+    return switchView(async () => undefined, id);
+  }
+  const levelVars = (l: VarLevel) => (l === "project" ? vtree?.project ?? [] : vtree?.fields.find((f) => f.id === curField)?.variants ?? []);
+  const nextVarName = (l: VarLevel) => { const used = new Set(levelVars(l).map((v) => v.name)); let k = Math.max(1, levelVars(l).length); const nm = (i: number) => t("Variante {n}", { n: i < 26 ? String.fromCharCode(65 + i) : i + 1 }); while (used.has(nm(k))) k++; return nm(k); };
+  async function createVariant(l: VarLevel, name: string, source: string) {
+    const pid = projectId; if (pid == null) return; setNewVar(null);
+    const f = l === "field" ? curField : null; if (l === "field" && f == null) return;
+    if (await switchView(async () => { await pushSummary0(f); await api.createVariant(pid, { field: f, name, source, first_name: t("Variante {n}", { n: "A" }), open: true }); })) setMsg(t("Sei nella variante «{n}»: quello che cambi resta qui.", { n: name }));
+  }
+  // la prima variante nasce dallo stato aperto: servono i suoi numeri prima di lasciarlo
+  async function pushSummary0(f: number | null) { const pid = projectId; if (pid == null || !fields.length || (f == null && byField)) return; try { const sm = await summaryOf(); if (f != null) await api.saveSummary(pid, f, sm); firstSum.current = f == null ? sm : null; } catch { /* */ } }
+  const firstSum = useRef<api.VariantSummary | null>(null);
+  async function openVar(v: api.VariantOut) { if (await switchView(() => api.openVariant(v.id))) setMsg(t("Sei nella variante «{n}»: quello che cambi resta qui.", { n: v.name })); }
+  async function variantMenu(a: "rename" | "copy" | "choose" | "delete", v: api.VariantOut) {
+    try {
+      if (a === "rename") { const n = (prompt(t("Nuovo nome della variante"), v.name) ?? "").trim(); if (n && n !== v.name) setVtree(await api.updateVariant(v.id, { name: n })); }
+      else if (a === "choose") setVtree(await api.updateVariant(v.id, { chosen: !v.chosen }));
+      else if (a === "copy") setNewVar({ l: v.field == null ? "project" : "field", from: v });
+      else if (confirm(t("Eliminare la variante «{n}»? Il suo disegno si perde, le altre restano.", { n: v.name }))) {
+        if (v.active) await switchView(() => api.deleteVariant(v.id)); else setVtree(await api.deleteVariant(v.id));
       }
-      setVariants((vs) => vs.map((x) => ({ ...x, chosen: on && x.id === v.id })));
     } catch (e) { showErr(e); }
   }
-  async function deleteVariant(v: Variant) {
-    if (!confirm(t("Eliminare la variante «{n}»?", { n: v.name }))) return;
-    try { await api.deleteLayer(v.id); setVariants((vs) => vs.filter((x) => x.id !== v.id)); } catch (e) { showErr(e); }
-  }
-  function loadVariant(v: Variant) {
-    if (!confirm(t("Caricare la variante «{n}»? Il progetto sulla mappa viene sostituito: salva prima una variante dello stato attuale se ti serve.", { n: v.name }))) return;
-    const sn = v.snapshot as { pivots?: PivotItem[]; lines?: PipeLine[]; systems?: { d: SysDesign; name: string; c: number[] | null }[];
-      fonte?: Record<string, unknown>; crops?: { base?: unknown; fields?: Record<string, unknown> }; powerMode?: "grid" | "solar"; pivotBrand?: PivotBrand; spanVmax?: number; mm24?: number; hoursDay?: number;
-      sprinkBar?: number; pivotPointBar?: number; hydra?: typeof hydra };
-    const inRing = (lng: number, lat: number, ring: number[][]) => {
-      let inside = false;
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const [xi, yi] = ring[i], [xj, yj] = ring[j];
-        if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
-      }
-      return inside;
-    };
-    const fieldAt = (lng: number, lat: number) => fields.filter((f) => inRing(lng, lat, f.geom.coordinates[0]))
-      .sort((a, b) => ringAreaHa(a.geom.coordinates) - ringAreaHa(b.geom.coordinates))[0]?.id;
-    const pv = (sn.pivots ?? []).map((p) => ({ ...p, field: fieldAt(p.lng, p.lat) }));
-    const ln = (sn.lines ?? []).map((l) => ({ ...l, field: l.coords?.[0] ? fieldAt(l.coords[0][0], l.coords[0][1]) : undefined }));
-    commitPivots(pv); setPivotLines(ln);
-    const sys: Record<string, SysDesign> = {};
-    for (const s2 of sn.systems ?? []) {
-      const f = (s2.c ? fields.find((x) => x.id === fieldAt(s2.c![0], s2.c![1])) : undefined) ?? fields.find((x) => x.name === s2.name);
-      if (f) sys[sysKey(f)] = s2.d;
-    }
-    setSysDesigns(sys);
-    if (sn.fonte) applyFonte(sn.fonte);
-    if (sn.crops) applyCrops(sn.crops);
-    if (sn.powerMode) setPowerMode(sn.powerMode);
-    if (sn.pivotBrand) setPivotBrand(sn.pivotBrand);
-    if (sn.spanVmax) setSpanVmax(sn.spanVmax);
-    if (sn.mm24) setMm24(sn.mm24);
-    if (sn.hoursDay) setHoursDay(sn.hoursDay);
-    if (sn.sprinkBar) setSprinkBar(sn.sprinkBar);
-    if (sn.pivotPointBar != null) setPivotPointBar(sn.pivotPointBar);
-    setHydra(sn.hydra ?? null);
-    setMsg(t("Variante «{n}» caricata ✓", { n: v.name }));
+  // colonne del confronto: la variante aperta (numeri di adesso) per prima, poi le altre
+  type VCol = { id: number; name: string; m: VarMetrics | null; c: CRow[]; v?: api.VariantOut };
+  function varCols(l: VarLevel | "fields"): VCol[] {
+    const of = (x: api.VariantSummary | null) => ({ m: (x?.metrics as unknown as VarMetrics) ?? null, c: (x?.computo as unknown as CRow[]) ?? [] });
+    if (l === "fields") { const F = vtree?.fields ?? [], tot = sumSummaries(F.map((f) => f.summary)); return [{ id: 0, name: F.every((f) => f.summary) ? t("Totale") : t("Totale parziale"), m: tot?.metrics ?? null, c: tot?.computo ?? [] }, ...F.map((f) => ({ id: f.id, name: f.name, ...of(f.summary) }))]; }
+    const vs = levelVars(l), act = vs.find((v) => v.active);
+    const live = l === "project" && splitF ? sumSummaries((vtree?.fields ?? []).map((f) => (f.id === scope ? (liveSummary() as unknown as api.VariantSummary) : f.summary))) : liveSummary();
+    return [...(act ? [{ id: act.id, name: act.name, m: live?.metrics ?? null, c: live?.computo ?? [], v: act }] : []), ...vs.filter((v) => !v.active).map((v) => ({ id: v.id, name: v.name, ...of(v.summary), v }))];
   }
   // Righe del confronto: [etichetta, valore (numero o testo), decimali, verso]; 0 → «—» dove l'opera manca.
   // verso: 1 = più è meglio, -1 = meno è meglio, 0 = neutro (colore della differenza).
@@ -10182,6 +10233,7 @@ export default function Page() {
   // Costo dell'energia in esercizio: rete a €/kWh; FV + generatore: la quota
   // impostata va a gasolio (l/kWh × €/l); FV + batterie: nessun acquisto di energia.
   function energyCost(m: VarMetrics): number {
+    if (m.parts && m.parts.length > 1) return m.parts.reduce((a, x) => a + energyCost(x), 0);
     const kWh = (m.mwh || 0) * 1000, ek = m.ek ?? "rete";
     const el = ek === "fv-batt" ? 0 : ek === "fv-gen" ? kWh * (genShare / 100) * dieselLkWh * costDiesel : kWh * costKwh;
     return el + (m.dieselMwh || 0) * 1000 * dieselLkWh * costDiesel;    // motopompe: gasolio sull'energia all'albero
@@ -10200,8 +10252,8 @@ export default function Page() {
   }
   // Varianti preparate da Argus: le tre alimentazioni sul progetto attuale e,
   // con la fonte d'acqua, gli altri schemi possibili (con o senza vasca).
-  const latest = useRef<{ saveVariant: (n?: string) => Promise<void> } | null>(null);
-  latest.current = { saveVariant };
+  const latest = useRef<{ summaryOf: typeof summaryOf; pushSummary: typeof pushSummary } | null>(null);
+  latest.current = { summaryOf, pushSummary };
   async function generateVariants() {
     if (!projectId || (!pivots.length && !Object.keys(sysDesigns).length)) return;
     ensureHydra(); await ensureProfile();
@@ -10211,30 +10263,34 @@ export default function Page() {
       { name: tx("Rete / generatore"), e: "rete" }, { name: tx("FV + generatore"), e: "fv-gen" }, { name: tx("FV + batterie"), e: "fv-batt" }];
     if (S) for (const sc of S.schemes.filter((x) => x.ok)) if (sc.key !== (srcShown ?? S.best?.key)) opts.push({ name: `${tx("schema")} ${sc.key} · ${sc.name}`, e: orig.e, sh: sc.key });
     setBusy("vgen");
+    const l: VarLevel = curField != null ? "field" : "project", f = l === "field" ? curField : null, pid = projectId, vn = viewN.current;
     try {
+      if (latestSigRef.current !== lastSavedSigRef.current) await saveAll(true);
+      await pushSummary0(f);
       // rigenerare sostituisce le varianti con lo stesso nome invece di duplicarle
       const names = new Set(opts.map((o) => o.name));
-      const old = variants.filter((v) => names.has(v.name));
-      for (const v of old) await api.deleteLayer(v.id);
-      if (old.length) setVariants((vs) => vs.filter((v) => !old.some((o) => o.id === v.id)));
+      for (const v of levelVars(l)) if (names.has(v.name) && !v.active) await api.deleteVariant(v.id);
       for (const o of opts) {
+        if (viewN.current !== vn) return;
         setEnergy(o.e); if (o.sh !== undefined) setSrcShown(o.sh);
-        await new Promise((r) => setTimeout(r, 150));
-        await latest.current!.saveVariant(o.name);
+        await new Promise((r) => setTimeout(r, 200));
+        await flushSettings.current?.();
+        const sm = await latest.current!.summaryOf();
+        setVtree(await api.createVariant(pid, { field: f, name: o.name, source: "current", first_name: t("Variante {n}", { n: "A" }), open: false, summary: sm }));
       }
-      setMsg(t("Create {n} varianti ✓", { n: opts.length }));
-    } finally { setSrcEnergy(orig.e); setPowerMode(orig.pm); setSrcShown(orig.sh); setBusy(""); }
+      setMsg(t("Create {n} varianti ✓", { n: opts.length })); setCmpOn(l);
+    } catch (e) { showErr(e); } finally { setSrcEnergy(orig.e); setPowerMode(orig.pm); setSrcShown(orig.sh); setBusy(""); }
   }
-  async function downloadVariantsPdf() {
+  async function downloadVariantsPdf(l: VarLevel | "fields") {
     const pname = projects.find((x) => x.id === projectId)?.name || "";
     const cname = clients.find((c) => c.id === clientId)?.name || "";
     setBusy("vpdf");
     try {
       const body = inLang(pdfLang, () => {
-        // nel PDF stanno lo stato attuale e le ultime 11 varianti
-        const cols = [{ name: tx("Attuale"), m: variantMetrics(), c: computoRows() }, ...variants.slice(-11).map((v) => ({ name: (v.chosen ? "★ " : "") + v.name, m: v.metrics, c: v.computo }))];
+        // nel PDF stanno al massimo 12 colonne
+        const cols = varCols(l).filter((c) => c.m).slice(0, 12).map((c) => ({ name: (c.v?.chosen ? "★ " : "") + c.name, m: c.m!, c: c.c }));
         const rows = variantRows().map(([label, fn, d, dir]) => ({ label, cells: cols.map((c, k) => {
-          const v = fn(c.m); const df = k ? variantDiff(v, fn(cols[0].m), d, dir) : null;
+          const v = fn(c.m); const df = k && l !== "fields" ? variantDiff(v, fn(cols[0].m), d, dir) : null;
           return { v: typeof v === "number" ? fx(v, { maximumFractionDigits: d }) : v, ...(df ? { d: df.txt, s: df.s } : {}) };
         }) }));
         const keys: string[] = []; const cat = new Map<string, string>(); const lab = new Map<string, string>();
@@ -10245,28 +10301,27 @@ export default function Page() {
           if (cat.get(k) !== last) { last = cat.get(k)!; qty.push({ label: last, head: true }); }
           qty.push({ label: lab.get(k)!, values: cols.map((c) => { const r = c.c.find((x) => `${x.cat}|${x.item}|${x.unit}` === k); return r ? (r.qty != null ? fx(r.qty) : r.note ?? "") : "—"; }) });
         }
-        return { title: tx("Confronto tra varianti"), subtitle: [cname, pname].filter(Boolean).join(" · "), date: new Date().toISOString().slice(0, 10),
-          note: tx("Le differenze sotto ogni valore sono rispetto allo stato attuale del progetto: in verde quelle favorevoli, in rosso quelle sfavorevoli. Quantità senza prezzi."),
+        return { title: l === "fields" ? tx("Riepilogo dei campi") : tx("Confronto tra varianti"), subtitle: [cname, pname, l === "field" ? vtree?.fields.find((f) => f.id === curField)?.name : ""].filter(Boolean).join(" · "), date: new Date().toISOString().slice(0, 10),
+          note: l === "fields" ? tx("Ogni campo ha la sua fonte, il suo pompaggio e la sua rete. Quantità senza prezzi.") : tx("Le differenze sotto ogni valore sono rispetto alla prima variante: in verde quelle favorevoli, in rosso quelle sfavorevoli. Quantità senza prezzi."),
           columns: cols.map((c) => c.name), rows, qty_title: tx("Computo metrico"), qty_rows: qty.slice(0, 600), lang: pdfLang };
       });
       saveBlob(await api.variantsPdf(body), `${safe(pname || "progetto")}_varianti.pdf`);
     } catch (e) { showErr(e); } finally { setBusy(""); }
   }
-  async function downloadVariantCeres(v: Variant) {
-    if (!v.ceres) return;
+  async function downloadVariantCeres(v: { name: string; ceres: Record<string, unknown> }) {
     setBusy("ceres");
     try { saveBlob(new Blob([JSON.stringify(await withPhoto(v.ceres))], { type: "application/json" }), `${safe(v.name)}.ceres`); } finally { setBusy(""); }
   }
-  async function downloadVariants() {
-    const cols = [{ name: t("Attuale"), m: variantMetrics(), c: computoRows() }, ...variants.map((v) => ({ name: (v.chosen ? "★ " : "") + v.name, m: v.metrics, c: v.computo }))];
+  async function downloadVariants(l: VarLevel | "fields") {
+    const cols = varCols(l).filter((c) => c.m).map((c) => ({ name: (c.v?.chosen ? "★ " : "") + c.name, m: c.m!, c: c.c }));
     const sheet: (string | number | null)[][] = [[t("Confronto tra varianti")], [projects.find((x) => x.id === projectId)?.name ?? ""], []];
     const bold = [0, 3];
     sheet.push(["", ...cols.map((c) => c.name)]);
     const rnd = (v: number | string, d: number) => (typeof v === "number" ? Math.round(v * 10 ** d) / 10 ** d : v);
     for (const [lab, fn, d] of variantRows()) sheet.push([lab, ...cols.map((c) => rnd(fn(c.m), d))]);
     // differenze rispetto allo stato attuale
-    if (cols.length > 1) {
-      sheet.push([]); bold.push(sheet.length); sheet.push([t("Differenza rispetto allo stato attuale"), "", ...cols.slice(1).map((c) => c.name)]);
+    if (cols.length > 1 && l !== "fields") {
+      sheet.push([]); bold.push(sheet.length); sheet.push([`${t("Differenza rispetto a")} «${cols[0].name}»`, "", ...cols.slice(1).map((c) => c.name)]);
       for (const [lab, fn, d] of variantRows()) {
         const r0 = fn(cols[0].m); if (typeof r0 !== "number" && r0 !== "—") continue;
         sheet.push([lab, "", ...cols.slice(1).map((c) => { const v = fn(c.m); const a = typeof v === "number" ? v : 0, b = typeof r0 === "number" ? r0 : 0; return Math.round((a - b) * 10 ** d) / 10 ** d; })]);
@@ -10281,64 +10336,65 @@ export default function Page() {
     const blob = await buildXlsx(t("Confronto tra varianti"), sheet, { boldRows: bold, widths: [60, ...cols.map(() => 22)] });
     saveBlob(blob, `${safe(projects.find((x) => x.id === projectId)?.name || "progetto")}_varianti.xlsx`);
   }
-  function renderVariants() {
-    if (!variantsOpen) return (
-      <div className="mt-3"><button className="text-[11px] font-semibold text-sage-dark uppercase tracking-wide w-full text-left" onClick={() => setVariantsOpen(true)}>
-        ▸ {t("Varianti del progetto")}{variants.length ? ` (${variants.length})` : ""}</button></div>);
-    const cur = variantMetrics();
-    const cols = [{ id: 0, name: t("Attuale"), m: cur }, ...variants.map((v) => ({ id: v.id, name: v.name, m: v.metrics, v }))];
+  const MaxCols = 30;
+  function renderCompare() {
+    const l = cmpOn; if (!l || !vtree) return null;
+    const cols = varCols(l).slice(0, MaxCols), ref = cols[0]?.m ?? null, pname = projects.find((x) => x.id === projectId)?.name ?? "";
+    const canGen = l !== "fields" && !byField && (pivots.length > 0 || Object.keys(sysDesigns).length > 0) && !readOnly;
     return (
-      <div className="mt-3 bg-panel rounded-lg p-2 space-y-1.5">
-        <div className="flex items-center gap-2">
-          <button className="text-[11px] font-semibold text-sage-dark uppercase tracking-wide flex-1 text-left" onClick={() => setVariantsOpen(false)}>▾ {t("Varianti del progetto")}</button>
-          {variants.length > 0 && <button className="text-[11px] text-brand hover:underline" onClick={downloadVariants}>{t("Scarica Excel")}</button>}
-          {variants.length > 0 && <button className="text-[11px] text-brand hover:underline" disabled={busy === "vpdf"} onClick={downloadVariantsPdf}>{busy === "vpdf" ? t("Preparo…") : t("Scarica PDF")}</button>}
-        </div>
-        {renderEnergyPick()}
-        <div className="flex gap-2">
-          <input className="field-input py-1 text-sm flex-1" value={variantName} placeholder={t("es. Pivot + FV, Lineari + vasca")} onChange={(e) => setVariantName(e.target.value)} />
-          <button className="btn-ghost btn-sm text-[12px]" disabled={!projectId || busy === "variant" || busy === "vgen"} onClick={() => saveVariant()}>{t("Salva variante")}</button>
-        </div>
-        <button className="btn-ghost w-full text-[12px]" disabled={!projectId || busy === "vgen" || (!pivots.length && !Object.keys(sysDesigns).length)} onClick={generateVariants}
-          title={t("Salva una variante per ogni alimentazione (rete, FV + generatore, FV + batterie) e, con la fonte d'acqua, per ogni altro schema possibile.")}>
-          {busy === "vgen" ? t("Preparo…") : t("Genera le varianti di alimentazione e di schema")}</button>
-        <div className="grid grid-cols-4 gap-1.5">
-          {([[t("Rete (€/kWh)"), costKwh, setCostKwh, 0.01], [t("Gasolio (€/l)"), costDiesel, setCostDiesel, 0.05], [t("Gasolio (l/kWh)"), dieselLkWh, setDieselLkWh, 0.01], [t("Quota generatore (%)"), genShare, setGenShare, 5],
-            [t("Manutenzione (€/kW·anno)"), costMaintKw, setCostMaintKw, 1], [t("FV (€/kWp·anno)"), costPvOm, setCostPvOm, 1], [t("Batterie (€/kWh)"), costBattKwh, setCostBattKwh, 10], [t("Vita batterie (anni)"), battLife, setBattLife, 1]] as [string, number, (x: number) => void, number][]).map(([lab, v, set, st]) => (
-            <label key={lab} className="text-[10px] text-sage-dark leading-tight">{lab}
-              <NumInput type="number" min={0} step={st} value={v} onChange={(e) => { const x = Number(e.target.value); if (Number.isFinite(x) && x >= 0) set(x); }} className="field-input mt-0.5 py-0.5 text-xs" /></label>
-          ))}
-        </div>
-        <div className="overflow-x-auto">
-          <table className="text-[11px] w-full">
-            <thead><tr><th />{cols.map((c) => (
-              <th key={c.id} className="text-right px-1 align-bottom">
-                <div className="text-brand-darker font-semibold">{"v" in c && c.v?.chosen ? "★ " : ""}{c.name}</div>
-                {"v" in c && c.v && <div className="font-normal whitespace-nowrap">
-                  <button className="text-brand-mid" title={t("Carica")} onClick={() => loadVariant(c.v!)}>↺</button>{" "}
-                  <button className={c.v.chosen ? "text-amber" : "text-sage-dark"} title={t("Variante scelta")} onClick={() => chooseVariant(c.v!)}>★</button>{" "}
-                  <button className="text-brand-mid" title={t("Rinomina")} onClick={() => renameVariant(c.v!)}>✎</button>{" "}
-                  {c.v.ceres && <button className="text-brand-mid" title={t("Scarica .ceres (Ceres e Mercurius)")} onClick={() => downloadVariantCeres(c.v!)}>⬇</button>}{" "}
-                  <button className="text-danger" title={t("Elimina")} onClick={() => deleteVariant(c.v!)}>✕</button></div>}
-              </th>))}</tr></thead>
-            <tbody>
-              {variantRows().map(([lab, fn, d, dir]) => (
-                <tr key={lab} className="border-t border-black/5">
-                  <td className="text-sage-dark pr-1">{lab}</td>
+      <div className="ui-scale fixed inset-0 z-[2900] flex items-center justify-center bg-nabu-green/45 p-6 font-sans" data-var-compare-dialog onMouseDown={(e) => { if (e.target === e.currentTarget) setCmpOn(null); }}>
+        <div role="dialog" aria-modal="true" className="flex max-h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div className="flex items-center gap-3 border-b border-black/5 px-5 py-3.5">
+            <div className="min-w-0 flex-1"><h2 className="truncate font-brand text-[18px] font-bold text-brand-darker">{l === "fields" ? t("Riepilogo dei campi") : t("Confronto tra varianti")}</h2>
+              <p className="truncate text-[12.5px] text-sage-dark">{l === "field" ? `${pname} · ${vtree.fields.find((f) => f.id === curField)?.name ?? ""}` : pname}</p></div>
+            <button className="btn-ghost" data-cmp-xlsx onClick={() => downloadVariants(l)}>{t("Scarica Excel")}</button>
+            <button className="btn-ghost" data-cmp-pdf disabled={busy === "vpdf"} onClick={() => downloadVariantsPdf(l)}>{busy === "vpdf" ? t("Preparo…") : t("Scarica PDF")}</button>
+            <button type="button" onClick={() => setCmpOn(null)} aria-label={t("Chiudi")} className="grid h-9 w-9 place-items-center rounded-full text-sage-dark hover:bg-black/5">✕</button>
+          </div>
+          <div className="scroll-soft flex-1 overflow-auto px-5 py-3">
+            <table className="w-full text-[13px]" data-cmp-table>
+              <thead><tr><th className="sticky left-0 bg-white" />{cols.map((c) => (
+                <th key={c.id} className={"px-2.5 pb-2 text-right align-bottom " + (c.v?.active ? "rounded-t-lg bg-brand/5" : "")} data-cmp-col={c.id}>
+                  <div className="font-semibold text-brand-darker">{c.v?.chosen ? <span className="text-amber-500">★ </span> : ""}{c.name}</div>
+                  {c.v?.active && <div className="text-[11px] font-normal text-brand">{t("aperta adesso")}</div>}
+                  {c.v && !c.v.active && <button className="text-[11.5px] font-medium text-brand hover:underline" disabled={switching} onClick={() => { setCmpOn(null); void openVar(c.v!); }}>{t("Apri")}</button>}
+                  {c.v?.summary?.ceres && <button className="ml-2 text-[11.5px] font-medium text-brand hover:underline" title={t("Scarica .ceres (Ceres e Mercurius)")} onClick={() => downloadVariantCeres({ name: c.name, ceres: c.v!.summary!.ceres! })}>.ceres</button>}
+                  {l === "fields" && c.id !== 0 && <button className="text-[11.5px] font-medium text-brand hover:underline" onClick={() => { setCmpOn(null); void enterField(c.id); }}>{t("Apri")}</button>}
+                </th>))}</tr></thead>
+              <tbody>{variantRows().map(([lab, fn, d, dir]) => (
+                <tr key={lab} className="border-t border-black/5"><td className="sticky left-0 bg-white py-1.5 pr-3 text-sage-dark">{lab}</td>
                   {cols.map((c, k) => {
-                    const v = fn(c.m); const df = k ? variantDiff(v, fn(cur), d, dir) : null;
-                    return <td key={c.id} className="text-right tabular-nums px-1 text-brand-darker align-top">{typeof v === "number" ? fmt(v, { maximumFractionDigits: d, minimumFractionDigits: 0 }) : v}
-                      {df && <div className={`text-[9px] leading-none ${df.s > 0 ? "text-brand" : df.s < 0 ? "text-danger" : "text-sage-dark"}`}>{df.txt}</div>}</td>;
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    if (!c.m) return <td key={c.id} className="px-2.5 text-right text-sage-dark">—</td>;
+                    const v = fn(c.m), df = k && ref && l !== "fields" ? variantDiff(v, fn(ref), d, dir) : null;
+                    return <td key={c.id} className={"px-2.5 py-1.5 text-right align-top tabular-nums text-brand-darker " + (c.v?.active ? "bg-brand/5" : "")}>{typeof v === "number" ? fmt(v, { maximumFractionDigits: d, minimumFractionDigits: 0 }) : v}
+                      {df && <div className={`text-[11px] leading-tight ${df.s > 0 ? "text-brand" : df.s < 0 ? "text-danger" : "text-sage-dark"}`}>{df.txt}</div>}</td>;
+                  })}</tr>))}</tbody>
+            </table>
+            {cols.some((c) => !c.m) && <p className="mt-2 text-[12px] text-sage-dark">{l === "fields" ? t("«—»: i numeri compaiono dopo aver aperto il campo una volta.") : t("«—»: i numeri compaiono dopo aver aperto la variante una volta.")}</p>}
+            {l !== "fields" && <details className="mt-4 rounded-xl bg-panel p-3"><summary className="cursor-pointer text-[12.5px] font-semibold text-brand-darker">{t("Costi di esercizio e alimentazione")}</summary>
+              <div className="mt-2 space-y-2">{!byField && renderEnergyPick()}
+                <div className="grid grid-cols-4 gap-2">
+                  {([[t("Rete (€/kWh)"), costKwh, setCostKwh, 0.01], [t("Gasolio (€/l)"), costDiesel, setCostDiesel, 0.05], [t("Gasolio (l/kWh)"), dieselLkWh, setDieselLkWh, 0.01], [t("Quota generatore (%)"), genShare, setGenShare, 5],
+                    [t("Manutenzione (€/kW·anno)"), costMaintKw, setCostMaintKw, 1], [t("FV (€/kWp·anno)"), costPvOm, setCostPvOm, 1], [t("Batterie (€/kWh)"), costBattKwh, setCostBattKwh, 10], [t("Vita batterie (anni)"), battLife, setBattLife, 1]] as [string, number, (x: number) => void, number][]).map(([lab, v, set, st]) => (
+                    <label key={lab} className="text-[11.5px] leading-tight text-sage-dark">{lab}
+                      <NumInput type="number" min={0} step={st} value={v} onChange={(e) => { const x = Number(e.target.value); if (Number.isFinite(x) && x >= 0) set(x); }} className="field-input mt-1" /></label>))}
+                </div>
+                {canGen && <button className="btn-ghost" disabled={busy === "vgen" || switching} onClick={generateVariants} data-var-gen title={t("Salva una variante per ogni alimentazione (rete, FV + generatore, FV + batterie) e, con la fonte d'acqua, per ogni altro schema possibile.")}>{busy === "vgen" ? t("Preparo…") : t("Genera le varianti di alimentazione e di schema")}</button>}
+              </div></details>}
+          </div>
         </div>
-        <p className="text-[10px] text-sage-dark leading-snug">{t("Ogni variante salva pivot, tubazioni, sistemi dei campi, fonte d'acqua e alimentazione con i suoi numeri e il suo computo. ↺ la ricarica sulla mappa. Sotto ogni valore la differenza rispetto allo stato attuale (verde favorevole, rosso sfavorevole). Excel e PDF mettono a confronto anche tutte le quantità.")}</p>
       </div>
     );
   }
+  // progetto con più campi: fonte, pompaggio, rete e documenti stanno nel campo
+  const FIELD_TABS = ["fonte", "pompaggio", "accessori", "solare", "dighe", "drenaggio", "terra", "irrigazione", "impianti", "finanza"];
+  const fieldTab = multiF && scope == null && (FIELD_TABS.includes(tab) || tab === "export");
+  const renderNeedField = () => (
+    <section data-need-field className="space-y-2 rounded-xl bg-brand/5 p-3">
+      <p className="text-[13px] leading-snug text-brand-darker">{byField ? (tab === "export" ? t("Relazione, tavole, computo e file si scaricano da ogni campo.") : t("Questa pagina si usa dentro il campo. Quale vuoi aprire?")) : t("Questo progetto ha una fonte sola per tutti i campi. Se vuoi puoi progettare campo per campo, ognuno con fonte, pompaggio e rete suoi.")}</p>
+      <div className="flex flex-wrap gap-1.5">{(vtree?.fields ?? []).map((f) => <button key={f.id} className="btn-ghost btn-sm bg-white text-[12px]" data-need-open={f.id} disabled={switching} onClick={() => enterField(f.id)}>{f.name}{f.area_ha ? ` · ${uHa(f.area_ha)}` : ""} →</button>)}</div>
+      {byField && <button className="text-[12px] font-medium text-brand hover:underline" onClick={() => setCmpOn("fields")}>{t("Riepilogo dei campi")}</button>}
+    </section>);
   // ---- DXF della planimetria (UTM, un layer per tipo di oggetto) ----------------
   function buildDxf(): { text: string; zone: number; n: number } | null {
     const allPts: number[][] = [...fields.flatMap((f) => f.geom.coordinates[0]), ...pivots.map((p) => [p.lng, p.lat])];
@@ -10626,9 +10682,9 @@ export default function Page() {
         roads.map((r) => [r.id, r.owner ?? 0, r.hidden ? 1 : 0, r.width_m, r.coords]),
         watercourses.map((w) => [w.owner ?? 0, w.hidden ? 1 : 0, w.kind, w.mean_width_m ?? 0, w.length_m ?? 0]),
         [waterSurface.length, waterMeta?.dates?.length ?? 0],
-        pivots.map((p) => [Math.round(p.lat * 1e6), Math.round(p.lng * 1e6), p.r, p.field ?? 0, p.conn ?? "", p.q ?? 0]),
+        pivots.map((p) => [Math.round(p.lat * 1e6), Math.round(p.lng * 1e6), p.r, p.field ?? 0, p.conn ?? "", p.q ?? 0, p.deg ?? 360, p.az ?? 0, p.gun ?? 0, p.phase ?? 1, p.solar ? 1 : 0]),
         [mmDes, hoursDay],                                  // cambiano la portata salvata dei pivot
-        pivotLines.map((l) => [l.kind, l.field ?? 0, l.coords.length]),
+        pivotLines.map((l) => [l.kind, l.field ?? 0, l.coords, l.dnFix ?? 0, l.ov ?? 0]),
         [...hiddenPivotFields].sort((a, b) => a - b),
         [...hiddenPipeFields].sort((a, b) => a - b),
       ]);
@@ -13296,6 +13352,19 @@ export default function Page() {
     setCostKwh(num(co.kwh, 0.22)); setCostDiesel(num(co.diesel, 1.6)); setDieselLkWh(num(co.lkwh, 0.3)); setGenShare(num(co.gen, 40));
     setCostMaintKw(num(co.mkw, 15)); setCostPvOm(num(co.pvom, 12)); setCostBattKwh(num(co.batt, 300)); setBattLife(num(co.blife, 10));
   }
+  // Parametri di progetto che prima restavano solo nella finestra: ora si salvano, così ogni variante ha i suoi.
+  const DESIGN: [string, unknown, unknown, unknown][] = [
+    ["mm24", mm24, setMm24, 8], ["rainMm", rainMm, setRainMm, 0], ["effPct", effPct, setEffPct, 85], ["hoursDay", hoursDay, setHoursDay, 20], ["et0Peak", et0Peak, setEt0Peak, 7],
+    ["powerMode", powerMode, setPowerMode, "grid"], ["sprinkBar", sprinkBar, setSprinkBar, 1.4], ["pivotPointBar", pivotPointBar, setPivotPointBar, 0.3], ["pivP", pivP, setPivP, 2.5],
+    ["latDN", latDN, setLatDN, 168], ["vMax", vMax, setVMax, 1.8], ["hwC", hwC, setHwC, 140], ["wetW", wetW, setWetW, 20], ["pattern", pattern, setPattern, "ellittica"], ["surfStore", surfStore, setSurfStore, 2],
+    ["turnsDay", turnsDay, setTurnsDay, 1], ["infiltration", infiltration, setInfiltration, SOILS[2].inf], ["soilKey", soilKey, setSoilKey, "franco"],
+    ["pivotR", pivotR, setPivotR, 400], ["minPivotPct", minPivotPct, setMinPivotPct, 100], ["fillFull", fillFull, setFillFull, false], ["phaseN", phaseN, setPhaseN, 2], ["phaseOrderBy", phaseOrderBy, setPhaseOrderBy, "fonte"],
+    ["designMode", designMode, setDesignMode, "standard"], ["advMinR", advMinR, setAdvMinR, 250], ["advMaxR", advMaxR, setAdvMaxR, 450], ["excludeWater", excludeWater, setExcludeWater, true], ["roadWidth", roadWidth, setRoadWidth, 8], ["canalWidth", canalWidth, setCanalWidth, 6],
+    ["pvPsh", pvPsh, setPvPsh, null], ["pvSunH", pvSunH, setPvSunH, 8], ["pvHead", pvHead, setPvHead, 15], ["pvEta", pvEta, setPvEta, 60], ["pvPR", pvPR, setPvPR, 75], ["pvWm2", pvWm2, setPvWm2, 210], ["pvGcr", pvGcr, setPvGcr, 45], ["pvDod", pvDod, setPvDod, 80], ["pvBattEff", pvBattEff, setPvBattEff, 90],
+    ["psLift", psLift, setPsLift, 5], ["psHeadExtra", psHeadExtra, setPsHeadExtra, 10], ["psSpares", psSpares, setPsSpares, 1], ["psKcAvg", psKcAvg, setPsKcAvg, 85], ["psRainEff", psRainEff, setPsRainEff, 75], ["psDaysFallback", psDaysFallback, setPsDaysFallback, 180], ["psTolPct", psTolPct, setPsTolPct, 3],
+    ["sameRules", sameRules, setSameRules, true], ["gset", gset, setGset, DEFAULTS]];
+  const designSig = JSON.stringify({ ...Object.fromEntries(DESIGN.map(([k, v]) => [k, v])), infT: infTouched.current, surfT: surfTouched.current,
+    fs: Object.fromEntries(fields.filter((f) => f.savedId != null && f.settings).map((f) => [`a${f.savedId}`, f.settings])) });
   // ---- Impostazioni di progetto salvate sul server ---------------------------
   // Produttore dei pivot e fonte d'acqua (presa, tracciato, livelli, parametri)
   // viaggiano con il progetto: si ritrovano su qualunque computer.
@@ -13397,7 +13466,7 @@ export default function Page() {
   }, []);
   useEffect(() => {
     if (projectId == null) { projLoaded.current = null; return; }
-    if (projLoaded.current === projectId) return;
+    if (projLoaded.current === projectId || viewOf?.pid !== projectId || viewOf.n !== viewN.current) return;
     const pr = projects.find((p) => p.id === projectId); if (!pr) return;
     const st = (pr.settings ?? {}) as { pivot_brand?: string; fonte?: Record<string, unknown> };
     let brand = st.pivot_brand as PivotBrand | undefined;
@@ -13419,7 +13488,8 @@ export default function Page() {
       setFert({ on: !!fe.on, k: typeof fe.k === "string" ? fe.k : "uan32", n: num(fe.n, 32), rho: num(fe.rho, 1.32), dose: num(fe.dose, 30), times: num(fe.times, 6) }); }
     { const dr = (st as { drain?: { on?: boolean; c?: number; s?: number; b?: number } }).drain ?? {};
       setDrainOn(!!dr.on); setDrainC(num(dr.c, 12.96)); setDrainS(num(dr.s, 2)); setDrainB(num(dr.b, 0.5));
-      setDrainProf(((dr as { prof?: Record<string, { pts: number[][]; z: (number | null)[] }> }).prof) ?? {}); }
+      const a2f = new Map([...fieldToAreaRef.current].map(([f, a]) => [`a${a}`, String(f)]));
+      setDrainProf(Object.fromEntries(Object.entries(((dr as { prof?: Record<string, { pts: number[][]; z: (number | null)[] }> }).prof) ?? {}).map(([k, v]) => [a2f.get(k) ?? k, v]))); }
     { const ss = (st as { soil_sat?: api.SoilOut & { n: number } }).soil_sat; setSoilSat(ss && typeof ss.sand === "number" ? ss : null);
       const ip = (st as { irr_prog?: { root?: number; p?: number; v100?: number } }).irr_prog ?? {};
       setRootDepth(num(ip.root, 0.8)); setRawP(num(ip.p, 0.5)); setV100(num(ip.v100, 2.3)); }
@@ -13463,11 +13533,14 @@ export default function Page() {
       setInfra(inf && typeof inf === "object" ? { ...INFRA_DEF, ...inf, crops: inf.crops ?? {}, add: Array.isArray(inf.add) ? inf.add : [], prm: { ...PRM_DEF, ...(inf.prm ?? {}) }, b: inf.b ?? {} } : INFRA_DEF); }
     const frs = (st as { frost?: Record<string, FrostP> }).frost;
     setFrostDesigns(frs && typeof frs === "object" ? Object.fromEntries(Object.entries(frs).filter(([, v]) => v && (v.kind === "sopra" || v.kind === "sotto")).map(([k, v]) => [k, { ...FROST_DEF, ...v }])) : {});
+    { const de = ((st as { design?: Record<string, unknown> }).design ?? {});
+      for (const [k, , set, def] of DESIGN) { const v = de[k]; (set as (x: unknown) => void)(v !== undefined && (def === null || v === null || typeof v === typeof def) ? v : def); }
+      infTouched.current = de.infT === true; surfTouched.current = de.surfT === true; }
     projSaved.current = "";   // il primo salvataggio allinea le chiavi mancanti
     histBaseline(1200);       // impostazioni di progetto caricate: punto di partenza della cronologia
     projLoaded.current = projectId;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, projects]);
+  }, [projectId, projects, viewOf]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId) return;
     // le curve della simulazione dighe pesano: se il salvataggio diventa troppo grande si salvano solo i siti
@@ -13478,30 +13551,31 @@ export default function Page() {
     const sitesLen = (x: typeof damRes) => JSON.stringify(x?.sites ?? []).length;   // il limite vale per i siti: gli impluvi pesano da soli più di 100 kB
     const damResSaved = !damRes ? damRes : sitesLen(slimC(true)) <= 120_000 ? slimC(true) : sitesLen(slimC(false)) <= 120_000 ? slimC(false) : { ...damRes, streams: strS as typeof damRes.streams, sites: damRes.sites.map(({ curve: _c, ...x }) => x) };
     const payload = { pivot_brand: pivotBrand, span_vmax: spanVmax, water_rules: waterRules, pivot_slope: pivSlope, free_layout: freeLayout, fonte: fonteState(), terra: { mounds: mounds.map((m) => [m.lon, m.lat, m.d, m.man ? 1 : 0]), cfg: termCfg, meta: termMeta, track: trackRes, ground: ground.map(({ flags: _f, ...L }) => L) }, terrain: { dem: demModel, smooth: demSmooth },
-      crops: { base: farmCrops, fields: fieldCrops }, solar_pv: solarCfg, canal_design: { lin: canalLin, q: canalQ, fb: canalFb }, cu_model: cuModel, fert, ndvi, drain: { on: drainOn, c: drainC, s: drainS, b: drainB, prof: drainProf }, soil_sat: soilSat, irr_prog: { root: rootDepth, p: rawP, v100 },
+      crops: { base: farmCrops, fields: fieldCrops }, solar_pv: solarCfg, canal_design: { lin: canalLin, q: canalQ, fb: canalFb }, cu_model: cuModel, fert, ndvi, drain: { on: drainOn, c: drainC, s: drainS, b: drainB, prof: Object.fromEntries(Object.entries(drainProf).map(([k, v]) => { const sid = fields.find((f) => String(f.id) === k)?.savedId; return [sid != null ? `a${sid}` : k, v]; })) }, soil_sat: soilSat, irr_prog: { root: rootDepth, p: rawP, v100 },
       systems: Object.fromEntries(Object.entries(sysDesigns).filter(([k]) => k.startsWith("a"))),
       field_plans: Object.fromEntries(Object.entries(fieldPlans).filter(([k]) => k.startsWith("a"))),
       frost: Object.fromEntries(Object.entries(frostDesigns).filter(([k]) => k.startsWith("a"))),
       edge: { on: edgeOn, windbreak, sat: edgeSat },
       soil_study: Object.fromEntries(Object.entries(soilStudy).filter(([k]) => k.startsWith("a") || k.startsWith("d:"))),
       power: { pts: powerPts, lvMax, gates: roadGates }, map_notes: mapNotes, infra, field_removed: fieldRemoved, comments_off: commentsOff, dams: { cfg: damCfg, res: damResSaved, mine: damMine }, crop_season: cropSeason, crop_cal: calEdit,
-      zone_climate: zoneClim, climate_cfg: climCfg };
+      zone_climate: zoneClim, climate_cfg: climCfg, design: JSON.parse(designSig) };
     const js = JSON.stringify(payload);
     if (js === projSaved.current) return;
     const pid = projectId;
-    const put = () => api.updateProject(pid, { settings: payload } as Partial<api.Project>);
-    flushSettings.current = async () => { flushSettings.current = null; window.clearTimeout(h); const pr = await put(); setProjects((ps) => ps.map((p) => (p.id === pid ? { ...p, settings: pr.settings } : p))); };   // si cambia progetto prima del tempo
+    if (readOnly) return;
+    const put = () => putSettings(pid, payload);
+    flushSettings.current = async () => { flushSettings.current = null; window.clearTimeout(h); const pr = await put(); if (pr) setProjects((ps) => ps.map((p) => (p.id === pid ? { ...p, settings: pr.settings } : p))); };   // si cambia progetto prima del tempo
     const h = window.setTimeout(() => {
       flushSettings.current = null;
       put()
-        .then((pr) => { projSaved.current = js; setProjects((ps) => ps.map((p) => (p.id === pid ? { ...p, settings: pr.settings } : p))); })
+        .then((pr) => { if (!pr) return; projSaved.current = js; setProjects((ps) => ps.map((p) => (p.id === pid ? { ...p, settings: pr.settings } : p))); })
         // riprova alla prossima modifica; se il server rifiuta perché troppo grande lo si dice (altrimenti riaprendo tornano i dati vecchi)
         .catch((e) => { if ((e as { status?: number })?.status === 413) setMsg(t("Attenzione: le ultime impostazioni del progetto non sono state salvate, sono troppo grandi.")); });
     }, 900);
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, pivotBrand, waterRules, pivSlope, freeLayout, mounds, termCfg, termMeta, trackRes, ground, srcPt, srcRoute, srcType, srcLabel, srcQmax, srcHours, srcRange, srcSediment, srcEnergy, pumpDrive, srcMonthly, srcSectors, stQmax,
-    commentsOff, infra, calEdit, resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, fieldRemoved, damCfg, damRes, cropSeason, damMine, zoneClim, climCfg]);
+    designSig, commentsOff, infra, calEdit, resDepth, resDays, resMode, resEvapK, wtwEta, canalSlope, bankSlope, settleMm, filterCap, wellQ, srcShown, river, demModel, demSmooth, spanVmax, sysDesigns, fieldPlans, frostDesigns, edgeOn, windbreak, edgeSat, soilStudy, powerPts, lvMax, roadGates, farmCrops, fieldCrops, solarCfg, canalLin, canalQ, canalFb, cuModel, fert, ndvi, drainOn, drainC, drainS, drainB, drainProf, soilSat, rootDepth, rawP, v100, cableM, costKwh, costDiesel, dieselLkWh, genShare, costMaintKw, costPvOm, costBattKwh, battLife, mapNotes, fieldRemoved, damCfg, damRes, cropSeason, damMine, zoneClim, climCfg]);
   useEffect(() => {
     if (projectId == null || projLoaded.current !== projectId || (!pivots.length && !fields.length)) return;
     const h = window.setTimeout(() => { void siteClimateCached(); }, 2500);
@@ -15937,6 +16011,10 @@ export default function Page() {
         </div>
       )}
 
+      {renderCompare()}
+      {newVar && <NewVariant t={t} level={newVar.l} field={vtree?.fields.find((f) => f.id === curField)?.name ?? ""} from={newVar.from?.name ?? null} name0={newVar.from ? t("{n} (copia)", { n: newVar.from.name }).slice(0, 200) : nextVarName(newVar.l)} onClose={() => setNewVar(null)}
+        onCreate={(name, empty) => createVariant(newVar.l, name, newVar.from ? String(newVar.from.id) : empty ? "empty" : "current")} />}
+      {switching && <div className="fixed inset-0 z-[3100] grid cursor-wait place-items-center bg-white/25" data-view-busy><div className="ui-scale widget flex items-center gap-3 px-5 py-3.5 text-sm font-medium text-brand-darker"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand/25 border-t-brand" />{t("Salvo e apro…")}</div></div>}
       {fileDlg && <FileDialog key={fileDlg.k + ("id" in fileDlg ? fileDlg.id : "")} t={t} lang={lang} dlg={fileDlg} all={allProjects} clients={clients} current={projectId} currentClient={clientId} onDlg={setFileDlg} onOpen={openFrom} onCreate={createFrom} onRename={renameFrom} onDeleteClient={deleteClientById} />}
             <input ref={fileRef} type="file" accept=".geojson,.json,.kml,.kmz" className="hidden"
               onChange={(e) => { importFile(e.target.files?.[0] ?? undefined); if (e.target) e.target.value = ""; }} />
@@ -16109,7 +16187,7 @@ export default function Page() {
                 <button type="button" className="text-sage-dark shrink-0 px-1" title={t("Togli il segnaposto")} onClick={() => setSearchPin(null)} data-search-pin-clear>✕</button>
               </div>)}
           </form>
-        {!elevOn && projectId != null && (() => {
+        {!elevOn && projectId != null && !byField && (() => {
             // PROGETTO RAPIDO: i quattro passi fino al computo, con lo stato di ciascuno
             const haA = fields.filter((f) => !f.hidden).reduce((x, f) => x + ringAreaHa(f.geom.coordinates as number[][][]), 0);
             const haP = pivots.reduce((x, p) => x + pvAreaM2(p) / 10000, 0);
@@ -16244,7 +16322,7 @@ export default function Page() {
 
         {/* Colonna sinistra: pannello Progetto + widget Proprietà (impilati) */}
         <div className="absolute top-[4.5rem] left-4 bottom-[6.5rem] w-[440px] max-w-[calc(100vw/var(--ui-scale)_-_2rem)] flex flex-col gap-3 z-30 pointer-events-none">
-        {renderProgress()}
+        {!byField && renderProgress()}
         {leftMin ? (
           <button onClick={() => setLeftMin(false)} title={t("Espandi il pannello Progetto")}
             className="pointer-events-auto self-start widget px-3 py-2 flex items-center gap-2 text-sm text-brand-darker hover:bg-black/5">
@@ -16267,6 +16345,7 @@ export default function Page() {
               <p className="text-[12px] text-sage-dark">{t("Nessun progetto aperto")}</p>
               <div className="flex gap-2"><button className="btn-primary flex-1" onClick={() => openFileDlg({ k: "open" })}>{t("Apri")}…</button><button className="btn-ghost flex-1" onClick={() => openFileDlg({ k: "new" })}>{t("Nuovo progetto")}…</button></div>
             </div>)}
+          {projectId != null && vtree && vtree.fields.length > 0 && <VariantBar t={t} tree={vtree} scope={scope} field={curField} split={splitF} ro={readOnly} busy={switching || busy === "vgen"} onField={enterField} onOpen={openVar} onNew={(l) => setNewVar({ l, from: null })} onMenu={variantMenu} onCompare={setCmpOn} />}
           <section>
             <div className="flex items-center justify-between mb-1">
               <h3 className="text-sm font-semibold text-brand-darker">{t("Campi")}</h3>
@@ -16750,7 +16829,8 @@ export default function Page() {
               primo titolo. */}
           <button onClick={() => setRightMin(true)} title={t("Chiudi")}
             className="absolute top-1.5 right-1.5 z-10 text-sage-dark hover:text-brand p-1 rounded hover:bg-black/5"><IcoMinimize /></button>
-          <div className="overflow-auto scroll-soft p-4 pt-2.5 space-y-4">
+          <div className={"overflow-auto scroll-soft p-4 pt-2.5 space-y-4 " + (byField && fieldTab ? "need-field" : "")} data-tab-body>
+          {fieldTab && renderNeedField()}
           {!sameRules && active && (
             <div className="text-[11px] text-brand-mid bg-brand/10 rounded-lg px-2 py-1">
               {t("Stai modificando: {name}", { name: active.name })}
@@ -18413,7 +18493,7 @@ export default function Page() {
                 <NumInput type="number" min={40} max={100} step={1} value={effPct}
                   onChange={(e) => setEffPct(Math.max(40, Math.min(100, Number(e.target.value))))} className="field-input mt-0.5 px-2 py-1.5 text-sm" /></label>
               <label className="text-[11px] text-sage-dark">{t("Ore di esercizio al giorno")}
-                <NumInput type="number" min={1} max={24} step={1} value={hoursDay}
+                <NumInput type="number" min={1} max={24} step={1} value={hoursDay} data-hours-day
                   onChange={(e) => setHoursDay(Math.max(1, Math.min(24, Number(e.target.value))))} className="field-input mt-0.5 px-2 py-1.5 text-sm" /></label>
             </div>
 
@@ -18771,7 +18851,7 @@ export default function Page() {
               )}
               <p className="text-[10px] text-sage-dark leading-snug">{t("Fasi di superficie simile. Rete principale, fonte d'acqua, stazioni e fotovoltaico vanno nella fase 1. Il computo in Excel ha un blocco per fase più il totale.")}</p>
             </div>
-            {renderVariants()}
+            {vtree && curField != null && <button className="btn-ghost mt-3 w-full" data-export-compare onClick={() => setCmpOn(levelVars("field").length > 1 || !levelVars("project").length ? "field" : "project")}>{t("Confronta le varianti")}</button>}
             <div className="mt-3">
               <div className="flex items-center gap-2">
                 <button className="text-[11px] font-semibold text-sage-dark uppercase tracking-wide flex-1 text-left" onClick={() => setComputoOpen((o) => !o)}>
@@ -19249,6 +19329,7 @@ export default function Page() {
                             onBlur={(e) => patchMember(u.id, { credits: Number(e.target.value) })}
                             className="field-input w-20 px-2 py-1 text-sm" title={t("Crediti assegnati")} />
                           <button className="btn-ghost btn-sm px-2 text-xs" onClick={() => patchMember(u.id, { reset_used: true })} title={t("Azzera i crediti usati")}>{t("Azzera")}</button>
+                          {u.role !== "admin" && <select className="field-input w-36 text-xs" data-user-role={u.id} value={u.role === "viewer" ? "viewer" : "member"} onChange={(e) => patchMember(u.id, { role: e.target.value })} title={t("Cosa può fare")}><option value="member">{t("Può modificare")}</option><option value="viewer">{t("Sola lettura")}</option></select>}
                           {u.workspace && <button className="btn-ghost btn-sm px-2 text-xs" onClick={() => { if (confirm(t("Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.", { e: u.email }))) patchMember(u.id, { join: true }); }} data-admin-join={u.id}>{t("Nello spazio principale")}</button>}
                           <button className="btn-ghost btn-sm px-2 text-xs" onClick={() => patchMember(u.id, { is_active: !u.is_active })}>{u.is_active ? t("Disattiva") : t("Attiva")}</button>
                           <button className="btn-ghost btn-sm px-2 text-xs text-danger" onClick={() => removeMember(u.id)} title={t("Elimina")}>×</button>

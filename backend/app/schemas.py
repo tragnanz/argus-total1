@@ -518,3 +518,4 @@ class AdminUserPatch(BaseModel):
     is_active: bool | None = None
     password: str | None = None
     full_name: str | None = None
+    role: str | None = None       # "member" (modifica) | "viewer" (sola lettura)

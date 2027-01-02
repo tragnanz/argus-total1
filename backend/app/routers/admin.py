@@ -109,6 +109,10 @@ def update_user(user_id: int, body: AdminUserPatch, admin: User = Depends(get_ad
         u.is_active = 1 if body.is_active else 0
     if body.full_name is not None:
         u.full_name = body.full_name or None
+    if body.role is not None:
+        if body.role not in ("member", "viewer") or u.role in ADMIN_ROLES:
+            raise HTTPException(400, "Ruolo non valido.")
+        u.role = body.role
     if body.password:
         if len(body.password) < 8:
             raise HTTPException(400, "La password deve avere almeno 8 caratteri.")

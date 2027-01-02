@@ -301,3 +301,6 @@ path.argus-me { filter: drop-shadow(0 0 3px rgba(37,99,235,.6)); }
 
 /* selezione trascinando sulla mappa (Commenti → Converti) */
 .argus-marquee, .argus-marquee .leaflet-interactive, .argus-marquee .leaflet-marker-icon { cursor: crosshair !important; touch-action: none; }
+
+/* pagine che si usano dentro il campo: dal progetto intero resta solo la scelta del campo */
+.need-field > *:not([data-need-field]) { display: none !important; }

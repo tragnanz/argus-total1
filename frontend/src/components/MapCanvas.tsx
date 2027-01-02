@@ -167,6 +167,7 @@ export type MapHandle = {
   // blocchi del frutteto del campo attivo: si cliccano per selezionarne uno, che mostra larghezza e lunghezza
   setBlocks?: (blocks: { key: string; ring: number[][]; wAt: number[]; lAt: number[]; c: number[]; wTxt: string; lTxt: string; label: string }[], sel: string | null, onClick: (key: string) => void) => void;
   // segnaposto della ricerca per coordinate o indirizzo (null = togli)
+  setGhosts: (gs: { name: string; geom: { coordinates: number[][][] } }[]) => void;   // confini degli altri campi, solo da vedere
   setSearchPin: (pin: { lat: number; lng: number; label: string } | null) => void;
   fitBox: (b: [[number, number], [number, number]]) => void;
   // edifici del centro aziendale: clic = seleziona, il pallino al centro si trascina
@@ -356,6 +357,7 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
   const buildRef = useRef<L.LayerGroup | null>(null);
   const buildZoom = useRef<(() => void) | null>(null);
   const searchPinRef = useRef<L.LayerGroup | null>(null);
+  const ghostsRef = useRef<L.LayerGroup | null>(null);
   const blocksRef = useRef<L.LayerGroup | null>(null);
   const damsRef = useRef<L.LayerGroup | null>(null);
   const pipeManualCbRef = useRef<((coords: number[][]) => void) | null>(null);
@@ -1005,6 +1007,12 @@ export default function MapCanvas({ onCreate, onEditActive, onSelect, onCanalPro
             tip(b.wAt, b.wTxt, "argus-block-dim-w"); tip(b.lAt, b.lTxt, "argus-block-dim-l"); tip(b.c, b.label, "argus-block-dim-c");
           }
         }
+      },
+      setGhosts(gs) {
+        ghostsRef.current?.remove(); ghostsRef.current = null;
+        if (!gs.length || !mapRef.current) return;
+        ghostsRef.current = L.layerGroup(gs.map((g) => L.polygon(g.geom.coordinates.map((r) => r.map((q) => [q[1], q[0]] as [number, number])), { color: "#fff", weight: 1.5, opacity: 0.75, dashArray: "4 5", fill: false, interactive: false, pmIgnore: true } as L.PolylineOptions)
+          .bindTooltip(Object.assign(document.createElement("span"), { textContent: g.name }), { permanent: true, direction: "center", className: "field-label", opacity: 0.7 }))).addTo(mapRef.current);
       },
       setSearchPin(pin) {
         const g = searchPinRef.current; if (!g) return;

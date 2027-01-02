@@ -5,9 +5,8 @@ qui si verifica che clienti, progetti, aree e livelli appartengano alla SUA
 organizzazione. Chi chiede un oggetto di un'altra organizzazione riceve 404
 (non 403), così non scopre nemmeno che l'oggetto esiste.
 
-Dati legacy senza organizzazione (cliente o progetto con organization_id NULL e
-nessun cliente con organizzazione) restano accessibili a qualunque utente
-autenticato, come prima: non c'è modo di sapere a chi appartengano.
+Dati legacy senza organizzazione: non si sa a chi appartengano, quindi non li vede
+nessuno finché non viene assegnata (all'avvio, se l'organizzazione è una sola).
 """
 from __future__ import annotations
 
@@ -27,7 +26,7 @@ def project_org(p: Project) -> int | None:
 
 def own_client(db: Session, user: User, client_id: int) -> Client:
     c = db.get(Client, client_id)
-    if not c or (c.organization_id is not None and c.organization_id != user.organization_id):
+    if not c or c.organization_id != user.organization_id:
         raise HTTPException(404, "Cliente non trovato")
     return c
 
@@ -35,7 +34,7 @@ def own_client(db: Session, user: User, client_id: int) -> Client:
 def own_project(db: Session, user: User, project_id: int) -> Project:
     p = db.get(Project, project_id)
     org = project_org(p) if p else None
-    if not p or (org is not None and org != user.organization_id):
+    if not p or org != user.organization_id:
         raise HTTPException(404, "Progetto non trovato")
     return p
 
@@ -63,10 +62,8 @@ def own_layer(db: Session, user: User, layer_id: int) -> ProjectLayer:
 
 
 def visible_projects_query(user: User):
-    """Progetti visibili all'utente: della sua organizzazione, più i legacy senza
-    organizzazione (né propria né del cliente)."""
+    """Progetti della sola organizzazione dell'utente (la propria o, se manca, quella del cliente)."""
     org = user.organization_id
     return (select(Project).outerjoin(Client, Project.client_id == Client.id)
             .where(or_(Project.organization_id == org,
-                       and_(Project.organization_id.is_(None),
-                            or_(Client.organization_id == org, Client.organization_id.is_(None))))))
+                       and_(Project.organization_id.is_(None), Client.organization_id == org))))

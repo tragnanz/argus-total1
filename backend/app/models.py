@@ -113,8 +113,35 @@ class Area(Base):
     geojson: Mapped[str] = mapped_column(Text, nullable=False)
     area_ha: Mapped[float | None] = mapped_column(Float, nullable=True)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
+    # Vedi app/variants.py. parked: tolta nella variante aperta ma presente in un'altra.
+    parked: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Solo campi di primo livello: impostazioni proprie (fonte, pompaggio, impianti…) e numeri per il confronto.
+    settings_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    summary_json: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     project: Mapped["Project"] = relationship(back_populates="areas")
+
+
+class Variant(Base):
+    """Variante completa e modificabile del progetto (area_id NULL) o di un campo. Quella aperta (active)
+    ha il contenuto nelle tabelle del progetto; le altre in `content`. Vedi app/variants.py.
+    Tabella nuova → create_all la crea senza migrazioni."""
+    __tablename__ = "variants"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    area_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    parent_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)   # variante di progetto a cui appartiene
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    active: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    chosen: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    content: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ids: Mapped[str | None] = mapped_column(Text, nullable=True)            # ",12,13,": aree che usa
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)        # numeri e computo per il confronto
+    created_by_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    updated_by_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class ProjectLayer(Base):
