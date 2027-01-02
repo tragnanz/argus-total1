@@ -335,6 +335,7 @@ class VariantIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     source: str = "current"                        # "current" | "empty" | id di un'altra variante
     first_name: str = Field(default="Variante A", min_length=1, max_length=200)   # nome di ciò che c'è già
+    parts: list[str] | None = Field(default=None, max_length=30)   # elementi da importare; assente = tutto, [] = solo i confini
     open: bool = True
     summary: dict[str, Any] | None = None          # numeri della nuova variante, se già calcolati
 
@@ -404,7 +405,9 @@ def split_project(project_id: int, db: Session = Depends(get_db), user: User = D
 def create_variant(project_id: int, body: VariantIn, x_variant: str | None = Header(None), db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     p = own_project(db, user, project_id)
     can_edit(user); _lock(db, p)
-    v = vr.create(db, p, user.id, body.field, body.name.strip() or "Variante", body.source, body.first_name.strip() or "Variante A")
+    if set(body.parts or []) - set(vr.PARTS):
+        raise HTTPException(400, "Elemento sconosciuto")
+    v = vr.create(db, p, user.id, body.field, body.name.strip() or "Variante", body.source, body.first_name.strip() or "Variante A", None if body.parts is None else set(body.parts))
     if body.summary is not None:
         v.summary = json.dumps(body.summary)
     if body.open:

@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 from .authorship import settings_changed
 from .models import Area, Project, ProjectLayer, Variant
 
-# Del progetto intero e uguali in tutte le varianti: punti e note, commenti dal campo, provenienza.
+# Del progetto intero: punti e note (di ogni variante i suoi, vedi notes_of), commenti dal campo, provenienza.
 COMMON = {"map_notes", "comments_off", "field_removed", "origin"}
 # Impostazioni con una voce per campo: (percorso, prefisso davanti all'id dell'area).
 KEYED = (("systems", "a"), ("field_plans", "a"), ("frost", "a"), ("soil_study", "a"), ("crop_season", ""), ("crops.fields", ""),
@@ -394,40 +394,103 @@ def field_content(db: Session, p: Project, sc: Scope) -> dict:
         if d is not None and (not sc.multi or r.kind in ITEMS or r.kind in ("pivots", "styles")):
             layers.append({"kind": r.kind, "name": r.name, "data": d})
     return {"areas": [_area_dict(a) for a in sorted(sc.areas, key=lambda a: a.id) if a.id in sc.ids], "layers": layers,
-            "settings": field_settings(p, sc)}
+            "settings": field_settings(p, sc), "notes": notes_of(p, sc.ring if sc.multi else None)}
 
 
 def project_content(db: Session, p: Project) -> dict:
     areas = sorted(live_areas(db, p.id), key=lambda a: a.id)
     return {"areas": [_area_dict(a) for a in areas], "layers": [{"kind": r.kind, "name": r.name, "data": _load(r.data)} for r in _rows(db, p.id)],
-            "settings": {k: v for k, v in p.settings.items() if k not in COMMON},
+            "settings": {k: v for k, v in p.settings.items() if k not in COMMON}, "notes": notes_of(p, None),
             "fields": {str(a.id): _load(a.settings_json) for a in areas if a.settings_json is not None},
             "summaries": {str(a.id): _load(a.summary_json) for a in areas if a.summary_json}}
 
 
-def empty_content(c: dict) -> dict:
-    """Solo il terreno: confini, aree escluse, corsi d'acqua rilevati, suolo e clima. Niente impianti né opere."""
-    top = [a for a in c["areas"] if a["parent"] is None or a["parent"] not in {x["id"] for x in c["areas"]}]
-    ids = {str(a["id"]) for a in top}
+# Elementi che si possono portare in una nuova variante. I confini dei campi ci sono sempre.
+PARTS = ("blocks", "excl", "water", "soil", "crops", "pivots", "systems", "pipes", "source", "dams", "roads", "earth", "rules", "notes")
+TERRAIN = {"excl", "water", "soil", "notes"}
+# Di chi è ogni impostazione; quelle non elencate sono regole generali ("rules").
+_PART_OF = {"soil_study": "soil", "soil_sat": "soil", "zone_climate": "soil", "climate_cfg": "soil", "crop_cal": "soil", "ndvi": "soil", "terrain": "soil",
+            "crops": "crops", "field_plans": "crops", "crop_season": "crops", "fert": "crops", "cu_model": "crops", "systems": "systems", "frost": "systems",
+            "canal_design": "pipes", "fonte": "source", "power": "source", "solar_pv": "source", "dams": "dams", "infra": "roads", "terra": "earth", "drain": "earth"}
+_DERIVED = {"net_profile", "ceres_rev"}      # calcolati sull'insieme: con una scelta parziale si rifanno
+
+
+def pick_content(c: dict, parts: set[str]) -> dict:
+    """Solo gli elementi scelti. Senza i sottocampi, ciò che stava in un sottocampo passa al suo campo."""
+    here = {a["id"]: a for a in c["areas"]}
+
+    def top(i):
+        while i in here and here[i]["parent"] in here:
+            i = here[i]["parent"]
+        return i
+    blocks = "blocks" in parts
+    areas = c["areas"] if blocks else [{**a, "parent": None} for a in c["areas"] if top(a["id"]) == a["id"]]
+    ids = {a["id"] for a in areas}
+    lost = {i for i in here if i not in ids}
+
+    def own(kind: str, x: dict) -> dict:
+        o = _owner(kind, x)
+        return _own(kind, x, top(o)) if o in lost else x
+
+    def keep(kind: str, x: dict) -> bool:
+        if kind == "pivots":
+            return ("pivots" if (x.get("properties") or {}).get("kind") == "pivot" else "pipes") in parts
+        if kind == "waters":
+            return ("dams" if x.get("dam") is not None or x.get("role") == "pond" else "water") in parts
+        if kind == "canals":
+            return ("water" if x.get("exist") else "pipes") in parts
+        return "roads" in parts
     layers = []
     for x in c["layers"]:
-        d = x["data"]
-        if x["kind"] == "styles":
-            layers.append({**x, "data": {m: {k: v for k, v in (d.get(m) or {}).items() if k in ids} for m in ("byArea", "levels", "scores", "folders", "excl")}})
-        elif x["kind"] == "waters":
-            it = [w for w in _list("waters", d) if w.get("source") in ("s2", "dem", "osm", "osm+s2") or w.get("role") == "lake"]
-            layers.append({**x, "data": {**d, "items": [w if w.get("ownerArea") is None or str(w["ownerArea"]) in ids else {**w, "ownerArea": top[0]["id"]} for w in it]}})
-        elif x["kind"] == "canals":
-            it = [w for w in _list("canals", d) if w.get("exist")]
-            layers.append({**x, "data": {**d, "items": it}})
-    layers = [x for x in layers if x["kind"] == "styles" or _list(x["kind"], x["data"])]
+        k, d = x["kind"], x["data"]
+        if k == "styles":
+            live = {str(i) for i in ids}
+            m = {n: {q: v for q, v in (d.get(n) or {}).items() if q in live} for n in STYLE_MAPS}
+            ex = {}
+            for q, v in (d.get("excl") or {}).items():
+                o = str(top(int(q))) if q.isdigit() and int(q) in lost else q
+                v = [e for e in v if ("dams" if e.get("dam") is not None else "excl") in parts]
+                if v and o in live:
+                    ex.setdefault(o, []).extend(v)
+            layers.append({**x, "data": {**d, **m, "excl": ex}})
+        elif k in ITEMS or k == "pivots":
+            it = [own(k, q) for q in _list(k, d) if keep(k, q)]
+            if it:
+                layers.append({**x, "data": _with(k, d, it)})
+        elif "pipes" in parts:
+            layers.append(x)
 
-    def ground(s: dict) -> dict:
-        out = {k: s[k] for k in ("site_climate", "zone_climate", "climate_cfg", "crop_cal", "soil_sat", "terrain", "water_rules") if s.get(k) is not None}
-        ss = {k: v for k, v in _get(s, "soil_study").items() if k[1:] in ids or k.startswith("d:")}
-        return {**out, **({"soil_study": ss} if ss else {})}
-    return {"areas": [{**a, "parent": None} for a in top], "layers": layers, "settings": ground(c.get("settings") or {}),
-            **({"fields": {k: ground(v) for k, v in c["fields"].items() if k in ids}} if c.get("fields") else {})}
+    def settings(s: dict) -> dict:
+        out = {k: v for k, v in s.items() if k == "site_climate" or (k not in _DERIVED and _PART_OF.get(k, "rules") in parts)}
+        for path, prefix in KEYED:
+            v = _get(out, path)
+            if v and lost:
+                gone = _keys(lost, prefix)
+                _set(out, path, {k: y for k, y in v.items() if k not in gone})
+        return out
+    out = {"areas": areas, "layers": layers, "settings": settings(json.loads(_dump(c.get("settings") or {}))), "notes": (c.get("notes") or []) if "notes" in parts else []}
+    if c.get("fields"):
+        out["fields"] = {k: settings(json.loads(_dump(v))) for k, v in c["fields"].items() if int(k) in ids}
+    return out
+
+
+# ---------------------------------------------------------------- punti e note
+# Quelli messi nel programma sono della variante; quelli arrivati dal campo (`fuid`) valgono per tutte.
+
+def _mine(n: dict, ring: list | None) -> bool:
+    return not n.get("fuid") and (ring is None or _inside(n.get("lng") or 0, n.get("lat") or 0, ring))
+
+
+def notes_of(p: Project, ring: list | None) -> list:
+    return [n for n in p.settings.get("map_notes") or [] if _mine(n, ring)]
+
+
+def put_notes(p: Project, c: dict, rings: list) -> None:
+    if "notes" not in c:                 # varianti salvate prima che le note fossero loro
+        return
+    s = p.settings
+    s["map_notes"] = sorted([n for n in s.get("map_notes") or [] if not any(_mine(n, r) for r in rings)] + c["notes"], key=lambda n: n.get("id") or 0)
+    _store_project(p, s)
 
 
 def _remap(c: dict, m: dict[int, int]) -> dict:
@@ -499,6 +562,7 @@ def put_field(db: Session, p: Project, sc: Scope, c: dict) -> None:
         _put_layers(db, p, c["layers"])
         _store_project(p, {**(c.get("settings") or {}), **{k: v for k, v in p.settings.items() if k in COMMON}})
         sc.root.settings_json = None
+    put_notes(p, c, [sc.ring, sc2.ring] if sc.multi else [None])
 
 
 def _put_layers(db: Session, p: Project, layers: list[dict]) -> None:
@@ -513,6 +577,7 @@ def put_project(db: Session, p: Project, c: dict) -> None:
     c = _remap(c, _put_areas(db, p, c["areas"], {a.id for a in live_areas(db, p.id)}, None))
     _put_layers(db, p, c["layers"])
     _store_project(p, {**(c.get("settings") or {}), **{k: v for k, v in p.settings.items() if k in COMMON}})
+    put_notes(p, c, [None])
     for a in live_areas(db, p.id):
         f, s = (c.get("fields") or {}).get(str(a.id)), (c.get("summaries") or {}).get(str(a.id))
         a.settings_json = _dump(f) if f is not None else None
@@ -579,7 +644,11 @@ def _live(db: Session, p: Project, root: int | None) -> dict:
     return project_content(db, p) if root is None else field_content(db, p, Scope(db, p, root))
 
 
-def create(db: Session, p: Project, uid: int, root: int | None, name: str, source: str, first: str) -> Variant:
+def create(db: Session, p: Project, uid: int, root: int | None, name: str, source: str, first: str, parts: set[str] | None = None) -> Variant:
+    """`parts`: elementi da portare nella nuova variante (None = tutto, insieme vuoto = solo i confini)."""
+    if source == "empty":
+        parts = TERRAIN
+    full = parts is None or parts >= set(PARTS)
     sibs = project_variants(db, p.id) if root is None else field_variants(db, p.id, root)
     P = active_project(db, p.id)
     t = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
@@ -598,14 +667,14 @@ def create(db: Session, p: Project, uid: int, root: int | None, name: str, sourc
         sibs = [a]
     src = next((v for v in sibs if (str(v.id) == source)), None) or next(v for v in sibs if v.active)
     c = _live(db, p, root) if src.active else json.loads(src.content or "{}")
-    if source == "empty":
-        c = empty_content(c)
+    if not full:
+        c = pick_content(c, parts)
     if src.active and root is not None:
         src.summary = Scope(db, p, root).root.summary_json
     v = Variant(project_id=p.id, area_id=root, parent_id=sibs[0].parent_id, name=name, active=0, chosen=0, created_by_id=uid, updated_by_id=uid, created_at=t, updated_at=t,
-                summary=None if source == "empty" else src.summary)
+                summary=src.summary if full else None)
     _stash(v, c); db.add(v); db.flush()
-    if root is None and source != "empty":           # ogni variante di progetto ha le varianti dei suoi campi
+    if root is None and full:           # ogni variante di progetto ha le varianti dei suoi campi
         for x in db.scalars(select(Variant).where(Variant.project_id == p.id, Variant.parent_id == src.id).order_by(Variant.id)).all():
             db.add(Variant(project_id=p.id, area_id=x.area_id, parent_id=v.id, name=x.name, active=x.active, chosen=x.chosen, content=x.content, ids=x.ids,
                            summary=x.summary, created_by_id=x.created_by_id, updated_by_id=x.updated_by_id, created_at=x.created_at, updated_at=x.updated_at))

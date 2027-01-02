@@ -49,24 +49,37 @@ export function VariantBar({ t, tree, scope, field, split, ro, busy, onField, on
   );
 }
 
-/** Nome e punto di partenza di una nuova variante. */
-export function NewVariant({ t, level, field, name0, from, onClose, onCreate }: {
-  t: T; level: VarLevel; field: string; name0: string; from: string | null; onClose: () => void; onCreate: (name: string, empty: boolean) => void;
+// Elementi che si possono portare in una nuova variante (stessi nomi del server, app/variants.py).
+export const VAR_PARTS: [string, string][] = [["blocks", "Sottocampi e blocchi"], ["excl", "Aree escluse"], ["water", "Corsi d'acqua e laghi"], ["soil", "Suolo, clima e quote"], ["crops", "Colture, sesto e filari"], ["pivots", "Pivot"],
+  ["systems", "Goccia, rotoloni, lineari e antibrina"], ["pipes", "Tubazioni e canali"], ["source", "Fonte, pompaggio ed energia"], ["dams", "Dighe e invasi"], ["roads", "Strade ed edifici"], ["earth", "Terraforming e drenaggio"], ["rules", "Regole e parametri"], ["notes", "Punti e note"]];
+
+/** Nome di una nuova variante e cosa portarci: tutto, solo qualcosa o niente. */
+export function NewVariant({ t, level, field, name0, vars, from, onClose, onCreate }: {
+  t: T; level: VarLevel; field: string; name0: string; vars: api.VariantOut[]; from: number | null; onClose: () => void; onCreate: (name: string, source: string, parts: string[] | null) => void;
 }) {
-  const [name, setName] = useState(name0), [empty, setEmpty] = useState(false);
+  const [name, setName] = useState(name0), [src, setSrc] = useState(String(from ?? vars.find((v) => v.active)?.id ?? "current")), [mode, setMode] = useState<"all" | "some" | "none">("all");
+  const [sel, setSel] = useState<Set<string>>(new Set(["excl", "water", "soil", "notes"]));
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, [onClose]);
-  const opt = (v: boolean, a: string, b: string) => (
-    <label className={"flex cursor-pointer gap-2.5 rounded-xl border p-3 transition " + (empty === v ? "border-brand bg-brand/5" : "border-black/10 hover:border-brand/40")}>
-      <input type="radio" name="from" data-var-from={v ? "empty" : "copy"} className="mt-0.5 accent-brand" checked={empty === v} onChange={() => setEmpty(v)} /><span><span className="block text-[13px] font-semibold text-brand-darker">{a}</span><span className="block text-[12px] leading-snug text-sage-dark">{b}</span></span></label>);
+  const flip = (k: string) => setSel((o) => { const n = new Set(o); if (!n.delete(k)) n.add(k); return n; });
+  const hint = mode === "all" ? t("Una copia completa: poi cambi quello che vuoi, l'altra non si tocca.") : mode === "none" ? (level === "field" ? t("Resta solo il confine del campo: il resto si disegna da zero.") : t("Restano solo i confini dei campi: il resto si disegna da zero.")) : t("I confini ci sono sempre. Il resto lo scegli tu.");
   return (
     <div className="fixed inset-0 z-[3000] flex items-center justify-center bg-nabu-green/45 p-4 font-sans" data-var-dialog onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <form role="dialog" aria-modal="true" className="w-full max-w-md space-y-3 rounded-2xl bg-white p-5 shadow-2xl" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onCreate(name.trim(), empty); }}>
+      <form role="dialog" aria-modal="true" className="scroll-soft max-h-full w-full max-w-xl space-y-3.5 overflow-auto rounded-2xl bg-white p-5 shadow-2xl" onSubmit={(e) => { e.preventDefault(); if (name.trim()) onCreate(name.trim(), src, mode === "all" ? null : mode === "none" ? [] : [...sel]); }}>
         <h2 className="font-brand text-[17px] font-bold text-brand-darker">{level === "field" ? t("Nuova variante del campo «{n}»", { n: field }) : t("Nuova variante di tutto il progetto")}</h2>
-        <label className="block"><span className="mb-1 block text-[12px] font-semibold text-sage-dark">{t("Nome della variante")}</span>
-          <input autoFocus data-var-name className="field-input" maxLength={200} value={name} onFocus={(e) => e.target.select()} onChange={(e) => setName(e.target.value)} /></label>
-        {from == null && <div className="space-y-2"><span className="block text-[12px] font-semibold text-sage-dark">{t("Parti da")}</span>
-          {opt(false, t("Una copia di quella aperta"), t("Tutto uguale: poi cambi quello che vuoi, l'altra non si tocca."))}
-          {opt(true, t("Solo il terreno"), level === "field" ? t("Confine, aree escluse, corsi d'acqua, suolo e clima: l'impianto si disegna da zero.") : t("I confini dei campi, senza sottocampi, impianti e opere."))}</div>}
+        <div className={vars.length > 1 ? "grid grid-cols-2 gap-3 max-sm:grid-cols-1" : ""}>
+          <label className="block"><span className="mb-1 block text-[12px] font-semibold text-sage-dark">{t("Nome della variante")}</span>
+            <input autoFocus data-var-name className="field-input" maxLength={200} value={name} onFocus={(e) => e.target.select()} onChange={(e) => setName(e.target.value)} /></label>
+          {vars.length > 1 && <label className="block"><span className="mb-1 block text-[12px] font-semibold text-sage-dark">{t("Importa da")}</span>
+            <select data-var-source className="field-input" value={src} onChange={(e) => setSrc(e.target.value)}>{vars.map((v) => <option key={v.id} value={v.id}>{v.name}{v.active ? ` (${t("aperta adesso")})` : ""}</option>)}</select></label>}
+        </div>
+        <div><span className="mb-1 block text-[12px] font-semibold text-sage-dark">{t("Cosa importare")}</span>
+          <div className="seg grid grid-cols-3">{([["all", t("Tutto")], ["some", t("Scelgo io")], ["none", t("Niente")]] as const).map(([k, l]) => <button key={k} type="button" data-var-mode={k} data-active={mode === k} className="seg-item" onClick={() => setMode(k)}>{l}</button>)}</div>
+          <p className="mt-1.5 text-[12.5px] leading-snug text-sage-dark">{hint}</p></div>
+        {mode === "some" && <div data-var-parts>
+          <div className="grid grid-cols-2 gap-x-4 rounded-xl bg-panel p-2.5 max-sm:grid-cols-1">{VAR_PARTS.map(([k, l]) => (
+            <label key={k} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] text-brand-darker hover:bg-brand/10"><input type="checkbox" data-var-part={k} className="h-4 w-4 accent-brand" checked={sel.has(k)} onChange={() => flip(k)} />{t(l)}</label>))}</div>
+          <div className="mt-1.5 flex items-start gap-3 text-[12px]"><p className="flex-1 leading-snug text-sage-dark">{sel.has("blocks") ? "" : t("Senza i sottocampi non arrivano i filari e gli impianti disegnati al loro interno; pivot, tubazioni e opere passano al campo.")}</p>
+            <button type="button" className="shrink-0 font-medium text-brand hover:underline" onClick={() => setSel(sel.size === VAR_PARTS.length ? new Set() : new Set(VAR_PARTS.map(([k]) => k)))}>{sel.size === VAR_PARTS.length ? t("Deseleziona tutto") : t("Seleziona tutto")}</button></div></div>}
         <div className="flex justify-end gap-2 pt-1"><button type="button" className="btn-ghost" onClick={onClose}>{t("Annulla")}</button><button type="submit" data-var-ok className="btn-primary" disabled={!name.trim()}>{t("Crea e apri")}</button></div>
       </form>
     </div>

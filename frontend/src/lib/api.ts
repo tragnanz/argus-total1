@@ -205,7 +205,7 @@ const vq = () => (view.field != null ? `?field=${view.field}` : ""), vh = (): Re
 export const getProject = (pid: number) => req<Project>(`/api/projects/${pid}${vq()}`);
 export const variantTree = (pid: number) => req<VariantTree>(`/api/projects/${pid}/variants`);
 export const splitProject = (pid: number) => req<VariantTree>(`/api/projects/${pid}/split`, { method: "POST" });
-export const createVariant = (pid: number, body: { field: number | null; name: string; source: string; first_name: string; open: boolean; summary?: VariantSummary }) =>
+export const createVariant = (pid: number, body: { field: number | null; name: string; source: string; parts?: string[]; first_name: string; open: boolean; summary?: VariantSummary }) =>
   req<VariantTree & { id: number }>(`/api/projects/${pid}/variants`, { method: "POST", body: JSON.stringify(body) });
 export const openVariant = (id: number) => req<VariantTree>(`/api/variants/${id}/open`, { method: "POST" });
 export const updateVariant = (id: number, body: { name?: string; chosen?: boolean }) => req<VariantTree>(`/api/variants/${id}`, { method: "PATCH", body: JSON.stringify(body) });

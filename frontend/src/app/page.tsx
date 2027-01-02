@@ -50,7 +50,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.442";
+const REV = "v0.6.443";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -10172,10 +10172,10 @@ export default function Page() {
   }
   const levelVars = (l: VarLevel) => (l === "project" ? vtree?.project ?? [] : vtree?.fields.find((f) => f.id === curField)?.variants ?? []);
   const nextVarName = (l: VarLevel) => { const used = new Set(levelVars(l).map((v) => v.name)); let k = Math.max(1, levelVars(l).length); const nm = (i: number) => t("Variante {n}", { n: i < 26 ? String.fromCharCode(65 + i) : i + 1 }); while (used.has(nm(k))) k++; return nm(k); };
-  async function createVariant(l: VarLevel, name: string, source: string) {
+  async function createVariant(l: VarLevel, name: string, source: string, parts: string[] | null) {
     const pid = projectId; if (pid == null) return; setNewVar(null);
     const f = l === "field" ? curField : null; if (l === "field" && f == null) return;
-    if (await switchView(async () => { await pushSummary0(f); await api.createVariant(pid, { field: f, name, source, first_name: t("Variante {n}", { n: "A" }), open: true }); })) setMsg(t("Sei nella variante «{n}»: quello che cambi resta qui.", { n: name }));
+    if (await switchView(async () => { await pushSummary0(f); await api.createVariant(pid, { field: f, name, source, ...(parts ? { parts } : {}), first_name: t("Variante {n}", { n: "A" }), open: true }); })) setMsg(t("Sei nella variante «{n}»: quello che cambi resta qui.", { n: name }));
   }
   // la prima variante nasce dallo stato aperto: servono i suoi numeri prima di lasciarlo
   async function pushSummary0(f: number | null) { const pid = projectId; if (pid == null || !fields.length || (f == null && byField)) return; try { const sm = await summaryOf(); if (f != null) await api.saveSummary(pid, f, sm); firstSum.current = f == null ? sm : null; } catch { /* */ } }
@@ -16012,8 +16012,8 @@ export default function Page() {
       )}
 
       {renderCompare()}
-      {newVar && <NewVariant t={t} level={newVar.l} field={vtree?.fields.find((f) => f.id === curField)?.name ?? ""} from={newVar.from?.name ?? null} name0={newVar.from ? t("{n} (copia)", { n: newVar.from.name }).slice(0, 200) : nextVarName(newVar.l)} onClose={() => setNewVar(null)}
-        onCreate={(name, empty) => createVariant(newVar.l, name, newVar.from ? String(newVar.from.id) : empty ? "empty" : "current")} />}
+      {newVar && <NewVariant t={t} level={newVar.l} field={vtree?.fields.find((f) => f.id === curField)?.name ?? ""} vars={levelVars(newVar.l)} from={newVar.from?.id ?? null} name0={newVar.from ? t("{n} (copia)", { n: newVar.from.name }).slice(0, 200) : nextVarName(newVar.l)} onClose={() => setNewVar(null)}
+        onCreate={(name, source, parts) => createVariant(newVar.l, name, source, parts)} />}
       {switching && <div className="fixed inset-0 z-[3100] grid cursor-wait place-items-center bg-white/25" data-view-busy><div className="ui-scale widget flex items-center gap-3 px-5 py-3.5 text-sm font-medium text-brand-darker"><span className="h-5 w-5 animate-spin rounded-full border-2 border-brand/25 border-t-brand" />{t("Salvo e apro…")}</div></div>}
       {fileDlg && <FileDialog key={fileDlg.k + ("id" in fileDlg ? fileDlg.id : "")} t={t} lang={lang} dlg={fileDlg} all={allProjects} clients={clients} current={projectId} currentClient={clientId} onDlg={setFileDlg} onOpen={openFrom} onCreate={createFrom} onRename={renameFrom} onDeleteClient={deleteClientById} />}
             <input ref={fileRef} type="file" accept=".geojson,.json,.kml,.kmz" className="hidden"

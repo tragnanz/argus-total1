@@ -242,3 +242,42 @@ def test_split():
     assert p.s()["fonte"]["type"] == "fiume" and not p.list()["fields"][0]["own"]
     q = P(); q.ok(c.post(q.u + "/split", headers=q.h)); assert all(q.s(i)["fonte"]["type"] == "fiume" for i in q.ids) and "fonte" not in q.s()
     assert q.s(q.ids[0])["systems"] == {f"a{q.ids[0]}": {"sys": "goccia", "n": q.ids[0]}} and len(q.s()["systems"]) == 2
+
+
+def test_pick_parts():
+    """Nella nuova variante si porta niente, qualcosa o tutto; i punti e le note sono della variante."""
+    p = P(1); a = p.ids[0]
+    w = lambda x, **k: {"kind": "basin", "geojson": {"type": "Polygon", "coordinates": [[[x, 9.002], [x + .001, 9.002], [x, 9.003], [x, 9.002]]]}, "ownerArea": "@ref:2", **k}      # noqa: E731
+    pipe = {"type": "Feature", "properties": {"kind": "pipe", "field": "@ref:2"}, "geometry": {"type": "LineString", "coordinates": [[2.001, 9.001], [2.002, 9.002]]}}
+    p.tree([{"ref": 1, "id": a, "name": "C1", "geojson": sq(2)}, {"ref": 2, "parent_ref": 1, "name": "Sub", "geojson": sq(2, .004)}],
+           [layer("pivots", [piv(2.002, "@ref:2"), pipe]), layer("waters", [w(2.001, source="osm"), w(2.002, source="manual", role="lake"), w(2.003, source="manual", role="pond"), w(2.004, source="manual", dam=1)]),
+            layer("canals", [canal(2.001, 2.009, "@ref:1", exist=True), canal(2.002, 2.008, "@ref:1")]), layer("roads", [{"coords": [[2.001, 9.001], [2.002, 9.001]], "ownerArea": "@ref:2"}]),
+            {"kind": "styles", "name": "S", "data": {"levels": {"@ref:1": "area", "@ref:2": "campo"}, "excl": {"@ref:2": [{"name": "Casa"}, {"name": "Rilevato", "dam": 1}]}}}])
+    sub = next(i for i in p.areas() if i != a)
+    p.put({"systems": {f"a{a}": {"s": 1}, f"a{sub}": {"s": 2}}, "dams": {"mine": [1]}, "roads_x": 1, "infra": {"on": 1}, "design": {"hoursDay": 9}, "site_climate": {"k": 1}, "soil_study": {f"a{a}": {"z": 1}}, "net_profile": {"z": 1}, "power": {"pts": [1]},
+           "map_notes": [{"id": 1, "lat": 9.001, "lng": 2.001}, {"id": 2, "lat": 9.001, "lng": 2.001, "fuid": "x"}]})
+    full = dump(p); A = p.new("Tutto", a)["fields"][0]["variants"][0]["id"]; assert dump(p) == full
+    n = lambda k: len(p.items(k))            # noqa: E731
+    st = lambda: p.items("styles")           # noqa: E731
+
+    def new(name, parts):
+        p.open(A); return p.new(name, a, source=str(A), parts=parts)
+    new("Niente", []); s = p.s()
+    assert set(p.areas()) == {a} and not any(n(k) for k in ("pivots", "waters", "canals", "roads")) and not st().get("excl") and set(s) - {"map_notes"} == {"site_climate"} and [x["id"] for x in s["map_notes"]] == [2]
+    new("Terreno", ["excl", "water", "soil"]); s = p.s()
+    assert n("waters") == 2 and n("canals") == 1 and {x["ownerArea"] for x in p.items("waters")} == {a} and st()["excl"] == {str(a): [{"name": "Casa"}]} and "soil_study" in s and "fonte" not in s and not n("pivots")
+    new("Pivot", ["pivots", "source"]); s = p.s()
+    assert n("pivots") == 1 and p.owners() == [a] and s["fonte"] and s["power"] and "systems" not in s and "design" not in s and "net_profile" not in s
+    new("Tubi e dighe", ["pipes", "dams", "roads", "notes", "systems"]); s = p.s()
+    assert [x["properties"]["kind"] for x in p.items("pivots")] == ["pipe"] and n("waters") == 2 and n("canals") == 1 and n("roads") == 1 and st()["excl"] == {str(a): [{"name": "Rilevato", "dam": 1}]} and s["systems"] == {f"a{a}": {"s": 1}} and s["dams"] and s["infra"] and len(s["map_notes"]) == 2
+    new("Sottocampi", ["blocks", "systems"]); assert sub in p.areas() and len(p.s()["systems"]) == 2
+    from app.variants import PARTS
+    new("Tutti", list(PARTS)); assert dump(p) == full
+    p.put({"map_notes": [{"id": 2, "lat": 9.001, "lng": 2.001, "fuid": "x"}, {"id": 5, "lat": 9.001, "lng": 2.001}]})
+    p.open(A); assert sorted(x["id"] for x in p.s()["map_notes"]) == [1, 2] and {k: v for k, v in p.s().items() if k != "map_notes"} == {k: v for k, v in full[4].items() if k != "map_notes"}
+    p.ok(c.post(p.u + "/variants", json={"name": "x", "parts": ["boh"]}, headers=p.h), 400)
+    # progetto con più campi: niente = i soli confini, e le note di un campo non toccano l'altro
+    q = P(); a, b = q.ids; q.ok(c.post(q.u + "/split", headers=q.h)); q.put({"map_notes": [{"id": 1, "lat": 9.005, "lng": 2.005}, {"id": 2, "lat": 9.005, "lng": 3.005}]})
+    r = q.new("N", a, parts=[]); assert [x["id"] for x in q.s()["map_notes"]] == [2] and "fonte" in q.s(b) and "fonte" not in q.s(a)
+    q.open(r["fields"][0]["variants"][0]["id"]); assert sorted(x["id"] for x in q.s()["map_notes"]) == [1, 2]
+    r = q.new("Tutto il progetto", parts=["pivots"]); assert len(q.owners()) == 2 and "fonte" not in q.s(a) and "fonte" not in q.s(b) and all(f["own"] for f in r["fields"]) and not any(f["variants"] for f in r["fields"])
