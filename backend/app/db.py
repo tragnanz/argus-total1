@@ -67,6 +67,11 @@ def _ensure_columns() -> None:
         for col, typ in (("created_by_id", "INTEGER"), ("updated_by_id", "INTEGER"), ("updated_at", "TIMESTAMP")):
             if col not in pcols:
                 stmts.append(f"ALTER TABLE projects ADD COLUMN {col} {typ}")
+    if "users" in tables:
+        ucols = {c["name"] for c in insp.get_columns("users")}
+        for col, typ in (("apps", "VARCHAR(60)"), ("smart", "INTEGER")):
+            if col not in ucols:
+                stmts.append(f"ALTER TABLE users ADD COLUMN {col} {typ}")
     if "organizations" in tables:
         ocols = {c["name"] for c in insp.get_columns("organizations")}
         if "parent_id" not in ocols:

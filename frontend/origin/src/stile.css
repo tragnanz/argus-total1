@@ -157,3 +157,5 @@ body:is([data-p=risultati],[data-p=clima]) :is(.str,#livelli,#legenda){margin-ri
 @media(max-width:859px){#menu button span>i{display:none}}@media(min-width:860px){#cima .tot .lungo{display:none}#cima .tot .corto{display:inline}}
 @media(max-width:859px){#cima .attr .prop{display:none}}
 @media(max-width:859px){#cima .barra :is(.ico,.arcm):hover:not(:disabled){background:#fbfdfb;color:#08341c}#cima .barra :is(.ico,.arcm)[aria-expanded=true],#cima .barra :is(.ico,.arcm)[aria-expanded=true]:hover{background:#3f8e4e!important;color:#fff!important}}
+
+.solo #cima .barra .tot{display:none}

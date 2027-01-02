@@ -477,6 +477,7 @@ class MeOut(BaseModel):
     credits: int | None = None
     credits_used: int = 0
     credits_remaining: int | None = None
+    apps: list[str] = []                  # programmi che può aprire: origin, total, campo, smart
 
 
 class UsageOut(BaseModel):
@@ -500,6 +501,8 @@ class AdminUserOut(BaseModel):
     workspace: str | None = None          # nome dello spazio separato (demo), se l'utente non è nell'organizzazione
     pending: bool = False                 # invitato, non ha ancora scelto la password
     invite_url: str | None = None         # solo alla creazione o a un nuovo invito
+    apps: list[str] = []
+    smart_known: bool = True              # False: Argus Smart non ha risposto, lo stato è l'ultimo noto
 
 
 class AdminUserCreate(BaseModel):
@@ -508,6 +511,7 @@ class AdminUserCreate(BaseModel):
     full_name: str | None = None
     credits: int | None = None
     separate: bool = False                # spazio separato: non vede clienti e progetti dell'organizzazione
+    apps: list[Literal["origin", "total", "campo", "smart"]] | None = None   # None = Origin, Total e Campo
 
 
 class AdminUserPatch(BaseModel):
@@ -518,4 +522,5 @@ class AdminUserPatch(BaseModel):
     is_active: bool | None = None
     password: str | None = None
     full_name: str | None = None
+    apps: list[Literal["origin", "total", "campo", "smart"]] | None = None
     role: str | None = None       # "member" (modifica) | "viewer" (sola lettura)

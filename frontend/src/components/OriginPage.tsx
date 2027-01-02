@@ -20,7 +20,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
   onApps?: () => void;
   /** ricerca dell'archivio da riaprire al primo caricamento */
   saved?: number | null;
-  open: boolean; onClose: () => void; projectName?: string | null; host?: "total" | "campo";
+  open: boolean; onClose: () => void; projectName?: string | null; host?: "total" | "campo" | "solo";   // solo: chi ha Origin senza Total
   /** newProject null = nel progetto aperto */
   onTake?: (lot: OriginLot, newProject: string | null) => Promise<boolean>;
   /** in Argus Campo il lotto passa subito al modulo del progetto nuovo */
@@ -98,7 +98,7 @@ export default function OriginPage({ open, onClose, projectName = null, onTake, 
   // nel body: il contenitore di Total è scalato (--ui-scale) e falserebbe le misure a tutto schermo
   return createPortal(
     <div data-origin-page className={"fixed inset-0 z-[3000] bg-[#123524] " + (open ? "" : "invisible pointer-events-none")} style={{ paddingTop: "env(safe-area-inset-top)" }} aria-hidden={!open}>
-      <iframe ref={fr} src={`/origin/index.html?lang=${lang0}${host === "campo" ? "&host=campo" : ""}`} onLoad={() => { loaded.current = true; tell(); pushEval(); if (saved && !evaluate) post({ t: "riprendi", id: saved }); }} title="Argus Origin" className="w-full h-full border-0 bg-[#0d3b26]" />
+      <iframe ref={fr} src={`/origin/index.html?lang=${lang0}${host === "total" ? "" : `&host=${host}`}`} onLoad={() => { loaded.current = true; tell(); pushEval(); if (saved && !evaluate) post({ t: "riprendi", id: saved }); }} title="Argus Origin" className="w-full h-full border-0 bg-[#0d3b26]" />
       {lot && (
         <div className="absolute inset-0 bg-black/45 flex items-center justify-center p-4" onClick={() => !busy && setLot(null)}>
           <div role="dialog" aria-modal="true" className="bg-white rounded-2xl shadow-2xl w-full max-w-[400px] p-5 space-y-3 font-brand" onClick={(e) => e.stopPropagation()}>

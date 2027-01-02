@@ -33,7 +33,7 @@ export default function ActivatePage() {
     try {
       const r = await api.authActivate(token, password);
       api.setToken(r.access_token);
-      router.replace("/");
+      router.replace("/inizio");
     } catch (e) {
       setErr(translateError(t, e instanceof Error ? e.message : String(e)));
     } finally { setBusy(false); }
@@ -45,7 +45,7 @@ export default function ActivatePage() {
         <div className="flex items-center gap-2 mb-5">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold" style={{ background: "#123524" }}>A</div>
           <div>
-            <div className="font-semibold text-brand-darker leading-tight">Argus Total</div>
+            <div className="font-semibold text-brand-darker leading-tight">Argus</div>
             <div className="text-[11px] text-sage-dark">by Nabu srl — Agrostar Group</div>
           </div>
         </div>

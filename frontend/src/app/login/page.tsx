@@ -17,7 +17,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [hub, setHub] = useState(false);   // accesso unico dalla schermata iniziale
-  useEffect(() => setHub(isHubHost() || new URLSearchParams(window.location.search).get("next") === "/inizio"), []);
+  useEffect(() => setHub(isHubHost() || (new URLSearchParams(window.location.search).get("next") || "").startsWith("/inizio")), []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();

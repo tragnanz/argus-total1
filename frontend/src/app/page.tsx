@@ -23,7 +23,9 @@ import DamModel, { MODEL_DEF } from "@/components/DamModel";
 import InfraPanel, { whyText, type InfraItem, type InfraRow } from "@/components/InfraPanel";
 import LandPrep from "@/components/LandPrep";
 import AppSwitcher from "@/components/AppSwitcher";
-import { hubSet, isHubHost, SMART_URL } from "@/lib/apps";
+import UsersPanel from "@/components/UsersPanel";
+import { hubSet, hubUrl, openSmart } from "@/lib/apps";
+import { signOut } from "@/lib/signout";
 import { pivotCodes } from "@/lib/pivotCodes";
 import { LEV_LABEL, LEV_TEXT, PREP_DEF, prepDays, prepGroups, readPrep, START_LABEL, VEG_LABEL, type LandPrepState, type PrepField } from "@/lib/landprep";
 import { arrange, B_COLOR, B_LABEL, CROP_INFRA, dims, INFRA_DEF, kindOf, PRM_DEF, PROC_ONLY, rectRing, siteArea, sizeInfra, type InfraState } from "@/lib/infra";
@@ -55,7 +57,7 @@ import type {
 } from "@/lib/api";
 
 // Revisione software: aggiornare a ogni versione consegnata.
-const REV = "v0.6.450";
+const REV = "v0.6.451";
 
 const MapCanvas = dynamic(() => import("@/components/MapCanvas"), { ssr: false });
 const DrenaggioPanel = dynamic(() => import("@/components/DrenaggioPanel"), { ssr: false });
@@ -1477,38 +1479,10 @@ export default function Page() {
   const [me, setMe] = useState<api.Me | null>(null), readOnly = me?.role === "viewer";
   const [usage, setUsage] = useState<api.Usage | null>(null);
   const [showUsers, setShowUsers] = useState(false);
-  const [adminUsers, setAdminUsers] = useState<api.AdminUser[]>([]);
-  const [nuEmail, setNuEmail] = useState("");
-  const [nuName, setNuName] = useState("");
-  const [nuPass, setNuPass] = useState("");
-  const [nuCredits, setNuCredits] = useState<number>(50);
-  const [nuSeparate, setNuSeparate] = useState(false);   // spazio separato (accesso demo)
-  const [usersMsg, setUsersMsg] = useState("");
   const refreshUsage = () => { api.fetchUsage().then(setUsage).catch(() => {}); };
   // uscendo, questo computer smette di ricevere gli avvisi dell'account (al massimo 2 s di attesa)
-  async function logout() { await Promise.race([pushDisable("office").catch(() => {}), new Promise((r) => setTimeout(r, 2000))]); api.clearToken(); router.replace("/login"); }
+  async function logout() { await signOut(); router.replace("/login"); }
   useEffect(() => { if (api.getToken()) pushRefresh("office", t, []).catch(() => {}); }, [t]);
-  async function openUsers() {
-    setShowUsers(true); setUsersMsg("");
-    try { setAdminUsers(await api.adminListUsers()); } catch (e) { setUsersMsg(e instanceof Error ? e.message : String(e)); }
-  }
-  async function createMember() {
-    setUsersMsg("");
-    try {
-      const u = await api.adminCreateUser({ email: nuEmail.trim(), password: nuPass || undefined, full_name: nuName.trim() || undefined, credits: nuCredits, separate: nuSeparate });
-      if (u.invite_url) setUsersMsg(`${t("Link d'invito (vale 72 ore)")}: ${u.invite_url}`);
-      setNuEmail(""); setNuName(""); setNuPass(""); setNuSeparate(false);
-      setAdminUsers(await api.adminListUsers()); refreshUsage();
-    } catch (e) { setUsersMsg(e instanceof Error ? e.message : String(e)); }
-  }
-  async function patchMember(id: number, body: Parameters<typeof api.adminUpdateUser>[1]) {
-    try { await api.adminUpdateUser(id, body); setAdminUsers(await api.adminListUsers()); refreshUsage(); }
-    catch (e) { setUsersMsg(e instanceof Error ? e.message : String(e)); }
-  }
-  async function removeMember(id: number) {
-    try { await api.adminDeleteUser(id); setAdminUsers(await api.adminListUsers()); refreshUsage(); }
-    catch (e) { setUsersMsg(e instanceof Error ? e.message : String(e)); }
-  }
   const [clients, setClients] = useState<Client[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
@@ -2177,7 +2151,11 @@ export default function Page() {
   // crediti. L'uso viene aggiornato periodicamente (riflette i consumi).
   useEffect(() => {
     if (!api.getToken()) { router.replace("/login"); return; }
-    api.authMe().then(setMe).catch(() => {});   // 401 → redirect gestito in api.req
+    api.authMe().then((m) => {
+      // chi non ha Argus Total va al suo programma
+      if (m.apps && !m.apps.includes("total")) { const s = new URLSearchParams(window.location.search).get("search"); window.location.replace(m.apps.includes("origin") ? "/origine" + (Number(s) > 0 ? `?search=${Number(s)}` : "") : hubUrl()); return; }
+      setMe(m);
+    }).catch(() => {});   // 401 → redirect gestito in api.req
     refreshUsage();
     const iv = setInterval(refreshUsage, 15000);
     return () => clearInterval(iv);
@@ -2817,8 +2795,8 @@ export default function Page() {
   async function pickApp(k: "origin" | "total" | "smart" | "home") {
     setAppsOn(false);
     if (k === "origin") setOriginOn(true); else if (k === "total") setOriginOn(false);
-    else if (k === "smart") window.open(SMART_URL, "_blank", "noopener");
-    else if (projectId == null || (await leaveProject())) window.location.href = isHubHost() ? "/" : "/inizio";
+    else if (k === "smart") openSmart(true).catch((e) => setMsg(translateError(t, e instanceof Error ? e.message : String(e))));
+    else if (projectId == null || (await leaveProject())) window.location.href = hubUrl();
   }
   // diga trovata in Origin: stesso asse e stessa acqua richiesta, valutata dal server come quelle disegnate a mano
   async function originDam(lot: OriginLot) {
@@ -16089,7 +16067,7 @@ export default function Page() {
               onImport={() => fileRef.current?.click()} onExport={() => goTab("export")} onClose={closeProject} onDelete={() => deleteCurrentProject()}
               onRename={(w) => { const o = w === "client" ? clients.find((c) => c.id === clientId) : projects.find((p) => p.id === projectId); if (o) setFileDlg({ k: "rename", what: w, id: o.id, name: o.name }); }} />}
 
-            {me && (
+            {me && (!me.apps || me.apps.includes("origin")) && (
               <button onClick={() => setOriginOn(true)} data-open-origin className="nav-pill flex items-center gap-1.5 text-[13px] font-semibold"
                 title={t("Argus Origin: cerca grandi terreni da sviluppare")}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="10.5" cy="10.5" r="7" /><path d="m20.5 20.5-5-5M7.5 11.5c1-1 2-1 3 0s2 1 3 0" /></svg>
@@ -16317,7 +16295,7 @@ export default function Page() {
                 title={t("Dashboard")} aria-label={t("Dashboard")}><IcoDash /></button>
             )}
             {me?.is_admin && (
-              <button onClick={openUsers}
+              <button onClick={() => setShowUsers(true)}
                 className="nabu-bar justify-center text-white w-[46px] hover:bg-nabu-greenDark"
                 title={t("Gestione utenti")} aria-label={t("Gestione utenti")}>👥</button>
             )}
@@ -16337,7 +16315,7 @@ export default function Page() {
         </div>
 
 
-        {appsOn && <AppSwitcher now={originOn ? "origin" : "total"} t={t} onClose={closeApps} onPick={pickApp} onFit={originOn ? undefined : () => { closeApps(); goHome(); }} />}
+        {appsOn && <AppSwitcher apps={me?.apps} now={originOn ? "origin" : "total"} t={t} onClose={closeApps} onPick={pickApp} onFit={originOn ? undefined : () => { closeApps(); goHome(); }} />}
         <OriginPage open={originOn} onClose={closeOrigin} onApps={openApps} saved={originSaved} projectName={projects.find((p) => p.id === projectId)?.name ?? null} onTake={takeOrigin} sources={originSources} load={originLoad} />
 
         {elevOn && (
@@ -19339,66 +19317,7 @@ export default function Page() {
             </div>
           </div>)}
 
-        {/* Modale gestione utenti e crediti (solo admin) */}
-        {showUsers && me?.is_admin && (
-          <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4" onClick={() => setShowUsers(false)}>
-            <div className="w-full max-w-2xl max-h-[calc(85vh/var(--ui-scale))] bg-white rounded-2xl shadow-xl flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
-              <div className="px-4 py-3 flex items-center justify-between border-b border-black/5">
-                <div className="font-semibold text-brand-darker">{t("Gestione utenti e crediti")}</div>
-                <button onClick={() => setShowUsers(false)} className="text-sage-dark hover:text-brand text-xl leading-none px-2">×</button>
-              </div>
-
-              <div className="overflow-auto scroll-soft p-4 space-y-4">
-                {/* Nuovo utente */}
-                <div className="bg-panel rounded-lg p-3">
-                  <div className="text-xs font-semibold text-sage-dark mb-2">{t("Nuovo utente")}</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input className="field-input" placeholder={t("Email")} value={nuEmail} onChange={(e) => setNuEmail(e.target.value)} />
-                    <input className="field-input" placeholder={t("Nome (opzionale)")} value={nuName} onChange={(e) => setNuName(e.target.value)} />
-                    <input className="field-input" type="password" placeholder={t("Password (min 8)")} value={nuPass} onChange={(e) => setNuPass(e.target.value)} />
-                    <NumInput className="field-input" type="number" min={0} step={1} placeholder={t("Crediti")} value={nuCredits} onChange={(e) => setNuCredits(Number(e.target.value))} />
-                  </div>
-                  <label className="mt-2 flex items-start gap-2 text-xs text-sage-dark cursor-pointer">
-                    <input type="checkbox" className="mt-0.5" checked={nuSeparate} onChange={(e) => setNuSeparate(e.target.checked)} />
-                    <span>{t("Spazio separato (accesso demo): non vede clienti e progetti dell'organizzazione")}</span>
-                  </label>
-                  <button className="btn-primary mt-2" onClick={createMember}>{t("Crea utente")}</button>
-                </div>
-
-                {usersMsg && <p className="text-sm text-danger">{usersMsg}</p>}
-
-                {/* Elenco utenti */}
-                <div className="space-y-2">
-                  {adminUsers.map((u) => (
-                    <div key={u.id} className="bg-panel rounded-lg px-3 py-2 flex items-center gap-2 flex-wrap">
-                      <div className="min-w-0 flex-1">
-                        <div className="text-sm font-medium text-brand-darker truncate">{u.email}{!u.is_active && <span className="text-danger"> · {t("disattivato")}</span>}</div>
-                        <div className="text-[11px] text-sage-dark">{u.role === "owner" ? t("proprietario") : u.role}{u.full_name ? ` · ${u.full_name}` : ""}{u.workspace ? ` · ${t("spazio separato")}` : ""}</div>
-                      </div>
-                      {u.role === "owner" ? (
-                        <span className="text-[11px] text-sage-dark italic">{t("crediti illimitati")}</span>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm tabular-nums text-sage-dark">{u.credits_used} /</span>
-                          <NumInput type="number" min={0} step={1} defaultValue={u.credits ?? 0}
-                            onBlur={(e) => patchMember(u.id, { credits: Number(e.target.value) })}
-                            className="field-input w-20 px-2 py-1 text-sm" title={t("Crediti assegnati")} />
-                          <button className="btn-ghost px-2 text-xs" onClick={() => patchMember(u.id, { reset_used: true })} title={t("Azzera i crediti usati")}>{t("Azzera")}</button>
-                          {u.role !== "admin" && <select className="field-input w-36 text-xs" data-user-role={u.id} value={u.role === "viewer" ? "viewer" : "member"} onChange={(e) => patchMember(u.id, { role: e.target.value })} title={t("Cosa può fare")}><option value="member">{t("Può modificare")}</option><option value="viewer">{t("Sola lettura")}</option></select>}
-                          {u.workspace && <button className="btn-ghost px-2 text-xs" onClick={() => { if (confirm(t("Portare {e} nello spazio principale? Vedrà e potrà modificare tutti i clienti e i progetti dell'organizzazione.", { e: u.email }))) patchMember(u.id, { join: true }); }} data-admin-join={u.id}>{t("Nello spazio principale")}</button>}
-                          <button className="btn-ghost px-2 text-xs" onClick={() => patchMember(u.id, { is_active: !u.is_active })}>{u.is_active ? t("Disattiva") : t("Attiva")}</button>
-                          <button className="btn-ghost px-2 text-xs text-danger" onClick={() => removeMember(u.id)} title={t("Elimina")}>×</button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                <p className="text-[11px] text-sage-dark">{t("Ogni operazione consuma 1 credito; l'amministratore ha crediti illimitati.")}</p>
-              </div>
-            </div>
-          </div>
-        )}
+        {showUsers && me?.is_admin && <UsersPanel onClose={() => setShowUsers(false)} onChange={refreshUsage} />}
       </div>
     </main>
   );

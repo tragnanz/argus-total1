@@ -10,6 +10,8 @@ import { CRIT, ORD0, ORD1, SALE, COLT, ELEM, TESS, pesi, punteggio, stagione, bi
 declare const WORKER_SRC: string
 const INTERNA = !document.getElementById('idx')   // pagina interna di Argus Total (iframe) o file unico
 const CAMPO = new URLSearchParams(location.search).get('host') === 'campo'   // aperta dal telefono, in Argus Campo
+const SOLO = new URLSearchParams(location.search).get('host') === 'solo'   // chi ha Origin senza Total: niente progetti
+if (SOLO) document.body.classList.add('solo')
 if (CAMPO) document.body.classList.add('campo')
 const aTotal = (m: any) => window.parent.postMessage({ app: 'argus-origin', ...m }, location.origin)
 const $ = <T extends HTMLElement = any>(s: string, r: ParentNode = document) => r.querySelector(s) as T
@@ -204,7 +206,7 @@ const frec = '<svg viewBox="0 0 24 24" class="fr"><path d="m6 9 6 6 6-6"/></svg>
 function criteri() {
   $('#criteri').innerHTML = `<div class="corpo">
   <section class="zona"><h2>${t('Zona di ricerca')}</h2>
-    <div class="due"><button class="b2" data-a="disegna">${t('Disegna riquadro')}</button><button class="b2" data-a="vista">${t('Usa la vista')}</button></div><p id="zonatxt" class="nota"></p>${ultima && !ris ? `<button class="b2 lar imp" data-a="riprendi">${t('Riprendi l’ultima ricerca')}</button>` : ''}${INTERNA ? `<button class="b2 lar imp" data-a="importa">${t('Importa terreni')}</button>` : ''}</section>
+    <div class="due"><button class="b2" data-a="disegna">${t('Disegna riquadro')}</button><button class="b2" data-a="vista">${t('Usa la vista')}</button></div><p id="zonatxt" class="nota"></p>${ultima && !ris ? `<button class="b2 lar imp" data-a="riprendi">${t('Riprendi l’ultima ricerca')}</button>` : ''}${INTERNA && !SOLO ? `<button class="b2 lar imp" data-a="importa">${t('Importa terreni')}</button>` : ''}</section>
   <details class="imp-ord" ${aperti.has(-1) ? 'open' : ''} data-i="-1"><summary>${t('Ordine di importanza')}${frec}</summary><div><p class="nota">${t('Trascina o usa le frecce: il primo criterio pesa di più.')}</p><div id="ordine"></div></div></details>
   <h2 class="lim">${t('Limiti e dettagli')}</h2>
   ${SCHEMA.map(([tit, campi], i) => `<details ${aperti.has(i) ? 'open' : ''} data-i="${i}"><summary>${t(tit)}${frec}</summary><div>${campi.map((c: any) => {
@@ -306,7 +308,7 @@ function scheda() {
   const x = ris.lotti[sel], f = x.fiume, u = Object.entries(x.uso).sort((a: any, b: any) => b[1] - a[1]).filter((a: any) => a[1] >= 0.5) as [string, number][]
   $('#risultati').innerHTML = `<div class="corpo"><header class="testa"><button class="ind" data-a="indietro" aria-label="${t('Risultati')}"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><div><h2>${nomeL(sel)} · ${nf(x.ha, x.ha < 100 ? 1 : 0)} ha</h2><p class="nota">${x.lat.toFixed(5)}, ${x.lon.toFixed(5)}</p></div><span class="pt gr" style="--c:${colP(x.score)}">${nf(x.score)}</span></header>
   <dl>${riga(t('Pendenza media'), nf(x.pend, 1) + ' %')}${riga(t('Quota'), `${nf(x.zMin)}–${nf(x.zMax)} m`)}${riga(t('Pivot interi'), nf(x.pivot.length))}${riga(t('Superficie sotto pivot'), nf(x.pivotHa) + ' ha')}</dl>
-  ${INTERNA ? `<button class="b1" data-a="porta">${t(CAMPO ? 'Porta in Argus Campo' : 'Porta in Argus Total')}</button>` : ''}
+  ${INTERNA && !SOLO ? `<button class="b1" data-a="porta">${t(CAMPO ? 'Porta in Argus Campo' : 'Porta in Argus Total')}</button>` : ''}
   <h3>${t('Punteggio per criterio')}</h3><div class="voti">${P.ord.map((k: string) => { const v = x.voto[k]; return `<div class="bar"><span>${nomeC(k)}</span><b>${v == null || v !== v ? t(k === 'quant' && ris.pf ? 'in calcolo' : 'n.d.') : nf(v * 100)}</b><i style="width:${(v || 0) * 100}%;background:${colP((v || 0) * 100)}"></i></div>` }).join('')}</div>
   ${(x.fuori || []).some((v: number) => v >= 1) ? `<h3>${t('Fuori dai criteri')}</h3>${MOT.map((l, i) => [l, x.fuori[i]] as [string, number]).filter((q) => q[1] >= 1).sort((a, b) => b[1] - a[1]).map(([l, v]) => `<div class="bar"><span>${t(l)}</span><b>${nf(v)}%</b><i style="width:${v}%"></i></div>`).join('')}` : ''}
   ${f ? `<h3>${t('Fonte d’acqua')}</h3><dl>${riga(nomeF(f), mt(f.dist))}${riga(t('Dislivello mediano'), nf(f.alz ?? f.alzMed) + ' m')}${f.alzMax != null ? riga(t('Terreno a meno di 2 m sull’acqua'), nf(f.basso) + '%' + (f.basso > 50 ? ` <em class="me">${t('possibile area alluvionale')}</em>` : '')) : ''}</dl><div id="altre">${altre(x)}</div>` : ''}
@@ -383,7 +385,7 @@ function mesiDiga(x: any, d: any, g: any, i: number) {
   const nm = (k: number, m: 'long' | 'narrow') => new Date(2023, k, 1).toLocaleDateString(loc(), { month: m }), sec = g.s.manca.map((v: number, k: number) => (v > g.fab[k] * 0.02 && v > 1 ? k : -1)).filter((k: number) => k >= 0)
   return `<div class="ges"><dl>${riga(t('Copertura del lotto'), `${nf(g.copre * 100)}%`)}${riga(t('Ettari coperti tutto l’anno'), `${nf(g.ettari)} ${t('su')} ${nf(g.ha)}`)}</dl>
   <p class="lbl">${t('Acqua nell’invaso mese per mese')}</p><div class="mesi" role="img" aria-label="${g.s.store.map((v: number, k: number) => `${nm(k, 'long')} ${nf(v / d.vol * 100)}%`).join(', ')}">${g.s.store.map((v: number, k: number) => `<span class="${sec.includes(k) ? 'sec' : ''}" title="${nm(k, 'long')}: ${nf(v / 1e6, 2)} Mm³ (${nf(v / d.vol * 100)}%)${g.fab[k] > 1 ? ` · ${t('Fabbisogno irriguo')} ${nf(g.fab[k] / 1e6, 2)} Mm³` : ''}"><i style="height:${Math.max(2, v / d.vol * 78).toFixed(1)}px"></i><b>${nm(k, 'narrow')}</b></span>`).join('')}</div>
-  <p class="nota">${sec.length ? `<em class="no sx">${t('Acqua insufficiente')}: ${sec.map((k: number) => nm(k, 'long')).join(', ')}</em>` : `<em class="ok sx">${t('Nessun mese scoperto')}</em>`}</p><p class="nota">${t('Anno medio: in un anno secco l’acqua è meno.')}</p>${INTERNA && !CAMPO ? `<button class="b1" data-porta="${i}">${t('Porta in Total con questa diga')}</button>` : ''}</div>`
+  <p class="nota">${sec.length ? `<em class="no sx">${t('Acqua insufficiente')}: ${sec.map((k: number) => nm(k, 'long')).join(', ')}</em>` : `<em class="ok sx">${t('Nessun mese scoperto')}</em>`}</p><p class="nota">${t('Anno medio: in un anno secco l’acqua è meno.')}</p>${INTERNA && !CAMPO && !SOLO ? `<button class="b1" data-porta="${i}">${t('Porta in Total con questa diga')}</button>` : ''}</div>`
 }
 
 // ---------- dati del lotto scelto

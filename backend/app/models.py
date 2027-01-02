@@ -42,6 +42,9 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Integer, nullable=False, default=1)
     credits: Mapped[int | None] = mapped_column(Integer, nullable=True)          # NULL = illimitati
     credits_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # Programmi che può aprire (vedi apps.py): NULL = Origin, Total e Campo; smart: 1 sì, 0 no, NULL da verificare
+    apps: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    smart: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, server_default=func.now())
 
 

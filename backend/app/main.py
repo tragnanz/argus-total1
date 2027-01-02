@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
+from .apps import allowed, apps_of
 from .config import cors_origin_list, settings
 from .db import init_db
 from .push import start_worker
@@ -19,14 +21,14 @@ from .schemas import HealthOut
 from .security import decode_token
 
 # Revisione backend: allineala alla REV del frontend a ogni versione.
-REV = "0.6.450"
+REV = "0.6.451"
 
 app = FastAPI(title=settings.app_name, version=REV)
 
 # Percorsi pubblici (nessun login): health, registrazione/login e i link di sola
 # lettura per i clienti. Tutto il resto di /api richiede un token valido.
 _PUBLIC_PATHS = {"/api/health", "/api/auth/register", "/api/auth/login",
-                 "/api/auth/invite", "/api/auth/activate"}
+                 "/api/auth/invite", "/api/auth/activate", "/api/auth/ticket/verify"}
 
 
 @app.middleware("http")
@@ -40,8 +42,12 @@ async def require_login(request: Request, call_next):
         return await call_next(request)
     auth_h = request.headers.get("authorization", "")
     token = auth_h[7:] if auth_h[:7].lower() == "bearer " else ""
-    if not token or decode_token(token) is None:
+    uid = decode_token(token) if token else None
+    if uid is None:
         return JSONResponse({"detail": "Autenticazione richiesta"}, status_code=401)
+    have = await run_in_threadpool(apps_of, uid)
+    if have is not None and not allowed(path, have):
+        return JSONResponse({"detail": "Il tuo accesso non comprende questo programma."}, status_code=403)
     return await call_next(request)
 
 

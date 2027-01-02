@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import AppIcon from "@/components/AppIcon";
 import { APPS, type AppKey } from "@/lib/apps";
 
-export default function AppSwitcher({ now, t, onClose, onPick, onFit }: {
+export default function AppSwitcher({ now, t, onClose, onPick, onFit, apps }: {
+  apps?: string[];   // programmi abilitati (assente = tutti)
   now: AppKey; t: (k: string) => string; onClose: () => void; onPick: (k: "origin" | "total" | "smart" | "home") => void; onFit?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -20,7 +21,7 @@ export default function AppSwitcher({ now, t, onClose, onPick, onFit }: {
     <div className="fixed inset-0 z-[3600]" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="ui-scale absolute start-4 top-[70px]">
       <div ref={box} tabIndex={-1} role="menu" data-app-menu className="w-[min(340px,calc(100vw-2rem))] rounded-[22px] border border-black/5 bg-white p-2.5 font-sans text-brand-darker shadow-cluster outline-none">
-        {(["origin", "total", "smart"] as const).map((k) => (
+        {(["origin", "total", "smart"] as const).filter((k) => !apps || k === now || apps.includes(k)).map((k) => (
           <button key={k} type="button" role="menuitem" data-app={k} aria-current={k === now} onClick={() => onPick(k)} className={row + (k === now ? " bg-brand/10" : "")}>
             <AppIcon k={k} size={42} />
             <span className="min-w-0 flex-1"><span className="block font-brand text-[15px] font-bold leading-tight">Argus {APPS[k].name}</span><span className="block text-[12.5px] text-sage-dark">{k === now ? t("Sei qui") : t(sub[k])}</span></span>

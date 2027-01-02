@@ -1,6 +1,7 @@
 // I programmi di Argus: nomi, indirizzi e ciò che la schermata iniziale ricorda su questo dispositivo.
+import { authSmart } from "@/lib/api";
 export type AppKey = "origin" | "total" | "smart" | "campo";
-export const SMART_URL = "https://argus-smart.nabugroup.it";
+export const SMART_URL = process.env.NEXT_PUBLIC_SMART_URL || "https://argus-smart.nabugroup.it";
 /** Indirizzo unico: qui «/» è la schermata iniziale; sui vecchi indirizzi «/» resta Argus Total (vedi middleware.ts). */
 export const HUB_HOST = "argus.nabugroup.it";
 export const isHubHost = () => typeof window !== "undefined" && window.location.hostname === HUB_HOST;
@@ -13,3 +14,10 @@ export const APPS: Record<AppKey, { name: string; title: string; text: string; t
 export type HubMem = { auto?: boolean; last?: "origin" | "total" };
 export const hubMem = (): HubMem => { try { const v = JSON.parse(localStorage.getItem("argus.hub") || "null"); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
 export const hubSet = (p: HubMem) => { try { localStorage.setItem("argus.hub", JSON.stringify({ ...hubMem(), ...p })); } catch { /* */ } };
+export const hubUrl = () => (isHubHost() ? "/" : "/inizio");
+/** entra in Argus Smart con lo stesso accesso; tab = in una scheda nuova (aperta subito, così il browser non la blocca) */
+export async function openSmart(tab = false): Promise<void> {
+  const w = tab ? window.open("about:blank", "_blank") : null;
+  try { const { url } = await authSmart(); if (w) { w.opener = null; w.location.replace(url); } else window.location.assign(url); }
+  catch (e) { w?.close(); throw e; }
+}

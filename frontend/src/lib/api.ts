@@ -154,7 +154,10 @@ export const getHealth = () =>
 export type Me = {
   id: number; email: string; full_name?: string | null; role: string; is_admin: boolean;
   organization_id: number; credits: number | null; credits_used: number; credits_remaining: number | null;
+  apps?: AppName[];
 };
+/** programmi di Argus che una persona può aprire, con un solo accesso */
+export type AppName = "origin" | "total" | "campo" | "smart";
 export type Usage = {
   scope: "org" | "user"; requests_used: number; requests_limit: number | null;
   requests_remaining: number | null; pct_used: number;
@@ -162,13 +165,16 @@ export type Usage = {
 export type AdminUser = {
   id: number; email: string; full_name?: string | null; role: string; is_active: boolean;
   credits: number | null; credits_used: number; credits_remaining: number | null; created_at?: string | null; workspace?: string | null;
-  pending?: boolean; invite_url?: string | null;
+  pending?: boolean; invite_url?: string | null; apps?: AppName[]; smart_known?: boolean;
 };
 export const authRegister = (email: string, password: string, organization_name: string, full_name?: string) =>
   req<{ access_token: string }>("/api/auth/register", { method: "POST", body: JSON.stringify({ email, password, organization_name, full_name }) });
 export const authLogin = (email: string, password: string) =>
   req<{ access_token: string }>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
 export const authMe = () => req<Me>("/api/auth/me");
+export const authApps = () => req<{ apps: AppName[] }>("/api/auth/apps");
+/** indirizzo per entrare in Argus Smart senza un altro accesso: vale una volta, per 90 secondi */
+export const authSmart = () => req<{ url: string }>("/api/auth/ticket", { method: "POST" });
 // Invito: l'utente creato senza password la sceglie dal link (pagina /attiva).
 export const authInviteInfo = (token: string) =>
   req<{ email: string; full_name?: string | null }>(`/api/auth/invite?token=${encodeURIComponent(token)}`);
@@ -176,9 +182,9 @@ export const authActivate = (token: string, password: string) =>
   req<{ access_token: string }>("/api/auth/activate", { method: "POST", body: JSON.stringify({ token, password }) });
 export const fetchUsage = () => req<Usage>("/api/usage");
 export const adminListUsers = () => req<AdminUser[]>("/api/admin/users");
-export const adminCreateUser = (body: { email: string; password?: string; full_name?: string; credits?: number | null; separate?: boolean }) =>
+export const adminCreateUser = (body: { email: string; password?: string; full_name?: string; credits?: number | null; separate?: boolean; apps?: AppName[] }) =>
   req<AdminUser>("/api/admin/users", { method: "POST", body: JSON.stringify(body) });
-export const adminUpdateUser = (id: number, body: { credits?: number | null; reset_used?: boolean; is_active?: boolean; password?: string; full_name?: string; join?: boolean; role?: string }) =>
+export const adminUpdateUser = (id: number, body: { credits?: number | null; reset_used?: boolean; is_active?: boolean; password?: string; full_name?: string; join?: boolean; role?: string; apps?: AppName[] }) =>
   req<AdminUser>(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(body) });
 export const adminDeleteUser = (id: number) =>
   req<{ ok: boolean }>(`/api/admin/users/${id}`, { method: "DELETE" });

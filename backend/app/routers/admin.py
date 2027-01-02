@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import apps
 from ..db import get_db
 from ..models import Client, Organization, Project, User
 from ..schemas import AdminUserCreate, AdminUserOut, AdminUserPatch
@@ -19,7 +20,18 @@ def _out(u: User, ws: str | None = None) -> AdminUserOut:
         id=u.id, email=u.email, full_name=u.full_name, role=u.role,
         is_active=bool(u.is_active), credits=u.credits, credits_used=u.credits_used or 0,
         credits_remaining=credits_remaining(u), created_at=u.created_at, workspace=ws,
-        pending=not u.password_hash)
+        pending=not u.password_hash, apps=apps.all_apps(u))
+
+
+def _set_apps(db: Session, admin: User, u: User, want: list[str]) -> None:
+    """Programmi della persona. Prima Argus Smart: se non risponde non cambia nulla."""
+    if u.role in ADMIN_ROLES:
+        raise HTTPException(400, "Un amministratore ha già tutti i programmi.")
+    on = "smart" in want
+    if on != (u.smart == 1):
+        apps.set_smart(admin, u, on, separate=u.organization_id != admin.organization_id)
+    u.apps = ",".join(a for a in apps.LOCAL if a in want)
+    apps.forget(u.id)
 
 
 def _child_orgs(db: Session, admin: User) -> dict[int, str]:
@@ -41,7 +53,20 @@ def list_users(admin: User = Depends(get_admin_user), db: Session = Depends(get_
     users = db.scalars(
         select(User).where(User.organization_id.in_([admin.organization_id, *child])).order_by(User.created_at)
     ).all()
-    return [_out(u, child.get(u.organization_id)) for u in users]
+    known = True
+    try:                                     # stato vero di Argus Smart: lì un account può essere stato tolto o aggiunto
+        on = {str(x.get("email", "")).lower(): bool(x.get("is_active")) for x in apps.smart_users(admin)[1]}
+        for u in users:
+            v = on.get(u.email.lower())
+            if u.is_active and (v is not None or u.smart is None):    # un sospeso conserva il programma per quando torna
+                u.smart = 1 if v else 0
+        db.commit()
+    except HTTPException:
+        db.rollback(); known = False
+    out = [_out(u, child.get(u.organization_id)) for u in users]
+    for o in out:
+        o.smart_known = known
+    return out
 
 
 @router.post("/users", response_model=AdminUserOut)
@@ -64,7 +89,11 @@ def create_user(body: AdminUserCreate, admin: User = Depends(get_admin_user), db
         password_hash=(hash_password(body.password) if body.password else ""),
         full_name=(body.full_name or None),
         role="member", is_active=1, credits=body.credits, credits_used=0)
-    db.add(u); db.commit(); db.refresh(u)
+    u.smart = 0
+    db.add(u); db.flush()
+    if body.apps is not None:
+        _set_apps(db, admin, u, body.apps)
+    db.commit(); db.refresh(u)
     out = _out(u, ws)
     if not body.password:
         out.invite_url = invite_url(u.id)
@@ -105,7 +134,12 @@ def update_user(user_id: int, body: AdminUserPatch, admin: User = Depends(get_ad
         u.credits = max(0, int(body.credits))
     if body.reset_used:
         u.credits_used = 0
+    if body.apps is not None:
+        _set_apps(db, admin, u, body.apps)
     if body.is_active is not None:
+        # sospeso = fuori da tutti i programmi, anche dalle sessioni già aperte su Smart
+        if u.smart == 1:
+            apps.set_smart(admin, u, body.is_active, separate=False); u.smart = 1
         u.is_active = 1 if body.is_active else 0
     if body.full_name is not None:
         u.full_name = body.full_name or None
@@ -126,5 +160,7 @@ def delete_user(user_id: int, admin: User = Depends(get_admin_user), db: Session
     u = _target(db, admin, user_id)
     if u.role == "owner":
         raise HTTPException(403, "Il proprietario non è eliminabile.")
-    db.delete(u); db.commit()
+    if u.smart == 1:
+        apps.set_smart(admin, u, False, separate=False)   # su Smart l'account si disattiva: le sue analisi restano
+    db.delete(u); db.commit(); apps.forget(user_id)
     return {"ok": True}

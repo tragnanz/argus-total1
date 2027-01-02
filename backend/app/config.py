@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     # Indirizzo pubblico del frontend, per costruire i link d'invito.
     frontend_url: str = "https://argus-total.nabugroup.it"
     invite_hours: int = 72
+    # Accesso unico: server di Argus Smart e indirizzo della sua interfaccia (vedi app/apps.py).
+    smart_api_url: str = "https://agri-api-yict.onrender.com"
+    smart_url: str = "https://argus-smart.nabugroup.it"
 
     # CORS: origini del frontend autorizzate (CSV). "*" per aprire tutto in dev.
     cors_origins: str = "*"
